@@ -31,7 +31,9 @@
  * time it was sent. The icons are shot in the Extensions view, and on Agent Plus's rows once a second source is
  * registered (Agent Plus draws a source's logo only then). The fake run goes through Agent Plus's session list with this
  * extension's conversations (lib/session-list.js): their rows, dots and stripes, the actions OpenCode carries out,
- * Recently closed, Find Conversation, the New bar, Account & usage, and the look in both themes and a narrow side bar. With OpenCode 1 the notice that the
+ * Recently closed, Find Conversation, the New bar, Account & usage, and the look in both themes and a narrow side bar. With an
+ * Agent Plus that keeps temporary conversations, one started from the New bar's hourglass has the hourglass on its tab,
+ * stays out of that list, and is deleted from the notification its closing brings (lib/temporary.js). With OpenCode 1 the notice that the
  * work plan needs OpenCode 2 is shown once, the / and @ lists, question forms and compaction line show only what it
  * offers, and its tab offers Fork but not Rename. The plugin writes what it does to <out>/plugin.jsonl
  * (OPENCODE_AGENT_PLUS_PLAN_LOG).
@@ -2098,6 +2100,7 @@ async function main() {
     if (step('gap-host')) await require('./lib/gap-host').run({ page, call, ext, check, shot, until, sleep, frameWith, real, line, folder: p.folder, out: OUT, chatUris, front, home: p.agentHome });
     if (step('model-groups')) await require('./lib/model-groups').run({ page, call, check, until, sleep, shot, frameWith, real });
     if (step('prefill')) await require('./lib/prefill').run({ page, call, ext, check, shot, until, sleep, frameWith, chatUris, front, real });
+    if (step('temp-conversation')) await require('./lib/temporary').run({ page, call, ext, check, shot, until, sleep });
   } catch (e) {
     check(false, 'the window steps ran to their end', (e && e.stack) || String(e));
     try { await shot('99-failure', { expect: 'The window as it was when the run failed.', note: String(e && e.message) }); } catch (_) { /* no window */ }
