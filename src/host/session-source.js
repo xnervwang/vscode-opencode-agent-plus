@@ -215,7 +215,7 @@ function createSessionSource(deps) {
     }
     if (today.stats) rows.push({ label: 'Today, all conversations', value: money(Number(today.stats.cost) || 0), tooltip: 'What OpenCode recorded for every conversation since midnight' });
     const conversation = r ? {
-      title: r.title || 'New conversation',
+      title: (here && here.title !== 'New conversation' && here.title) || r.title || 'New conversation',
       rows: [
         { label: 'Cost', value: money(r.cost) },
         { label: 'Tokens', value: `${count(r.tokens.input)} in · ${count(r.tokens.output)} out`, tooltip: `Cache read ${count(r.tokens.cacheRead)}, cache write ${count(r.tokens.cacheWrite)}, reasoning ${count(r.tokens.reasoning)}` },
