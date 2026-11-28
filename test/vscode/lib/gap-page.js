@@ -228,6 +228,23 @@ async function run(t) {
       return m ? { offset: Math.round(m.getBoundingClientRect().top - l.getBoundingClientRect().top), pinned: !document.getElementById('pinned').hidden } : null; }, pinned.item);
     check(!!back && Math.abs(back.offset) <= 40 && !back.pinned, 'a click on the pinned message scrolls back to it, and the pin goes', back);
   }
+  /* One of your messages scrolled out above with the next one just under where the pin would sit: nothing of its
+     turn would show below the pin, so nothing is pinned over the next message. */
+  const close = await chat.evaluate(() => {
+    const l = document.getElementById('log');
+    const us = [...document.querySelectorAll('#log .msg.user')];
+    const lt = l.getBoundingClientRect().top;
+    for (let i = us.length - 1; i >= 1; i--) {
+      const prev = us[i - 1].querySelector('.user-box').getBoundingClientRect();
+      const top = us[i].getBoundingClientRect().top;
+      const want = l.scrollTop + top - lt - 50;
+      if (top - prev.bottom > 60 && want >= 0 && want <= l.scrollHeight - l.clientHeight) { l.scrollTop = want; return { index: i }; }
+    }
+    return null;
+  });
+  await sleep(400);
+  const covering = await pinState();
+  check(!!close && !covering.shown, "with the next message 50 px from the top, the one before it is not pinned over it", { close, covering });
   await setting('pinPrompt', false);
   await until(async () => (await read('pinPrompt')) === false || null, 5000);
   await sleep(400);

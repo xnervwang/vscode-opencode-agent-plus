@@ -1214,6 +1214,7 @@
   log.after(pinEl);
   let pinFrame = 0;
   let pinnedId = '';
+  const PIN_TURN_ROOM = 24;
   function schedulePin() {
     if (pinFrame) return;
     pinFrame = requestAnimationFrame(() => { pinFrame = 0; updatePin(); });
@@ -1226,11 +1227,13 @@
       pinTime.textContent = stamp(e.item.at);
       if (pinText.textContent !== e.item.text) pinText.textContent = e.item.text;
     };
-    /* The pin's height with the message it would show: one line or two, so measured with that text in it. */
+    /* The room the pin needs: its height with the message it would show (one line or two, so measured with that
+       text in it), its 8px from the top, and a line of that message's turn below it; with less, the next message is
+       about to reach the top and the pin would only cover it. */
     const height = (k) => {
       fill(users[k]);
       pinEl.hidden = false;
-      return pinEl.offsetHeight + 8;
+      return pinEl.offsetHeight + 8 + PIN_TURN_ROOM;
     };
     const i = P.pinIndex(rects, height);
     if (i < 0) { pinEl.hidden = true; pinnedId = ''; return; }
