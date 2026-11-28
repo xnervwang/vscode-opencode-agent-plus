@@ -61,18 +61,6 @@ function tracker(opts = {}) {
   return { t, timers, run: async () => { for (const h of timers.splice(0)) if (!h.cleared) h.fn(); await settle(); } };
 }
 
-test('the hourglass goes before the title once, the other marks stay, and a title loses it wherever it stands', () => {
-  assert.equal(temporary.HOURGLASS, '⏳');
-  assert.equal(temporary.withTemporary('Fix the build'), '⏳ Fix the build');
-  assert.equal(temporary.withTemporary('⏳ Fix the build \u{1F4E9}'), '⏳ Fix the build \u{1F4E9}', 'one hourglass, with the envelope after the title');
-  assert.equal(temporary.withTemporary('Fix \u23F3\uFE0F the \u23F3 build'), '⏳ Fix the build');
-  assert.equal(temporary.withTemporary(''), '⏳');
-  assert.equal(temporary.withTemporary('⏳ Fix the build', false), 'Fix the build', 'an ordinary conversation shows none');
-  assert.equal(temporary.withoutTemporary('⏳ Fix the build'), 'Fix the build');
-  assert.equal(temporary.withoutTemporary('Fix  the build'), 'Fix  the build', 'a title without one is left as it is');
-  assert.equal(temporary.withoutTemporary(null), '');
-});
-
 test('descendants: a conversation\'s subagents and theirs, from OpenCode\'s records', () => {
   const records = [{ id: ID }, { id: KID, parentId: ID }, { id: GRANDKID, parentId: KID }, { id: OTHER }, { id: 'ses_x', parentId: OTHER }];
   assert.deepEqual(temporary.descendants(records, ID), [KID, GRANDKID]);

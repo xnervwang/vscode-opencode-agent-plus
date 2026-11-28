@@ -247,7 +247,7 @@ function start(context, log, gate, channel) {
   const temps = temporary.createTemporary({ sourceId: ap.ID, log });
   subs.push(temps);
   /* A title as it is stored and shown in the rename box: without the marks the tabs draw. */
-  const plainTitle = (title) => temporary.withoutTemporary(marks.withoutMarks(title));
+  const plainTitle = (title) => marks.withoutMarks(title);
   const autoEdit = autoEditing.createAutoEdit({ memo: context.workspaceState });
   let manager = null;
   manager = createSessionManager({
@@ -773,8 +773,8 @@ function start(context, log, gate, channel) {
     focus: (id) => { if (link) link.focus(id); },
     busy: (id) => takeOver(id),
     ownWindow: (id) => locks.ownWindow(id),
-    label: (s) => temporary.withTemporary(marks.withMarks(s.title, { unseen: s.unseen, envelope: envelope.envelope(vscode) }), temps.is(s.sessionId)),
-    titleOf: (id) => { const t = titleOf(id); return t && temps.is(id) ? temporary.withTemporary(t) : t; },
+    label: (s) => { const t = marks.withMarks(s.title, { unseen: s.unseen, envelope: envelope.envelope(vscode) }); return temps.is(s.sessionId) ? marks.withTemporary(t) : t; },
+    titleOf: (id) => { const t = titleOf(id); return t && temps.is(id) ? marks.withTemporary(t) : t; },
     iconFor,
     onDidChangeLook: (fn) => {
       const theme = envelope.onEnvelopeChange(vscode, fn), temp = temps.onDidChange(() => fn());

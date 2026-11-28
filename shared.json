@@ -1,5 +1,5 @@
 {
-  "core": "83c4c1196af34d171415a6b6eff71b3878e6d33f",
+  "core": "07297d87ae220664d116b14b90b73a29f9b065bc",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -104,7 +104,7 @@
     {
       "path": "src/shared/title-marks.js",
       "from": "src/title-marks.js",
-      "sha256": "313c8ab8f80b95f9e0f555e72c89ed6d4bd0de805601fc69ffadb609231eda3c"
+      "sha256": "4cafa419447808ce5d7b97d15ddcca3448186f60c2bae4cabf6b378994c76600"
     },
     {
       "path": "src/shared/envelope.js",

@@ -21,28 +21,9 @@
 const fs = require('fs');
 const path = require('path');
 
-const HOURGLASS = '\u23F3';
-/* With the emoji or the text variation selector after it, or neither. */
-const HOURGLASSES = /\u23F3[\uFE0E\uFE0F]?/gu;
 const CONFIRM_MS = 5000;
 /* The members of Agent Plus's feature 'temporary'. */
 const MEMBERS = ['isTemporary', 'temporaryIds', 'onDidChangeTemporary', 'addTemporary'];
-
-/** `title` without any hourglass, each run of spaces left in it joined into one, and the ends trimmed. */
-function withoutTemporary(title) {
-  const s = String(title == null ? '' : title);
-  HOURGLASSES.lastIndex = 0;
-  if (!HOURGLASSES.test(s)) return s;
-  HOURGLASSES.lastIndex = 0;
-  return s.split(HOURGLASSES).map((p) => p.trim()).filter(Boolean).join(' ').replace(/\s{2,}/g, ' ');
-}
-
-/** `title`, which may carry the other marks, with one hourglass before it when `on`, and none otherwise. */
-function withTemporary(title, on = true) {
-  const t = withoutTemporary(title);
-  if (!on) return t;
-  return t ? `${HOURGLASS} ${t}` : HOURGLASS;
-}
 
 /* The session ids of `id`'s subagents and theirs, from OpenCode's records ({ id, parentId }). */
 function descendants(records, id) {
@@ -177,4 +158,4 @@ function remover({ deleteSession, removePlan, removeScratch, lockFile, held, for
   };
 }
 
-module.exports = { createTemporary, remover, withTemporary, withoutTemporary, descendants, HOURGLASS, CONFIRM_MS };
+module.exports = { createTemporary, remover, descendants, CONFIRM_MS };
