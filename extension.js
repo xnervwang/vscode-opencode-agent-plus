@@ -22,6 +22,7 @@
  *   src/host/window-states.js     every window's open conversations, for Agent Plus's listAllConversations()
  *   src/host/reply-file.js        each conversation's latest reply beside its plan, for a steward to read
  *   src/host/steward.js           which stewards look after each conversation, and the handoffs to them
+ *   src/host/temporary.js         Agent Plus's temporary conversations: the hourglass on their tabs, and their deletion
  *   src/host/rewind.js            rewinding a conversation to before one of the user's messages (OpenCode 2)
  *   src/host/reply-images.js      reads the local image files a reply shows
  *   src/host/conversation-links.js   links to the conversations a reply names
@@ -54,6 +55,7 @@ const { logoFiles, tabIcons } = require('./src/host/logo');
 const marks = require('./src/shared/title-marks');
 const envelope = require('./src/shared/envelope');
 const ap = require('./src/host/agentplus-source');
+const temporary = require('./src/host/temporary');
 const { createWorkPlan } = require('./src/host/work-plan');
 const { createFileSearch } = require('./src/host/file-search');
 const { createSelectionTracker } = require('./src/host/selection');
@@ -241,6 +243,11 @@ function start(context, log, gate, channel) {
   };
 
   const replies = createReplyFiles({ dir: () => workplan.planDir(), log });
+  /* Which conversations Agent Plus has as temporary, once this extension has registered with it. */
+  const temps = temporary.createTemporary({ sourceId: ap.ID, log });
+  subs.push(temps);
+  /* A title as it is stored and shown in the rename box: without the marks the tabs draw. */
+  const plainTitle = (title) => temporary.withoutTemporary(marks.withoutMarks(title));
   const autoEdit = autoEditing.createAutoEdit({ memo: context.workspaceState });
   let manager = null;
   manager = createSessionManager({
@@ -698,15 +705,18 @@ function start(context, log, gate, channel) {
   const loadTimer = setTimeout(() => { loadRestored().catch((e) => log(`loading the restored chat tabs failed: ${(e && e.message) || e}`)); }, 8000);
   subs.push({ dispose: () => clearTimeout(loadTimer) });
 
-  /* Starts a conversation and opens its tab; resolves with its id, or '' when that failed. */
-  async function newConversationId() {
+  /* Starts a conversation and opens its tab; resolves with its id, or '' when that failed. A temporary one carries its
+     hourglass from its first title, and its id is given even when its tab did not open, so that Agent Plus registers it
+     and deletes it like any closed temporary conversation. */
+  async function newConversationId({ temporary: temp = false } = {}) {
     let s;
     const model = named();
     try { s = await backend.createSession(folder(), model ? { model } : {}); } catch (e) { fail('A new conversation could not be started', e); return ''; }
     if (!s || !s.id) { fail('A new conversation could not be started', 'OpenCode returned no session'); return ''; }
     noteVersion();
     made.set(s.id, s);
-    return (await openSession(s.id)) ? s.id : '';
+    if (temp) temps.starting(s.id);
+    return (await openSession(s.id)) || temp ? s.id : '';
   }
   const newConversation = () => newConversationId().then((id) => !!id);
 
@@ -747,10 +757,13 @@ function start(context, log, gate, channel) {
     focus: (id) => { if (link) link.focus(id); },
     busy: (id) => takeOver(id),
     ownWindow: (id) => locks.ownWindow(id),
-    label: (s) => marks.withMarks(s.title, { unseen: s.unseen, envelope: envelope.envelope(vscode) }),
-    titleOf: (id) => titleOf(id),
+    label: (s) => temporary.withTemporary(marks.withMarks(s.title, { unseen: s.unseen, envelope: envelope.envelope(vscode) }), temps.is(s.sessionId)),
+    titleOf: (id) => { const t = titleOf(id); return t && temps.is(id) ? temporary.withTemporary(t) : t; },
     iconFor,
-    onDidChangeLook: (fn) => envelope.onEnvelopeChange(vscode, fn),
+    onDidChangeLook: (fn) => {
+      const theme = envelope.onEnvelopeChange(vscode, fn), temp = temps.onDidChange(() => fn());
+      return { dispose: () => { theme.dispose(); temp.dispose(); } };
+    },
     log,
   });
   gate.useEditor(editor);
@@ -773,8 +786,10 @@ function start(context, log, gate, channel) {
   subs.push(listChanged.event(() => links.refresh()));
   /* Renames the conversation in OpenCode, and in this window at once when it is open here. */
   const renameConversation = async (id, title) => {
-    await backend.renameSession(id, title);
-    if (manager.get(id)) manager.update([{ id, title }]);
+    const plain = plainTitle(title);
+    if (!plain) throw new Error('the title has nothing but marks in it');
+    await backend.renameSession(id, plain);
+    if (manager.get(id)) manager.update([{ id, title: plain }]);
   };
 
   subs.push(
@@ -790,10 +805,10 @@ function start(context, log, gate, channel) {
       const id = conversationOf(arg);
       if (!id) return false;
       const s = manager.snapshot(id);
-      const title = await vscode.window.showInputBox({ prompt: 'New title for the conversation', value: (s && s.named && s.title) || titleOf(id),
-        validateInput: (v) => (v.trim() ? null : 'Enter a title.') });
-      if (title === undefined || !title.trim()) return false;
-      try { await renameConversation(id, marks.withoutMarks(title.trim())); } catch (e) { fail("Couldn't rename the conversation", e); return false; }
+      const title = await vscode.window.showInputBox({ prompt: 'New title for the conversation', value: plainTitle((s && s.named && s.title) || titleOf(id)),
+        validateInput: (v) => (plainTitle(v).trim() ? null : 'Enter a title.') });
+      if (title === undefined || !plainTitle(title).trim()) return false;
+      try { await renameConversation(id, plainTitle(title.trim())); } catch (e) { fail("Couldn't rename the conversation", e); return false; }
       return true;
     }),
     vscode.commands.registerCommand(`${brand.prefix}.forkConversation`, async (arg) => {
@@ -918,10 +933,21 @@ function start(context, log, gate, channel) {
     holder: (id) => locks.holder(id),
     otherWindows: () => windows.readAll(),
     open: (id) => openSession(id),
-    create: () => newConversationId(),
+    create: (where, opts) => newConversationId(opts),
     canRename: () => backend.canRename(),
     rename: (id, title) => renameConversation(id, title),
     remove: (id) => removeConversation(id),
+    temporary: temps,
+    removeTemporary: temporary.remover({
+      deleteSession: (id) => backend.deleteSession(id),
+      removePlan: (id) => workplan.removePlan(id),
+      removeScratch: (id) => workplan.removeScratch(id),
+      lockFile: (id) => locks.file(id),
+      held: (id) => !!locks.holder(id) || locks.held().includes(id),
+      forget: (id) => { drafts.delete(id); made.delete(id); titles.delete(id); folders.delete(id); autoEdit.set(id, false); nudge(); },
+      log,
+    }),
+    tabbed: (id) => chatTabs(id).length > 0,
     canFork: () => backend.canFork(),
     fork: async (id) => { const f = await backend.forkSession(id); folders.set(f.id, f.cwd); log(`forked ${id} as ${f.id}`); return openSession(f.id); },
     markViewed: (id, idle) => sessionIndex.view(id, idle),
@@ -975,7 +1001,7 @@ function start(context, log, gate, channel) {
   const stewards = createStewards({
     dir: () => workplan.planDir(),
     ids: () => manager.ids(),
-    title: (id) => { const s = manager.snapshot(id); return s ? marks.withoutMarks(s.title) : ''; },
+    title: (id) => { const s = manager.snapshot(id); return s ? plainTitle(s.title) : ''; },
     log,
   });
   subs.push(stewards, manager.onDidChange(() => stewards.opened()));
@@ -984,7 +1010,7 @@ function start(context, log, gate, channel) {
     dir: () => workplan.planDir(),
     ids: () => manager.ids(),
     rename: (id, title) => renameConversation(id, title),
-    strip: (title) => marks.withoutMarks(title),
+    strip: (title) => plainTitle(title),
     log,
   });
   subs.push(retitles, manager.onDidChange(() => retitles.opened()));
@@ -1015,6 +1041,8 @@ function start(context, log, gate, channel) {
       planBar.attach(r.core);
       links.attach(r.core);
       stewards.attach(r.core);
+      /* Agent Plus reads the features again with the next list it builds. */
+      if (temps.attach(r.core)) sessionSource.changed();
     }
     return vscode.commands.executeCommand('setContext', CONTEXT_AGENT_PLUS, r.accepted);
   }).catch((e) => log(`Agent Plus registration failed: ${(e && e.message) || e}`));
@@ -1026,6 +1054,7 @@ function start(context, log, gate, channel) {
       source: link.source, locks: () => locks.held(), settings: () => settings.options(), ready: settings.ready, windowFile: windows.file,
       send: (id, text) => manager.send(id, text), snapshot: (id) => manager.snapshot(id), replyFile: (id) => replies.fileOf(id),
       stewardFile: (id) => stewards.fileOf(id), stewardsWatching: () => stewards.watching(),
+      temporary: (id) => ({ supported: temps.supported(), marked: temps.is(id), registered: temps.registered(id) }),
       told: () => told.slice(), sound: () => soundOn, links: () => links.list(), infoRows: (id) => infoRows(id), mcp: () => showMcp(), chats: () => chats.size,
       zoneFile: () => path.join(workplan.planDir(), 'client-time-zone.json'), plan: () => ({ values: plan.values(), python: plan.python, notice: plan.planNotice(), dir: workplan.planDir(), launch: plan.launch(settings.options()).env }),
       backendInfo: () => backend.info(), downloadOffered: () => fetcher.offered,

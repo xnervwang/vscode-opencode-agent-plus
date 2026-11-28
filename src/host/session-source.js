@@ -23,6 +23,8 @@
  *   processes  this window, another VS Code window holding it, and each place elsewhere: more than one is a warning.
  *   delete     only a session that no VS Code window and no terminal interface has open, and that runs no turn
  *              anywhere. The core adds its own rules (archived, not pinned) before it asks.
+ *   temporary  while Agent Plus keeps temporary conversations (src/host/temporary.js): create starts one, and delete with
+ *              `temporary` takes only one Agent Plus has as temporary, closed everywhere, and with it only its own things.
  *   seen       written back to OpenCode's own record of what was read (/api/session/:id/view), which the terminal
  *              interface reads.
  *   notice     why the rows could not be read, above the list: OpenCode not found (no rows, with a button to download
@@ -30,8 +32,10 @@
  */
 
 const { within } = require('../opencode/session-index');
+const { descendants } = require('./temporary');
 
 const SCAN_MS = 10000;
+const FEATURES = Object.freeze(['sessions', 'sessionImport', 'sessionSeen', 'sessionsNotice', 'accountInfo']);
 const DB_POLL_MS = 3000;
 const ACCOUNT_MS = 5000;
 
@@ -75,10 +79,15 @@ const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n /
  *   holder(id)       another window that holds the conversation's lock, or null
  *   otherWindows()   optional: Promise of the conversations the other windows on this machine report
  *   open(id, where)  Promise<boolean>: opens it in a tab here
- *   create(where)    Promise<string>: starts a conversation in a tab here and returns its id
+ *   create(where, { temporary })  Promise<string>: starts a conversation in a tab here and returns its id
  *   canRename()      whether OpenCode can rename (2.x)
  *   rename(id, t)    Promise
  *   remove(id)       Promise: deletes it and its subagents' sessions
+ *   temporary        optional: src/host/temporary.js createTemporary, which conversations Agent Plus has as temporary
+ *   removeTemporary(id, { children, gone })  optional, needed with `temporary`: Promise, deletes a temporary conversation
+ *                    and its own things (src/host/temporary.js remover); `children` its subagents' session ids, `gone`
+ *                    when OpenCode no longer has it
+ *   tabbed(id)       optional: whether a tab of this window shows it, its page loaded or not
  *   canFork()        whether OpenCode can fork
  *   fork(id)         Promise: opens a copy of the conversation
  *   markViewed(id, idle)  optional Promise: OpenCode's record that the turn that ended at `idle` was seen
@@ -332,6 +341,23 @@ function createSessionSource(deps) {
     return '';
   }
 
+  /* Whether this window starts and deletes temporary conversations now. */
+  const canTemporary = () => {
+    try { return !!deps.temporary && typeof deps.removeTemporary === 'function' && deps.temporary.supported() === true; } catch (_) { return false; }
+  };
+
+  /* The delete Agent Plus asks for once a temporary conversation's grace period has run out. */
+  async function removeTemporary(id) {
+    if (!canTemporary()) return { sessionId: id, outcome: 'refused', reason: 'Not deleted: this window keeps no temporary conversations.' };
+    if (!deps.temporary.registered(id)) return { sessionId: id, outcome: 'refused', reason: 'Not deleted: it is not a temporary conversation.' };
+    const why = (await busyReason(id)) || (deps.tabbed && deps.tabbed(id) ? 'it has a tab in this window; close it first' : '');
+    if (why) return { sessionId: id, outcome: 'refused', reason: `Not deleted: ${why}.` };
+    const all = await deps.index.all();
+    await deps.removeTemporary(id, { children: descendants(all, id), gone: !all.some((r) => r.id === id) });
+    deps.index.invalidate();
+    return { sessionId: id, outcome: 'done' };
+  }
+
   async function one(action, id, args) {
     switch (action) {
       case 'open': {
@@ -348,6 +374,7 @@ function createSessionSource(deps) {
         return { sessionId: id, outcome: 'done' };
       }
       case 'delete': {
+        if (args && args.temporary === true) return removeTemporary(id);
         const why = await busyReason(id);
         if (why) return { sessionId: id, outcome: 'refused', reason: `Not deleted: ${why}.` };
         await deps.remove(id);
@@ -366,7 +393,7 @@ function createSessionSource(deps) {
   }
 
   const source = {
-    features: ['sessions', 'sessionImport', 'sessionSeen', 'sessionsNotice', 'accountInfo'],
+    get features() { return canTemporary() ? [...FEATURES, 'temporary'] : [...FEATURES]; },
     onDidChangeSessions: changed.event,
     onDidChangeAccountInfo: accountChanged.event,
     onDidChangeSessionsNotice: noticeChanged.event,
@@ -389,8 +416,11 @@ function createSessionSource(deps) {
 
     async runSessionAction(action, sessionIds, args) {
       if (action === 'create') {
+        const temporary = !!args && args.temporary === true;
+        if (temporary && !canTemporary()) return { results: [{ sessionId: '', outcome: 'refused', reason: 'This window starts no temporary conversations.' }] };
         try {
-          const id = await deps.create((args && args.where) || 'tab');
+          const id = await deps.create((args && args.where) || 'tab', temporary ? { temporary: true } : {});
+          if (temporary && id) deps.temporary.answered(id);
           fire();
           return { results: [{ sessionId: id || '', outcome: 'done' }] };
         } catch (e) { return { results: [{ sessionId: '', outcome: 'failed', reason: String((e && e.message) || e).slice(0, 300) }] }; }
