@@ -2204,6 +2204,38 @@ async function main() {
           'with opencodeAgentPlus.loadRestoredTabs on, a reload loads the chat tab behind another without a click, and the first tab is back in front', { early, loaded, front });
         await setLoad(false);
       }
+      // 7b. Messages delivered while a turn runs wait behind it: a supervisor's for the user, one from another
+      // conversation and a hand-off. A reload stops the turn; once the window is back, each is sent once, in the order
+      // delivered, and gets its own answer. Fake backend only: its turn runs until it is stopped.
+      if (!real) {
+        let page7 = await gapCi.pageOf(reloadCtx, { id: sessionId, text: firstText });
+        const kinds = [
+          { asks: 'Reply with only the word alpha.', head: 'Sent by the supervisor "Window test" for the user:\n', reply: 'alpha' },
+          { asks: 'Reply with only the word bravo.', head: 'Message from "Window test peer" (opencode-plus:ses_windowtestpeer0000000001), not from the user:\n', reply: 'bravo' },
+          { asks: 'Reply with only the word charlie.', head: 'Handoff from "Window test peer" (opencode-plus:ses_windowtestpeer0000000001), not a message from the user:\n', reply: 'Noted.' },
+        ];
+        if (page7) { await page7.fill('#input', 'Use the shell tool to run the command "sleep 600" in the foreground.'); await page7.press('#input', 'Enter'); }
+        const running = await until(async () => { const sn = await ext('return api.test.snapshot(arg);', sessionId); return sn && sn.activity === 'working' ? sn.activity : null; }, 30000, 300);
+        const queued = [];
+        for (const [i, k] of kinds.entries()) {
+          if (running) queued.push(await ext('return api.test.source.deliverAnswer(arg.id, arg.text, { deliveryId: arg.key });', { id: sessionId, text: k.head + k.asks, key: `window-test-reload-${i}` }, 20000));
+        }
+        await w.reload();
+        await until(() => ext('return !!(api && api.test);'), 60000);
+        page7 = await gapCi.pageOf(reloadCtx, { id: sessionId, text: firstText });
+        /* The page's messages and replies after the first of these, in order, once the conversation is idle again. */
+        const answered = !!page7 && await until(() => page7.evaluate((asks) => {
+          if (document.body.dataset.status !== 'idle') return null;
+          const rows = [...document.querySelectorAll('#log .msg.user, #log .msg.reply')].map((e) => ({ user: e.classList.contains('user'), text: e.textContent }));
+          const from = rows.findIndex((r) => r.user && r.text.includes(asks[0]));
+          const after = from < 0 ? [] : rows.slice(from);
+          return after.length >= asks.length * 2 ? after.map((r) => (r.user ? `> ${asks.findIndex((a) => r.text.includes(a))}` : r.text.trim())) : null;
+        }, kinds.map((k) => k.asks)), 60000, 500);
+        const want = kinds.flatMap((k, i) => [`> ${i}`, k.reply]);
+        check(!!running && queued.length === kinds.length && queued.every((q) => q && q.outcome === 'submitted')
+          && Array.isArray(answered) && answered.length === want.length && want.every((x, i) => answered[i] === x || (!x.startsWith('>') && answered[i].endsWith(x))),
+        'messages delivered while a turn runs (a supervisor\'s, another conversation\'s, a hand-off) are each sent once after a reload stops that turn, in their order, and each gets its answer', { running, queued, answered, want });
+      }
       await gapCi.closeTabs(call, reloadTabs.slice(1));
       await sleep(800);
 

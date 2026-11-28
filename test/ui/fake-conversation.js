@@ -93,9 +93,15 @@ function createFakeConversation(opts = {}) {
       return out;
     },
 
-    send(text) {
+    /* `steps`, when given, is the turn this message plays when it comes to play, in place of the script's next one. */
+    send(text, extra, steps) {
       fake.sent.push(text);
-      return enqueue({ text });
+      return enqueue({ text, extra, ...(Array.isArray(steps) ? { steps } : {}) });
+    },
+
+    /* The messages waiting in the queue, as the real conversation's unsent() gives them. */
+    unsent() {
+      return queue.filter((job) => !job.own).map((job) => ({ text: job.text, extra: job.extra || {} }));
     },
 
     /* A turn the agent begins by itself, as OpenCode does when a background task ends. */
