@@ -284,6 +284,24 @@ a switch says who took over and from whom. If no VS Code window shows the lead's
 tells the model to put questions for you in its work plan. No handoff is sent. If supervisors observe the conversation
 but none leads it, the note says no supervisor watches it, and the model has no `steward_handoff` tool.
 
+### Messages from a Supervisor
+
+When your lead supervisor sends a message through Agent Plus, it goes straight into your OpenCode Agent Plus conversation as a user message. It skips the message box, so anything you have typed there stays as you left it. If a turn is running, the message waits in the queue like one you send during a turn. The queued row shows a compass and the supervisor's name, and the message goes to the model when the turn ends.
+
+The message starts with an English line: `Sent by the supervisor "<title>" (<session id>) for the user:`. The model gets this line, and it stays in the conversation's record. The chat page hides the line and shows the message with a purple bar and a faint purple background.
+
+The time appears in the same column as the time on your own messages. After the time, you see a badge and a link. In Chinese, the badge reads `🧭 主管「<supervisor's conversation title>」代你发送` and the link reads `打开主管对话 ↗`. In English, they read `Sent for you by the supervisor "<title>"` and `Open the supervisor's conversation ↗`.
+
+Click the link to open the supervisor's conversation through Agent Plus, whichever extension the conversation belongs to. If the supervisor's conversation is in OpenCode Agent Plus, it opens in this window. When the chat is narrow, the badge shows only the compass and the supervisor's name. Click the badge to open the conversation.
+
+Sentences the supervisor adds itself have a mark such as `（主管的安排）`, `（主管查到的）` or `(the supervisor's arrangement)` and a background one shade lighter than the rest of the message. The light theme uses a deeper purple. High contrast themes keep the purple bar without the tinted background.
+
+By default, the badge and link use the language of the last few messages you typed yourself in this conversation. Messages from a supervisor do not count, and if your messages do not indicate a language, the badge and link use VS Code's display language. You can set `opencodeAgentPlus.supervisorBadgeLanguage` to `chinese` or `english` to fix the language. The default is `auto`, and the supervisor's title appears as written in any language.
+
+A supervisor's message still counts as yours. While the conversation waits for you to approve a permission or answer a question, it does not accept messages from the supervisor. Only you can answer the permission prompt.
+
+In the message outline on the right, a compass appears before each message from the supervisor.
+
 ## Conversation Brief
 
 On OpenCode 2, the model keeps a brief in each conversation's work plan with a short summary and the current status. This happens when you set [Token Mode](#token-mode) to All features (the default), or choose Custom and turn on `opencodeAgentPlus.conversationBrief`. The brief appears when you click the conversation in Agent Plus's Conversations view.

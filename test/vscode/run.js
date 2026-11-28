@@ -28,7 +28,9 @@
  * repository so OpenCode can restore files), a reply shows a local image, a shell command moved to the background shows
  * on the background pill until it ends, Esc stops a turn, the info box and the MCP list show, and a fork opens from the
  * tab's menu, listed beside the conversation in Agent Plus's session list. After the reload a replayed message keeps the
- * time it was sent. The icons are shot in the Extensions view, and on Agent Plus's rows once a second source is
+ * time it was sent. A supervisor's message delivered through the source goes into the conversation past the draft in the
+ * message box, waits in the queue during a turn, and shows its badge in both languages, both themes and a narrow log
+ * (lib/supervisor-message.js). The icons are shot in the Extensions view, and on Agent Plus's rows once a second source is
  * registered (Agent Plus draws a source's logo only then). The fake run goes through Agent Plus's session list with this
  * extension's conversations (lib/session-list.js): their rows, dots and stripes, the actions OpenCode carries out,
  * Recently closed, Find Conversation, the New bar, Account & usage, and the look in both themes and a narrow side bar. With OpenCode 1 the notice that the
@@ -2098,6 +2100,7 @@ async function main() {
     if (step('gap-host')) await require('./lib/gap-host').run({ page, call, ext, check, shot, until, sleep, frameWith, real, line, folder: p.folder, out: OUT, chatUris, front, home: p.agentHome });
     if (step('model-groups')) await require('./lib/model-groups').run({ page, call, check, until, sleep, shot, frameWith, real });
     if (step('prefill')) await require('./lib/prefill').run({ page, call, ext, check, shot, until, sleep, frameWith, chatUris, front, real });
+    if (step('supervisor-message')) await require('./lib/supervisor-message').run({ page, call, ext, check, shot, until, sleep, frameWith, chatUris, front, real });
   } catch (e) {
     check(false, 'the window steps ran to their end', (e && e.stack) || String(e));
     try { await shot('99-failure', { expect: 'The window as it was when the run failed.', note: String(e && e.message) }); } catch (_) { /* no window */ }

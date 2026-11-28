@@ -232,7 +232,9 @@
       if (!it || it.hidden === true) continue;
       if (it.kind === 'user') {
         n += 1;
-        const line = String(it.text || '').replace(/\s+/g, ' ').trim();
+        const words = String(it.text || '').replace(/\s+/g, ' ').trim();
+        /* A message a supervisor sent for the user starts with its compass. */
+        const line = it.supervisor ? `\u{1F9ED} ${words}`.trim() : words;
         out.push({ id: it.id, kind: 'user', n, at: it.at || 0,
           label: line.length > OUTLINE_CHARS ? `${line.slice(0, OUTLINE_CHARS - 1)}…` : line || '(no text)' });
       } else if (it.kind === 'compaction') {

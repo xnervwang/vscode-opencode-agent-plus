@@ -27,6 +27,12 @@
  * A tool item may also carry `change` (changeOf: the rows of what an edit, write or patch changes, replaced by the whole
  * file's change once a permission request brings it), `todos` (todowrite's list) and `file` (the file it reads or
  * writes, which the page links once the extension has found it).
+ *
+ * A message a supervisor conversation sent for the user starts with a line that names the supervisor (supervisorOf).
+ * The model reads that line; a user item for such a message carries `supervisor: { sessionId, title }` and, as `text`,
+ * the words after the line, and so does its entry in the queue. head().ownLanguage is 'zh' or 'en' for the language
+ * most of the user's own last OWN_LANGUAGES messages are in, those a supervisor sent left out, or '' when they do not
+ * tell.
  */
 
 const MAX_SHOWN = 20000;
@@ -38,6 +44,10 @@ const UNSOLICITED_NOTE = 'OpenCode started this turn on its own, for a backgroun
 /* The geographies of Bedrock's cross-Region model ids, with the names OpenCode's model list uses. */
 const REGIONS = { us: 'US', eu: 'EU', apac: 'APAC', jp: 'JP', au: 'AU', in: 'India', ca: 'Canada', 'us-gov': 'GovCloud', global: 'Global' };
 const REGION_PREFIX = /^(us-gov|us|eu|apac|jp|au|in|ca|global)\./;
+/* The first line of a message a supervisor sent for the user, as Claude Code Plus writes it; its builds before the
+   supervisor was renamed wrote "steward". The title is left out when the supervisor has none. */
+const SUPERVISOR_LINE = /^Sent by the (?:supervisor|steward) (?:"(.*)" )?\(([A-Za-z0-9][A-Za-z0-9_-]{0,199})\) for the user:[ \t]*$/i;
+const OWN_LANGUAGES = 5;
 
 function initialState() {
   return {
@@ -55,12 +65,43 @@ function initialState() {
     diffOrder: [],
     queued: [],
     qseq: 0,
+    own: [],
     retry: null,
     lastAt: 0,
     compaction: null,
     children: {},
     background: {},
   };
+}
+
+/* ---------- a supervisor's messages ---------- */
+
+/* { sessionId, title, body } when `text` starts with the line a supervisor's message starts with, `body` being the
+   words after that line; else null. */
+function supervisorOf(text) {
+  const t = String(text || '').replace(/^\s+/, '');
+  const nl = t.indexOf('\n');
+  const m = SUPERVISOR_LINE.exec((nl < 0 ? t : t.slice(0, nl)).replace(/\r$/, ''));
+  if (!m) return null;
+  return { sessionId: m[2], title: String(m[1] || '').replace(/\s+/g, ' ').trim().slice(0, 200), body: nl < 0 ? '' : t.slice(nl + 1) };
+}
+
+/* 'zh' when a message has at least as many Han characters as Latin words, 'en' when it has more words, '' for neither.
+   The note a saved message gets for its images is not the user's. */
+function languageOf(text) {
+  const t = String(text || '').replace(/\[\d+ images?\]/g, '');
+  const han = (t.match(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g) || []).length;
+  const words = (t.match(/[A-Za-z]+/g) || []).length;
+  if (!han && !words) return '';
+  return han >= words ? 'zh' : 'en';
+}
+
+/* The language most of `langs` (oldest first) are in; on a tie, the latest one's. */
+function ownLanguage(langs) {
+  const list = Array.isArray(langs) ? langs.filter((l) => l === 'zh' || l === 'en') : [];
+  if (!list.length) return '';
+  const zh = list.filter((l) => l === 'zh').length, en = list.length - zh;
+  return zh === en ? list[list.length - 1] : zh > en ? 'zh' : 'en';
 }
 
 /* ---------- formatting, shared with the tests ---------- */
@@ -667,13 +708,17 @@ function reduce(s, ev, now) {
       if (ev.synthetic === true) return s;
       const text = String(ev.text || '');
       let queued = s.queued;
-      const qi = queued.findIndex((q) => q.text.trim() === text.trim());
+      const qi = queued.findIndex((q) => (q.sent != null ? q.sent : q.text).trim() === text.trim());
       if (qi >= 0) queued = [...queued.slice(0, qi), ...queued.slice(qi + 1)];
-      const item = { kind: 'user', turn: s.turn ? s.turn.id : null, at, text };
+      const from = supervisorOf(text);
+      const item = { kind: 'user', turn: s.turn ? s.turn.id : null, at, text: from ? from.body : text };
+      if (from) item.supervisor = { sessionId: from.sessionId, title: from.title };
       if (typeof ev.messageId === 'string' && ev.messageId) item.messageId = ev.messageId;
       const shown = attachmentsOf(ev.attachments);
       if (shown.length) item.attachments = shown;
-      const r = append({ ...s, queued, lastAt: at }, item);
+      const lang = from ? '' : languageOf(text);
+      const own = lang ? [...s.own, lang].slice(-OWN_LANGUAGES) : s.own;
+      const r = append({ ...s, queued, own, lastAt: at }, item);
       return r.s;
     }
 
@@ -854,7 +899,9 @@ function reduce(s, ev, now) {
       const selections = Math.max(0, Math.floor(Number(ev.selections) || 0));
       if (!text.trim() && !images && !selections) return s;
       const qseq = s.qseq + 1;
-      const q = { id: `q${qseq}`, text, at };
+      const from = supervisorOf(text);
+      /* `sent` keeps the whole text, which its userMessage brings back. */
+      const q = from ? { id: `q${qseq}`, text: from.body, sent: text, supervisor: { sessionId: from.sessionId, title: from.title }, at } : { id: `q${qseq}`, text, at };
       if (images) q.images = images;
       if (selections) q.selections = selections;
       return { ...s, qseq, queued: [...s.queued, q] };
@@ -975,6 +1022,7 @@ function head(s) {
     costUsd: s.costKnown ? s.costUsd : null,
     costText: s.costKnown ? fmtCost(s.costUsd) : '',
     queued: s.queued,
+    ownLanguage: ownLanguage(s.own),
     retry: s.retry,
     turnStartedAt: s.turn ? s.turn.startedAt : null,
     pending: Object.keys(s.pending).length,
@@ -1018,4 +1066,8 @@ module.exports = {
   lineOps,
   todosOf,
   fileOf,
+  supervisorOf,
+  languageOf,
+  ownLanguage,
+  OWN_LANGUAGES,
 };
