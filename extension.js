@@ -519,7 +519,7 @@ function start(context, log, gate, channel) {
       }
       await backend.rewindCommit(id);
       const events = await e.conversation.reload();
-      chat.replaceHistory(historyFor(events).events, target.text);
+      chat.rewindView(target.itemId, historyFor(events).events, target.text);
       log(`rewound ${id} to before ${mid}`);
       return true;
     } finally {

@@ -421,6 +421,29 @@ ${hl}<script src="${media('kit.js')}"></script>
     if (typeof draft === 'string' && draft) this.post({ type: 'draft', text: draft });
   }
 
+  /* After a rewind, from the page's own view: keeps every row before the user message `itemId`, so the earlier turns
+     keep what OpenCode's history does not hold (answered questions and permission requests), and starts the sums
+     again, as replaceHistory() does. Falls back to replaceHistory(`events`) when that message is no longer shown. */
+  rewindView(itemId, events, draft) {
+    if (this.disposed) return;
+    const at = this.state.items.findIndex((it) => it.kind === 'user' && it.id === itemId);
+    if (at < 0) { this.replaceHistory(events, draft); return; }
+    const items = this.state.items.slice(0, at);
+    const shown = new Set(items.filter((it) => it.kind === 'permission').map((it) => it.requestId));
+    const diffOrder = this.state.diffOrder.filter((k) => shown.has(k));
+    const diffs = {};
+    for (const k of diffOrder) diffs[k] = this.state.diffs[k];
+    const last = items.length ? items[items.length - 1].at : 0;
+    this.state = {
+      ...vm.initialState(), seq: this.state.seq, qseq: this.state.qseq, title: this.state.title, model: this.state.model,
+      items, diffs, diffOrder, children: this.state.children, lastAt: typeof last === 'number' ? last : 0,
+    };
+    for (const [k, v] of openDiffs) if (v.panel === this && !shown.has(v.requestId)) openDiffs.delete(k);
+    publishDiffs();
+    if (this.ready) this.sendReset();
+    if (typeof draft === 'string' && draft) this.post({ type: 'draft', text: draft });
+  }
+
   sendReset() {
     this.posted = this.state;
     this.post({ type: 'reset', ...vm.toView(this.state) });
