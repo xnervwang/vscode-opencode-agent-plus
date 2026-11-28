@@ -2020,7 +2020,7 @@ async function main() {
         if (back.length) keepFrame('09-tab-switch-first-frame', back[0].data, { features: ['switching chat tabs'],
           expect: 'The first frame after switching back to an empty conversation: its tab is in front, and the chat area may still be the plain editor background. No black disc anywhere.' });
         if (shownAt >= 0) keepFrame('09b-tab-switch-page-shown', back[shownAt].data, { features: ['switching chat tabs'],
-          expect: 'The first frame that shows the conversation\'s page: model picker and small ring at the top, input box at the bottom. No unstyled controls.' });
+          expect: 'The first frame that shows the conversation\'s page: the empty-page hint in the middle and the message box at the bottom, with the model pill and the small ring in the row of buttons under its text. No unstyled controls.' });
         const hiddenText = 'Written while this tab was hidden.';
         await front(uris9[0]);
         await sleep(800);

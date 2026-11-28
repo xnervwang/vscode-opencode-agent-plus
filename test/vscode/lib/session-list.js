@@ -286,7 +286,7 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
       check(!!await h.wait((r) => h.find(r, blue, group)), 'an OpenCode conversation can be added to a group');
       await h.away();
       await shot('06f-sessions-group', { features: ['groups'],
-        expect: `Sections in this order: OPENCODE WORK (a folder icon, count 1) holding "${T.blue}", then UNGROUPED with the other OpenCode conversations, then ARCHIVED; each section header is a band with a line above and below.`,
+        expect: `Sections in this order: OPENCODE WORK (a folder icon, count 1) holding "${T.blue}", then UNGROUPED with the other OpenCode conversations, among them the two just unarchived, and no ARCHIVED section, which has nothing left in it; each section header is a band with a line above and below.`,
         part: SIDEBAR });
       await h.head('OpenCode work').click({ button: 'right' });
       await h.item('Delete Group').click();
