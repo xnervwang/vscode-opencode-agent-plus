@@ -176,6 +176,122 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
   margin-right: 6px;
   line-height: 19.5px;
 }
+
+/* A message a supervisor conversation sent for the user: a purple bar and tint instead of the focus colour, the time
+   first as on the user's own messages, then a badge naming the supervisor and a link that opens its conversation.
+   The sentences the supervisor added of its own are a shade lighter. */
+.msg.user.supervisor, .chip.chip-sup {
+  --sup: #c084fc;
+  --sup-bg: color-mix(in srgb, #9d6ad8 12%, var(--page-bg));
+  --sup-own-bg: color-mix(in srgb, #a855f7 21%, var(--page-bg));
+  --sup-own-fg: #d8b4fe;
+  --sup-badge-bg: color-mix(in srgb, #a855f7 22%, var(--page-bg));
+  --sup-badge-fg: #e9d5ff;
+  --sup-link: #a78bfa;
+}
+body.vscode-light .msg.user.supervisor, body.vscode-light .chip.chip-sup {
+  --sup: #7c3aed;
+  --sup-bg: color-mix(in srgb, #7c3aed 5%, var(--page-bg));
+  --sup-own-bg: color-mix(in srgb, #7c3aed 13%, var(--page-bg));
+  --sup-own-fg: #5b21b6;
+  --sup-badge-bg: color-mix(in srgb, #7c3aed 10%, var(--page-bg));
+  --sup-badge-fg: #5b21b6;
+  --sup-link: #6d28d9;
+}
+/* High contrast themes keep the theme's own text colour on the page's background; the bar, the outlines and the
+   dashed line under the supervisor's sentences carry the purple. */
+body.vscode-high-contrast .msg.user.supervisor, body.vscode-high-contrast .chip.chip-sup {
+  --sup-bg: var(--page-bg);
+  --sup-own-bg: transparent;
+  --sup-own-fg: var(--vscode-foreground);
+  --sup-badge-bg: transparent;
+  --sup-badge-fg: var(--vscode-foreground);
+  --sup-link: var(--vscode-textLink-foreground, var(--vscode-foreground));
+}
+body.vscode-high-contrast-light .msg.user.supervisor, body.vscode-high-contrast-light .chip.chip-sup {
+  --sup: #6d28d9;
+}
+.msg.user.supervisor .user-box {
+  background: var(--sup-bg);
+  border-color: color-mix(in srgb, var(--sup) 28%, transparent);
+  border-left-color: var(--sup);
+}
+body.vscode-high-contrast .msg.user.supervisor .user-box {
+  border-color: var(--vscode-contrastBorder, var(--sup));
+  border-left-color: var(--sup);
+}
+.msg.user.supervisor .meta {
+  float: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+  margin: 1px 0 4px;
+  line-height: 19.5px;
+}
+.sup-from {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+.sup-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 10px;
+  font-size: var(--small);
+  line-height: 20px;
+  color: var(--sup-badge-fg);
+  background: var(--sup-badge-bg);
+  border: 1px solid var(--sup);
+  border-radius: 11px;
+  white-space: nowrap;
+}
+.sup-full, .sup-short {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sup-short {
+  display: none;
+}
+button.sup-open {
+  padding: 0;
+  font-size: var(--small);
+  color: var(--sup-link);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.sup-badge:hover {
+  background: color-mix(in srgb, var(--sup) 30%, var(--page-bg));
+}
+body.vscode-high-contrast .sup-badge:hover {
+  background: transparent;
+  outline: 1px dashed var(--sup);
+}
+.sup-badge:focus-visible, button.sup-open:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}
+.msg.user.supervisor .sup-own {
+  padding: 1px 4px;
+  color: var(--sup-own-fg);
+  background: var(--sup-own-bg);
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+body.vscode-high-contrast .msg.user.supervisor .sup-own {
+  text-decoration: underline dashed var(--sup);
+  text-underline-offset: 3px;
+}
 .time, .figures {
   font-family: var(--mono);
   font-size: var(--small);
@@ -1238,6 +1354,19 @@ body.vscode-light .rail-btn {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.chip.chip-sup {
+  background: var(--sup-bg);
+  box-shadow: inset 3px 0 0 var(--sup);
+}
+.chip-from {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--small);
+  color: var(--sup-badge-fg);
+}
 #note {
   margin-bottom: 4px;
   font-size: 0.9em;
@@ -2011,6 +2140,16 @@ body.focus-view .focus-out {
   }
   .msg.user .meta {
     line-height: 16px;
+  }
+}
+/* Narrower still, as in a side bar, a supervisor's badge keeps its compass and the supervisor's name, and a click on it
+   opens the conversation the link beside it would. */
+@container (max-width: 480px) {
+  .sup-full, button.sup-open {
+    display: none;
+  }
+  .sup-short {
+    display: inline;
   }
 }
 

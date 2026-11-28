@@ -18,13 +18,13 @@
  *               image { id, ok, dataUrl | reason }, draft { text }, conversations { rev, list, self }, composer
  *               { ctrlEnter, attachFile, attachSelection }, permissionMode { shown, auto }, compose { refs, draft },
  *               prefill { id, text }, focus, detached { list }, view { focus, pin, toggle }, paths { results: [{ path,
- *               ok }] }; each carries the extension host's `now`.
+ *               ok }] }, supervisorBadge { mode, ui }; each carries the extension host's `now`.
  * Messages out: ready { tz }, send { text, images?, files?, ranges?, selections?, context? }, abort, permission, question
  *               { requestId, action, values }, viewDiff, setModel, setOption, reloadModels, connectProvider, copy,
  *               openLink, findFiles { query, seq }, addSelection, planBarOpen { part: 'plan' | 'answer' }, rewind
  *               { itemId }, forkFrom { itemId }, info, setSound { on }, image { id, src }, background,
  *               openConversation { sourceId, sessionId }, setPermissionMode { mode }, checkPaths { paths },
- *               openFile { path, line, col }, setFocusView { on }, prefilled { id, ok }.
+ *               openFile { path, line, col }, setFocusView { on }, prefilled { id, ok }, openSupervisor { sessionId, title }.
  *
  * With each message the page sends the editor's selection, or else the file open in the editor (the composer settings
  * say which), shown lit on the pill under the box; the pill's × leaves it out of this message, and a click on a selection
@@ -42,6 +42,10 @@
  * shown as a link and never fetched, so an image URL in a reply cannot send data anywhere.
  *
  * Replies link the other conversations they mention by title or id (agentPlusKit's mentions); a click opens one.
+ * A message a supervisor conversation sent for the user has a purple bar and background and, after its time, a badge
+ * naming the supervisor with a link that opens its conversation; the sentences the supervisor added of its own are a
+ * shade lighter. The badge's words follow supervisorBadge's setting, by default the language of the user's own
+ * messages here and otherwise VS Code's.
  * The rail on the right edge moves between the user's messages, and its middle button opens a list of them and of the
  * compaction points; a click scrolls to one. The Subagents button hides what subagents did and folds their progress,
  * but a subagent's request that still waits for the user stays. Both choices live in the page's state.
@@ -137,7 +141,55 @@
     return next && next.top < height ? -1 : at;
   }
 
-  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, HIGHLIGHT_MAX };
+  /* The mark a supervisor writes right after each sentence of its own in a message it sends for the user, in the
+     message's language. */
+  const OWN_MARK = /[（(][ \t]*(?:主管的安排|主管查到的|(?:the )?supervisor['’]s (?:arrangement|finding)s?|what the supervisor found|found by the supervisor)[ \t]*[）)]/gi;
+  /* Whether the text ends a sentence at index `i`: a full stop or a line break, or a space after an English one. */
+  const endsAt = (t, i) => /[\n。！？；!?;]/.test(t[i]) || (/[ \t]/.test(t[i]) && i > 0 && /[.!?]/.test(t[i - 1]));
+  /* The words of a supervisor's message as [{ text, own }] in order, `own` true for a sentence the supervisor added:
+     from the end of the sentence before it, or an earlier mark, through its mark. */
+  function supervisorParts(text) {
+    const t = String(text || '');
+    const out = [];
+    let from = 0;
+    OWN_MARK.lastIndex = 0;
+    for (let m = OWN_MARK.exec(t); m; m = OWN_MARK.exec(t)) {
+      let k = m.index;
+      while (k > from && /[ \t]/.test(t[k - 1])) k--;
+      if (k > from && /[。！？；.!?;…]/.test(t[k - 1])) k--;
+      while (k > from && !endsAt(t, k - 1)) k--;
+      while (k < m.index && /\s/.test(t[k])) k++;
+      if (k > from) out.push({ text: t.slice(from, k), own: false });
+      out.push({ text: t.slice(k, m.index + m[0].length), own: true });
+      from = m.index + m[0].length;
+    }
+    if (from < t.length || !out.length) out.push({ text: t.slice(from), own: false });
+    return out;
+  }
+
+  /* 'zh' or 'en' for the badge on a supervisor's message: `mode` is the setting (auto, chinese, english), `own` the
+     language of the user's own messages in the conversation ('' when they do not tell), `ui` VS Code's display
+     language. */
+  function badgeLanguage(mode, own, ui) {
+    if (mode === 'chinese') return 'zh';
+    if (mode === 'english') return 'en';
+    if (own === 'zh' || own === 'en') return own;
+    return /^zh\b/i.test(String(ui || '')) ? 'zh' : 'en';
+  }
+
+  /* The words of the badge in `lang`: the badge (`full`, and `short` for a narrow log), the link that opens the
+     supervisor's conversation, and the badge's tooltip. The title is shown as it is. */
+  function badgeWords(lang, title) {
+    const name = String(title || '').trim();
+    if (lang === 'zh') {
+      return { full: name ? `主管「${name}」代你发送` : '主管代你发送', short: name || '主管', open: '打开主管对话 ↗',
+        tip: `${name ? `主管「${name}」` : '主管'}替你发了这条消息，点击打开主管对话` };
+    }
+    return { full: name ? `Sent for you by the supervisor "${name}"` : 'Sent for you by a supervisor', short: name || 'Supervisor',
+      open: "Open the supervisor's conversation ↗", tip: `${name ? `The supervisor "${name}"` : 'A supervisor'} sent this message for you. Click to open its conversation.` };
+  }
+
+  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, HIGHLIGHT_MAX };
 }));
 
 (function () {
@@ -214,6 +266,11 @@
   const toRender = new Set();
   let head = null;
   let skew = 0;
+  /* The badge on a supervisor's message: the setting and VS Code's display language (supervisorBadge), and the
+     language of the user's own messages here (head.ownLanguage). */
+  let supBadge = { mode: 'auto', ui: '' };
+  let ownLang = '';
+  const supLang = () => P.badgeLanguage(supBadge.mode, ownLang, supBadge.ui);
   let ticker = null;
   let frame = 0;
   let stick = true;
@@ -689,6 +746,7 @@
       case 'user': {
         entry.el = el('div', 'msg user');
         const { meta, time } = metaRow();
+        entry.meta = meta;
         entry.time = time;
         entry.rewindBtn = el('button', 'rewind');
         entry.rewindBtn.type = 'button';
@@ -854,6 +912,41 @@
     if (!entry.row.parentElement) log.appendChild(entry.row);
   }
 
+  /* The badge after the time of a supervisor's message, and the link beside it that opens the supervisor's
+     conversation; in a narrow log the badge alone, its name and its compass, and a click on it opens the conversation. */
+  function paintSupervisor(entry) {
+    const sup = entry.item && entry.item.supervisor;
+    if (!sup) return;
+    if (!entry.sup) {
+      const box = el('span', 'sup-from');
+      const badge = el('button', 'sup-badge');
+      badge.type = 'button';
+      const full = el('span', 'sup-full'), short = el('span', 'sup-short');
+      badge.append(el('span', 'sup-icon', '\u{1F9ED}'), full, short);
+      const open = el('button', 'sup-open');
+      open.type = 'button';
+      box.append(badge, open);
+      entry.meta.appendChild(box);
+      entry.sup = { box, badge, full, short, open };
+    }
+    const lang = supLang();
+    const w = P.badgeWords(lang, sup.title);
+    const s = entry.sup;
+    s.box.dataset.session = sup.sessionId;
+    s.box.dataset.title = sup.title || '';
+    s.box.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    s.full.textContent = w.full;
+    s.short.textContent = w.short;
+    s.open.textContent = w.open;
+    s.badge.title = w.tip;
+    s.open.title = w.tip;
+    s.badge.setAttribute('aria-label', w.tip);
+  }
+  function paintSupervisors() {
+    for (const entry of nodes.values()) if (entry.sup || (entry.item && entry.item.supervisor)) paintSupervisor(entry);
+    if (head) paintQueued(head);
+  }
+
   function setOpen(entry, open) {
     entry.open = open;
     entry.el.classList.toggle('open', open);
@@ -868,7 +961,14 @@
         entry.time.textContent = stamp(item.at);
         if (item.turn != null && item.at) turnSent.set(item.turn, item.at);
         showRewind(entry);
-        entry.body.textContent = item.text;
+        entry.el.classList.toggle('supervisor', !!item.supervisor);
+        if (item.supervisor) {
+          paintSupervisor(entry);
+          entry.body.replaceChildren(...P.supervisorParts(item.text).map((part) => (part.own ? el('span', 'sup-own', part.text) : document.createTextNode(part.text))));
+        } else {
+          if (entry.sup) { entry.sup.box.remove(); entry.sup = null; }
+          entry.body.textContent = item.text;
+        }
         entry.att.replaceChildren(...(item.attachments || []).map((a) => el('span', `att att-${a.kind}`, a.kind === 'image' ? 'Image' : a.kind === 'selection' ? `Selection ${a.name}` : a.name)));
         entry.att.hidden = !(item.attachments && item.attachments.length);
         break;
@@ -1278,6 +1378,25 @@
     sendBtn.classList.toggle('empty', !typed);
   }
 
+  /* A message from a supervisor waits with its compass and the supervisor's name. */
+  function paintQueued(h) {
+    queuedEl.replaceChildren(...(h.queued || []).map((q) => {
+      const row = el('div', q.supervisor ? 'chip chip-sup' : 'chip');
+      const words = C.queuedText(q);
+      const text = el('span', 'chip-text', words);
+      text.title = words;
+      row.append(el('span', 'chip-label', 'Queued'));
+      if (q.supervisor) {
+        const w = P.badgeWords(supLang(), q.supervisor.title);
+        const from = el('span', 'chip-from', `\u{1F9ED} ${w.short}`);
+        from.title = w.full;
+        row.append(from);
+      }
+      row.append(text);
+      return row;
+    }));
+  }
+
   function applyHead(h) {
     head = h;
     document.title = h.title || 'New conversation';
@@ -1303,14 +1422,7 @@
       if (!modelMenu.hidden) renderModelMenu();
     }
 
-    queuedEl.replaceChildren(...(h.queued || []).map((q) => {
-      const row = el('div', 'chip');
-      const words = C.queuedText(q);
-      const text = el('span', 'chip-text', words);
-      text.title = words;
-      row.append(el('span', 'chip-label', 'Queued'), text);
-      return row;
-    }));
+    if ((h.ownLanguage || '') !== ownLang) { ownLang = h.ownLanguage || ''; paintSupervisors(); } else paintQueued(h);
 
     for (const entry of nodes.values()) showRewind(entry);
     renderBackground(h.background);
@@ -2061,6 +2173,13 @@
       api.postMessage({ type: 'openConversation', sourceId: conv.dataset.source || '', sessionId: conv.dataset.session || '' });
       return;
     }
+    const sup = target.closest('.sup-badge, .sup-open');
+    const from = sup && sup.closest('.sup-from');
+    if (from && from.dataset.session) {
+      e.preventDefault();
+      api.postMessage({ type: 'openSupervisor', sessionId: from.dataset.session, title: from.dataset.title || '' });
+      return;
+    }
     const file = target.closest('.file-link');
     if (file && file.dataset.path) {
       e.preventDefault();
@@ -2187,6 +2306,9 @@
       applyModels(m);
     } else if (m.type === 'conversations') {
       applyConversations(m);
+    } else if (m.type === 'supervisorBadge') {
+      supBadge = { mode: ['auto', 'chinese', 'english'].includes(m.mode) ? m.mode : 'auto', ui: typeof m.ui === 'string' ? m.ui : '' };
+      paintSupervisors();
     } else if (m.type === 'planBar') {
       const wasAtBottom = stick;
       applyPlanBar(m.summary && typeof m.summary === 'object' ? m.summary : null);

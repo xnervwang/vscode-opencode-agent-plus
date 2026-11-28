@@ -14,12 +14,15 @@
  * extension's conversations opens in this window unless another window has it open. Without Agent Plus, only this
  * extension's conversations are linked, and open here.
  *
- * Nothing is read unless a chat page is open and the setting is on. No editor API here.
+ * Nothing is read unless a chat page is open and the setting is on. No editor API here. openSession() is the exception:
+ * the badge on a supervisor's message opens the supervisor by its id alone, setting or not (see there).
  */
 const SOURCE = 'opencode-plus';
 const LABEL = 'OpenCode Agent Plus';
 const MAX_LISTED = 2000;
 const MAX_TITLE = 300;
+/* How long openSession() waits for Agent Plus's list of every conversation, which it builds only while something listens. */
+const OPEN_WAIT_MS = 5000;
 
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 
@@ -139,9 +142,43 @@ function createConversationLinks(deps) {
       if (core) { await deps.openCore(target); return 'agentPlus'; }
       return 'nowhere';
     },
+    /*
+     * A conversation named by its id alone, as the first line of a supervisor's message names the supervisor; `from` is
+     * this extension's conversation the message went to. The agent it belongs to is the one that lists it: the links'
+     * list, then the supervisors Agent Plus's stewardsOf() names for `from`, then Agent Plus's list of every
+     * conversation, listened to for up to `waitMs`, and last this extension's own sessions. Resolves as open() does.
+     */
+    async openSession(sessionId, { from = '', waitMs = OPEN_WAIT_MS } = {}) {
+      if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 200) return 'nowhere';
+      const want = sessionId.toLowerCase();
+      const same = (c) => !!c && typeof c.sessionId === 'string' && c.sessionId.toLowerCase() === want && typeof c.sourceId === 'string' && !!c.sourceId;
+      let hit = list.find(same) || null;
+      if (!hit && core && from && Array.isArray(core.features) && core.features.includes('stewardList') && typeof core.stewardsOf === 'function') {
+        try { const got = core.stewardsOf(SOURCE, from); hit = (Array.isArray(got) ? got : []).find(same) || null; } catch (e) { log(`conversation links: stewardsOf: ${(e && e.message) || e}`); }
+      }
+      if (!hit && usesCore()) {
+        const fromAll = () => { let got = []; try { got = core.allConversations(); } catch (_) { got = []; } return (Array.isArray(got) ? got : []).find(same) || null; };
+        hit = fromAll() || await new Promise((resolve) => {
+          let d = null, timer = null;
+          const done = (x) => { clearTimeout(timer); if (d) { try { d.dispose(); } catch (_) { /* gone */ } } resolve(x || null); };
+          timer = setTimeout(() => done(fromAll()), waitMs);
+          try { d = core.onDidChangeAllConversations(() => { const x = fromAll(); if (x) done(x); }); } catch (e) { log(`conversation links: ${(e && e.message) || e}`); done(null); }
+        });
+      }
+      if (!hit) {
+        let rows = [];
+        try { rows = ownEntries(await deps.own()); } catch (_) { rows = []; }
+        hit = rows.find(same) || null;
+      }
+      if (!hit) return 'nowhere';
+      const target = { sourceId: text(hit.sourceId, 80), sessionId: hit.sessionId, title: text(hit.title, MAX_TITLE), cwd: text(hit.cwd, 1000) };
+      if (target.sourceId === SOURCE && (await deps.openOwn(target.sessionId, !!core)) !== false) return 'here';
+      if (core) { await deps.openCore(target); return 'agentPlus'; }
+      return 'nowhere';
+    },
     list: () => list,
     dispose() { closed = true; unhook(); listeners.clear(); },
   };
 }
 
-module.exports = { createConversationLinks, entries, ownEntries, SOURCE, LABEL, MAX_LISTED };
+module.exports = { createConversationLinks, entries, ownEntries, SOURCE, LABEL, MAX_LISTED, OPEN_WAIT_MS };

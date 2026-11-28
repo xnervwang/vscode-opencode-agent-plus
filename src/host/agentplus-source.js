@@ -103,6 +103,8 @@ function emitter() {
 /*
  * deps:
  *   manager            src/host/session-manager.js
+ *   deliver(sessionId, text)  optional: sends a delivered message as manager.send does, and has the conversation's
+ *                      pages show it queued while a turn runs; manager.send otherwise
  *   planDir()          the plans folder (src/workplan planDir)
  *   planPath(id)       optional: src/workplan planPath
  *   brief()            optional: whether the conversations keep a brief in their plans now
@@ -138,7 +140,9 @@ function createAgentPlusSource(deps) {
     const busy = waitReason(typeof deps.manager.snapshot === 'function' ? deps.manager.snapshot(sessionId) : null);
     if (busy) return { outcome: 'notReceived', reason: busy };
     try {
-      deps.manager.send(sessionId, String(text));
+      /* Straight to the conversation, as a message the user sends: the message box and the draft in it stay as they are. */
+      if (typeof deps.deliver === 'function') deps.deliver(sessionId, String(text));
+      else deps.manager.send(sessionId, String(text));
       return { outcome: 'submitted' };
     } catch (e) {
       return { outcome: 'notReceived', reason: String((e && e.message) || e).slice(0, 200) };
