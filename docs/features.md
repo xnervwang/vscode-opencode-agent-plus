@@ -225,6 +225,28 @@ To move a conversation to the Archived section, hover over its row and click Arc
 
 Only you can delete a conversation; models and supervisors cannot, by design. To delete one, right-click its row in the Archived section and choose `Delete...` to open the confirmation prompt; this works only when no window or other process has the conversation open and nothing in it is running. Before you confirm, the prompt explains that deletion removes the conversation and its subagents' sessions from OpenCode's database. OpenCode Agent Plus also deletes the work plan and the folder it keeps for the conversation.
 
+### Temporary conversations
+
+Use a temporary conversation for a quick question you don't want to keep. Agent Plus deletes it after you close it. OpenCode Agent Plus supports temporary conversations when your installed Agent Plus provides them.
+
+In the New bar at the top of the Conversations list, click the hourglass button ("Make the next new conversation temporary"), then click New in tab. The button turns off after that one conversation. You can also run `Agent Plus: New Temporary Conversation` from the Command Palette. To make an ordinary conversation temporary while it's open in this window, right-click its row, choose `Make Temporary...`, then confirm.
+
+A temporary conversation stays out of all sections of the Conversations list, its search results and its counts. Its editor tab shows "⏳ " before the title. The mark appears only on the tab. The rename box shows the title without it, and if you type an hourglass there, OpenCode Agent Plus removes it before OpenCode stores the title.
+
+When you close the tab and nothing else has the conversation open or is running it, you see a notification. With the default wait, it reads: `Temporary conversation "<title>" was closed. It is deleted in 10 minutes.` Click Keep to turn it into an ordinary conversation that appears in the list again and has no hourglass on its tab. Click Delete Now to delete it at once.
+
+Set `agentPlus.temporaryConversations.deleteAfterMinutes` to change the wait (default 10 minutes, range 1 to 1440). Reopening the conversation before the wait ends cancels deletion. When you close the tab, Agent Plus saves the deletion time on disk. If VS Code quits or your machine restarts during the wait, Agent Plus deletes the conversation once it's due when it next lists conversations after startup; it also checks once an hour.
+
+OpenCode Agent Plus leaves the conversation in place and tries again at the next check if any of these conditions apply:
+
+- The conversation is open in a VS Code window, including a tab in this window whose page hasn't loaded yet.
+- OpenCode's terminal interface, `opencode run` or OpenCode's background service is using the conversation.
+- A turn is running.
+
+Deletion removes the conversation's session and its subagents' sessions from OpenCode. For the conversation and each subagent, OpenCode Agent Plus deletes the work plan and the files kept next to it, the latest reply file, the supervisor file, handoff files and the scratch folder. It also deletes lock files that nothing holds anymore, along with the unsent draft and the Edit automatically choice this window kept for the conversation. If OpenCode no longer has the session, OpenCode Agent Plus still deletes the files it kept for it.
+
+Deletion leaves files in your repository or working folder untouched. It also leaves worktrees and any detached commands the conversation started alone.
+
 ### Account & usage
 
 For the OpenCode conversation you have in front, the OpenCode part of Account & usage at the top of the list shows the provider, model, cost, and token count. It also shows the total cost of all your OpenCode conversations since midnight in your time zone. When there is nothing to show, the part keeps one row that says why: OpenCode was not found, no provider is configured, OpenCode's usage figures are not available, or OpenCode responded but has nothing recorded for today.
