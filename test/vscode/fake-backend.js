@@ -354,7 +354,8 @@ function createOpenCode() {
   const putBack = (file, text) => { if (text === null) fs.rmSync(file, { force: true }); else fs.writeFileSync(file, text); };
 
   function handle(saved) {
-    const picked = { mode: 'build', effort: 'default' };
+    /* OpenCode 2 loads a session on the effort its last turn ran with, as a recorded session/load answer shows. */
+    const picked = { mode: 'build', effort: saved.variant || 'default' };
     const messageId = () => `msg_${crypto.randomBytes(8).toString('hex')}`;
     const c = createFakeConversation({ turns: saved.events.length ? [] : demoTurns(), stepMs: 60, messageId,
       turnStart: () => (picked.effort !== 'default' ? { effort: picked.effort } : {}) });
