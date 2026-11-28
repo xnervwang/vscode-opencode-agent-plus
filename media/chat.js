@@ -125,7 +125,8 @@
 
   /* The index of the user message to pin at the top of the log: the last one scrolled out of sight above, unless the
      next is within `height` of the top; -1 for none. `rects` are the { top, bottom } of the message boxes, in order,
-     from the top of the log. */
+     from the top of the log. `height` may be a function of that index, for a pin whose height depends on the message
+     it would show. */
   function pinIndex(rects, height) {
     let at = -1;
     for (let i = 0; i < (rects || []).length; i++) {
@@ -134,7 +135,8 @@
     }
     if (at < 0) return -1;
     const next = rects[at + 1];
-    return next && next.top < height ? -1 : at;
+    if (!next) return at;
+    return next.top < (typeof height === 'function' ? height(at) : height) ? -1 : at;
   }
 
   return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, HIGHLIGHT_MAX };
@@ -1220,12 +1222,21 @@
     const users = view.pin ? [...nodes.values()].filter((e) => e.item && e.item.kind === 'user' && e.el.getClientRects().length) : [];
     const top = log.getBoundingClientRect().top;
     const rects = users.map((e) => { const r = (e.el.querySelector('.user-box') || e.el).getBoundingClientRect(); return { top: r.top - top, bottom: r.bottom - top }; });
-    const i = P.pinIndex(rects, (pinEl.offsetHeight || 30) + 8);
+    const fill = (e) => {
+      pinTime.textContent = stamp(e.item.at);
+      if (pinText.textContent !== e.item.text) pinText.textContent = e.item.text;
+    };
+    /* The pin's height with the message it would show: one line or two, so measured with that text in it. */
+    const height = (k) => {
+      fill(users[k]);
+      pinEl.hidden = false;
+      return pinEl.offsetHeight + 8;
+    };
+    const i = P.pinIndex(rects, height);
     if (i < 0) { pinEl.hidden = true; pinnedId = ''; return; }
     const e = users[i];
     pinnedId = e.item.id;
-    pinTime.textContent = stamp(e.item.at);
-    if (pinText.textContent !== e.item.text) pinText.textContent = e.item.text;
+    fill(e);
     pinEl.dataset.item = e.item.id;
     pinEl.hidden = false;
   }
