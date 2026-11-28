@@ -1690,6 +1690,18 @@ async function main() {
               && !/a message from the steward/.test(JSON.stringify(latest)),
             'when the turn ends, the latest reply is written beside the plan: the message just sent and the reply to it, and not the refused one', { latest, shown: await lastReply() });
 
+            // 3m2. A message delivered through the source while the user has typed something and not sent it: the
+            // message starts its own turn, and the message box still holds what the user typed.
+            const draft = 'A note the user has typed but not sent';
+            await chat.fill('#input', draft);
+            const beforeDraft = await figures();
+            const withDraft = await ext('return api.test.source.deliverAnswer(arg, "Reply with only the word four.", { deliveryId: "window-test-draft" });', sessionId);
+            await waitTurn(beforeDraft, '14b');
+            const kept = await chat.inputValue('#input');
+            check(!!withDraft && withDraft.outcome === 'submitted' && (await figures()) > beforeDraft && kept === draft,
+              'a message delivered through the source while the user has typed something runs as its own turn and leaves the message box as it was', { withDraft, kept });
+            await chat.fill('#input', '');
+
             // 3n. A reply in a tab not in front: an envelope after its title, gone once the tab comes to the front.
             await call('return vscode.commands.executeCommand("opencodeAgentPlus.newConversation");');
             const secondId = await until(async () => {

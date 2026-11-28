@@ -889,7 +889,10 @@ function createOpenCode(opts = {}) {
         if (h.model && h.modelGen !== p.gen) await applyModel(p);
         if (h.pendingOptions.size) await applyOptions(p);
         if (item.aborted) result = { stopReason: 'cancelled' };
-        else result = await Promise.race([p.conn.request('session/prompt', { sessionId: id, prompt: item.prompt }, { timeoutMs: 0 }), item.givenUp]);
+        else {
+          item.sent = true;
+          result = await Promise.race([p.conn.request('session/prompt', { sessionId: id, prompt: item.prompt }, { timeoutMs: 0 }), item.givenUp]);
+        }
       } catch (e) {
         error = e;
       }
@@ -940,9 +943,16 @@ function createOpenCode(opts = {}) {
           let giveUp;
           const givenUp = new Promise((_, reject) => { giveUp = reject; });
           givenUp.catch(() => {});
-          queue.push({ text: String(text || ''), prompt, attachments, done: resolve, aborted: false, givenUp, giveUp });
+          queue.push({ text: String(text || ''), extra: x, prompt, attachments, done: resolve, aborted: false, sent: false, givenUp, giveUp });
           drain();
         });
+      },
+      /* The messages OpenCode has not been given yet, in order, each { text, extra } as send() was called with: the
+         running turn's while its prompt has not gone (it waits for OpenCode to start or to restart), marked
+         running: true, then those queued behind it. */
+      unsent() {
+        const first = h.running && !h.running.sent && !h.running.aborted ? [{ text: h.running.text, extra: h.running.extra, running: true }] : [];
+        return [...first, ...queue.map((item) => ({ text: item.text, extra: item.extra }))];
       },
       /* Stops the running turn and drops the messages queued behind it. */
       abort() {
