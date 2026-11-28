@@ -573,9 +573,9 @@ function createOpenCode() {
       if (demo && DEMOS[demo[1]]) c.script(DEMOS[demo[1]]());
       const m = /^Say: ([\s\S]+)$/.exec(String(text));
       if (!m) {
+        /* The answer goes with the message, so that messages queued behind a turn each get their own. */
         const steps = !demo && answer(String(text), extra);
-        if (steps) c.script(steps);
-        return send.call(c, text, extra);
+        return send.call(c, text, extra, steps || undefined);
       }
       const turnId = `say-${++said}`;
       setTimeout(() => {
