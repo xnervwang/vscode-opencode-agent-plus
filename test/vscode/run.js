@@ -28,7 +28,9 @@
  * repository so OpenCode can restore files), a reply shows a local image, a shell command moved to the background shows
  * on the background pill until it ends, Esc stops a turn, the info box and the MCP list show, and a fork opens from the
  * tab's menu, listed beside the conversation in Agent Plus's session list. After the reload a replayed message keeps the
- * time it was sent. The icons are shot in the Extensions view, and on Agent Plus's rows once a second source is
+ * time it was sent. A supervisor's message delivered through the source goes into the conversation past the draft in the
+ * message box, waits in the queue during a turn, and shows its badge in both languages, both themes and a narrow log
+ * (lib/supervisor-message.js). The icons are shot in the Extensions view, and on Agent Plus's rows once a second source is
  * registered (Agent Plus draws a source's logo only then). The fake run goes through Agent Plus's session list with this
  * extension's conversations (lib/session-list.js): their rows, dots and stripes, the actions OpenCode carries out,
  * Recently closed, Find Conversation, the New bar, Account & usage, and the look in both themes and a narrow side bar. With an
@@ -749,7 +751,7 @@ async function main() {
         check(!!linked && linked.every((x) => x.session === forkId && x.source === 'opencode-plus') && linked.some((x) => /OpenCode Agent Plus conversation ses_/.test(x.tip)),
           "a reply naming another conversation by its title and by its id links both, not the page's own id, and a link's hover names the conversation", { linked: linked || await convLinks(chat) });
         await shot('04v-conversation-links', { features: ['links to other conversations'],
-          expect: 'The last reply reads "The copy is 「Renamed in the fake run (fork)」, session ses_… ; this one is ses_…." where the fork\'s title inside the corner brackets and the first session id are links (link colour, dotted underline) and the second id, this conversation\'s own, is plain text. A column "YOUR MESSAGES" on the right lists the two messages.',
+          expect: 'The last reply reads "The copy is 「Renamed in the fake run (fork)」, session ses_… ; this one is ses_…." where the fork\'s title inside the corner brackets and the first session id are links (link colour, dotted underline) and the second id, this conversation\'s own, is plain text. The outline of your messages is closed: nothing covers the top right of the log.',
           part: '#workbench\\.parts\\.editor' });
         const went = linked ? await followLink(chat, forkId) : null;
         check(!!went, 'a click on such a link opens that conversation in its own tab', { went, active: await activeUri() });
@@ -759,7 +761,7 @@ async function main() {
 
         // 4u. The outline of the two messages.
         await outlineStep(chat, '04u-outline',
-          'Over the top right of the conversation a framed list with a "Filter your messages" box lists the two user messages, each with its date and time ("Hello there, please fix the failing test", then "Say: The copy is …"); the log is scrolled to the first message, which has a thin focus-coloured outline; the middle of the five small buttons on the right edge, a list icon, shows as pressed.');
+          'Over the top right of the conversation a framed list with a "Filter your messages" box lists the two user messages, each with its date and time ("Hello there, please fix the failing test", then "Say: The copy is …"); the log is scrolled to the first message, which has a thin focus-coloured outline; the middle of the five small buttons on the right edge, the one that opens and closes the list, shows a chevron pointing right, while it points left with the list closed.');
 
         // 4t. The subagent filter, on subagent items posted to the page the way the extension posts them.
         const quiet = await subagentView(chat);
@@ -2022,7 +2024,7 @@ async function main() {
         if (back.length) keepFrame('09-tab-switch-first-frame', back[0].data, { features: ['switching chat tabs'],
           expect: 'The first frame after switching back to an empty conversation: its tab is in front, and the chat area may still be the plain editor background. No black disc anywhere.' });
         if (shownAt >= 0) keepFrame('09b-tab-switch-page-shown', back[shownAt].data, { features: ['switching chat tabs'],
-          expect: 'The first frame that shows the conversation\'s page: model picker and small ring at the top, input box at the bottom. No unstyled controls.' });
+          expect: 'The first frame that shows the conversation\'s page: the empty-page hint in the middle and the message box at the bottom, with the model pill and the small ring in the row of buttons under its text. No unstyled controls.' });
         const hiddenText = 'Written while this tab was hidden.';
         await front(uris9[0]);
         await sleep(800);
@@ -2100,6 +2102,7 @@ async function main() {
     if (step('gap-host')) await require('./lib/gap-host').run({ page, call, ext, check, shot, until, sleep, frameWith, real, line, folder: p.folder, out: OUT, chatUris, front, home: p.agentHome });
     if (step('model-groups')) await require('./lib/model-groups').run({ page, call, check, until, sleep, shot, frameWith, real });
     if (step('prefill')) await require('./lib/prefill').run({ page, call, ext, check, shot, until, sleep, frameWith, chatUris, front, real });
+    if (step('supervisor-message')) await require('./lib/supervisor-message').run({ page, call, ext, check, shot, until, sleep, frameWith, chatUris, front, real });
     if (step('temp-conversation')) await require('./lib/temporary').run({ page, call, ext, check, shot, until, sleep });
   } catch (e) {
     check(false, 'the window steps ran to their end', (e && e.stack) || String(e));

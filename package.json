@@ -435,6 +435,21 @@
           "default": true,
           "markdownDescription": "Turn another conversation's title or session ID in a reply into a link that opens that conversation. With Agent Plus, conversations of its other agents are linked too."
         },
+        "opencodeAgentPlus.supervisorBadgeLanguage": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "chinese",
+            "english"
+          ],
+          "enumDescriptions": [
+            "The language most of your own recent messages in that conversation are in, or VS Code's display language when they do not tell.",
+            "Chinese.",
+            "English."
+          ],
+          "default": "auto",
+          "markdownDescription": "The language of the badge on a message that a supervisor conversation sent for you, which names the supervisor and opens its conversation. The supervisor's title is shown as it is."
+        },
         "opencodeAgentPlus.focusView": {
           "type": "boolean",
           "default": false,

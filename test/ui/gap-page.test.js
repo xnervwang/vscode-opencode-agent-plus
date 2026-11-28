@@ -284,6 +284,12 @@ test('the pinned prompt is the last of your messages scrolled out above, until t
   assert.equal(P.pinIndex([{ top: -10, bottom: 20 }], 40), -1, 'still partly in sight');
   assert.equal(P.pinIndex([{ top: -100, bottom: -60 }], 40), 0, 'the last message of the conversation');
   assert.equal(P.pinIndex([], 40), -1);
+  const asked = [];
+  const tall = (i) => { asked.push(i); return 60; };
+  assert.equal(P.pinIndex([{ top: -100, bottom: -60 }, { top: 50, bottom: 80 }], tall), -1,
+    "a pin two lines tall for that message would cover the next one, which a one-line height would not");
+  assert.deepEqual(asked, [0], 'the height is asked for the message the pin would show');
+  assert.equal(P.pinIndex([{ top: -100, bottom: -60 }, { top: 70, bottom: 100 }], tall), 0);
 });
 
 test('the page: thinking starts folded, a todo list starts open, an edit row opens to its change, Submit looks idle until answered', () => {

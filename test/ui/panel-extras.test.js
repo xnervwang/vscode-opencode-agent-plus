@@ -144,6 +144,42 @@ test('a new history redraws the page whole, keeps the model, and puts the rewoun
   chat.dispose();
 });
 
+test('a rewind keeps the rows before the rewound message, the answered request and question included', async () => {
+  const { panel, chat, conversation } = setup({ rewind: () => {} }, []);
+  panel.fromPage({ type: 'ready' });
+  await settle();
+  conversation.emit({ type: 'turnStart', turnId: 't1', at: 10 });
+  conversation.emit({ type: 'userMessage', text: 'keep', at: 10 });
+  conversation.emit({ type: 'permission', requestId: 'p-1', request: { kind: 'execute', tool: 'bash', summary: 'ls' }, at: 11 });
+  conversation.emit({ type: 'permissionSettled', requestId: 'p-1', decision: 'allowOnce', at: 12 });
+  conversation.emit({ type: 'question', requestId: 'q-1', message: 'Red or blue?', schema: { type: 'object', properties: { colour: { type: 'string', enum: ['Red', 'Blue'] } } }, at: 13 });
+  conversation.emit({ type: 'questionSettled', requestId: 'q-1', action: 'accept', content: { colour: 'Blue' }, at: 14 });
+  conversation.emit({ type: 'turnEnd', turnId: 't1', reason: 'endTurn', at: 20 });
+  conversation.emit({ type: 'turnStart', turnId: 't2', at: 30 });
+  conversation.emit({ type: 'userMessage', text: 'drop', at: 30 });
+  conversation.emit({ type: 'turnEnd', turnId: 't2', reason: 'endTurn', at: 40 });
+  await settle();
+  const drop = chat.state.items.find((i) => i.kind === 'user' && i.text === 'drop');
+  panel.posted.length = 0;
+  chat.rewindView(drop.id, [{ type: 'turnStart', turnId: 'replay-1', at: 10 }, { type: 'userMessage', text: 'keep', at: 10 }, { type: 'turnEnd', turnId: 'replay-1', reason: 'endTurn', at: 20 }], 'drop');
+  const reset = posted(panel, 'reset').pop();
+  assert.deepEqual(reset.items.filter((i) => i.kind === 'user').map((i) => i.text), ['keep']);
+  assert.deepEqual(reset.items.filter((i) => i.kind === 'permission' || i.kind === 'question').map((i) => [i.kind, i.decision != null]), [['permission', true], ['question', true]]);
+  assert.equal(chat.state.status, 'idle');
+  assert.equal(posted(panel, 'draft').pop().text, 'drop');
+  conversation.emit({ type: 'turnStart', turnId: 't3', at: 50 });
+  conversation.emit({ type: 'userMessage', text: 'again', at: 50 });
+  conversation.emit({ type: 'text', delta: 'Here is ', at: 51 });
+  conversation.emit({ type: 'text', delta: 'the rest', at: 52 });
+  conversation.emit({ type: 'turnEnd', turnId: 't3', reason: 'endTurn', at: 53 });
+  await settle();
+  assert.equal(chat.state.items.filter((i) => i.kind === 'text').pop().text, 'Here is the rest', "a reply after the rewind gets every piece of its text");
+  panel.posted.length = 0;
+  chat.rewindView('i999', [{ type: 'turnStart', turnId: 'replay-2', at: 10 }, { type: 'userMessage', text: 'from history', at: 10 }, { type: 'turnEnd', turnId: 'replay-2', reason: 'endTurn', at: 20 }], '');
+  assert.deepEqual(posted(panel, 'reset').pop().items.filter((i) => i.kind === 'user').map((i) => i.text), ['from history'], 'a message no longer shown: the history is drawn instead');
+  chat.dispose();
+});
+
 test('the info box shows the rows the host sends, or the error when getting them fails', async () => {
   let fail = false;
   const { panel, chat } = setup({ info: async () => { if (fail) throw new Error('OpenCode is not running'); return [{ label: 'Session', value: 'ses_x' }, { label: 'Folder', value: '/w' }, { value: 'no label' }]; } }, []);

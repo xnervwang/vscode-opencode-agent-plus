@@ -46,6 +46,13 @@
  *   detached   () => [{ pid, command, startedAt }] or a promise of them: the conversation's detached commands
  *              (src/host/detached.js), looked for when a turn starts or ends and when the background list opens
  *   readRange  (path, startLine, endLine) => text or null: lines of a file named with @<path>#L.. in a message
+ *   supervisor { badge(): { mode, ui }, open(sessionId, title, conversationId) }: the setting for the words of the badge
+ *              on a supervisor's message (auto, chinese or english) and VS Code's display language, sent to the page as
+ *              'supervisorBadge' and again by postSupervisorBadge(); and opening the supervisor a badge names
+ *              ('openSupervisor' { sessionId, title }), which resolves to 'nowhere' when it is found nowhere
+ *
+ * delivered(text) is called for a message that reaches the conversation without the page, such as one Agent Plus
+ * delivers for a supervisor: while a turn runs, the page shows it queued, as one the user sends from the box.
  *
  * compose({ refs, draft }) puts @ references or a draft into the message box, after any text already there, and
  * focuses it; before the page has loaded, it waits. prefill(text, ms) does the same when Agent Plus asks, and
@@ -233,6 +240,7 @@ class ChatPanel {
     this.forkFrom = typeof opts.forkFrom === 'function' ? opts.forkFrom : null;
     this.detached = typeof opts.detached === 'function' ? opts.detached : null;
     this.readRange = typeof opts.readRange === 'function' ? opts.readRange : null;
+    this.supervisor = opts.supervisor && typeof opts.supervisor.badge === 'function' ? opts.supervisor : null;
     /* Messages for the page held until it has loaded: compose, prefill and focus. */
     this.waiting = [];
     this.prefills = new Map();
@@ -421,6 +429,30 @@ ${hl}<script src="${media('kit.js')}"></script>
     if (typeof draft === 'string' && draft) this.post({ type: 'draft', text: draft });
   }
 
+  /* After a rewind, from the page's own view: keeps every row before the user message `itemId`, so the earlier turns
+     keep what OpenCode's history does not hold (answered questions and permission requests), and starts the sums
+     again, as replaceHistory() does. An item's id gives its place in the list (view-model's indexOf), so the count
+     of ids goes back to the rows kept. Falls back to replaceHistory(`events`) when that message is no longer shown. */
+  rewindView(itemId, events, draft) {
+    if (this.disposed) return;
+    const at = this.state.items.findIndex((it) => it.kind === 'user' && it.id === itemId);
+    if (at < 0) { this.replaceHistory(events, draft); return; }
+    const items = this.state.items.slice(0, at);
+    const shown = new Set(items.filter((it) => it.kind === 'permission').map((it) => it.requestId));
+    const diffOrder = this.state.diffOrder.filter((k) => shown.has(k));
+    const diffs = {};
+    for (const k of diffOrder) diffs[k] = this.state.diffs[k];
+    const last = items.length ? items[items.length - 1].at : 0;
+    this.state = {
+      ...vm.initialState(), seq: items.length, qseq: this.state.qseq, title: this.state.title, model: this.state.model,
+      items, diffs, diffOrder, children: this.state.children, lastAt: typeof last === 'number' ? last : 0,
+    };
+    for (const [k, v] of openDiffs) if (v.panel === this && !shown.has(v.requestId)) openDiffs.delete(k);
+    publishDiffs();
+    if (this.ready) this.sendReset();
+    if (typeof draft === 'string' && draft) this.post({ type: 'draft', text: draft });
+  }
+
   sendReset() {
     this.posted = this.state;
     this.post({ type: 'reset', ...vm.toView(this.state) });
@@ -434,6 +466,7 @@ ${hl}<script src="${media('kit.js')}"></script>
     this.postView();
     this.postComposer();
     this.postPermissionMode();
+    this.postSupervisorBadge();
     if (this.models || this.modelsError) this.postModels();
     else this.loadModels();
     this.lookForDetached(0);
@@ -451,6 +484,22 @@ ${hl}<script src="${media('kit.js')}"></script>
     if (!this.ready || this.disposed) return;
     this.postComposer();
     this.postSelection();
+  }
+
+  postSupervisorBadge() {
+    if (!this.ready || this.disposed) return;
+    let b = {};
+    try { b = this.supervisor ? this.supervisor.badge() || {} : {}; } catch (_) { b = {}; }
+    let ui = typeof b.ui === 'string' ? b.ui : '';
+    if (!ui) { try { ui = String((this.vscode.env && this.vscode.env.language) || ''); } catch (_) { ui = ''; } }
+    this.post({ type: 'supervisorBadge', mode: ['auto', 'chinese', 'english'].includes(b.mode) ? b.mode : 'auto', ui: ui.slice(0, 40) });
+  }
+
+  /* A message that goes to the conversation without the page: shown queued while a turn runs, as the 'send' case does. */
+  delivered(text) {
+    if (this.disposed) return;
+    const t = String(text || '');
+    if (t.trim() && this.state.status !== 'idle') this.dispatch({ type: 'ui.queued', text: t });
   }
 
   postPermissionMode() {
@@ -802,6 +851,16 @@ ${hl}<script src="${media('kit.js')}"></script>
         const sessionId = String(msg.sessionId || '').slice(0, 200);
         if (!this.links || !sourceId || !sessionId) break;
         Promise.resolve().then(() => this.links.open(sourceId, sessionId)).catch((err) => this.showError(err));
+        break;
+      }
+      case 'openSupervisor': {
+        const sessionId = String(msg.sessionId || '').slice(0, 200);
+        if (!sessionId || !this.supervisor || typeof this.supervisor.open !== 'function') break;
+        const title = String(msg.title || '').slice(0, 200);
+        const own = typeof this.conversation.id === 'string' ? this.conversation.id : '';
+        Promise.resolve().then(() => this.supervisor.open(sessionId, title, own)).then((r) => {
+          if (r === 'nowhere') this.showError(new Error(`The supervisor's conversation ${title ? `"${title}" ` : ''}(${sessionId}) was not found in any window Agent Plus reads.`));
+        }, (err) => this.showError(err));
         break;
       }
       case 'checkPaths':

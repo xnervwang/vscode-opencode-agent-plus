@@ -339,6 +339,21 @@ function start(context, log, gate, channel) {
     if (e.affectsConfiguration(`${brand.prefix}.openCodeModels`)) for (const c of chats) c.postModels();
   }));
 
+  /* The badge on a supervisor's message (opencodeAgentPlus.supervisorBadgeLanguage), and the supervisor it opens. */
+  const supervisor = {
+    badge: () => ({ mode: String(vscode.workspace.getConfiguration(brand.prefix).get('supervisorBadgeLanguage') || 'auto'), ui: vscode.env.language }),
+    open: (sessionId, title, from) => links.openSession(sessionId, { from }),
+  };
+  subs.push(vscode.workspace.onDidChangeConfiguration((e) => {
+    if (e.affectsConfiguration(`${brand.prefix}.supervisorBadgeLanguage`)) for (const c of chats) c.postSupervisorBadge();
+  }));
+  /* A message Agent Plus delivers goes to the conversation as one the user sends does, never through a message box. */
+  const deliverHere = (id, text) => {
+    const e = manager.get(id);
+    if (e) for (const c of chats) if (!c.disposed && c.conversation === e.conversation) c.delivered(text);
+    manager.send(id, text);
+  };
+
   /* Shared by the chat tabs. A tab lists files only while @ is being typed, and follows the selection only while it is
      open. */
   const files = createFileSearch({ vscode });
@@ -387,6 +402,7 @@ function start(context, log, gate, channel) {
         return mentions.rangeText(file, from, to, { open: doc ? doc.getText() : null });
       },
       links,
+      supervisor,
       planBar: {
         summary: () => planBar.summaryOf(entry.id),
         onDidChange: (fn) => planBar.follow(entry.id, fn),
@@ -526,7 +542,7 @@ function start(context, log, gate, channel) {
       }
       await backend.rewindCommit(id);
       const events = await e.conversation.reload();
-      chat.replaceHistory(historyFor(events).events, target.text);
+      chat.rewindView(target.itemId, historyFor(events).events, target.text);
       log(`rewound ${id} to before ${mid}`);
       return true;
     } finally {
@@ -976,6 +992,7 @@ function start(context, log, gate, channel) {
   let logo;
   link = ap.createAgentPlusSource({
     manager,
+    deliver: (id, text) => deliverHere(id, text),
     planDir: () => workplan.planDir(),
     planPath: (id) => workplan.planPath(id),
     brief: () => plan.brief(),

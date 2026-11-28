@@ -11,6 +11,7 @@
  * own OpenCode process, and two of them driving one session would talk over each other.
  */
 const { EventEmitter } = require('events');
+const { supervisorOf } = require('../ui/view-model');
 
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/;
 
@@ -121,7 +122,12 @@ function createSessionManager(deps) {
       case 'userMessage':
         if (ev.synthetic === true) return;
         e.lastUserAt = at; e.lastActiveAt = at;
-        if (!e.title && typeof ev.text === 'string' && ev.text.trim()) e.title = ev.text.trim().split('\n')[0].slice(0, 80);
+        if (!e.title && typeof ev.text === 'string') {
+          /* A supervisor's message names its supervisor on its first line; the title comes from the words after it. */
+          const from = supervisorOf(ev.text);
+          const words = (from ? from.body : ev.text).trim();
+          if (words) e.title = words.split('\n')[0].slice(0, 80);
+        }
         break;
       case 'permission':
         e.asking.set(ev.requestId, { tool: (ev.request && ev.request.tool) || '', kind: 'permission' });

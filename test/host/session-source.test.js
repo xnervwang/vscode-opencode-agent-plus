@@ -276,6 +276,18 @@ test('Account & usage, given at once from the last reading: the provider and mod
   assert.deepEqual(none.rows.map((r) => r.label), ['Today, all conversations']);
 });
 
+test("Account & usage names the conversation in front as the list does, by the title this window has for it before OpenCode's record has one", async () => {
+  const here = { ses_a: { title: 'Retry once, then reply', model: 'amazon-bedrock/x.grok' } };
+  const { source } = setup({ records: [rec('ses_a', { title: '' })], here });
+  let told = 0;
+  source.onDidChangeAccountInfo(() => { told++; });
+  source.accountInfo({ sessionId: 'ses_a' });
+  for (let i = 0; i < 50 && !told; i++) await new Promise((r) => setTimeout(r, 5));
+  assert.equal(source.accountInfo({ sessionId: 'ses_a' }).conversation.title, 'Retry once, then reply');
+  here.ses_a.title = 'New conversation';
+  assert.equal(source.accountInfo({ sessionId: 'ses_a' }).conversation.title, 'New conversation', 'with no title anywhere, the placeholder');
+});
+
 test('with nothing else to show, OpenCode\'s part of Account & usage keeps one row with the reason', async () => {
   const read = async (source) => {
     source.accountInfo({ sessionId: '' });

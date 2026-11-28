@@ -17,6 +17,8 @@
  * pixel, a file by its text). Prompts that test/vscode/run.js would send to a real model get scripted answers like
  * a model's (PROMPTS below): a turn may write files in the folder, start a subagent, move a
  * command to the background, ask a question, or start a turn of its own when its background work ends.
+ * A message a supervisor sent for the user (its first line names the supervisor) is answered by the prompt on its last
+ * line, or else with a short reply of its own, never with the script's next turn.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -305,6 +307,7 @@ const PROMPTS = [
   ]],
   [/^Reply with exactly (?:the following line and nothing else, and do not use any tool|this line and nothing else): ([\s\S]+)$/, (m) => streamText(m[1], 24)],
   [/^Reply with only the word (\w+)\.$/, (m) => streamText(m[1], 12)],
+  [/^Wait (\d{1,2}) seconds, then reply with only the word (\w+)\.$/, (m) => [{ wait: Number(m[1]) * 1000 }, ...streamText(m[2], 12)]],
   [/^\/compact$/, () => [
     { type: 'compaction', status: 'running' },
     { wait: 300 },
@@ -354,7 +357,8 @@ function createOpenCode() {
   const putBack = (file, text) => { if (text === null) fs.rmSync(file, { force: true }); else fs.writeFileSync(file, text); };
 
   function handle(saved) {
-    const picked = { mode: 'build', effort: 'default' };
+    /* OpenCode 2 loads a session on the effort its last turn ran with, as a recorded session/load answer shows. */
+    const picked = { mode: 'build', effort: saved.variant || 'default' };
     const messageId = () => `msg_${crypto.randomBytes(8).toString('hex')}`;
     const c = createFakeConversation({ turns: saved.events.length ? [] : demoTurns(), stepMs: 60, messageId,
       turnStart: () => (picked.effort !== 'default' ? { effort: picked.effort } : {}) });
@@ -394,11 +398,13 @@ function createOpenCode() {
     const answer = (text, extra) => {
       const got = received(extra);
       if (got.attachments.length) return [{ type: 'userMessage', text, attachments: got.attachments, messageId: messageId() }, ...streamText(got.lines.join('\n'), 16)];
+      const from = /^\s*Sent by the (?:supervisor|steward) [^\n]* for the user:[ \t]*\r?\n([\s\S]*)$/i.exec(text);
+      const asked = from ? (from[1].trim().split(/\r?\n/).pop() || '').trim() : text.trim();
       for (const [re, make] of PROMPTS) {
-        const m = re.exec(text.trim());
+        const m = re.exec(asked);
         if (m) return make(m, t);
       }
-      return null;
+      return from ? streamText('Noted; on it.', 12) : null;
     };
     Object.assign(c, {
       id: saved.id, cwd: saved.cwd, title: saved.title, status: 'idle', waitingTool: '', lastUserAt: saved.lastUserAt, lastReplyAt: saved.lastReplyAt,
