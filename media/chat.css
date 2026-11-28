@@ -131,9 +131,10 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
   pointer-events: none;
   text-align: center;
 }
+/* One line in an editor tab; it wraps only in a log too narrow for it. */
 #welcome p {
   margin: 0;
-  max-width: 300px;
+  max-width: min(520px, calc(100% - 40px));
   line-height: 1.6;
 }
 #log:not(:empty) ~ #welcome {
