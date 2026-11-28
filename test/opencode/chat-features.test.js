@@ -133,6 +133,33 @@ test('2.x: images and files go with a message as image, resource_link and resour
   assert.equal(prompts(agents[0])[3][1].type, 'image', 'an array is still taken as the images');
 });
 
+test('messages sent while a turn runs go one at a time, in the order sent, each as its own prompt', async (t) => {
+  const { oc, agents } = setup(t, 'v2-attach.jsonl');
+  const s = await oc.createSession(CWD, { model: HAIKU });
+  const order = [];
+  s.on((ev) => { if (ev.type === 'userMessage' || ev.type === 'turnEnd') order.push(ev.type === 'userMessage' ? ev.text : 'end'); });
+  const first = s.send('Sent by the supervisor "Night" for the user:\nFirst message.');
+  const second = s.send('Sent by the supervisor "Docs" for the user:\nSecond message.');
+  const third = s.send('Third message, typed by the user.', { files: [{ path: abs('/work/project/notes.txt') }] });
+  assert.deepEqual(s.unsent().map((m) => m.text), ['Sent by the supervisor "Night" for the user:\nFirst message.',
+    'Sent by the supervisor "Docs" for the user:\nSecond message.', 'Third message, typed by the user.'],
+  'none has gone to OpenCode yet, the first one included');
+  assert.deepEqual(s.unsent()[2].extra, { files: [{ path: abs('/work/project/notes.txt') }] }, 'each with what it was sent with');
+  assert.deepEqual(s.unsent().map((m) => m.running === true), [true, false, false], 'the first is the running turn\'s');
+  await Promise.all([first, second, third]);
+  assert.deepEqual(s.unsent(), [], 'once they have run nothing is left');
+  assert.deepEqual(prompts(agents[0]).map((p) => p.filter((b) => b.type === 'text').map((b) => b.text)), [
+    ['Sent by the supervisor "Night" for the user:\nFirst message.'],
+    ['Sent by the supervisor "Docs" for the user:\nSecond message.'],
+    ['Third message, typed by the user.'],
+  ]);
+  assert.deepEqual(order, [
+    'Sent by the supervisor "Night" for the user:\nFirst message.', 'end',
+    'Sent by the supervisor "Docs" for the user:\nSecond message.', 'end',
+    'Third message, typed by the user.', 'end',
+  ], 'each starts once the one before it has ended');
+});
+
 test('a selection goes as text when OpenCode takes no embedded context; a file link names its type', () => {
   const a = abs('/w/a.js');
   const w = fileUrl('/w');
