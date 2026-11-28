@@ -167,6 +167,13 @@ test('a rewind keeps the rows before the rewound message, the answered request a
   assert.deepEqual(reset.items.filter((i) => i.kind === 'permission' || i.kind === 'question').map((i) => [i.kind, i.decision != null]), [['permission', true], ['question', true]]);
   assert.equal(chat.state.status, 'idle');
   assert.equal(posted(panel, 'draft').pop().text, 'drop');
+  conversation.emit({ type: 'turnStart', turnId: 't3', at: 50 });
+  conversation.emit({ type: 'userMessage', text: 'again', at: 50 });
+  conversation.emit({ type: 'text', delta: 'Here is ', at: 51 });
+  conversation.emit({ type: 'text', delta: 'the rest', at: 52 });
+  conversation.emit({ type: 'turnEnd', turnId: 't3', reason: 'endTurn', at: 53 });
+  await settle();
+  assert.equal(chat.state.items.filter((i) => i.kind === 'text').pop().text, 'Here is the rest', "a reply after the rewind gets every piece of its text");
   panel.posted.length = 0;
   chat.rewindView('i999', [{ type: 'turnStart', turnId: 'replay-2', at: 10 }, { type: 'userMessage', text: 'from history', at: 10 }, { type: 'turnEnd', turnId: 'replay-2', reason: 'endTurn', at: 20 }], '');
   assert.deepEqual(posted(panel, 'reset').pop().items.filter((i) => i.kind === 'user').map((i) => i.text), ['from history'], 'a message no longer shown: the history is drawn instead');
