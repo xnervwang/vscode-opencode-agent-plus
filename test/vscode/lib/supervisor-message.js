@@ -78,10 +78,17 @@ async function run(t) {
       };
     });
     const own = [...log.querySelectorAll('.msg.user:not(.supervisor)')].map((m) => ({ at: kids.indexOf(m), text: m.querySelector('.bubble').textContent,
-      timeLeft: Math.round(m.querySelector('.time').getBoundingClientRect().left), bar: getComputedStyle(m.querySelector('.user-box')).borderLeftColor }));
+      timeLeft: Math.round(m.querySelector('.time').getBoundingClientRect().left), bar: getComputedStyle(m.querySelector('.user-box')).borderLeftColor,
+      tint: getComputedStyle(m.querySelector('.user-box')).backgroundColor }));
+    /* The theme's blue and the page's background, as the page resolves them. */
+    const probe = document.createElement('div');
+    probe.style.cssText = 'color: var(--vscode-charts-blue); background: var(--page-bg); position: absolute; width: 0; height: 0;';
+    log.appendChild(probe);
+    const blue = getComputedStyle(probe).color, pageBg = getComputedStyle(probe).backgroundColor;
+    probe.remove();
     const replies = [...log.querySelectorAll('.msg.reply')].map((m) => ({ at: kids.indexOf(m), text: m.textContent }));
     return {
-      sups, own, replies, users: log.querySelectorAll('.msg.user').length, input: document.getElementById('input').value, status: document.body.dataset.status,
+      sups, own, replies, blue, pageBg, users: log.querySelectorAll('.msg.user').length, input: document.getElementById('input').value, status: document.body.dataset.status,
       queued: [...document.querySelectorAll('#queued .chip')].map((c) => ({ sup: c.classList.contains('chip-sup'), from: (c.querySelector('.chip-from') || {}).textContent || '',
         text: (c.querySelector('.chip-text') || {}).textContent || '' })),
       line: log.textContent.includes('Sent by the supervisor'), width: log.clientWidth, light: document.body.classList.contains('vscode-light'),
@@ -115,11 +122,13 @@ async function run(t) {
   "the page leaves out the supervisor's first line, keeps its words, and gives the sentence the supervisor added a lighter shade", s1);
   check(!!s1 && !!mine && s1.timeFirst && s1.badgeAfterTime && Math.abs(s1.timeLeft - mine.timeLeft) <= 1 && s1.bar === 'rgb(192, 132, 252)' && s1.bar !== mine.bar,
     "its time is in the same column as the user's own messages, the badge comes after the time, and its bar is purple", { s1, mine });
+  check(!!mine && mine.bar === after1.blue && mine.tint !== after1.pageBg && mine.tint !== s1.tint,
+    "the user's own message has the theme's blue for its bar and a faint blue fill, as the supervisor's has its purple", { mine, blue: after1.blue, page: after1.pageBg, sup: s1 && s1.tint });
   check(!!s1 && s1.lang === 'en' && s1.full === 'Instruction from supervisor Fleet lead' && s1.open === "Open the supervisor's conversation ↗" && s1.fullShown && s1.openShown && !s1.shortShown,
     "in VS Code's English display language the badge reads as the supervisor's instruction, and it and the link are in English", s1);
   await toLast(chat);
   await picture('sm1-supervisor-english-dark', { features: ['supervisor message', 'supervisor badge'],
-    expect: `The chat tab with three messages: the user's "Reply with only the word one." in a box with a blue bar, its reply "one", then a box with a purple bar and a faint purple background. That box starts with its time in the same column as the user's message, then a rounded purple badge "🧭 Instruction from supervisor Fleet lead" and an underlined link "Open the supervisor's conversation ↗". Below are the three lines of the message; the middle one, ending "(the supervisor's arrangement)", sits on a slightly lighter purple patch in a lighter purple. No line starting "Sent by the supervisor". The reply "two" follows. The message box holds "${DRAFT}".` });
+    expect: `The chat tab with three messages: the user's "Reply with only the word one." in a box with a blue bar and a faint blue background, its reply "one", then a box with a purple bar and a faint purple background. That box starts with its time in the same column as the user's message, then a rounded purple badge "🧭 Instruction from supervisor Fleet lead" and an underlined link "Open the supervisor's conversation ↗". Below are the three lines of the message; the middle one, ending "(the supervisor's arrangement)", sits on a slightly lighter purple patch in a lighter purple. No line starting "Sent by the supervisor". The reply "two" follows. The message box holds "${DRAFT}".` });
 
   // S4. During a turn, a supervisor's message waits in the queue, after the turn, and the draft stays.
   await chat.fill('#input', 'Wait 6 seconds, then reply with only the word three.');
@@ -174,13 +183,17 @@ async function run(t) {
   // S7. The light theme.
   await theme(LIGHT);
   const light = await until(async () => { const l = await look(chat); return l.light && l.sups.length === 3 ? l : null; }, 15000);
+  check(!!light && light.own.length > 0 && light.own.every((o) => o.bar === light.blue && o.tint !== light.pageBg),
+    "in the light theme the user's own messages keep the theme's blue bar and a faint blue fill", light && { own: light.own.map((o) => [o.bar, o.tint]), blue: light.blue, page: light.pageBg });
   check(!!light && light.sups.every((s) => s.bar === 'rgb(124, 58, 237)') && light.sups[2].ownTint !== light.sups[2].tint,
     'in the light theme the bar is a deeper purple, the tint very faint, and the supervisor\'s sentence a shade more purple', light && light.sups.map((s) => [s.bar, s.tint, s.ownTint]));
   await chat.evaluate(() => { const ms = document.querySelectorAll('#log .msg.user.supervisor'); ms[ms.length - 1].scrollIntoView({ block: 'center' }); });
   await picture('sm4-supervisor-chinese-light', { features: ['supervisor message', 'light theme'],
-    expect: 'The light theme: the supervisor\'s message has a deeper purple bar and a very faint purple background; its badge has dark purple words on a pale purple fill with a purple outline, and "打开主管对话 ↗" is underlined in dark purple. The sentence ending "（主管的安排）" sits on a slightly more purple patch in dark purple. The user\'s own messages keep their blue bar. Every word reads clearly.' });
+    expect: 'The light theme: the supervisor\'s message has a deeper purple bar and a very faint purple background; its badge has dark purple words on a pale purple fill with a purple outline, and "打开主管对话 ↗" is underlined in dark purple. The sentence ending "（主管的安排）" sits on a slightly more purple patch in dark purple. The user\'s own messages keep their blue bar and a very faint blue background. Every word reads clearly.' });
   await theme(CONTRAST);
   const hc = await until(async () => { const l = await look(chat); return l.contrast && !l.light && l.sups.length === 3 ? l : null; }, 15000);
+  check(!!hc && hc.own.every((o) => o.tint === hc.pageBg && o.bar === hc.blue),
+    "in a high contrast theme the user's own messages are on the page's own background with the blue bar", hc && { own: hc.own.map((o) => [o.bar, o.tint]), page: hc.pageBg });
   check(!!hc && hc.sups.every((s) => s.bar === 'rgb(192, 132, 252)' && s.badgeFg === hc.fg) && hc.sups[2].ownFg === hc.fg,
     "in a high contrast theme the bar stays purple and the badge and the supervisor's sentence take the theme's own text colour", hc && { fg: hc.fg, sups: hc.sups.map((s) => [s.bar, s.badgeFg, s.ownFg]) });
   await picture('sm4b-supervisor-high-contrast', { features: ['supervisor message', 'high contrast theme'],

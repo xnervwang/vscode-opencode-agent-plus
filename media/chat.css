@@ -154,19 +154,33 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
   justify-content: center;
 }
 
-/* The user's messages: boxed, with a bar down the left edge and the time before the text. */
+/* The user's messages: boxed, with a bar down the left edge and the time before the text, tinted with the theme's
+   blue as a supervisor's message is with its purple, and by the same share of the colour. */
 .msg.user {
   position: relative;
   margin: 18px 0 14px;
+  --own: var(--vscode-charts-blue, #3794ff);
+  --own-bg: color-mix(in srgb, var(--own) 12%, var(--page-bg));
+}
+body.vscode-light .msg.user {
+  --own: var(--vscode-charts-blue, #1a85ff);
+  --own-bg: color-mix(in srgb, var(--own) 5%, var(--page-bg));
+}
+body.vscode-high-contrast .msg.user {
+  --own-bg: var(--page-bg);
 }
 .msg.user .user-box {
   display: flow-root;
   padding: 4px 6px 4px 8px;
-  background: var(--vscode-input-background);
-  color: var(--vscode-input-foreground);
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--vscode-focusBorder);
+  background: var(--own-bg);
+  color: var(--vscode-foreground);
+  border: 1px solid color-mix(in srgb, var(--own) 28%, transparent);
+  border-left: 3px solid var(--own);
   border-radius: 6px;
+}
+body.vscode-high-contrast .msg.user .user-box {
+  border-color: var(--vscode-contrastBorder, var(--own));
+  border-left-color: var(--own);
 }
 .msg.user .bubble {
   white-space: pre-wrap;
