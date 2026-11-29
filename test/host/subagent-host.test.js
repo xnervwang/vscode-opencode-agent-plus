@@ -34,8 +34,12 @@ function conv() {
   };
 }
 
+const dirs = [];
+test.after(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
+
 async function managerWith(looking) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-sh-'));
+  dirs.push(dir);
   const made = [];
   const manager = createSessionManager({
     locks: createLocks({ dir, pid: 1000, alive: () => true }),
