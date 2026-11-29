@@ -6,7 +6,7 @@
 /*
  * A chat page whose script does not arrive (src/ui/page-rebuild.js), for test/vscode/run.js after its other steps. The
  * installed extension's media/chat.js is moved away while a new conversation opens, so the page's request for it
- * fails, as one does for a page made while the webview service worker is being installed again. With the file put
+ * fails, as requests do for a page made while the webview service worker is being installed again. With the file put
  * back as soon as the page reports it, the page built 2 s later works: it shows the model and answers a message. Kept
  * away, the page is built again twice, the log says it was left as it is, and no third build comes once the file is
  * back.
@@ -89,14 +89,14 @@ async function run(t) {
         part: '#workbench\\.parts\\.editor', settle: 0 });
     }
     const up = await until(async () => { const s = await pageNow(); return s && s.ran && s.model && !/Loading models/.test(s.model) ? s : null; }, 30000, 300);
-    check(!!up, 'with the file back, the page built again runs its script and shows the model', up && { model: up.model });
+    check(!!up, 'with the file back, the new page runs its script and shows the model', up && { model: up.model });
     const once = await builds(id);
     check(!!once && once.built === 1 && !once.gaveUp, 'it was built again once', once);
     if (up) {
       await up.frame.fill('#input', 'Say: built again and answering');
       await up.frame.press('#input', 'Enter');
       const answered = await until(() => up.frame.evaluate(() => (document.querySelector('#log').textContent.split('built again and answering').length > 2 ? true : null)), 30000);
-      check(!!answered, 'the page built again sends a message and shows the reply');
+      check(!!answered, 'the new page sends a message and shows the reply');
       await shot('rb2-built-again', { features: ['page built again'],
         expect: 'The same chat tab, now working: the user message "Say: built again and answering" and the reply "built again and answering" in the log, and the model pill showing the model.',
         part: '#workbench\\.parts\\.editor' });

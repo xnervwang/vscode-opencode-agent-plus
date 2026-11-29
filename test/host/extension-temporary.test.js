@@ -28,7 +28,7 @@ const SOURCE = 'opencode-plus';
 const HOURGLASS = '⏳';
 const memento = (m) => ({ get: (k, d) => (m.has(k) ? m.get(k) : d), update: async (k, v) => { m.set(k, v); }, keys: () => [...m.keys()] });
 
-/* Agent Plus with the members of its feature 'temporary'; `ids` is what it has as temporary for this source. */
+/* Agent Plus with the members of its feature 'temporary'; `ids` are the conversations it has as temporary. */
 const listeners = new Set();
 const core = {
   version: '1.13.0',
@@ -98,7 +98,7 @@ test('a temporary conversation from the create action to its deletion', async ()
   core.tell();
   assert.strictEqual(panel.title, `${HOURGLASS} New conversation`);
 
-  /* The rename box shows the title without the mark, and the title stored loses one typed in. */
+  /* The rename box shows the title without the hourglass, and a title typed with one is stored without it. */
   control.state.inputAnswer = `${HOURGLASS} Temp notes`;
   assert.strictEqual(await control.state.handlers['opencodeAgentPlus.renameConversation'](id), true);
   assert.ok(!String(control.state.inputs[control.state.inputs.length - 1].value).includes(HOURGLASS), 'the rename box has no hourglass');

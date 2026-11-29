@@ -231,7 +231,7 @@ test('runSession() picks the session named with -s, or else the first one create
   ];
   assert.deepEqual(detached.runSession({ folder: '/w/p', startedAt: at, session: '' }, records, 'ses_self'), { sessionId: 'ses_new', title: 'Summarize the logs' });
   assert.deepEqual(detached.runSession({ folder: '/w/q', startedAt: at, session: 'ses_abc' }, records, 'ses_self'), { sessionId: 'ses_abc', title: 'Named one' });
-  assert.deepEqual(detached.runSession({ folder: '/w/q', startedAt: at, session: 'ses_gone' }, records), { sessionId: 'ses_gone', title: '' }, 'a session named with -s is that one even before the list has it');
+  assert.deepEqual(detached.runSession({ folder: '/w/q', startedAt: at, session: 'ses_gone' }, records), { sessionId: 'ses_gone', title: '' }, 'a run with -s runs that session even before the list has it');
   assert.equal(detached.runSession({ folder: '/w/p', startedAt: at + 120000, session: '' }, records, 'ses_self'), null, 'nothing new in its folder yet');
   assert.equal(detached.runSession({ folder: '/w/q', startedAt: at, session: 'ses_abc', fork: true }, records), null, 'a fork makes a session of its own');
   assert.equal(detached.runSession({ folder: '', startedAt: at, session: '' }, records), null);

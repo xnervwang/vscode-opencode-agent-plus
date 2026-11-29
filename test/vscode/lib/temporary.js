@@ -6,7 +6,7 @@
 /*
  * Agent Plus's temporary conversations with this extension's source (src/host/temporary.js): the New bar's hourglass
  * starts one in a tab, the tab's title starts with the hourglass, and the session list leaves it out though the source
- * lists it; once its tab is closed, the notification's Delete Now has OpenCode and this extension delete it. With an
+ * lists it. Closing its tab brings a notification whose Delete Now deletes it from OpenCode and this extension. With an
  * Agent Plus that keeps no temporary conversations the step says so and checks nothing.
  */
 const fs = require('fs');
@@ -36,7 +36,7 @@ async function run(t) {
     const features = await until(async () => { const f = await ext('return api.test.source.features;'); return Array.isArray(f) && f.includes('temporary') ? f : null; }, 15000);
     check(!!features, "the source lists 'temporary', which this Agent Plus has", features || await ext('return api.test.source.features;'));
 
-    // T1. The New bar's hourglass, then New in tab, starts a temporary conversation in a tab; the hourglass lets go.
+    // T1. The New bar's hourglass, then New in tab.
     const temp = h.sl.locator('.sl-new-temp');
     const pressed = () => temp.getAttribute('aria-pressed').catch(() => null);
     const usable = await until(() => temp.evaluate((b) => !b.disabled).catch(() => false), 15000);
@@ -48,10 +48,10 @@ async function run(t) {
     id = (await until(async () => { const f = await h.frontId(); return f && f !== was && /^ses_/.test(f) ? f : null; }, 30000)) || '';
     check(!!id, 'New in tab opens the temporary conversation in an editor tab', id);
     if (!id) return;
-    check(await until(async () => (await pressed()) === 'false', 5000), 'the hourglass lets go once the conversation has started', await pressed());
+    check(await until(async () => (await pressed()) === 'false', 5000), 'the hourglass button turns off once the conversation has started', await pressed());
     check(await until(() => isTemporary(id), 10000), 'Agent Plus registers it from the create action\'s answer');
 
-    // T2. With a message and a title it would be listed, were it not temporary: the source lists it, the list does not.
+    // T2. After a message it has a title: the source lists it, and Agent Plus's list does not.
     await ext('return api.test.send(arg[0], arg[1]);', [id, 'Say: a question for a moment']);
     const replied = await until(async () => { const s = await ext('return api.test.snapshot(arg);', id); return s && s.activity === 'stopped' && s.lastReplyAt ? s : null; }, 30000);
     check(!!replied, 'the temporary conversation answers like any other');
@@ -88,7 +88,7 @@ async function run(t) {
       const gone = await until(async () => !(await opencodeHas(id)), 30000);
       check(gone, 'after Delete Now OpenCode no longer has the conversation');
       check(!!reply && !fs.existsSync(reply), "this extension's files for it, such as its latest reply, are deleted", reply);
-      check(await until(async () => !(await isTemporary(id)), 10000), 'and Agent Plus has no record of it as temporary');
+      check(await until(async () => !(await isTemporary(id)), 10000), 'Agent Plus no longer has it as temporary');
       if (gone) id = '';
     }
   } finally {

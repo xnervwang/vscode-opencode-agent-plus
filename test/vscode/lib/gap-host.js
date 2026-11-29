@@ -434,7 +434,7 @@ async function run(ctx) {
       const rows = pill ? await until(() => f.evaluate(() => [...document.querySelectorAll('#background .bg-run')].map((r) => r.textContent)), 5000) : [];
       check((rows || []).some((r) => /^OpenCode run/.test(r) && /opencode run look around/.test(r) && r.includes(`pid ${runner.pid}`)), 'its row reads OpenCode run, with its command line until its session is known, and its pid', rows);
       const ringed = await until(async () => { const s = await ext('return api.test.snapshot(arg);', autoId); return s && s.activity === 'background' ? s : null; }, 5000);
-      check(!!ringed, 'and the conversation is in the background state while it runs', ringed);
+      check(!!ringed, 'the conversation is in the background state while the run lasts', ringed);
       if (pill) await shot('host-10b-opencode-run', { features: ['detached commands', 'opencode run'], part: '#workbench\\.parts\\.editor',
         expect: 'Above the message box, the background list is open with one row: a green dot, "OpenCode run", "opencode run look around" in monospace and "pid <number> · since <time>". The pill under the box reads "1 opencode run". The chat tab\'s OpenCode mark has a small green ring at its top right.' });
     } finally {

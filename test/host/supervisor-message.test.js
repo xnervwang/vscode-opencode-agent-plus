@@ -88,7 +88,7 @@ test("a supervisor the conversation no longer has is found in Agent Plus's list 
   const { l, opened } = makeLinks(c);
   const opening = l.openSession(SUP, { from: A, waitMs: 2000 });
   await settle();
-  assert.equal(c.listening(), 1, 'Agent Plus is listened to while the list is built');
+  assert.equal(c.listening(), 1, 'the links listen to Agent Plus while the list is built');
   c.all = [{ sourceId: 'codex', sessionId: SUP, title: 'Fleet lead', cwd: '/w' }];
   c.fire();
   assert.equal(await opening, 'agentPlus');

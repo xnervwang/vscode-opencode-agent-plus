@@ -33,13 +33,13 @@
  * (lib/supervisor-message.js). The icons are shot in the Extensions view, and on Agent Plus's rows once a second source is
  * registered (Agent Plus draws a source's logo only then). The fake run goes through Agent Plus's session list with this
  * extension's conversations (lib/session-list.js): their rows, dots and stripes, the actions OpenCode carries out,
- * Recently closed, Find Conversation, the New bar, Account & usage, and the look in both themes and a narrow side bar. With an
- * Agent Plus that keeps temporary conversations, one started from the New bar's hourglass has the hourglass on its tab,
- * stays out of that list, and is deleted from the notification its closing brings (lib/temporary.js). A chat page whose
- * script is missing when it opens is built again and works once the file is back, and is left as it is after two builds
- * while the file stays missing (lib/page-rebuild.js). With OpenCode 1 the notice that the
- * work plan needs OpenCode 2 is shown once, the / and @ lists, question forms and compaction line show only what it
- * offers, and its tab offers Fork but not Rename. The plugin writes what it does to <out>/plugin.jsonl
+ * Recently closed, Find Conversation, the New bar, Account & usage, and the look in both themes and a narrow side bar.
+ * With an Agent Plus that keeps temporary conversations, one started from the New bar's hourglass has the hourglass on
+ * its tab, stays out of that list, and is deleted from the notification that comes when its tab closes
+ * (lib/temporary.js). A chat page whose script is missing when it opens is built again and works once the file is back,
+ * and is left as it is after two builds while the file stays missing (lib/page-rebuild.js). With OpenCode 1 the notice
+ * that the work plan needs OpenCode 2 is shown once, the / and @ lists, question forms and compaction line show only
+ * what it offers, and its tab offers Fork but not Rename. The plugin writes what it does to <out>/plugin.jsonl
  * (OPENCODE_AGENT_PLUS_PLAN_LOG).
  * After its own steps, the fake run also goes through the OpenCode 2 steps: with OPENCODE_AGENT_PLUS_FAKE_DEMO=1 the fake
  * backend answers the same prompts (fake-backend.js PROMPTS), and lib/gap-ci.js reads what it recorded where OpenCode's

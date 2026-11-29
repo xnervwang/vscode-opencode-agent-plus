@@ -69,7 +69,7 @@ test('descendants: a conversation\'s subagents and theirs, from OpenCode\'s reco
   assert.deepEqual(temporary.descendants(records, 'ses_none'), []);
 });
 
-test('the tracker is supported only by an Agent Plus with the feature and all its members, and is() follows its changes', () => {
+test('the tracker is supported only by an Agent Plus with the feature and all its members', () => {
   const { t } = tracker();
   let told = 0;
   t.onDidChange(() => { told++; });
@@ -88,7 +88,7 @@ test('the tracker is supported only by an Agent Plus with the feature and all it
   assert.equal(t.registered(ID), true);
   assert.equal(told, n + 1, 'a change for this source is passed on');
   core.fire('claude-code');
-  assert.equal(told, n + 1, 'a change for another source is not');
+  assert.equal(told, n + 1, 'a change for another source is not passed on');
   core.ids.delete(ID);
   core.fire();
   assert.equal(t.is(ID), false, 'kept as an ordinary conversation: no hourglass');
@@ -97,7 +97,7 @@ test('the tracker is supported only by an Agent Plus with the feature and all it
   assert.equal(core.listeners.size, 0, 'the listener goes with the Agent Plus it was given to');
 });
 
-test('the tracker: a conversation started here is marked from the start, and Agent Plus registering it ends the wait', async () => {
+test('the tracker marks a conversation started here at once, and does not register it itself once Agent Plus has', async () => {
   const core = fakeCore();
   const { t, timers, run } = tracker();
   t.attach(core);
@@ -182,7 +182,7 @@ test('features: \'temporary\' is listed while the Agent Plus attached has it, wi
   assert.deepEqual(bare.features, plain, 'a source with no tracker never lists it');
 });
 
-test('create with temporary starts a marked conversation and answers its id; a window that keeps none refuses it', async () => {
+test('create with temporary starts a marked conversation and answers its id', async () => {
   const core = fakeCore();
   const { source, calls, t } = sessions({ core });
   const r = await source.runSessionAction('create', [], { where: 'tab', temporary: true });
@@ -277,7 +277,7 @@ test('the remover deletes OpenCode\'s session and, for it and its subagents, the
     assert.ok(!fs.existsSync(path.join(scratch, id)), `the scratch folder of ${id} is removed`);
   }
   assert.ok(!fs.existsSync(path.join(locks, `${ID}.lock`)), 'its leftover lock is removed');
-  assert.ok(fs.existsSync(path.join(locks, `${KID}.lock`)), 'a lock a live process holds stays');
+  assert.ok(fs.existsSync(path.join(locks, `${KID}.lock`)), 'a lock held by a live process is kept');
   for (const n of own(OTHER)) assert.ok(fs.existsSync(path.join(plans, n)), `another conversation's ${n} stays`);
   assert.ok(fs.existsSync(path.join(scratch, OTHER, 'sub', 'chart.png')));
   assert.ok(fs.existsSync(path.join(locks, `${OTHER}.lock`)));

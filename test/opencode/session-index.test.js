@@ -131,7 +131,7 @@ test('a service file left by a crashed service, or one naming another host, coun
   assert.equal(await remote.index.service(), null);
 });
 
-test('a stale service file whose process number another program now has is ignored until it is written again', async (t) => {
+test('a stale service file is ignored until it is written again', async (t) => {
   const pages = [{ data: [row('ses_a', '/w', { created: 1, busy: 2, idle: 3 })], cursor: { next: null } }];
   const { index, calls, requests, logs, ctl, state } = setup(t, { pages, refuse: 'ECONNREFUSED', service: { url: 'http://127.0.0.1:4321', pid: process.pid, password: 'pw' }, answers: { '/api/session/active': { data: { ses_a: { type: 'running' } } } } });
   assert.deepEqual((await index.list({ folders: ['/w'] })).map((r) => r.id), ['ses_a'], 'the list still comes, from a private server');
@@ -146,14 +146,14 @@ test('a stale service file whose process number another program now has is ignor
   await index.stats(1000, 2000, '');
   assert.deepEqual(calls[2].slice(0, 2), ['api', 'experimental.session.stats']);
   assert.equal(requests.length, 1, 'the address is not tried again');
-  assert.equal(logs.length, 1, 'and that is said once');
+  assert.equal(logs.length, 1, 'the log says so once');
 
   ctl.refuse = '';
   const file = path.join(state, 'service.json');
   fs.writeFileSync(file, JSON.stringify({ url: 'http://127.0.0.1:4322', pid: process.pid, password: 'pw2' }));
   const later = new Date(Date.now() + 60000);
   fs.utimesSync(file, later, later);
-  assert.equal((await index.service()).url, 'http://127.0.0.1:4322', 'a service that starts again writes the file again');
+  assert.equal((await index.service()).url, 'http://127.0.0.1:4322', 'a restarted service writes the file again');
   assert.deepEqual([...await index.active()], ['ses_a']);
   assert.match(requests[1].url, /^http:\/\/127\.0\.0\.1:4322\/api\/session\/active$/);
 });

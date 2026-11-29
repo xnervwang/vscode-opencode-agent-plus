@@ -152,7 +152,7 @@ test("the handoff uses Claude Code Plus's wording, for a titled and an untitled 
   assert.ok(handoffText(A, '', 'x').startsWith('Handoff from '));
   const waits = handoffText(A, 'Fix the build', 'Row 3 waits on the user.', 'user');
   assert.ok(waits.startsWith(`Handoff from "Fix the build" (opencode-plus:${A}), passed on by OpenCode Agent Plus. It is not a message from the user: `),
-    'a row that waits on the user keeps the opening the supervisor knows');
+    'a row that waits on the user starts with the usual Handoff from line');
   assert.match(waits, /a plan row waiting on something only the user can do/);
   assert.match(waits, /Tell the user in one line/);
   assert.ok(waits.endsWith('What it wrote:\nRow 3 waits on the user.'));
@@ -168,7 +168,7 @@ test("a request for a row that waits on the user is sent with that wording", asy
     await s.take(request(dir, A, 'k2000000', { text: 'Row 3 waits on the user.', kind: 'user' }));
     assert.deepStrictEqual(core.delivered[0], { ...STEWARD, text: handoffText(A, 'Fix the build', 'Row 3 waits on the user.', 'user') });
     await s.take(request(dir, A, 'k2000001', { text: 'body', kind: 'other' }));
-    assert.deepStrictEqual(core.delivered[1], { ...STEWARD, text: TITLED(A, 'body') }, 'any other kind is sent as a message that belongs elsewhere');
+    assert.deepStrictEqual(core.delivered[1], { ...STEWARD, text: TITLED(A, 'body') }, 'any other kind is sent as kind elsewhere');
   } finally { s.dispose(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
