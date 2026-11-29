@@ -4,9 +4,9 @@
 
 'use strict';
 /*
- * The host's part of a supervisor's message: the source hands a delivered message to the conversation without any
- * message box and still refuses one while the conversation waits for the user, and the badge's link finds the supervisor
- * by its id alone (src/host/agentplus-source.js deliver, src/host/conversation-links.js openSession).
+ * Tests for the host side of a supervisor's message (src/host/agentplus-source.js deliver,
+ * src/host/conversation-links.js openSession): a delivered message reaches the conversation without any message box
+ * and is refused while the conversation waits for the user, and the badge's link finds the supervisor by its id alone.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -47,7 +47,7 @@ test("a delivered message goes through the window's deliver when there is one, a
   assert.deepEqual(without.sent, [['send', A, TEXT]]);
 });
 
-test('a conversation waiting for an approval or an answer still refuses a delivered message, which only the user can give', async () => {
+test('a conversation waiting for the user\'s approval or answer still refuses a delivered message', async () => {
   const s = source({ [A]: { sessionId: A, activity: 'waiting', waitingFor: { kind: 'permission', tool: 'bash' } } }, true);
   const r = await s.source.deliverAnswer(A, TEXT, { deliveryId: 'd3' });
   assert.equal(r.outcome, 'notReceived');
@@ -83,7 +83,7 @@ test("the badge's supervisor is found through stewardsOf() for the conversation 
   assert.deepEqual(opened.core, [{ sourceId: 'claude-code', sessionId: SUP, title: 'Fleet lead', cwd: '' }]);
 });
 
-test("a supervisor the conversation no longer has is found in Agent Plus's list of every conversation once that list is built", async () => {
+test("a supervisor the conversation no longer has is found in Agent Plus's list of every conversation", async () => {
   const c = core();
   const { l, opened } = makeLinks(c);
   const opening = l.openSession(SUP, { from: A, waitMs: 2000 });

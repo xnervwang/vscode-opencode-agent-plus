@@ -39,7 +39,7 @@ function setup(opts = {}) {
   return { vscode, panel, conversation, chat, responses };
 }
 
-test('sets the webview up with scripts from the extension and one inline script with a nonce; inline styles only for the plan bar fragment', () => {
+test('sets the webview up with the extension\'s scripts and one inline script with a nonce, and allows inline styles for the plan bar fragment', () => {
   const { panel, chat } = setup();
   /* Every panel shares one diff provider; a panel left open here would keep it registered with this test's vscode. */
   try {

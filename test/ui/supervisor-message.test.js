@@ -40,7 +40,7 @@ test('supervisorOf reads the supervisor and the words after the first line, in t
   assert.equal(vm.supervisorOf(''), null);
 });
 
-test("a supervisor's message is a user item with the supervisor and without the first line; the user's own words stay as they are", () => {
+test("a supervisor's message becomes a user item that names the supervisor and drops the first line; other messages keep their text", () => {
   const s = run([
     { type: 'turnStart', turnId: 't1' },
     { type: 'userMessage', text: `${LINE}\nThe build is green.`, messageId: 'm1' },

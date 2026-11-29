@@ -36,7 +36,7 @@ function setup(t) {
 const nonceOf = (html) => (/'nonce-([^']+)'/.exec(html) || [])[1];
 const markOf = (html) => (/<!-- built again (\d+) -->$/.exec(html) || [])[1];
 
-/* A window for pageWatch: its listeners, and the messages it posts through the API it acquires. */
+/* A fake window for pageWatch that records its listeners and the messages posted through its API. */
 function fakeWindow() {
   const listeners = [];
   const posted = [];
@@ -48,7 +48,7 @@ function fakeWindow() {
   return { win, acquire, api, posted, listeners, fire, acquired: () => acquired };
 }
 
-test('a page whose script did not arrive is built again twice, 2 s and 10 s after its reports', (t) => {
+test('a page whose script did not arrive is built again twice', (t) => {
   const { panel, chat, lines } = setup(t);
   const first = panel.webview.html;
   assert.equal(markOf(first), undefined);
@@ -98,7 +98,7 @@ test('each build differs from the last only in its nonce and in the count at the
   assert.equal(rebuild.marked(rebuild.marked('<p></p>', 1), 2), '<p></p>\n<!-- built again 2 -->', 'one count at a time');
 });
 
-test('a second report from the same page while a build waits does not add a build', (t) => {
+test('a second report while a build is pending adds no build', (t) => {
   const { panel, chat } = setup(t);
   panel.fromPage({ type: 'scriptNotDelivered', file: 'chat.js' });
   panel.fromPage({ type: 'scriptNotDelivered', file: 'composer.js' });
@@ -107,7 +107,7 @@ test('a second report from the same page while a build waits does not add a buil
   assert.equal(markOf(panel.webview.html), '1');
 });
 
-test('a closed panel is not built again, and a report after it closed is ignored', (t) => {
+test('a closed panel is not built again, even on a later report', (t) => {
   const { panel, chat, lines } = setup(t);
   const first = panel.webview.html;
   panel.fromPage({ type: 'scriptNotDelivered', file: 'chat.js' });

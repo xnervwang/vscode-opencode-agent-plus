@@ -168,7 +168,7 @@ test("a request for a row that waits on the user is sent with that wording", asy
     await s.take(request(dir, A, 'k2000000', { text: 'Row 3 waits on the user.', kind: 'user' }));
     assert.deepStrictEqual(core.delivered[0], { ...STEWARD, text: handoffText(A, 'Fix the build', 'Row 3 waits on the user.', 'user') });
     await s.take(request(dir, A, 'k2000001', { text: 'body', kind: 'other' }));
-    assert.deepStrictEqual(core.delivered[1], { ...STEWARD, text: TITLED(A, 'body') }, 'any other kind is sent as kind elsewhere');
+    assert.deepStrictEqual(core.delivered[1], { ...STEWARD, text: TITLED(A, 'body') });
   } finally { s.dispose(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 

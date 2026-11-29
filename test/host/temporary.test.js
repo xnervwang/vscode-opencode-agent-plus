@@ -28,8 +28,8 @@ const GRANDKID = 'ses_temporary0000000000k2';
 const OTHER = 'ses_temporary0000000other';
 const settle = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 
-/* A fake Agent Plus with the members of its feature 'temporary'; `ids` are the conversations it has as temporary for
-   this source. */
+/* A fake Agent Plus with the members of its feature 'temporary'; `ids` are the conversations it has registered as
+   temporary for this source. */
 function fakeCore({ features = ['temporary'], addAnswer = { ok: true, reason: '' }, members = true } = {}) {
   const listeners = new Set();
   const core = {
@@ -97,7 +97,7 @@ test('the tracker is supported only by an Agent Plus with the feature and all it
   assert.equal(core.listeners.size, 0, 'the listener goes with the Agent Plus it was given to');
 });
 
-test('the tracker marks a conversation started here at once, and does not register it itself once Agent Plus has', async () => {
+test('the tracker marks a conversation started here at once', async () => {
   const core = fakeCore();
   const { t, timers, run } = tracker();
   t.attach(core);
@@ -108,7 +108,7 @@ test('the tracker marks a conversation started here at once, and does not regist
   assert.equal(timers.length, 1);
   core.ids.add(ID);
   core.fire();
-  assert.equal(timers[0].cleared, true, 'registered from the answer: no need to register it here');
+  assert.equal(timers[0].cleared, true, 'Agent Plus registered it from the answer, so the timer is cancelled');
   await run();
   assert.deepEqual(core.added, []);
   core.ids.delete(ID);
@@ -200,7 +200,7 @@ test('create with temporary starts a marked conversation and answers its id', as
   assert.deepEqual(off.calls.filter((c) => c[0] === 'create'), [], 'nothing is started');
 });
 
-test('delete with temporary: refused unless Agent Plus has it as temporary and nothing has it open or running; then only its own things', async () => {
+test('delete with temporary: refused unless Agent Plus has registered it as temporary and nothing has it open or running', async () => {
   const core = fakeCore();
   const records = [rec(ID), rec(KID, { parentId: ID }), rec(GRANDKID, { parentId: KID }), rec(OTHER)];
   const del = async (opts) => {
@@ -247,7 +247,7 @@ test('delete with temporary: refused unless Agent Plus has it as temporary and n
   assert.deepEqual(removals(plainDelete.calls), [['remove', ID]], 'a delete without temporary calls remove()');
 });
 
-test('the remover deletes OpenCode\'s session and, for it and its subagents, the plan files, the scratch folder and a lock no one holds; nothing else', async () => {
+test('the remover deletes OpenCode\'s session and, for it and its subagents, the plan files, the scratch folder and any lock no one holds', async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'na-temp-'));
   const plans = path.join(home, 'plans'), scratch = path.join(home, 'scratch'), locks = path.join(home, 'locks'), repo = path.join(home, 'repo');
   for (const d of [plans, path.join(plans, 'closed'), path.join(plans, 'stewards-told'), locks, repo]) fs.mkdirSync(d, { recursive: true });

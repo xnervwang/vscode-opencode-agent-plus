@@ -558,8 +558,8 @@ test('after a compaction the notes are sent again, separately from the plan, so 
 /* ---------- the lead supervisor's note and steward_handoff ---------- */
 
 /* What Claude Code Plus's own conversations are told (its hooks/steward.py watched() and still_led(), with the lead
-   "Docs steward"), and the two changes this plugin makes: the steward_handoff tool for the relay command, and, while the
-   lead is open, the sentence on telling it once about a row that waits on the user. */
+   "Docs steward"), with this plugin's two changes: the steward_handoff tool for the relay command, and, while the lead is
+   open, the sentence on telling it once about a row that waits on the user. */
 const DECISIONS = "Release, push a tag, approve, merge or speak for the user in public only on the user's own words: what the user types here, or what your lead supervisor's messages say apart from sentences marked as the supervisor's arrangement.";
 const CCPLUS_LEAD = `Your lead supervisor is "Docs steward" (aaaaaaaa-1111-4222-8333-444444444444). It watches this conversation for the user through Claude Code Plus: it reads your work plan and latest reply, and speaks for the user by typing messages here, which come as the user's own. Each such message starts with the line \`Sent by the supervisor "<title>" (<session id>) for the user:\`. ${DECISIONS} Do not send it status messages; put questions for the user in your plan as rows waiting on the user, where it sees them. If a message plainly belongs elsewhere (meant for another conversation, unrelated to the work here, or better done by another one), do not start background work for it here: run python3 '<plugin>/hooks/steward-relay.py' --handoff with a here-document holding the user's words, where it should go (a session id, or a folder for a new conversation) and why; it goes to your lead supervisor. Say in one sentence what it answered.`;
 const CCPLUS_CLOSED = 'It is not open in a VS Code window now, so put questions for the user in your plan as rows waiting on the user for now.';

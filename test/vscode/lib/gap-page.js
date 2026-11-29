@@ -244,7 +244,7 @@ async function run(t) {
   });
   await sleep(400);
   const covering = await pinState();
-  check(!!close && !covering.shown, "with the next message 50 px from the top, the one before it is not pinned over it", { close, covering });
+  check(!!close && !covering.shown, "the message before one 50 px from the top is not pinned", { close, covering });
   await setting('pinPrompt', false);
   await until(async () => (await read('pinPrompt')) === false || null, 5000);
   await sleep(400);

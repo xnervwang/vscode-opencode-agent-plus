@@ -432,7 +432,7 @@ async function run(ctx) {
       check(!!pill && !/detached/.test(pill), 'the background pill counts the opencode run, and not as a detached command', pill);
       if (pill) await f.click('#background > summary');
       const rows = pill ? await until(() => f.evaluate(() => [...document.querySelectorAll('#background .bg-run')].map((r) => r.textContent)), 5000) : [];
-      check((rows || []).some((r) => /^OpenCode run/.test(r) && /opencode run look around/.test(r) && r.includes(`pid ${runner.pid}`)), 'its row reads OpenCode run, with its command line until its session is known, and its pid', rows);
+      check((rows || []).some((r) => /^OpenCode run/.test(r) && /opencode run look around/.test(r) && r.includes(`pid ${runner.pid}`)), 'its row shows OpenCode run, its command line and its pid', rows);
       const ringed = await until(async () => { const s = await ext('return api.test.snapshot(arg);', autoId); return s && s.activity === 'background' ? s : null; }, 5000);
       check(!!ringed, 'the conversation is in the background state while the run lasts', ringed);
       if (pill) await shot('host-10b-opencode-run', { features: ['detached commands', 'opencode run'], part: '#workbench\\.parts\\.editor',

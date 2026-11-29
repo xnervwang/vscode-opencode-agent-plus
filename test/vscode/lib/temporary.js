@@ -6,8 +6,7 @@
 /*
  * Agent Plus's temporary conversations with this extension's source (src/host/temporary.js): the New bar's hourglass
  * starts one in a tab, the tab's title starts with the hourglass, and the session list leaves it out though the source
- * lists it. Closing its tab brings a notification whose Delete Now deletes it from OpenCode and this extension. With an
- * Agent Plus that keeps no temporary conversations the step says so and checks nothing.
+ * lists it. With an Agent Plus that keeps no temporary conversations the step says so and checks nothing.
  */
 const fs = require('fs');
 const sessionList = require('./session-list');
@@ -34,7 +33,7 @@ async function run(t) {
     check(!!await h.show(), "Agent Plus's session list opens");
     if (!h.sl) return;
     const features = await until(async () => { const f = await ext('return api.test.source.features;'); return Array.isArray(f) && f.includes('temporary') ? f : null; }, 15000);
-    check(!!features, "the source lists 'temporary', which this Agent Plus has", features || await ext('return api.test.source.features;'));
+    check(!!features, "the source lists the feature 'temporary'", features || await ext('return api.test.source.features;'));
 
     // T1. The New bar's hourglass, then New in tab.
     const temp = h.sl.locator('.sl-new-temp');
@@ -88,7 +87,7 @@ async function run(t) {
       const gone = await until(async () => !(await opencodeHas(id)), 30000);
       check(gone, 'after Delete Now OpenCode no longer has the conversation');
       check(!!reply && !fs.existsSync(reply), "this extension's files for it, such as its latest reply, are deleted", reply);
-      check(await until(async () => !(await isTemporary(id)), 10000), 'Agent Plus no longer has it as temporary');
+      check(await until(async () => !(await isTemporary(id)), 10000), 'Agent Plus no longer has it registered as temporary');
       if (gone) id = '';
     }
   } finally {

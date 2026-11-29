@@ -6,10 +6,9 @@
 /*
  * A chat page whose script does not arrive (src/ui/page-rebuild.js), for test/vscode/run.js after its other steps. The
  * installed extension's media/chat.js is moved away while a new conversation opens, so the page's request for it
- * fails, as requests do for a page made while the webview service worker is being installed again. With the file put
- * back as soon as the page reports it, the page built 2 s later works: it shows the model and answers a message. Kept
- * away, the page is built again twice, the log says it was left as it is, and no third build comes once the file is
- * back.
+ * fails. With the file put back as soon as the page reports it, the page built 2 s later works: it shows the model
+ * and answers a message. Kept away, the page is built again twice, the log says so, and putting the file back later
+ * brings no third build.
  */
 const fs = require('fs');
 const path = require('path');
@@ -115,7 +114,7 @@ async function run(t) {
       if (b && b.built >= 2 && !seen.b2) seen.b2 = Date.now();
       return b && b.gaveUp ? b : null;
     }, 40000, 100);
-    check(!!gaveUp && gaveUp.built === 2, 'with the file still missing, the page is built again twice and then left as it is', gaveUp || await builds(id2));
+    check(!!gaveUp && gaveUp.built === 2, 'with the file still missing, the page is built again twice', gaveUp || await builds(id2));
     const firstGap = seen.b1 - seen.r1;
     const secondGap = seen.b2 - seen.b1;
     check(firstGap >= 1500 && firstGap <= 5000 && secondGap >= 9500 && secondGap <= 14000,
@@ -124,9 +123,9 @@ async function run(t) {
     await sleep(12000);
     const after = await builds(id2);
     const still = await pageNow();
-    check(!!after && after.built === 2 && !!still && !still.ran, 'with the file back afterwards, no third build comes and the page stays as it was', { builds: after, ran: still && still.ran });
+    check(!!after && after.built === 2 && !!still && !still.ran, 'putting the file back later brings no third build, and the page still has no script running', { builds: after, ran: still && still.ran });
     const line = await until(() => { const m = GAVE_UP.exec(logText(logs)); return m && m[1] === id2 ? m[0] : null; }, 10000);
-    check(!!line, "the extension's log has a line saying the page was left as it is", line);
+    check(!!line, "the extension's log says it stopped rebuilding the page", line);
     await shot('rb3-left-as-is', { features: ['page left as it is'],
       expect: 'A chat tab whose page never got its script, left as it is after two builds: the layout without a conversation, and the model pill reading "Loading models…".',
       part: '#workbench\\.parts\\.editor' });
