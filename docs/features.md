@@ -267,6 +267,8 @@ When you close a conversation's last tab, any running turn stops. Tabs you leave
 
 A conversation can be open in only one VS Code window at a time. If you open it in a second window, choose "Take over here" in the notification. The first window stops any running turn and closes the conversation. If it hasn't released the conversation within 10 seconds, you can choose "Take over anyway". Reloading the first window takes the conversation back without asking.
 
+A chat tab can stay blank or partly drawn if a script doesn't arrive, for example while VS Code reinstalls the service worker that serves webview pages, as can happen with windows open on different remotes. Two seconds after the page reports a missing script, OpenCode Agent Plus rebuilds the page as `Developer: Reload Webviews` would, without reloading the window; if the new page is still missing a script, it tries once more 10 seconds later. A successful rebuild shows the whole conversation, and a script that arrives but fails while running doesn't trigger a rebuild. If a script is still missing after two rebuilds, OpenCode Agent Plus leaves the page as it is and writes a line in its output channel; you can then run `Developer: Reload Webviews` or reopen the tab.
+
 ## Work Plan and Plan Bar
 
 If OpenCode Agent Plus finds [Python](setup.md#python-for-the-work-plan), it installs a work plan plugin for the OpenCode 2 process it starts. The plugin lets the model track what still needs to be done in your conversation. In Agent Plus, you can read the plan in the Work plan view and see which of your OpenCode Agent Plus conversations are working, waiting or idle in the Conversations view.
