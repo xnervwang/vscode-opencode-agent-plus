@@ -13,7 +13,7 @@ const { createSessionSource, startOfDay } = require('../../src/host/session-sour
 const rec = (id, extra = {}) => ({ id, title: `Title ${id}`, cwd: '/w/p', parentId: '', createdAt: 100, lastActiveAt: 300, lastReplyAt: 300, viewedAt: 0,
   archivedAt: 0, busy: false, cost: 0.25, tokens: { input: 1200, output: 30, reasoning: 0, cacheRead: 5000, cacheWrite: 0 }, model: 'amazon-bedrock/x.grok', outcome: 'succeeded', ...extra });
 
-function setup({ modelsState = null, statsError = null, records = [], here = {}, far = [], places = {}, known = {}, holders = {}, active = [], activeRef = null, canRename = true, canFork = true, listError = null, canDownload = true, git = null, noted } = {}) {
+function setup({ modelsState = null, statsError = null, records = [], here = {}, far = [], places = {}, known = {}, holders = {}, active = [], activeRef = null, canRename = true, canFork = true, listError = null, canDownload = true, git = null, noted, clock = null } = {}) {
   const calls = [];
   const timers = [];
   let readings = 0;
@@ -44,7 +44,7 @@ function setup({ modelsState = null, statsError = null, records = [], here = {},
     timeZone: () => 'America/Los_Angeles',
     canDownload: () => canDownload,
     commands: { download: 'x.downloadOpenCode', logs: 'x.showLogs' },
-    now: () => Date.UTC(2026, 10, 26, 8, 30),
+    now: () => (clock ? clock.at : Date.UTC(2026, 10, 26, 8, 30)),
     setInterval: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
     clearInterval: () => {},
   });
@@ -309,6 +309,22 @@ test('with nothing else to show, OpenCode\'s part of Account & usage keeps one r
   assert.deepEqual(await read(setup({ statsError: new Error('broken') }).source), [['Usage', 'Not available']], 'before the model list is read, the row says nothing about providers');
   assert.deepEqual(await read(setup({ modelsState: { listed: true, count: 0 } }).source), [['Today, all conversations', '$3.50']],
     'with today\'s cost, the part shows it as before');
+});
+
+test("today's statistics that could not be read are tried again after a minute, not with every reading of Account & usage", async () => {
+  const clock = { at: Date.UTC(2026, 10, 26, 8, 30) };
+  const { source, calls } = setup({ records: [rec('ses_a')], statsError: new Error('broken'), clock });
+  const read = async () => { source.accountInfo({ sessionId: 'ses_a' }); for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 2)); };
+  const tries = () => calls.filter((c) => c[0] === 'stats').length;
+  await read();
+  assert.equal(tries(), 1);
+  clock.at += 6000;
+  await read();
+  assert.equal(tries(), 1, 'the conversation is read again, the statistics are not');
+  clock.at += 60000;
+  await read();
+  assert.equal(tries(), 2);
+  assert.deepEqual(source.accountInfo({ sessionId: 'ses_a' }).conversation.rows.map((r) => r.label), ['Cost', 'Tokens']);
 });
 
 test('today starts at midnight in the user\'s time zone', () => {

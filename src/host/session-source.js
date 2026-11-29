@@ -193,7 +193,12 @@ function createSessionSource(deps) {
         const zone = deps.timeZone ? deps.timeZone() : '';
         const day = startOfDay(t, zone);
         if (today.day !== day || t - today.at > 60000) {
-          try { today = { day, at: t, stats: await deps.stats(day, t, zone) }; statsFailed = false; } catch (e) { statsFailed = true; log(`reading OpenCode's statistics failed: ${e.message}`); }
+          try { today = { day, at: t, stats: await deps.stats(day, t, zone) }; statsFailed = false; } catch (e) {
+            /* Tried again after the same minute as a reading that worked: each try can start a private server. */
+            today = { day, at: t, stats: today.day === day ? today.stats : null };
+            statsFailed = true;
+            log(`reading OpenCode's statistics failed: ${e.message}`);
+          }
         }
       }
       account = { id: sessionId, at: now(), record };
