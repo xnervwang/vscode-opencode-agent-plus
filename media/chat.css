@@ -628,7 +628,7 @@ details.reasoning .md {
 .tool.state-aborted .tool-name, .tool.state-aborted .tool-summary {
   opacity: 0.7;
 }
-/* How the subagent ended follows the call's box, unframed, as Claude Code puts it under its Agent row. */
+/* The subagent's status line goes under the call's box, unframed, as Claude Code puts it under its Agent row. */
 .tool.has-prompt > .tool-body {
   display: block;
 }

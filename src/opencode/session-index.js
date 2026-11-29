@@ -26,9 +26,9 @@
  * unseen until something other than a private read writes the database again.
  *
  * Each private read costs most of a second of CPU, and while a turn runs anywhere OpenCode writes the database all the
- * time. So with no background service, a change is read at most every HOLD_MS after the last private read of the list,
- * the rows read before standing in meanwhile (holding() says how long yet); all({ fresh: true }), for a change this
- * window made, reads at once.
+ * time. So with no background service, a change is read no sooner than HOLD_MS after the last private read of the
+ * list; until then the rows read last are returned, and holding() gives the time left. all({ fresh: true }) reads at
+ * once, for a change this window made.
  */
 const fsDefault = require('fs');
 const path = require('path');
@@ -275,7 +275,7 @@ function createSessionIndex(deps) {
     },
     all,
     holding,
-    /* The stamp of the database the rows last read come from, '' before any. */
+    /* The database's stamp when the rows were last read ('' before the first read). */
     readStamp: () => (cache ? cache.stamp : ''),
     /* The ids of the sessions running a turn in the background service; empty when no service runs. */
     async active() {

@@ -339,7 +339,7 @@ function createSessionSource(deps) {
     if (deps.git) {
       for (const cwd of new Set(records.map((r) => r.cwd).filter(Boolean))) branches.set(cwd, await deps.git.branchOf(cwd).catch(() => ''));
     }
-    /* The stamp of the rows just listed: when they stood in for a change still waiting, the poll announces it later. */
+    /* The stamp of the rows just listed, which is older than the database's while a change waits. */
     if (typeof deps.index.readStamp === 'function') dbStamp = deps.index.readStamp() || dbStamp;
     else if (typeof deps.index.stamp === 'function') dbStamp = await deps.index.stamp().catch(() => dbStamp);
     return records.map((r) => rowOf(r, known, far, trees, branches));

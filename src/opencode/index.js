@@ -352,9 +352,9 @@ function createOpenCode(opts = {}) {
   }
 
   /*
-   * A process that left a stopped turn running is stopped once no other conversation runs a turn on it, so that the
-   * next message starts a new one and loads the conversation there (ensureLoaded). Until then that conversation's
-   * messages wait (p.stuck.done); the others are not interrupted.
+   * Restarts a process that did not end a stopped turn, once no other conversation has a turn running on it, so that
+   * the next message starts a new process and loads the conversation there (ensureLoaded). Until then that
+   * conversation's messages wait (p.stuck.done); the others are not interrupted.
    */
   function restartWhenIdle(p, id) {
     if (!p.stuck) {
@@ -588,7 +588,7 @@ function createOpenCode(opts = {}) {
       else setStatus(h.running || h.own ? 'working' : 'idle');
       restartIfIdle();
     }
-    /* Ends a stopped turn that OpenCode leaves running for stopWaitMs, and has the process restarted. */
+    /* Gives up on a stopped turn still running after stopWaitMs. */
     function watchStop(item) {
       if (item.stopTimer) return;
       item.stopTimer = setTimeout(() => {
@@ -597,7 +597,7 @@ function createOpenCode(opts = {}) {
         const busy = [...handles.values()].some((x) => x !== h && (x.running || x.own));
         log(`OpenCode did not stop the turn of ${id} within ${stopWaitMs / 1000}s; ${busy ? 'it restarts once the other conversations\' turns end' : 'restarting it'}`);
         item.giveUp(new server.OpenCodeError('stuck', `OpenCode did not stop the turn within ${Math.round(stopWaitMs / 1000)} seconds, so it was ended here. ${busy
-          ? 'OpenCode restarts once the turns running in this window\'s other conversations end; a message sent here meanwhile waits for that.'
+          ? 'OpenCode restarts once the turns running in this window\'s other conversations end, and a message you send here waits until then.'
           : 'OpenCode restarts, and the conversation carries on with the next message.'}`));
         restartWhenIdle(p, id);
       }, stopWaitMs);
