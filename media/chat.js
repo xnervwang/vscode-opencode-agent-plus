@@ -195,8 +195,10 @@
 }));
 
 (function () {
-  if (typeof acquireVsCodeApi !== 'function') return;
-  const api = acquireVsCodeApi();
+  /* The page's inline script took charge of the VS Code API, which a page may take only once (src/ui/page-rebuild.js). */
+  const shared = typeof window === 'object' && window && typeof window.ChatVsCodeApi === 'function' ? window.ChatVsCodeApi : null;
+  if (!shared && typeof acquireVsCodeApi !== 'function') return;
+  const api = shared ? shared() : acquireVsCodeApi();
   const C = window.ChatComposer;
   const P = window.ChatPage;
   const HL = window.hljs && typeof window.hljs.highlight === 'function' ? window.hljs : null;

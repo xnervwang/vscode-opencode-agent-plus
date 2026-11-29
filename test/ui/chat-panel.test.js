@@ -39,7 +39,7 @@ function setup(opts = {}) {
   return { vscode, panel, conversation, chat, responses };
 }
 
-test('sets the webview up with scripts from the extension only; inline styles only for the plan bar fragment', () => {
+test('sets the webview up with scripts from the extension and one inline script with a nonce; inline styles only for the plan bar fragment', () => {
   const { panel, chat } = setup();
   /* Every panel shares one diff provider; a panel left open here would keep it registered with this test's vscode. */
   try {
@@ -56,11 +56,15 @@ test('sets the webview up with scripts from the extension only; inline styles on
     assert.ok(svgs.length >= 2, 'the ring and the empty page\'s mark');
     for (const t of svgs) assert.match(t, /\swidth="\d+" height="\d+"/, t);
     for (const t of html.match(/<(circle|path|rect)\b[^>]*>/g) || []) assert.match(t, /\sfill="/, t);
-    assert.match(html, /Content-Security-Policy" content="default-src 'none'; img-src https:\/\/fake\.webview data:; style-src https:\/\/fake\.webview 'unsafe-inline'; font-src https:\/\/fake\.webview; script-src https:\/\/fake\.webview;"/);
+    const csp = /Content-Security-Policy" content="default-src 'none'; img-src https:\/\/fake\.webview data:; style-src https:\/\/fake\.webview 'unsafe-inline'; font-src https:\/\/fake\.webview; script-src https:\/\/fake\.webview 'nonce-([A-Za-z0-9+/=]{24})';"/.exec(html);
+    assert.ok(csp, 'scripts from the extension, and an inline one only with the nonce');
     assert.match(html, /media\/plan-bar\.js"><\/script>\n<script src="[^"]*media\/chat\.js/, 'the fragment loads before the page script');
     assert.match(html, /markdown-it\.umd\.min\.js/, 'the markdown library is installed and loaded');
     assert.match(html, /media\/chat\.js/);
-    assert.doesNotMatch(html, /<script>|style="/, 'no inline script or style');
+    const inline = html.match(/<script(?! src=)[^>]*>/g) || [];
+    assert.deepEqual(inline, [`<script nonce="${csp[1]}">`], 'one inline script, the one that watches for scripts that do not arrive');
+    assert.ok(html.indexOf(inline[0]) < html.indexOf('<link rel="stylesheet"'), 'it is in place before anything else loads');
+    assert.doesNotMatch(html, /style="/, 'no inline style');
   } finally { chat.dispose(); }
 });
 

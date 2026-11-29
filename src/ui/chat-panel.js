@@ -61,10 +61,16 @@
  * The plan bar's fragment brings its own style element, so the page's policy lets inline styles in. A diff opened from
  * a permission card gets Allow once, Allow in this project and Deny in its editor's title bar (see answerFromDiff);
  * its right side's path is listed under the context key opencodeAgentPlus.openDiffs while the request is open.
+ *
+ * The page's one inline script, allowed by its nonce, reports a script of the page that did not arrive
+ * ('scriptNotDelivered' { file }); the panel then builds the page again, twice at most (src/ui/page-rebuild.js), and
+ * holds what it would post until the new page is 'ready'. `log(line)`, optional, gets a line for each of those builds.
  */
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const vm = require('./view-model');
+const pageRebuild = require('./page-rebuild');
 const { groupOf } = require('../host/models');
 const { PERMISSION_DECISIONS } = require('../contracts');
 const noticeTime = require('../shared/notice-time');
@@ -200,6 +206,7 @@ class ChatPanel {
    *   links?: { current(): { rev: number, list: object[] }, onDidChange(fn: () => void): { dispose(): void }, open(sourceId: string, sessionId: string): unknown },
    *   vscode?: object,
    *   now?: () => number,
+   *   log?: (line: string) => void,
    * }} opts
    */
   constructor(opts) {
@@ -259,7 +266,15 @@ class ChatPanel {
       enableScripts: true,
       localResourceRoots: [vscode.Uri.joinPath(this.extensionUri, 'media'), mdDir, iconDir, hlDir],
     };
-    webview.html = this.html(webview, mdDir, iconDir, hlDir);
+    const build = () => this.html(webview, mdDir, iconDir, hlDir);
+    const log = typeof opts.log === 'function' ? opts.log : null;
+    const who = typeof this.conversation.id === 'string' && this.conversation.id ? ` of ${this.conversation.id}` : '';
+    this.rebuild = pageRebuild.create({
+      webview, build,
+      onBuild: () => { this.ready = false; },
+      log: (line) => { try { if (log) log(`the chat page${who} ${line}`); } catch (_) { /* not logged */ } },
+    });
+    webview.html = build();
 
     acquireDiffProvider(vscode);
     diffKeyVscode = vscode;
@@ -292,6 +307,7 @@ class ChatPanel {
       ? `<link rel="stylesheet" href="${webview.asWebviewUri(this.vscode.Uri.joinPath(iconDir, 'codicon.css'))}">\n`
       : '';
     const src = webview.cspSource;
+    const nonce = crypto.randomBytes(16).toString('base64');
     const icon = (name) => `<i class="codicon codicon-${name}" aria-hidden="true"></i>`;
     /* The rail's glyphs are SVG drawn here so they look the same on every system: a bar with a triangle for the two
        ends, a small triangle for one message, a chevron on the handle. */
@@ -305,8 +321,9 @@ class ChatPanel {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${src} data:; style-src ${src} 'unsafe-inline'; font-src ${src}; script-src ${src};">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${src} data:; style-src ${src} 'unsafe-inline'; font-src ${src}; script-src ${src} 'nonce-${nonce}';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+${pageRebuild.watchScript(nonce)}
 ${icons}<link rel="stylesheet" href="${media('chat.css')}">
 </head>
 <body>
@@ -795,6 +812,9 @@ ${hl}<script src="${media('kit.js')}"></script>
         if (done) done(msg.ok === true);
         break;
       }
+      case 'scriptNotDelivered':
+        this.rebuild.notDelivered(typeof msg.file === 'string' ? msg.file : '');
+        break;
       case 'ready':
         this.ready = true;
         /* The page runs on the user's machine, so this is the user's time zone even over Remote-SSH. */
@@ -1001,9 +1021,13 @@ ${hl}<script src="${media('kit.js')}"></script>
     Promise.resolve(noticeTime.error(this.vscode, text)).catch(() => {});
   }
 
+  /* How the page was built again: { reports, built, waiting, gaveUp } (src/ui/page-rebuild.js). */
+  rebuilds() { return this.rebuild.state(); }
+
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.rebuild.dispose();
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     if (this.detachedTimer) clearTimeout(this.detachedTimer);

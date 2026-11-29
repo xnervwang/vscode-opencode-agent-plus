@@ -408,6 +408,7 @@ function start(context, log, gate, channel) {
         onDidChange: (fn) => planBar.follow(entry.id, fn),
         open: (part) => planBar.open(entry.id, part),
       },
+      log,
       vscode,
     });
     chats.add(chat);
@@ -1080,6 +1081,8 @@ function start(context, log, gate, channel) {
       loginProgram: (p) => { loginProgram = String(p || ''); return true; }, logins: () => ({ ...logins }),
       loadRestored: () => loadRestored(),
       chatPages: () => [...chats].map((c) => c.conversation && c.conversation.id).filter(Boolean),
+      /* How each chat page was built again after a script of it did not arrive (src/ui/page-rebuild.js). */
+      pageBuilds: () => [...chats].map((c) => ({ id: (c.conversation && c.conversation.id) || '', ...c.rebuilds() })),
       /* Tells the session list's source that what it reads changed, as a DB change or another window would. */
       sessionsChanged: () => { sessionSource.changed(); return true; },
       retitleTabs: (on) => {
