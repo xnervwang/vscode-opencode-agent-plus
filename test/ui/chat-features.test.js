@@ -205,7 +205,7 @@ test('a question from the question tool is drawn once', () => {
   assert.deepEqual(t.items.filter((it) => it.kind === 'question').map((it) => it.summary || ''), ['', '']);
 });
 
-test('a call that starts a subagent carries the prompt it gave the subagent, both live and in a saved conversation', () => {
+test('a call that starts a subagent carries the prompt it gave, both live and in a saved conversation', () => {
   const input = { description: 'Look through the notes', prompt: 'Look through notes.txt\nfor the retry delay.', subagent_type: 'general' };
   const s = vm.reduceAll([{ type: 'toolCall', id: 'c1', name: 'task', input, at: 11 }, { type: 'toolCall', id: 'c2', name: 'subagent', input: { prompt: 'Count files' }, at: 12 },
     { type: 'toolCall', id: 'c3', name: 'webfetch', input: { url: 'https://example.com', prompt: 'Summarize' }, at: 13 }], begin(), 11);

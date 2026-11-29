@@ -4,10 +4,10 @@
 
 'use strict';
 /*
- * A stopped turn that OpenCode does not end: it is ended here after stopWaitMs, and OpenCode is started again for the
- * conversation's next message, at once when no other conversation of the window runs a turn, else once they have
- * ended. The stand-in for `opencode acp` answers session/prompt only when the test says so, and session/cancel not at
- * all unless asked to.
+ * When OpenCode does not end a stopped turn, the turn is ended here after stopWaitMs and OpenCode is started again for
+ * the conversation's next message: at once when no other conversation of the window runs a turn, else once those turns
+ * have ended. The stand-in for `opencode acp` answers session/prompt only when the test says so, and session/cancel
+ * not at all unless asked to.
  */
 const nodeTest = require('node:test');
 const test = (name, fn) => nodeTest(name, { timeout: 15000 }, fn);
@@ -93,7 +93,7 @@ function setup(t, opts = {}) {
   return { oc, agents, logs };
 }
 
-test('a stopped turn OpenCode does not end is ended here, OpenCode is started again, and the next message loads the conversation there', async (t) => {
+test('a turn OpenCode does not stop is ended here, and the next message loads the conversation in a restarted OpenCode', async (t) => {
   const { oc, agents, logs } = setup(t);
   const s = await oc.createSession('/w');
   const turn = s.send('Go on.');
@@ -112,7 +112,7 @@ test('a stopped turn OpenCode does not end is ended here, OpenCode is started ag
   assert.equal((await next).reason, 'endTurn');
 });
 
-test("while another conversation runs a turn, OpenCode is restarted only once it has ended, and the stuck conversation's next message waits for that", async (t) => {
+test("while another conversation runs a turn, OpenCode is restarted only after that turn ends, and the stuck conversation's next message waits until then", async (t) => {
   const { oc, agents } = setup(t);
   const a = await oc.createSession('/w');
   const b = await oc.createSession('/w');
@@ -122,7 +122,7 @@ test("while another conversation runs a turn, OpenCode is restarted only once it
   a.abort();
   const end = await aTurn;
   assert.equal(end.reason, 'error');
-  assert.match(end.error.message, /restarts once the turns running in this window's other conversations end; a message sent here meanwhile waits/);
+  assert.match(end.error.message, /restarts once the turns running in this window's other conversations end, and a message you send here waits until then/);
   await sleep(100);
   assert.equal(agents[0].child.exitCode, null, 'the other turn is not interrupted');
   assert.equal(b.status, 'working');

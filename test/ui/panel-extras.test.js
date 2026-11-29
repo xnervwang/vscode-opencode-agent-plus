@@ -180,7 +180,7 @@ test('a rewind keeps the rows before the message it goes back to', async () => {
   chat.dispose();
 });
 
-test('a question answered in the page keeps its answer, so after a rewind its row still shows it', async () => {
+test('a question answered in the page keeps its answer', async () => {
   const { panel, chat, conversation } = setup({ rewind: () => {} }, []);
   panel.fromPage({ type: 'ready' });
   await settle();
@@ -190,7 +190,7 @@ test('a question answered in the page keeps its answer, so after a rewind its ro
   assert.equal(chat.state.status, 'waiting');
   panel.fromPage({ type: 'question', requestId: 'q-1', action: 'accept', values: { colour: 'Blue', extra: 'not a field' } });
   await settle(80);
-  assert.deepEqual(chat.state.items.find((i) => i.kind === 'question').answer, { colour: 'Blue' }, 'only the content the form gives');
+  assert.deepEqual(chat.state.items.find((i) => i.kind === 'question').answer, { colour: 'Blue' }, 'only the form\'s fields are kept');
   panel.fromPage({ type: 'send', text: 'drop' });
   await settle(80);
   const drop = chat.state.items.find((i) => i.kind === 'user' && i.text === 'drop');

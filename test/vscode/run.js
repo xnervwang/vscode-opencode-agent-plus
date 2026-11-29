@@ -1384,7 +1384,7 @@ async function main() {
             check(askedOnce.calls === 0 && /red|blue/i.test(askedOnce.asked) && /→/.test(askedOnce.time),
               "the question shows once, in place of the question tool's row", askedOnce);
             await shot('12b-answered', { features: ['question answered'],
-              expect: 'The answered question appears once in the log, laid out like a tool row, with no question tool row above it: its time on a line of its own (a start and an end time), then "Question" in bold with the question about red or blue in grey, "Answered: … Blue" under that, then a framed copy of the form: Blue\'s choice is checked and in bold, the other choice is faded (an empty box for your own answer may be missing), and there are no buttons; below it the reply "Blue" (or "blue"), its time followed by the figures.',
+              expect: 'The answered question appears once in the log, with no question tool row above it: its time on a line of its own (a start and an end time), then "Question" in bold with the question about red or blue in grey, "Answered: … Blue" under that, then a framed copy of the form: Blue\'s choice is checked and in bold, the other choice is faded (an empty box for your own answer may be missing), and there are no buttons; below it the reply "Blue" (or "blue"), its time followed by the figures.',
               part: '#workbench\\.parts\\.editor' });
           }
 

@@ -186,7 +186,7 @@ test('with no background service, a change made elsewhere is read at most 30 sec
   assert.equal(calls.length, 1);
   assert.equal(await a.holding(), HOLD_MS - 20000);
   await a.list({ folders: ['/w'], fresh: true });
-  assert.equal(calls.length, 2, 'a change this window made is read at once');
+  assert.equal(calls.length, 2, 'fresh: true reads at once');
   fs.writeFileSync(`${db}-wal`, 'three');
   clock.at += HOLD_MS - 1;
   await a.all();
@@ -194,7 +194,7 @@ test('with no background service, a change made elsewhere is read at most 30 sec
   clock.at += 1;
   await a.all();
   assert.equal(calls.length, 3, 'read once the wait is over');
-  assert.equal(a.readStamp(), await a.stamp(), 'the rows are of the database as it is now');
+  assert.equal(a.readStamp(), await a.stamp(), 'the rows match the database\'s current stamp');
 });
 
 test('with a background service running, every change is read at once', async (t) => {

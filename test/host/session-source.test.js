@@ -407,7 +407,7 @@ test('with no background service, polling the database starts no more private se
   assert.equal(runs, before, 'the polls find no change');
 });
 
-test('with no background service, changes made elsewhere within 30 seconds are announced and read once, the last of them included, and a change this window made is read at once', async (t) => {
+test('with no background service, changes made elsewhere are announced and read together once 30 seconds have passed, and a change this window made at once', async (t) => {
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
