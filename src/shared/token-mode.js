@@ -27,7 +27,7 @@ const MODES = Object.freeze([
   { id: 'interface', label: 'Interface features', short: 'Interface', note: 'no tokens',
     detail: 'Adds nothing to the agent\'s context, and unloads the work plan plugin.' },
   { id: 'essential', label: 'Essential features', short: 'Essential', note: '',
-    detail: 'Adds the work plan, time-zone note, and image and supervisor notes.' },
+    detail: 'Adds the work plan and the time-zone, image and supervisor notes.' },
   { id: 'all', label: 'All features', short: 'All', note: 'default',
     detail: 'Essential, plus the brief, wake-ups and detached-command notices.' },
   { id: CUSTOM, label: 'Custom', short: 'Custom', note: '',

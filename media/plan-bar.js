@@ -29,21 +29,24 @@ var agentPlusPlanBar = (function () {
   var BUBBLES = ['doing', 'waiting', 'discussing', 'todo'];
   var WORD = { doing: 'doing', waiting: 'waiting', discussing: 'discussing', todo: 'to do', parked: 'parked', done: 'done' };
 
-  /* The colours of the work plan view's state icons (LOOK in src/workplan-view.js), as the page's theme variables.
-     Light themes get a higher TINT: their orange and yellow are so close that lighter tints of them look the same. */
+  /* The colours of the work plan view's state icons (LOOK in src/workplan-view.js), as the page's theme variables:
+     blue for work under way, amber for what the user decides, neutral grey for a row held up by someone else, and a
+     fainter grey for a parked row. Light themes get a higher TINT, as a light tint barely shows on a light background. */
   var COLOR = {
     done: 'var(--vscode-charts-green, #89d185)',
     doing: 'var(--vscode-charts-blue, #3794ff)',
-    waiting: 'var(--vscode-charts-orange, #d18616)',
+    waiting: 'var(--vscode-descriptionForeground, #9d9d9d)',
     discussing: 'var(--vscode-charts-yellow, #cca700)',
     todo: 'var(--vscode-charts-purple, #b180d7)',
-    parked: 'var(--vscode-descriptionForeground, #8c8c8c)'
+    parked: 'var(--vscode-disabledForeground, rgba(204, 204, 204, .5))'
   };
   var TINT = { dark: 24, light: 45 };
-  /* "to decide" is filled with the colour of the work plan view's question mark (src/workplan-view.js), with dark
-     words on it; the high contrast themes make that colour a deep orange or a
-     dark blue, where the words are white. Not the status bar's warning colour, which some themes make red. */
-  var ASK = 'var(--vscode-charts-orange, #d18616)';
+  /* The tint of the waiting bubble, half the others': its grey stays quiet beside the colours of the rest. */
+  var QUIET = { waiting: true };
+  /* "to decide" is filled with the amber of discussing and of the work plan view's question mark (src/workplan-view.js),
+     with dark words on it; the light high contrast theme makes that amber a deep brown, where the words are white. Not
+     the status bar's warning colour, which some themes make red. */
+  var ASK = 'var(--vscode-charts-yellow, #cca700)';
   var ASK_TEXT = '#1f1f1f';
   var MUTED = 'var(--vscode-descriptionForeground, #8c8c8c)';
 
@@ -70,8 +73,8 @@ var agentPlusPlanBar = (function () {
     + 'margin:0 0 6px;padding:0 8px 0 10px;overflow:hidden;cursor:pointer;user-select:none;font-size:12px;line-height:18px;'
     + 'white-space:nowrap;color:var(--vscode-foreground, #ccc);background:var(--vscode-input-background, #252526);'
     + 'border:1px solid var(--vscode-input-border, var(--vscode-widget-border, rgba(128,128,128,.35)));border-radius:6px;'
-    + '--apb-tint:' + TINT.dark + '%}'
-    + 'body.vscode-light [' + MARK + '],body.vscode-high-contrast-light [' + MARK + ']{--apb-tint:' + TINT.light + '%}'
+    + '--apb-tint:' + TINT.dark + '%;--apb-quiet:' + TINT.dark / 2 + '%}'
+    + 'body.vscode-light [' + MARK + '],body.vscode-high-contrast-light [' + MARK + ']{--apb-tint:' + TINT.light + '%;--apb-quiet:' + TINT.light / 2 + '%}'
     + '[' + MARK + ']:hover{border-color:var(--vscode-focusBorder, #007fd4)}'
     + '[' + MARK + ']:focus-visible{outline:1px solid var(--vscode-focusBorder, #007fd4);outline-offset:-1px}'
     + '[' + MARK + '] svg{display:block;flex:none}'
@@ -82,7 +85,7 @@ var agentPlusPlanBar = (function () {
     + '.apb-dim{color:' + MUTED + '}'
     + '.apb-gap{flex:1 1 0;min-width:0}'
     + '.apb-q{' + pill + 'padding:0 8px 0 5px;font-weight:600;color:' + ASK_TEXT + ';background:' + ASK + '}'
-    + 'body.vscode-high-contrast .apb-q,body.vscode-high-contrast-light .apb-q{color:#fff}'
+    + 'body.vscode-high-contrast-light .apb-q{color:#fff}'
     + '.apb-q:hover{background:color-mix(in srgb, ' + ASK + ' 82%, white)}'
     + '.apb-q:focus-visible{outline:1px solid var(--vscode-focusBorder, #007fd4);outline-offset:1px}'
     + '.apb-q .apb-icon{color:inherit}'
@@ -119,9 +122,10 @@ var agentPlusPlanBar = (function () {
       var r = open[j];
       if (r && r.title) rows.push({ state: r.state, text: (r.number ? r.number + ' ' : '') + r.title, depth: Math.max(1, +r.depth || 1), asks: !!r.asks });
     }
+    /* A row waiting for the user's answer is listed with the question mark, as the work plan view draws it. */
     var take = function (list) {
       var out = [];
-      for (var k = 0; k < list.length && out.length < MAX_LIST; k++) out.push({ state: list[k].state, text: list[k].text, depth: list[k].depth });
+      for (var k = 0; k < list.length && out.length < MAX_LIST; k++) out.push({ state: list[k].asks ? 'question' : list[k].state, text: list[k].text, depth: list[k].depth });
       return out;
     };
     var left = Math.max(0, (+s.total || 0) - (+s.done || 0));
@@ -264,7 +268,7 @@ var agentPlusPlanBar = (function () {
         var b = part(doc, 'span', 'apb-b');
         b.setAttribute('data-state', m.bubbles[i].state);
         b.setAttribute('data-key', m.bubbles[i].state);
-        b.style.background = 'color-mix(in srgb, ' + COLOR[m.bubbles[i].state] + ' var(--apb-tint), transparent)';
+        b.style.background = 'color-mix(in srgb, ' + COLOR[m.bubbles[i].state] + (QUIET[m.bubbles[i].state] ? ' var(--apb-quiet)' : ' var(--apb-tint)') + ', transparent)';
         b.appendChild(icon(doc, m.bubbles[i].state, COLOR[m.bubbles[i].state]));
         b.appendChild(part(doc, 'span', '', String(m.bubbles[i].n)));
         el.appendChild(b);
@@ -354,7 +358,7 @@ var agentPlusPlanBar = (function () {
     return bar;
   }
 
-  return { COMPACT_BELOW: COMPACT_BELOW, HYSTERESIS: HYSTERESIS, MAX_LIST: MAX_LIST, BUBBLES: BUBBLES, WORD: WORD, COLOR: COLOR, TINT: TINT,
+  return { COMPACT_BELOW: COMPACT_BELOW, HYSTERESIS: HYSTERESIS, MAX_LIST: MAX_LIST, BUBBLES: BUBBLES, WORD: WORD, COLOR: COLOR, TINT: TINT, QUIET: QUIET,
     ASK: ASK, ASK_TEXT: ASK_TEXT, HOVER_MS: HOVER_MS, MARK: MARK, model: model, create: create };
 })();
 if (typeof module === 'object' && module) module['exports'] = agentPlusPlanBar;

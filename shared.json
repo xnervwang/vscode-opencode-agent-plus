@@ -1,5 +1,5 @@
 {
-  "core": "d066195a6c9ea4fe86fa9c9843628465bc0103b5",
+  "core": "fe54fd5decbd5c854648799f289206e8770b7d15",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -39,7 +39,7 @@
     {
       "path": "src/shared/token-mode.js",
       "from": "src/token-mode.js",
-      "sha256": "4223ac58ca92934a75c2fc485c6d02e81d297a13982b8c8aae1b36c291c21031"
+      "sha256": "a58db3fa93fd7713789a0c422a60bd039ae3324142d7bbe29a180109d5fbeae3"
     },
     {
       "path": "src/shared/notice-time.js",
@@ -104,7 +104,7 @@
     {
       "path": "src/shared/title-marks.js",
       "from": "src/title-marks.js",
-      "sha256": "4cafa419447808ce5d7b97d15ddcca3448186f60c2bae4cabf6b378994c76600"
+      "sha256": "a13c007949cad8461bbe36e7be9568b3c64e33de36999b056104d26488846e06"
     },
     {
       "path": "src/shared/envelope.js",
@@ -119,7 +119,7 @@
     {
       "path": "media/plan-bar.js",
       "from": "shared/page/plan-bar.js",
-      "sha256": "5cc918f0b077eacbcd39c2f20215316de9cab737924618b542756c2edb86c0b6"
+      "sha256": "505db87726802c3ae0eaa88a6a5543a1952ad6f9cc093f93341c01cd58f00c8f"
     },
     {
       "path": "media/kit.js",

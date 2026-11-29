@@ -5,14 +5,13 @@
 
 'use strict';
 /*
- * The marks Claude Code Plus and Codex Plus show with a conversation's title: the hourglass before it for a temporary
- * conversation, and after it the steward crown (Claude Code Plus only), then the envelope for a reply not read yet, and
- * the bell older builds put after a steward's title. They are drawn, never stored: a title typed in a rename box, written
- * by an older build, or set by Claude Code is stripped of every one of them wherever it stands, and then shown with
- * exactly one crown after the title for a steward and one envelope last while a reply is unread; withTemporary() puts
- * one hourglass before a title for a temporary conversation. No dependency on Claude Code or VS Code; withoutEnvelope() and withEnvelope() serve an agent that
- * has no steward. The envelope to draw is passed in (src/envelope.js). The plain envelope that earlier builds drew is
- * taken off in both its forms as well, since titles saved then still carry it.
+ * The marks Claude Code Plus and Codex Plus show with a conversation's title: before it, the hourglass of a temporary
+ * conversation; after it, the steward crown (Claude Code Plus only), then the envelope of a reply not read yet. Older
+ * builds also put a bell after a steward's title. The marks are drawn, never stored: a title typed in a rename box,
+ * written by an older build, or set by Claude Code is stripped of all of them wherever they stand, and withMarks()
+ * and withTemporary() put back one of each that applies. No dependency on Claude Code or VS Code; withoutEnvelope()
+ * and withEnvelope() serve an agent that has no steward. The envelope to draw is passed in (src/envelope.js). The plain
+ * envelope that earlier builds drew is taken off in both its forms as well, since titles saved then still carry it.
  */
 
 const CROWN = '\u{1F451}';
@@ -53,7 +52,7 @@ function withMarks(title, { steward = false, unseen = false, envelope = ENVELOPE
   return withEnvelope(steward ? (t ? t + ' ' + CROWN : CROWN) : t, unseen, envelope);
 }
 
-/** `title`, which may already carry the other marks, with one hourglass before it. */
+/** Puts one hourglass before `title`, which may already carry the other marks. */
 function withTemporary(title) {
   const t = strip(title, HOURGLASSES);
   return t ? HOURGLASS + ' ' + t : HOURGLASS;
