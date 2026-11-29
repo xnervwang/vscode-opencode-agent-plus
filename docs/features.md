@@ -66,6 +66,10 @@ With `opencodeAgentPlus.useCtrlEnterToSend` on, Enter starts a new line and Ctrl
 
 If you send a message while a turn is running, it waits in a "Queued" row until the turn ends, then sends. Click Stop to end the turn. You can also press Esc while the chat page has focus. If a list or box is open, Esc closes it first.
 
+If the turn is still running 10 seconds after you click Stop or press Esc, OpenCode Agent Plus ends it. The chat page then shows this notice at the end of the turn: "OpenCode did not stop the turn within 10 seconds, so it was ended here." OpenCode Agent Plus restarts OpenCode at once if no other conversation in this window has a turn running, or once those turns end.
+
+If you send a message in this conversation before OpenCode restarts, the message waits. You can click Stop while it waits to end that message's turn immediately without sending it to OpenCode. Otherwise, OpenCode Agent Plus sends the waiting message automatically.
+
 ## Models, Modes and Reply Figures
 
 Under the message box, a pill shows your model followed by the effort in grey. The Effort drop-down lets you choose how much the model reasons. It appears only if OpenCode offers effort levels for your model. Click the model to open a list over the message box, as wide as the box, and start typing in the filter at the top. Each word you type must match part of the model's name, ID, provider or Bedrock geography (described below). Typing `luna india` leaves only the India variant of GPT-5.6 Luna.
@@ -206,6 +210,10 @@ By default, Agent Plus hides background conversations: subagent sessions, sessio
 ### Reading a conversation row
 
 The Conversations list shows turns running in this or another VS Code window, OpenCode's terminal interface or OpenCode's background service, which runs turns for OpenCode's terminal, web and desktop clients.
+
+When OpenCode's background service is not running, OpenCode Agent Plus starts a short-lived OpenCode process each time it reads the Conversations list, which costs most of a second of CPU. OpenCode Agent Plus therefore groups changes from OpenCode's terminal interface, `opencode run` or another program and reads them together no sooner than 30 seconds after it last read the Conversations list for any reason.
+
+OpenCode Agent Plus reads changes immediately when you start or rename a conversation in this window, a reply is marked as read, a turn starts or ends, or you act on the Conversations list. With OpenCode's background service running, it reads changes from other programs just as soon as changes in this window.
 
 A dot or ring on the OpenCode mark shows the conversation's state:
 
