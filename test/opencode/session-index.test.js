@@ -172,13 +172,13 @@ test('a write by anyone else, or a turn marked seen, is still taken for a change
   assert.equal(calls.length, n + 1, 'the other window reads a turn marked seen');
 });
 
-test('with no background service, a change made elsewhere is read at most 30 seconds after the last private read, and one this window made at once', async (t) => {
+test('with no background service, a change made elsewhere waits until 30 seconds after the last private read, and fresh: true reads at once', async (t) => {
   const { a, calls, db, clock } = twoWindows(t);
   await a.list({ folders: ['/w'] });
   assert.equal(calls.length, 1);
   fs.writeFileSync(`${db}-wal`, 'one');
   await a.list({ folders: ['/w'] });
-  assert.equal(calls.length, 1, 'the rows read before stand in');
+  assert.equal(calls.length, 1, 'the last rows read are returned');
   assert.equal(await a.holding(), HOLD_MS);
   clock.at += 20000;
   fs.writeFileSync(`${db}-wal`, 'two');

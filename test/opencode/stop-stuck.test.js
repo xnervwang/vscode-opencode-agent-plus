@@ -104,7 +104,7 @@ test('a turn OpenCode does not stop is ended here, and the next message loads th
   assert.equal(end.reason, 'error');
   assert.match(end.error.message, /did not stop the turn within \d+ seconds, so it was ended here\. OpenCode restarts, and the conversation carries on/);
   await until(() => agents[0].child.exitCode !== null, 'the stuck process to stop');
-  assert.ok(logs.some((l) => /restarting OpenCode, which did not stop a turn/.test(l)));
+  assert.ok(logs.some((l) => /restarting OpenCode to end a turn it did not stop/.test(l)));
   const next = s.send('Again.');
   await until(() => agents.length === 2 && agents[1].prompted(s.id) === 1, 'the prompt in the new process');
   assert.ok(agents[1].loaded(s.id), 'the conversation is loaded in the new process first');
