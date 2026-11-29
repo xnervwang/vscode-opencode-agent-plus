@@ -462,6 +462,6 @@ test('with no background service, changes made elsewhere are announced and read 
   fs.writeFileSync(`${db}-wal`, 'renamed here');
   source.changed();
   await settle();
-  assert.equal(lists, before + 2, 'a change this window made is read at once');
+  assert.equal(lists, before + 2);
   assert.equal(shown, 'T4');
 });
