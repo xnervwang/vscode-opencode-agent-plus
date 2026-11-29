@@ -35,7 +35,7 @@ function logText(dir) {
 async function run(t) {
   const { page, call, ext, check, shot, until, sleep, exts, logs } = t;
   const dir = fs.readdirSync(exts).find((n) => n.startsWith(PREFIX));
-  if (!check(!!dir, "this extension's installed folder is found", fs.readdirSync(exts))) return;
+  if (!check(!!dir, "the run finds this extension's installed folder", fs.readdirSync(exts))) return;
   const file = path.join(exts, dir, 'media', 'chat.js');
   const away = `${file}.away`;
   let isAway = false;
