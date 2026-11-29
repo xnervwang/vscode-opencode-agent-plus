@@ -876,7 +876,7 @@ function reduce(s, ev, now) {
       if (!text.trim() && !images && !selections) return s;
       const qseq = s.qseq + 1;
       const from = supervisorOf(text);
-      /* `sent` keeps the whole text, which its userMessage brings back. */
+      /* `sent` keeps the whole text, to match the userMessage that brings it back. */
       const q = from ? { id: `q${qseq}`, text: from.body, sent: text, supervisor: { sessionId: from.sessionId, title: from.title }, at } : { id: `q${qseq}`, text, at };
       if (images) q.images = images;
       if (selections) q.selections = selections;

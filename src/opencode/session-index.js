@@ -130,7 +130,7 @@ function createSessionIndex(deps) {
     return r.body ? JSON.parse(r.body) : null;
   }
 
-  /* Asks the service `svc`, or calls `privately` when there is none or nothing answers at its address. */
+  /* Reads from the service, or from `privately` when there is no service or nothing answers at its address. */
   async function ask(svc, apiPath, privately, opts) {
     if (svc && svc.key !== deadKey) {
       try { return await fromService(svc, apiPath, opts); } catch (e) {

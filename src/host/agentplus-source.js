@@ -105,8 +105,8 @@ function emitter() {
 /*
  * deps:
  *   manager            src/host/session-manager.js
- *   deliver(sessionId, text)  optional: sends a delivered message as manager.send does, and has the conversation's
- *                      pages show it queued while a turn runs; manager.send otherwise
+ *   deliver(sessionId, text)  optional: used instead of manager.send; it also has the conversation's pages show the
+ *                      message queued while a turn runs
  *   planDir()          the plans folder (src/workplan planDir)
  *   planPath(id)       optional: src/workplan planPath
  *   brief()            optional: whether the conversations keep a brief in their plans now

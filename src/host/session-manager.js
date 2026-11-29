@@ -125,7 +125,7 @@ function createSessionManager(deps) {
         if (ev.synthetic === true) return;
         e.lastUserAt = at; e.lastActiveAt = at;
         if (!e.title && typeof ev.text === 'string') {
-          /* A supervisor's message names its supervisor on its first line; the title comes from the words after it. */
+          /* The title skips the first line of a supervisor's message, which names the supervisor. */
           const from = supervisorOf(ev.text);
           const words = (from ? from.body : ev.text).trim();
           if (words) e.title = words.split('\n')[0].slice(0, 80);

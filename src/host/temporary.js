@@ -22,7 +22,6 @@ const fs = require('fs');
 const path = require('path');
 
 const CONFIRM_MS = 5000;
-/* The members of Agent Plus's feature 'temporary'. */
 const MEMBERS = ['isTemporary', 'temporaryIds', 'onDidChangeTemporary', 'addTemporary'];
 
 /* The session ids of `id`'s subagents and theirs, from OpenCode's records ({ id, parentId }). */
@@ -72,7 +71,7 @@ function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: la
     if (supported()) { try { r = await core.addTemporary(sourceId, id, { by: 'source' }); } catch (e) { r = { ok: false, reason: String((e && e.message) || e) }; } }
     pending.delete(id);
     if (r && r.ok === true) say(`registered ${id} with Agent Plus as temporary`);
-    else say(`Agent Plus did not take ${id} as temporary: ${(r && r.reason) || 'it does not keep temporary conversations'}`);
+    else say(`Agent Plus did not register ${id} as temporary: ${(r && r.reason) || 'it does not keep temporary conversations'}`);
     fire();
   }
   return {
@@ -92,7 +91,6 @@ function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: la
     /* Whether its tab carries the hourglass: Agent Plus has registered it as temporary, or this window started it as
        temporary and Agent Plus has not answered yet. */
     is: (id) => typeof id === 'string' && !!id && (pending.has(id) || (supported() && registered(id))),
-    /* This window has just started `id` as temporary, before answering the create action. */
     starting(id) {
       if (typeof id !== 'string' || !id || pending.has(id)) return;
       pending.set(id, null);

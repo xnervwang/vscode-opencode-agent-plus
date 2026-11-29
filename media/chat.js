@@ -42,9 +42,8 @@
  * shown as a link and never fetched, so an image URL in a reply cannot send data anywhere.
  *
  * Replies link the other conversations they mention by title or id (agentPlusKit's mentions); a click opens one.
- * A supervisor's message has a purple bar and background. After its time come a badge naming the supervisor and a link
- * that opens its conversation, and the sentences the supervisor added of its own are a shade lighter. The badge's words
- * follow supervisorBadge's setting, by default VS Code's display language.
+ * A supervisor's message has a purple bar and background, and the sentences the supervisor added of its own are a
+ * shade lighter. The words of its badge follow supervisorBadge's setting, by default VS Code's display language.
  * The rail on the right edge moves between the user's messages, and its middle button opens a list of them and of the
  * compaction points; a click scrolls to one. The Subagents button hides what subagents did and folds their progress,
  * but a subagent's request that still waits for the user stays. Both choices live in the page's state.
@@ -194,7 +193,8 @@
 }));
 
 (function () {
-  /* The page's inline script took charge of the VS Code API, which a page may take only once (src/ui/page-rebuild.js). */
+  /* The page's inline script may already hold the VS Code API, which a page can acquire only once
+     (src/ui/page-rebuild.js). */
   const shared = typeof window === 'object' && window && typeof window.ChatVsCodeApi === 'function' ? window.ChatVsCodeApi : null;
   if (!shared && typeof acquireVsCodeApi !== 'function') return;
   const api = shared ? shared() : acquireVsCodeApi();
@@ -1391,7 +1391,6 @@
     sendBtn.classList.toggle('empty', !typed);
   }
 
-  /* A queued supervisor's message shows the compass and the supervisor's name. */
   function paintQueued(h) {
     queuedEl.replaceChildren(...(h.queued || []).map((q) => {
       const row = el('div', q.supervisor ? 'chip chip-sup' : 'chip');

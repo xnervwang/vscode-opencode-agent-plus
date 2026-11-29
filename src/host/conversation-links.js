@@ -145,7 +145,7 @@ function createConversationLinks(deps) {
     },
     /*
      * A conversation known only by its id, such as the supervisor named on the first line of a supervisor's message;
-     * `from` is this extension's conversation the message went to. The agent it belongs to is the one that lists it.
+     * `from` is this extension's conversation the message went to. It belongs to the agent whose list it is found in.
      * The lists are tried in order: the links' list; the supervisors that Agent Plus's stewardsOf() names for `from`;
      * Agent Plus's list of every conversation, waiting up to `waitMs` for it; this extension's own sessions. Resolves
      * as open() does.

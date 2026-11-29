@@ -346,7 +346,7 @@ function start(context, log, gate, channel) {
   subs.push(vscode.workspace.onDidChangeConfiguration((e) => {
     if (e.affectsConfiguration(`${brand.prefix}.supervisorBadgeLanguage`)) for (const c of chats) c.postSupervisorBadge();
   }));
-  /* A message Agent Plus delivers is sent as the user's own, and no message box is touched. */
+  /* A message Agent Plus delivers is sent as the user's own. */
   const deliverHere = (id, text) => {
     const e = manager.get(id);
     if (e) for (const c of chats) if (!c.disposed && c.conversation === e.conversation) c.delivered(text);
@@ -568,7 +568,7 @@ function start(context, log, gate, channel) {
 
   /* Connect a Model Provider. OpenCode is restarted only when no turn in this window is running, since a restart would
      end the turn. */
-  /* Restarting OpenCode stops what runs in it, background commands and subagents included; a detached command lives on. */
+  /* Restarting OpenCode stops the background commands and subagents that run in it, but not a detached command. */
   const idleHere = () => manager.list().every((s) => s.activity !== 'working' && s.activity !== 'waiting' && !(s.background && s.background.length));
   const whenIdle = () => new Promise((resolve) => {
     if (idleHere()) { resolve(); return; }

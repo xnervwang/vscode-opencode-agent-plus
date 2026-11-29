@@ -136,7 +136,7 @@ test('the tracker: this window registers a conversation Agent Plus left unregist
   assert.equal(second.t.is(OTHER), true, 'an answer without a start still marks it until Agent Plus replies');
   await second.run();
   assert.equal(second.t.is(OTHER), false);
-  assert.ok(logged.some((l) => /did not take .* as temporary: only a new conversation/.test(l)), logged.join('\n'));
+  assert.ok(logged.some((l) => /did not register .* as temporary: only a new conversation/.test(l)), logged.join('\n'));
 });
 
 /* session-source with fakes; `rec` are OpenCode's records. */
@@ -162,7 +162,7 @@ function sessions({ core = null, records = [], here = {}, holders = {}, places =
 }
 const rec = (id, extra = {}) => ({ id, title: id, cwd: '/w/p', parentId: '', createdAt: 1, lastActiveAt: 2, lastReplyAt: 2, busy: false, ...extra });
 
-test('features: \'temporary\' is listed while the Agent Plus attached has it, with the session list\'s and in the source Agent Plus registers', () => {
+test('features: \'temporary\' is listed with the session list\'s features while the attached Agent Plus has it', () => {
   const plain = ['sessions', 'sessionImport', 'sessionSeen', 'sessionsNotice', 'accountInfo'];
   const core = fakeCore();
   const { source, t } = sessions();
