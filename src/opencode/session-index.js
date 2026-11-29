@@ -24,6 +24,11 @@
  * database's stamp before and after it, here and in `readsFile`, which every window shares, and stamp() gives a stamp
  * such a run left as the one before it. A write by someone else during that run (about half a second) is seen with the
  * next one.
+ *
+ * Each private read costs most of a second of CPU, and while a turn runs anywhere OpenCode writes the database all the
+ * time. So with no background service, a change is read at most every HOLD_MS after the last private read of the list,
+ * the rows read before standing in meanwhile (holding() says how long yet); all({ fresh: true }), for a change this
+ * window made, reads at once.
  */
 const fsDefault = require('fs');
 const path = require('path');
@@ -34,6 +39,7 @@ const MOST = 20000;
 const SERVICE_TIMEOUT_MS = 5000;
 /* How many of the stamps private reads left are kept. */
 const READS_KEPT = 50;
+const HOLD_MS = 30000;
 /* Errors that mean nothing serves the address in service.json, as opposed to a service that answered with an error. */
 const NO_ANSWER = new Set(['ECONNREFUSED', 'ECONNRESET', 'EHOSTUNREACH', 'ENETUNREACH', 'EADDRNOTAVAIL', 'EPIPE', 'ETIMEDOUT']);
 
@@ -104,12 +110,15 @@ function toRecord(row) {
  *   store()          optional: Promise of null, or of a backend's own records ({ rows(), view(id, idle), stats(from, to) },
  *                    rows in the shape of session.list's), used instead of OpenCode's
  *   readsFile        optional: the file, shared by the windows, of the stamps private reads left
- *   fs, platform, log
+ *   fs, platform, now, log
  */
 function createSessionIndex(deps) {
   const fs = deps.fs || fsDefault;
   const platform = deps.platform || process.platform;
+  const now = deps.now || Date.now;
   const log = deps.log || (() => {});
+  /* When the list was last read from a private server. */
+  let privateAt = 0;
   const request = deps.request || httpGet;
   let cache = null;
   let reading = null;
@@ -198,6 +207,7 @@ function createSessionIndex(deps) {
       });
     } finally {
       if (reads) noteRead(before, await rawStamp());
+      if (operation === 'session.list') privateAt = now();
     }
   }
 
@@ -239,10 +249,19 @@ function createSessionIndex(deps) {
     return s;
   }
 
-  async function all() {
+  /* How long yet a change to the database waits before it is read: 0 with a background service, or once HOLD_MS has
+     passed since the last private read of the list. */
+  async function holding() {
+    const left = privateAt ? HOLD_MS - (now() - privateAt) : 0;
+    if (left <= 0 || await store()) return 0;
+    return (await service()) ? 0 : left;
+  }
+
+  async function all({ fresh = false } = {}) {
     if (await store()) return readAll();
     const s = await stamp();
     if (cache && s && cache.stamp === s) return cache.rows;
+    if (cache && !reading && !fresh && (await holding()) > 0) return cache.rows;
     if (!reading) {
       reading = readAll().then((rows) => { cache = { stamp: s, rows }; return rows; })
         .finally(() => { reading = null; });
@@ -252,11 +271,14 @@ function createSessionIndex(deps) {
 
   return {
     /* The records of the sessions in `folders` (real paths) or folders below them. */
-    async list({ folders = [] } = {}) {
-      const rows = await all();
+    async list({ folders = [], fresh = false } = {}) {
+      const rows = await all({ fresh });
       return rows.filter((r) => folders.some((f) => within(r.cwd, f, platform)));
     },
     all,
+    holding,
+    /* The stamp of the database the rows last read come from, '' before any. */
+    readStamp: () => (cache ? cache.stamp : ''),
     /* The ids of the sessions running a turn in the background service; empty when no service runs. */
     async active() {
       if (await store()) return new Set();
@@ -309,4 +331,4 @@ function httpGet(url, { method = 'GET', headers = {}, body, timeout = SERVICE_TI
   });
 }
 
-module.exports = { createSessionIndex, toRecord, within, processAlive, PAGE };
+module.exports = { createSessionIndex, toRecord, within, processAlive, PAGE, HOLD_MS };

@@ -138,6 +138,10 @@ function createSessionSource(deps) {
   let pages = null;
   let timers = [];
   let dbStamp = '';
+  /* Set by a change this window made (changed(), an action): the next reading takes in OpenCode's database at once,
+     where a change made elsewhere may wait (session-index.js holding()). */
+  let own = false;
+  const takeOwn = () => { const v = own; own = false; return v; };
   let today = { day: 0, at: 0, stats: null };
   let account = { id: null, at: 0, record: null };
   let accountReading = null;
@@ -163,7 +167,11 @@ function createSessionSource(deps) {
 
   async function pollDb() {
     const s = typeof deps.index.stamp === 'function' ? await deps.index.stamp() : '';
-    if (s && dbStamp && s !== dbStamp) { account.at = 0; fire(); accountChanged.fire(); }
+    if (s && dbStamp && s !== dbStamp) {
+      /* While the change waits, dbStamp stays as it is, so the first poll after the wait announces it. */
+      if (typeof deps.index.holding === 'function' && (await deps.index.holding()) > 0) return;
+      account.at = 0; fire(); accountChanged.fire();
+    }
     if (s) dbStamp = s;
   }
 
@@ -186,7 +194,7 @@ function createSessionSource(deps) {
   function readAccount(sessionId) {
     if (accountReading) return;
     accountReading = (async () => {
-      const all = await deps.index.all().catch(() => []);
+      const all = await deps.index.all({ fresh: takeOwn() }).catch(() => []);
       const record = sessionId ? all.find((x) => x.id === sessionId) || null : null;
       if (typeof deps.stats === 'function') {
         const t = now();
@@ -318,7 +326,7 @@ function createSessionSource(deps) {
     if (!reading.at) await rescan().catch(() => {});
     const { dirs, trees } = await scope(folders);
     let records;
-    try { records = await deps.index.list({ folders: dirs }); } catch (e) {
+    try { records = await deps.index.list({ folders: dirs, fresh: takeOwn() }); } catch (e) {
       if (noteFailure(e)) return [];
       throw e;
     }
@@ -331,7 +339,9 @@ function createSessionSource(deps) {
     if (deps.git) {
       for (const cwd of new Set(records.map((r) => r.cwd).filter(Boolean))) branches.set(cwd, await deps.git.branchOf(cwd).catch(() => ''));
     }
-    if (typeof deps.index.stamp === 'function') dbStamp = await deps.index.stamp().catch(() => dbStamp);
+    /* The stamp of the rows just listed: when they stood in for a change still waiting, the poll announces it later. */
+    if (typeof deps.index.readStamp === 'function') dbStamp = deps.index.readStamp() || dbStamp;
+    else if (typeof deps.index.stamp === 'function') dbStamp = await deps.index.stamp().catch(() => dbStamp);
     return records.map((r) => rowOf(r, known, far, trees, branches));
   }
 
@@ -339,7 +349,7 @@ function createSessionSource(deps) {
   async function busyReason(id) {
     if (deps.manager.has(id)) return 'it is open in this window; close its tab first';
     if (deps.holder(id)) return 'it is open in another VS Code window; close it there first';
-    const r = (await deps.index.all()).find((x) => x.id === id);
+    const r = (await deps.index.all({ fresh: true })).find((x) => x.id === id);
     if (!r) return '';
     const fresh = await rescan().catch(() => reading);
     const places = deps.elsewhere.placesOf(r, fresh);
@@ -358,7 +368,7 @@ function createSessionSource(deps) {
     if (!deps.temporary.registered(id)) return { sessionId: id, outcome: 'refused', reason: 'Not deleted: it is not a temporary conversation.' };
     const why = (await busyReason(id)) || (deps.tabbed && deps.tabbed(id) ? 'it has a tab in this window; close it first' : '');
     if (why) return { sessionId: id, outcome: 'refused', reason: `Not deleted: ${why}.` };
-    const all = await deps.index.all();
+    const all = await deps.index.all({ fresh: true });
     await deps.removeTemporary(id, { children: descendants(all, id), gone: !all.some((r) => r.id === id) });
     deps.index.invalidate();
     return { sessionId: id, outcome: 'done' };
@@ -421,6 +431,7 @@ function createSessionSource(deps) {
     },
 
     async runSessionAction(action, sessionIds, args) {
+      own = true;
       if (action === 'create') {
         const temporary = !!args && args.temporary === true;
         if (temporary && !canTemporary()) return { results: [{ sessionId: '', outcome: 'refused', reason: 'Not started: this window cannot start temporary conversations.' }] };
@@ -442,7 +453,7 @@ function createSessionSource(deps) {
     },
 
     async describeDeletion(sessionIds) {
-      const all = await deps.index.all().catch(() => []);
+      const all = await deps.index.all({ fresh: true }).catch(() => []);
       return (Array.isArray(sessionIds) ? sessionIds : []).map((id) => {
         const children = all.filter((r) => r.parentId === id).length;
         return { sessionId: id, what: children ? `The conversation and the sessions of its ${children} subagent${children === 1 ? '' : 's'}, from OpenCode's database` : "The conversation, from OpenCode's database" };
@@ -453,13 +464,13 @@ function createSessionSource(deps) {
     wantSessionDetail() {},
 
     async importSessions({ folders = [] } = {}) {
-      const records = await deps.index.list({ folders: (await scope((Array.isArray(folders) ? folders : []).filter((f) => typeof f === 'string' && f))).dirs });
+      const records = await deps.index.list({ folders: (await scope((Array.isArray(folders) ? folders : []).filter((f) => typeof f === 'string' && f))).dirs, fresh: true });
       return { archived: records.filter((r) => r.archivedAt).map((r) => ({ sessionId: r.id, at: r.archivedAt })), groups: [], pinned: [], colors: {} };
     },
 
     async noteSeen(sessionIds, seen) {
       if (seen !== true || typeof deps.markViewed !== 'function') return;
-      const all = await deps.index.all().catch(() => []);
+      const all = await deps.index.all({ fresh: true }).catch(() => []);
       for (const id of Array.isArray(sessionIds) ? sessionIds : []) {
         const r = all.find((x) => x.id === id);
         if (!r || !r.lastReplyAt || r.viewedAt >= r.lastReplyAt) continue;
@@ -476,7 +487,7 @@ function createSessionSource(deps) {
     },
 
     /* For the extension: a change it knows of, such as a conversation it opened or closed. */
-    changed() { account.at = 0; fire(); accountChanged.fire(); },
+    changed() { own = true; account.at = 0; fire(); accountChanged.fire(); },
     dispose() {
       const clear = deps.clearInterval || clearInterval;
       for (const t of timers) clear(t);

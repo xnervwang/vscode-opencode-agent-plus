@@ -406,3 +406,62 @@ test('with no background service, polling the database after Agent Plus reads th
   }
   assert.equal(runs, before, 'the polls find no change: each private read left only its own write');
 });
+
+test('with no background service, changes made elsewhere within 30 seconds are announced and read once, the last of them included, and a change this window made is read at once', async (t) => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const { createSessionIndex, HOLD_MS } = require('../../src/opencode/session-index');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-hold-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const db = path.join(root, 'opencode.db');
+  fs.writeFileSync(db, 'x');
+  let lists = 0;
+  let version = 0;
+  const execFile = (file, args, opts, cb) => {
+    if (args[1] === 'session.list') lists++;
+    fs.writeFileSync(db, 'x'.repeat(2 + (lists % 7)));
+    setImmediate(() => cb(null, JSON.stringify(args[1] === 'session.list'
+      ? { data: [{ id: 'ses_a', title: `T${version}`, location: { directory: '/w/p' }, time: { created: 1, busy: 2, idle: 3 } }], cursor: { next: null } }
+      : { data: { cost: 0 } }), ''));
+  };
+  let clock = Date.UTC(2026, 10, 26, 8, 30);
+  const index = createSessionIndex({ found: () => ({ path: '/fake/opencode', version: { major: 2 } }), paths: async () => ({ state: path.join(root, 'state'), db }),
+    execFile, platform: 'linux', readsFile: path.join(root, 'reads.json'), now: () => clock });
+  const timers = [];
+  const source = createSessionSource({
+    index, platform: 'linux', manager: { has: () => false, snapshot: () => null }, holder: () => null, stats: (a, b, z) => index.stats(a, b, z),
+    elsewhere: { scan: async () => ({ at: 1, procs: [], tabs: new Map(), active: new Set() }), placesOf: () => [], kindOf: () => 'user', noteRuns: () => ({}) },
+    now: () => clock, setInterval: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearInterval: () => {},
+  });
+  t.after(() => source.dispose());
+  let shown = '';
+  const refresh = async () => { shown = (await source.listSessions({ folders: ['/w/p'] })).sessions[0].title; source.accountInfo({ sessionId: '' }); };
+  let pending = null;
+  let announced = 0;
+  const schedule = () => { if (!pending) pending = new Promise((r) => setTimeout(r, 1)).then(() => { pending = null; return refresh(); }); };
+  source.onDidChangeSessions(() => { announced++; schedule(); });
+  source.onDidChangeAccountInfo(schedule);
+  const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 2)); };
+  await refresh();
+  await settle();
+  const poll = timers.find((x) => x.ms === 3000);
+  const tick = async () => { clock += 3000; await poll.fn(); await settle(); };
+  const [before, heard] = [lists, announced];
+  for (let i = 1; i <= 3; i++) { version = i; fs.writeFileSync(`${db}-wal`, `turn ${i}`); await tick(); }
+  await refresh();
+  await settle();
+  for (let i = 4; i < HOLD_MS / 3000; i++) await tick();
+  assert.equal(lists, before, 'nothing is read before the wait is over, a refresh for something else included');
+  assert.equal(announced, heard, 'nor announced');
+  assert.equal(shown, 'T0');
+  await tick();
+  assert.equal(lists, before + 1, 'the three changes are read once');
+  assert.equal(shown, 'T3', 'the last change included');
+  version = 4;
+  fs.writeFileSync(`${db}-wal`, 'renamed here');
+  source.changed();
+  await settle();
+  assert.equal(lists, before + 2, 'a change this window made is read at once');
+  assert.equal(shown, 'T4');
+});

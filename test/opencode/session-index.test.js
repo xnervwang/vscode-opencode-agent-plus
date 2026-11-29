@@ -13,7 +13,7 @@ const fs = require('fs');
 const net = require('net');
 const os = require('os');
 const path = require('path');
-const { createSessionIndex, toRecord, within } = require('../../src/opencode/session-index');
+const { createSessionIndex, toRecord, within, HOLD_MS } = require('../../src/opencode/session-index');
 
 /* A row as OpenCode 2.4.1 printed it. */
 const row = (id, dir, time, extra = {}) => ({ id, projectID: 'p', cost: 0.5, tokens: { input: 10, output: 2, reasoning: 1, cache: { read: 5, write: 0 } }, time, location: { directory: dir }, ...extra });
@@ -44,7 +44,7 @@ test('a folder contains itself and the folders below it, and not a folder whose 
   assert.equal(within('', '/w', 'linux'), false);
 });
 
-function setup(t, { service = null, pages = [], answers = {}, statuses = {}, refuse = '', http = false } = {}) {
+function setup(t, { service = null, pages = [], answers = {}, statuses = {}, refuse = '', http = false, clock = null } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-index-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const state = path.join(root, 'state');
@@ -71,7 +71,8 @@ function setup(t, { service = null, pages = [], answers = {}, statuses = {}, ref
     const page = pages[u.searchParams.get('cursor') ? Number(u.searchParams.get('cursor')) : 0];
     return { status: 200, body: JSON.stringify(page || { data: [] }) };
   };
-  const index = createSessionIndex({ found: () => ({ path: '/fake/opencode', version: { major: 2 } }), paths: async () => ({ state, db }), execFile, request: http ? undefined : request, platform: 'linux', log: (m) => logs.push(m) });
+  const index = createSessionIndex({ found: () => ({ path: '/fake/opencode', version: { major: 2 } }), paths: async () => ({ state, db }), execFile, request: http ? undefined : request, platform: 'linux', log: (m) => logs.push(m),
+    ...(clock ? { now: () => clock.at } : {}) });
   return { index, calls, requests, logs, ctl, db, state };
 }
 
@@ -99,11 +100,13 @@ test('with no background service it reads a private server page by page, and kee
 
 test('the database is read again only after a write to it', async (t) => {
   const pages = [{ data: [row('ses_a', '/w', { created: 1 })], cursor: { next: null } }];
-  const { index, calls, db } = setup(t, { pages });
+  const clock = { at: 1e12 };
+  const { index, calls, db } = setup(t, { pages, clock });
   await index.list({ folders: ['/w'] });
   await index.list({ folders: ['/w'] });
   assert.equal(calls.length, 1);
   fs.writeFileSync(`${db}-wal`, 'changed');
+  clock.at += HOLD_MS;
   await index.list({ folders: ['/w'] });
   assert.equal(calls.length, 2);
   index.invalidate();
@@ -113,7 +116,7 @@ test('the database is read again only after a write to it', async (t) => {
 
 /* Two windows' indexes over one database, whose private server writes the database each time it starts, as 2.4.1's
    does. */
-function twoWindows(t) {
+function twoWindows(t, clock = { at: 1e12 }) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-reads-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const state = path.join(root, 'state');
@@ -128,8 +131,8 @@ function twoWindows(t) {
     setImmediate(() => cb(null, JSON.stringify(args[1] === 'session.list' ? { data: [row('ses_a', '/w', { created: 1 })], cursor: { next: null } } : { data: { cost: 0 } }), ''));
   };
   const make = () => createSessionIndex({ found: () => ({ path: '/fake/opencode', version: { major: 2 } }), paths: async () => ({ state, db }), execFile,
-    platform: 'linux', readsFile: path.join(root, 'reads.json') });
-  return { a: make(), b: make(), calls, db };
+    platform: 'linux', readsFile: path.join(root, 'reads.json'), now: () => clock.at });
+  return { a: make(), b: make(), calls, db, clock };
 }
 
 test("a private server's own write to the database is not a change to read again for, in this window or another", async (t) => {
@@ -153,18 +156,56 @@ test("a private server's own write to the database is not a change to read again
 });
 
 test('a write by anyone else, or a turn marked seen, is still read again for in every window', async (t) => {
-  const { a, b, calls, db } = twoWindows(t);
+  const { a, b, calls, db, clock } = twoWindows(t);
   await a.list({ folders: ['/w'] });
   await b.list({ folders: ['/w'] });
   assert.equal(calls.length, 2);
   fs.writeFileSync(`${db}-wal`, 'a turn ran');
+  clock.at += HOLD_MS;
   await a.list({ folders: ['/w'] });
   await b.list({ folders: ['/w'] });
   assert.equal(calls.length, 4, 'both windows read the change');
   await a.view('ses_a', 3);
   const n = calls.length;
+  clock.at += HOLD_MS;
   await b.list({ folders: ['/w'] });
   assert.equal(calls.length, n + 1, 'marking a turn seen is a change the other window reads');
+});
+
+test('with no background service, a change made elsewhere is read at most 30 seconds after the last private read, and one this window made at once', async (t) => {
+  const { a, calls, db, clock } = twoWindows(t);
+  await a.list({ folders: ['/w'] });
+  assert.equal(calls.length, 1);
+  fs.writeFileSync(`${db}-wal`, 'one');
+  await a.list({ folders: ['/w'] });
+  assert.equal(calls.length, 1, 'the rows read before stand in');
+  assert.equal(await a.holding(), HOLD_MS);
+  clock.at += 20000;
+  fs.writeFileSync(`${db}-wal`, 'two');
+  await a.all();
+  assert.equal(calls.length, 1);
+  assert.equal(await a.holding(), HOLD_MS - 20000);
+  await a.list({ folders: ['/w'], fresh: true });
+  assert.equal(calls.length, 2, 'a change this window made is read at once');
+  fs.writeFileSync(`${db}-wal`, 'three');
+  clock.at += HOLD_MS - 1;
+  await a.all();
+  assert.equal(calls.length, 2);
+  clock.at += 1;
+  await a.all();
+  assert.equal(calls.length, 3, 'read once the wait is over');
+  assert.equal(a.readStamp(), await a.stamp(), 'the rows are of the database as it is now');
+});
+
+test('with a background service running, every change is read at once', async (t) => {
+  const pages = [{ data: [row('ses_a', '/w', { created: 1 })], cursor: { next: null } }];
+  const { index, calls, requests, db } = setup(t, { pages, clock: { at: 1e12 }, service: { url: 'http://127.0.0.1:4321', pid: process.pid, password: 'pw' } });
+  await index.list({ folders: ['/w'] });
+  fs.writeFileSync(`${db}-wal`, 'a turn ran');
+  await index.list({ folders: ['/w'] });
+  assert.equal(requests.length, 2);
+  assert.equal(calls.length, 0);
+  assert.equal(await index.holding(), 0);
 });
 
 test('a running background service is asked over HTTP, with its password, for the session list and the running turns', async (t) => {
