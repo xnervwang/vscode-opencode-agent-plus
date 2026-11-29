@@ -19,11 +19,11 @@
  * session.list filters a folder by exact match, so the whole list is read a page at a time and filtered here, which keeps
  * the folders below a workspace folder. It is read again only once OpenCode's database has changed.
  *
- * A private server writes the database as it starts (2.4.1 renews a lease row in its kv table), so each private read
- * would look like a change to read again for, here and in every other window. A private run that only reads records the
- * database's stamp before and after it, here and in `readsFile`, which every window shares, and stamp() gives a stamp
- * such a run left as the one before it. A write by someone else during that run (about half a second) is seen with the
- * next one.
+ * A private server writes the database as it starts (2.4.1 renews a lease row in its kv table), so without more, every
+ * private read would make this window and every other one see a change and read again. A private run that only reads
+ * records the database's stamp before and after it, here and in `readsFile`, which every window shares; stamp() maps a
+ * stamp such a run left back to the one before it. A write by someone else during that run (about half a second) goes
+ * unseen until something other than a private read writes the database again.
  */
 const fsDefault = require('fs');
 const path = require('path');
@@ -32,7 +32,7 @@ const httpDefault = require('http');
 const PAGE = 1000;
 const MOST = 20000;
 const SERVICE_TIMEOUT_MS = 5000;
-/* How many of the stamps private reads left are kept. */
+/* At most this many private reads are remembered. */
 const READS_KEPT = 50;
 /* Errors that mean nothing serves the address in service.json, as opposed to a service that answered with an error. */
 const NO_ANSWER = new Set(['ECONNREFUSED', 'ECONNRESET', 'EHOSTUNREACH', 'ENETUNREACH', 'EADDRNOTAVAIL', 'EPIPE', 'ETIMEDOUT']);
@@ -103,7 +103,7 @@ function toRecord(row) {
  *   request          optional (url, { method, headers, body, timeout }) => Promise<{ status, body }>, plain HTTP
  *   store()          optional: Promise of null, or of a backend's own records ({ rows(), view(id, idle), stats(from, to) },
  *                    rows in the shape of session.list's), used instead of OpenCode's
- *   readsFile        optional: the file, shared by the windows, of the stamps private reads left
+ *   readsFile        optional: the file the windows share, holding the stamps of their private reads
  *   fs, platform, log
  */
 function createSessionIndex(deps) {

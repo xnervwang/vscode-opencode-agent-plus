@@ -777,7 +777,6 @@ details.reasoning .md {
   align-items: baseline;
   column-gap: 6px;
 }
-/* Its time on a line of its own, as a tool row has it. */
 .permission.settled > .meta {
   float: none;
   flex-basis: 100%;

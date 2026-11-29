@@ -194,7 +194,7 @@ function createSessionSource(deps) {
         const day = startOfDay(t, zone);
         if (today.day !== day || t - today.at > 60000) {
           try { today = { day, at: t, stats: await deps.stats(day, t, zone) }; statsFailed = false; } catch (e) {
-            /* Tried again after the same minute as a reading that worked: each try can start a private server. */
+            /* A failed reading also waits a minute before the next try: each try can start a private server. */
             today = { day, at: t, stats: today.day === day ? today.stats : null };
             statsFailed = true;
             log(`reading OpenCode's statistics failed: ${e.message}`);
