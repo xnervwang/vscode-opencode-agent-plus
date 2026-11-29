@@ -180,6 +180,27 @@ test('a rewind keeps the rows before the rewound message, the answered request a
   chat.dispose();
 });
 
+test('a question answered in the page keeps its answer on its row, so the row a rewind keeps is drawn with it', async () => {
+  const { panel, chat, conversation } = setup({ rewind: () => {} }, []);
+  panel.fromPage({ type: 'ready' });
+  await settle();
+  conversation.script([{ type: 'question', requestId: 'q-1', message: 'Red or blue?', schema: { type: 'object', properties: { colour: { type: 'string', enum: ['Red', 'Blue'] } } } }]);
+  panel.fromPage({ type: 'send', text: 'keep' });
+  await settle(80);
+  assert.equal(chat.state.status, 'waiting');
+  panel.fromPage({ type: 'question', requestId: 'q-1', action: 'accept', values: { colour: 'Blue', extra: 'not a field' } });
+  await settle(80);
+  assert.deepEqual(chat.state.items.find((i) => i.kind === 'question').answer, { colour: 'Blue' }, 'only the content the form gives');
+  panel.fromPage({ type: 'send', text: 'drop' });
+  await settle(80);
+  const drop = chat.state.items.find((i) => i.kind === 'user' && i.text === 'drop');
+  panel.posted.length = 0;
+  chat.rewindView(drop.id, [], 'drop');
+  const kept = posted(panel, 'reset').pop().items.find((i) => i.kind === 'question');
+  assert.deepEqual([kept.decision, kept.answer], ['answered', { colour: 'Blue' }]);
+  chat.dispose();
+});
+
 test('the info box shows the rows the host sends, or the error when getting them fails', async () => {
   let fail = false;
   const { panel, chat } = setup({ info: async () => { if (fail) throw new Error('OpenCode is not running'); return [{ label: 'Session', value: 'ses_x' }, { label: 'Folder', value: '/w' }, { value: 'no label' }]; } }, []);

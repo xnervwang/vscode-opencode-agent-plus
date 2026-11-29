@@ -684,6 +684,16 @@
     };
   }
 
+  /* Puts the answer the host kept for a question back into its form, for a row drawn again from the state. */
+  function restoreAnswer(entry, item) {
+    const prefix = `${item.requestId}:`;
+    for (const i of entry.inputs || []) {
+      const v = item.answer[i.name.slice(prefix.length)];
+      if (i.type === 'radio' || i.type === 'checkbox') i.checked = i.dataset.bool ? v === true : Array.isArray(v) ? v.includes(i.value) : v === i.value;
+      else i.value = v == null ? '' : String(v);
+    }
+  }
+
   /* A call's input: a command as typed, anything else as its JSON. */
   function inputShown(text) {
     const raw = String(text || '');
@@ -1058,6 +1068,10 @@
           questionForm(entry, item);
           entry.submit.dataset.request = item.requestId;
           entry.cancel.dataset.request = item.requestId;
+        }
+        if (item.answer && !entry.answerText) {
+          restoreAnswer(entry, item);
+          entry.answerText = answerText(item, item.answer);
         }
         /* Inert rather than disabled: a disabled radio is drawn grey, checked or not. */
         const decided = !!item.decision;
