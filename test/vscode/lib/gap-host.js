@@ -182,7 +182,7 @@ async function run(ctx) {
   check(!!autoOn && outlined, 'picking Edit automatically keeps it for this conversation, and the pill is outlined', { autoOn, outlined });
   await call('await vscode.commands.executeCommand("notifications.clearAll"); return true;').catch(() => {});
   await shot('host-02-edit-automatically', { features: ['edit automatically'], part: '#workbench\\.parts\\.editor',
-    expect: 'An empty conversation; in the row under the message box, the mode pill near the right has a thin outline in the focus colour and reads "Edit automatically", cut short with an ellipsis (such as "Edit aut…") only where the chat is too narrow for it, never wrapping the row.' });
+    expect: 'An empty conversation; in the row under the message box, the mode pill near the right has a thin outline in the focus colour and reads "Edit automatically", cut short with an ellipsis (such as "Edit aut…") where the chat is too narrow; the row does not wrap.' });
   const target = path.join(folder, 'auto-edit.txt');
   fs.rmSync(target, { force: true });
   await f.fill('#input', real ? 'Use your write tool to create the file auto-edit.txt in the current folder, with the single word OTTER as its whole content. Do not run any command.'

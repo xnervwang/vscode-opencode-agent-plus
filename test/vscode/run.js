@@ -1032,7 +1032,7 @@ async function main() {
             const refolded = await until(async () => { const v = await promptBox(); return v && !v.open ? v : null; }, 5000);
             check(!!folded && !!folded.prompt && folded.wrap === 'nowrap' && !folded.open && folded.shown && !!folded.result
               && (real || (/sleep 8/.test(folded.prompt) && /Started the subagent/.test(folded.result))) && !!unfolded && unfolded.wrap === 'pre-wrap' && !!refolded && refolded.wrap === 'nowrap',
-            "the subagent's call shows the prompt it gave, on one line until clicked, and the result it got back", { folded, unfolded, refolded });
+            "the subagent's call shows its prompt, folded to one line until clicked, and its result", { folded, unfolded, refolded });
             /* Opening the steps lengthens the log above its end and pushes the end below the view, so this takes two pictures. */
             await chat.evaluate(() => {
               const c = [...document.querySelectorAll('#log .tool .child')].pop();
@@ -1127,7 +1127,7 @@ async function main() {
                 'the plan bar counts the two rows waiting for the answer only in "2 to decide", and the other doing, waiting, discussing and todo rows in a bubble per state', counted);
               /* The colours as drawn: for each bubble, how far its icon is from its state's theme colour, whether the
                  icon is grey, and its tint over the bar; how far "to decide"'s fill is from the amber of discussing, and
-                 the contrast of its words; and how far waiting's tint is from discussing's. */
+                 the contrast of its words. */
               const colours = () => chat.evaluate(() => {
                 const parse = (c) => {
                   const n = (String(c).match(/[\d.]+/g) || []).map(Number);
@@ -1182,7 +1182,7 @@ async function main() {
                 looks.push({ theme, themed: !!themed, colours: c, entry: e });
                 if (name) {
                   await shot(name, { features: ['plan bar', 'plan bar bubbles'],
-                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2 (the light high contrast theme gives these its own darker colours, its amber a deep brown); the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white on the deep brown of the light high contrast theme), then an arrow. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber.`,
+                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2 (the light high contrast theme gives these its own darker colours, its amber a deep brown); the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber.`,
                     part: '#workbench\\.parts\\.editor' });
                 }
                 if (status) {
@@ -1382,9 +1382,9 @@ async function main() {
               return { calls: calls.length, asked: c ? c.querySelector('.perm-title .perm-summary').textContent : '', time: c ? c.querySelector('.meta .time').textContent : '' };
             });
             check(askedOnce.calls === 0 && /red|blue/i.test(askedOnce.asked) && /→/.test(askedOnce.time),
-              "the question shows once, in place of the question tool's row, with the question in its title and the call's end time", askedOnce);
+              "the question shows once, in place of the question tool's row", askedOnce);
             await shot('12b-answered', { features: ['question answered'],
-              expect: 'The answered question appears once in the log, laid out like a tool row, with no question tool row above it: its time on a line of its own (a start and an end time), then "Question" in bold with the question about red or blue in grey, "Answered: … Blue" under that, then a framed copy of the form: Blue\'s choice is checked and in bold, the other choice is faded (an own-answer box left empty may be left out), and there are no buttons; below it the reply "Blue" (or "blue"), its time followed by the figures.',
+              expect: 'The answered question appears once in the log, laid out like a tool row, with no question tool row above it: its time on a line of its own (a start and an end time), then "Question" in bold with the question about red or blue in grey, "Answered: … Blue" under that, then a framed copy of the form: Blue\'s choice is checked and in bold, the other choice is faded (an empty box for your own answer may be missing), and there are no buttons; below it the reply "Blue" (or "blue"), its time followed by the figures.',
               part: '#workbench\\.parts\\.editor' });
           }
 
