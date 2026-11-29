@@ -6,8 +6,7 @@
 /*
  * Temporary conversations (Agent Plus docs/protocol.md, Temporary conversations). Agent Plus records which conversations
  * are temporary, leaves them out of its session list, and asks this extension to delete one once it has been closed for
- * its grace period. This extension starts them, puts an hourglass on their tabs, and deletes the files it keeps for
- * them.
+ * its grace period.
  *
  *   mark      an hourglass before the tab title while the conversation is temporary. It is drawn, never stored: a title
  *             typed in the rename box or set by the conversation loses it, as it loses the marks of

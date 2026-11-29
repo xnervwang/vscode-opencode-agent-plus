@@ -17,7 +17,7 @@
  *   plans           the plugin's files (src/workplan); 'brief' is listed while the token mode lets the plugin keep one
  *   time zone       the one the chat pages report, the reader's even when this runs on a remote machine
  *   temporary       listed with the session list's features (src/host/session-source.js) while the Agent Plus attached
- *                   keeps temporary conversations; their tabs carry an hourglass (src/host/temporary.js)
+ *                   keeps temporary conversations (src/host/temporary.js)
  */
 const path = require('path');
 const vscode = require('vscode');

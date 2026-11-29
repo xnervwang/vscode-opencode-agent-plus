@@ -721,9 +721,9 @@ function start(context, log, gate, channel) {
   const loadTimer = setTimeout(() => { loadRestored().catch((e) => log(`loading the restored chat tabs failed: ${(e && e.message) || e}`)); }, 8000);
   subs.push({ dispose: () => clearTimeout(loadTimer) });
 
-  /* Starts a conversation and opens its tab; resolves with its id, or '' when either failed. A temporary one has its
-     hourglass from the first title. Its id is returned even if its tab did not open: Agent Plus registers it and later
-     deletes it like any closed temporary conversation. */
+  /* Starts a conversation and opens its tab; resolves with its id, or '' when either failed. A temporary one's id is
+     returned even if its tab did not open: Agent Plus registers it and later deletes it like any closed temporary
+     conversation. */
   async function newConversationId({ temporary: temp = false } = {}) {
     let s;
     const model = named();
