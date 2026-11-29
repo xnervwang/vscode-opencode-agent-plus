@@ -357,7 +357,7 @@ test('no OpenCode: no rows and a short note with a download button; another fail
   assert.ok(nowhere.sessionsNotice().text.length <= 300, 'the note fits the 300 characters the list gives it');
 });
 
-test('with no background service, polling the database after Agent Plus reads the list and Account & usage starts no more private servers', async (t) => {
+test('with no background service, once Agent Plus has read the list and Account & usage, polling the database starts no more private servers', async (t) => {
   const fs = require('fs');
   const os = require('os');
   const path = require('path');

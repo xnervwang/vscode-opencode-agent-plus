@@ -135,12 +135,12 @@ function twoWindows(t, clock = { at: 1e12 }) {
   return { a: make(), b: make(), calls, db, clock };
 }
 
-test("a private server's own write to the database is not a change to read again for, in this window or another", async (t) => {
+test("a private server's own write to the database is not taken for a change, in this window or another", async (t) => {
   const { a, b, calls } = twoWindows(t);
   const before = await a.stamp();
   await a.list({ folders: ['/w'] });
   assert.equal(calls.length, 1);
-  assert.equal(await a.stamp(), before, 'the stamp is the one from before the read');
+  assert.equal(await a.stamp(), before, 'the read leaves the stamp unchanged');
   await a.list({ folders: ['/w'] });
   await a.all();
   assert.equal(calls.length, 1, 'the read is not taken for a change');
@@ -155,7 +155,7 @@ test("a private server's own write to the database is not a change to read again
   assert.equal(calls.length, 3, 'nor a reading of the statistics');
 });
 
-test('a write by anyone else, or a turn marked seen, is still read again for in every window', async (t) => {
+test('a write by anyone else, or a turn marked seen, is still taken for a change in every window', async (t) => {
   const { a, b, calls, db, clock } = twoWindows(t);
   await a.list({ folders: ['/w'] });
   await b.list({ folders: ['/w'] });

@@ -227,7 +227,7 @@ async function run(t) {
   check(!!pinned.message && pinned.paint.fill === pinned.message.fill && pinned.paint.bar === pinned.message.bar,
     'the pinned box has the fill and the bar of the message it holds', pinned);
   await picture('g06-pinned-dark', { features: ['pinned prompt'], part: EDITOR,
-    expect: 'At the top of the conversation, over its rows, a box like your messages (the same blue bar down its left edge and faint blue fill, its small time before the text) holds your message, which has scrolled out of view; its reply is visible below.' });
+    expect: 'At the top of the conversation, over its rows, a box holds your message, which has scrolled out of view. It looks like your messages: the same blue bar down its left edge, the same faint blue fill and its small time before the text. Its reply is visible below.' });
   if (pinned.shown) {
     await chat.click('#pinned');
     await sleep(500);
@@ -315,7 +315,7 @@ async function run(t) {
   if (chat) {
     await toUser(1);
     await picture('g01-code-light', { features: ['code highlighting'], part: EDITOR,
-      expect: 'The light theme. The code blocks of the first reply use its colours: keywords dark blue, strings dark red, numbers dark green, comments green and italic, the names of the functions defined purple, all readable on the light grey block.' });
+      expect: 'The light theme. The code blocks of the first reply use its colours: keywords dark blue, strings dark red, numbers dark green, comments green and italic, the names in function definitions purple, all readable on the light grey block.' });
     await toUser(2);
     await picture('g02-edit-light', { features: ['edit diff in the tool row'], part: EDITOR,
       expect: 'The light theme. The edit row is open and shows its change: removed lines on a pale red background with "-", added ones on a pale green background with "+", readable dark text; its row shows a green "+n" and a red "-n".' });

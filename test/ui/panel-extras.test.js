@@ -180,7 +180,7 @@ test('a rewind keeps the rows before the message it goes back to', async () => {
   chat.dispose();
 });
 
-test('a question answered in the page keeps its answer on its row, so the row a rewind keeps is drawn with it', async () => {
+test('a question answered in the page keeps its answer, so after a rewind its row still shows it', async () => {
   const { panel, chat, conversation } = setup({ rewind: () => {} }, []);
   panel.fromPage({ type: 'ready' });
   await settle();
