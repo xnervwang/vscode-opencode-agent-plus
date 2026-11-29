@@ -296,12 +296,22 @@ test('the page: thinking starts folded, a todo list starts open, an edit row ope
   assert.match(PAGE, /entry\.el = el\('details', 'reasoning tl'\);/, 'thinking is a closed details element');
   assert.doesNotMatch(PAGE, /reasoning[^\n]*\.open = true/);
   assert.match(PAGE, /if \(todos && !entry\.shownOnce\) \{ entry\.shownOnce = true; setOpen\(entry, true\); \}/);
-  assert.match(PAGE, /entry\.inBox\.hidden = !item\.input \|\| item\.input === '\{\}' \|\| !!change \|\| !!todos;/, 'the change takes the place of IN');
+  assert.match(PAGE, /entry\.inBox\.hidden = prompt != null \? !prompt : !item\.input \|\| item\.input === '\{\}' \|\| !!change \|\| !!todos;/, 'the change takes the place of IN');
   assert.match(PAGE, /entry\.submit\.classList\.toggle\('idle', !answered\(\)\)/);
   assert.match(PAGE, /box\.replaceChildren\(list\);\n\s*if \(change\.more\) box\.appendChild\(el\('div', 'diff-more'/, 'the count of rows left out comes after the scrolling list, not inside it');
   assert.match(CSS, /\.diff-rows \{\s*max-height: 360px;\s*overflow: auto;/);
   assert.match(CSS, /button\.q-submit\.idle \{\s*opacity: 0\.5;/);
   for (const sel of ['.diff-row.d-add', '.diff-row.d-del', '.todo-completed .todo-text', '.todo-cancelled', '#pinned']) assert.ok(CSS.includes(sel), sel);
+});
+
+test("the page draws a question once, in its call's place, as a row like a tool's; a subagent's call keeps its prompt, folded, and its result in view", () => {
+  assert.match(PAGE, /entry\.el\.hidden = !!item\.questionItem;/, "the question tool's row is left out");
+  assert.match(PAGE, /entry\.el\.append\(meta, entry\.heading, entry\.result, entry\.form,/, 'answered, how it ended comes under its title, above the form');
+  assert.match(CSS, /\.question\.settled > \.meta \{\s*float: none;\s*display: block;/, 'its time on a line of its own');
+  assert.match(CSS, /\.permission\.settled > \.meta \{[^}]*flex-basis: 100%;/, "an answered request's time on a line of its own");
+  assert.match(CSS, /\.tool\.has-prompt > \.tool-body \{\s*display: block;/);
+  assert.match(CSS, /\.tool\.has-prompt:not\(\.open\) > \.tool-body > \.tool-in pre \{\s*white-space: nowrap;\s*overflow: hidden;\s*text-overflow: ellipsis;/);
+  assert.match(PAGE, /target\.closest\('\.tool\.has-prompt:not\(\.open\) > \.tool-body > \.tool-in'\)/, 'a click on the folded prompt opens it');
 });
 
 test('in a light theme grey text is lighter; an open request has a paler frame; the rail is one strip against the right edge', () => {

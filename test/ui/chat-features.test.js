@@ -184,6 +184,68 @@ test('only the last steps of a long-running subagent are kept', () => {
   assert.equal(child.entries[0].summary, '/f10');
 });
 
+test("a question the question tool asks is drawn once: its own row takes the call's questions and end time, and the call's row is left out", () => {
+  let s = vm.reduce(begin(), { type: 'toolCall', id: 'call_q', name: 'question', input: { questions: [{ question: 'Do you prefer red or blue?', header: 'Color' }] }, at: 11 });
+  const before = s;
+  s = vm.reduce(s, { type: 'question', requestId: 'q1', message: 'Questions', schema: SCHEMA, toolId: 'call_q' }, 12);
+  const call = s.items.find((it) => it.kind === 'tool' && it.toolId === 'call_q');
+  const q = s.items.find((it) => it.kind === 'question');
+  assert.equal(call.questionItem, q.id, "the call's row names the row its question is drawn on");
+  assert.deepEqual([q.toolId, q.summary], ['call_q', 'Do you prefer red or blue?']);
+  assert.deepEqual(vm.changedItems(before, s).map((it) => it.id), [call.id, q.id], 'the page gets both, so it hides the call');
+  s = vm.reduce(s, { type: 'questionSettled', requestId: 'q1', action: 'accept' }, 14);
+  s = vm.reduce(s, { type: 'toolResult', id: 'call_q', content: 'User has answered your questions', isError: false }, 15);
+  assert.equal(s.items.find((it) => it.kind === 'question').doneAt, 15, "the question's row ends when its call does");
+  assert.equal(s.items.find((it) => it.kind === 'tool').state, 'done');
+
+  let t = vm.reduce(begin(), { type: 'toolCall', id: 'call_q', name: 'question', input: { questions: [] }, at: 11 });
+  t = vm.reduce(t, { type: 'question', requestId: 'q2', message: 'Which?', schema: SCHEMA }, 12);
+  t = vm.reduce(t, { type: 'question', requestId: 'q3', message: 'Which?', schema: SCHEMA, toolId: 'ses_child:call_x', subagent: { childId: 'ses_child', title: 'Helper' } }, 13);
+  assert.ok(!t.items.some((it) => it.questionItem), 'a question with no call, or with a call of a subagent, leaves the calls in view');
+  assert.deepEqual(t.items.filter((it) => it.kind === 'question').map((it) => it.summary || ''), ['', '']);
+});
+
+test('a call that starts a subagent carries the prompt it gave the subagent, as it ran and as a saved conversation has it', () => {
+  const input = { description: 'Look through the notes', prompt: 'Look through notes.txt\nfor the retry delay.', subagent_type: 'general' };
+  const s = vm.reduceAll([{ type: 'toolCall', id: 'c1', name: 'task', input, at: 11 }, { type: 'toolCall', id: 'c2', name: 'subagent', input: { prompt: 'Count files' }, at: 12 },
+    { type: 'toolCall', id: 'c3', name: 'webfetch', input: { url: 'https://example.com', prompt: 'Summarize' }, at: 13 }], begin(), 11);
+  assert.deepEqual(s.items.filter((it) => it.kind === 'tool').map((it) => [it.name, it.summary, it.prompt]),
+    [['task', 'Look through the notes', 'Look through notes.txt\nfor the retry delay.'], ['subagent', 'Count files', 'Count files'], ['webfetch', 'https://example.com', undefined]]);
+  const saved = vm.fromRecords([
+    { kind: 'message', at: 1, message: { role: 'user', content: [{ type: 'text', text: 'go' }] } },
+    { kind: 'message', at: 2, message: { role: 'assistant', content: [{ type: 'toolUse', id: 'c1', name: 'task', input }] } },
+    { kind: 'message', at: 3, message: { role: 'user', content: [{ type: 'toolResult', toolUseId: 'c1', content: [{ type: 'text', text: 'No retry delay.' }] }] } },
+  ]);
+  const row = saved.items.find((it) => it.kind === 'tool');
+  assert.deepEqual([row.prompt, row.result], [input.prompt, 'No retry delay.']);
+});
+
+test("the page writes a permission request as Claude Code does: the question, then the command on a line of its own and its description; an answered one keeps what it asked in its title", () => {
+  const P = require('../../media/chat.js');
+  const run = { kind: 'command', tool: 'bash', summary: 'Run npm test', command: 'npm test', detail: 'Run the test suite' };
+  assert.deepEqual(P.requestLines(run, false), { label: 'Allow', tool: 'bash?', summary: '', what: 'npm test', mono: true, desc: 'Run the test suite', detail: '' });
+  assert.deepEqual(P.requestLines(run, true), { label: 'Permission', tool: 'bash', summary: 'Run npm test', what: '', mono: false, desc: '', detail: 'npm test' });
+  assert.deepEqual(P.requestLines({ tool: 'bash', summary: 'ls', command: 'ls' }, false), { label: 'Allow', tool: 'bash?', summary: '', what: 'ls', mono: true, desc: '', detail: '' });
+  assert.equal(P.requestLines({ tool: 'bash', summary: 'ls', command: 'ls' }, true).detail, '', 'nothing repeats the title');
+  assert.deepEqual(P.requestLines({ kind: 'edit', tool: 'edit_file', summary: 'Edit sum.js', path: 'sum.js' }, false),
+    { label: 'Allow', tool: 'edit_file?', summary: '', what: 'Edit sum.js', mono: false, desc: '', detail: '' });
+  assert.deepEqual(P.requestLines({ kind: 'other', tool: 'mcp_x', summary: 'Call x', detail: '{"a":1}' }, false),
+    { label: 'Allow', tool: 'mcp_x?', summary: '', what: 'Call x', mono: false, desc: '', detail: '{"a":1}' });
+  assert.deepEqual(P.requestLines(null, false), { label: 'Allow', tool: 'this?', summary: '', what: '', mono: false, desc: '', detail: '' });
+});
+
+test("a subagent's last step has a line of its own while it runs, and once it has ended unless its call's result already says it", () => {
+  const P = require('../../media/chat.js');
+  const child = (status, last) => ({ status, last });
+  assert.equal(P.childLastShown(child('running', 'sleep 8'), ''), true);
+  assert.equal(P.childLastShown(child('running', 'The notes do not name a retry delay.'), 'The notes do not name a retry delay.'), true, 'still running');
+  assert.equal(P.childLastShown(child('done', 'The notes do not name a retry delay.'), 'task_id: ses_x\n\nThe notes do not name a retry delay.'), false);
+  assert.equal(P.childLastShown(child('done', `${'word '.repeat(31).trim()}…`), `${'word '.repeat(40)}`), false, 'a last line cut short still matches');
+  assert.equal(P.childLastShown(child('done', 'finished'), 'Started the subagent ses_x in the background.'), true, 'a result that does not hold it');
+  assert.equal(P.childLastShown(child('done', ''), 'anything'), false);
+  assert.equal(P.childLastShown(null, 'x'), false);
+});
+
 test('the page gets the commands and what a message may carry; files and selection need the host', async () => {
   const conv = conversation();
   const { panel, chat } = panelFor(conv);

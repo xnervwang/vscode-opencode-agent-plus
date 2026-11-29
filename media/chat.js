@@ -189,7 +189,33 @@
       open: "Open the supervisor's conversation ↗", tip: `An instruction from ${name ? `supervisor ${name}` : 'a supervisor'} to this conversation. Click to open the supervisor's conversation.` };
   }
 
-  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, HIGHLIGHT_MAX };
+  /* The lines of a permission request, as Claude Code lays one out: the question naming the tool, the call on a line
+     of its own (a command in monospace), the command's description, and any other detail. An answered request is one
+     row whose title says what was asked. */
+  function requestLines(req, decided) {
+    const r = req && typeof req === 'object' ? req : {};
+    const text = (v) => (typeof v === 'string' ? v : '');
+    const command = text(r.command);
+    const summary = text(r.summary);
+    const detail = text(r.detail);
+    if (decided) {
+      const shown = command || detail;
+      return { label: 'Permission', tool: text(r.tool), summary, what: '', mono: false, desc: '', detail: shown && shown !== summary ? shown : '' };
+    }
+    return { label: 'Allow', tool: `${text(r.tool) || 'this'}?`, summary: '', what: command || summary, mono: !!command,
+      desc: command && detail !== command ? detail : '', detail: !command && detail !== summary ? detail : '' };
+  }
+
+  /* Whether a subagent's last step gets a line of its own: while it runs, and after that unless the result of the call
+     that started it already holds that line (its last line may be cut short with an ellipsis). */
+  function childLastShown(child, result) {
+    const last = String((child && child.last) || '');
+    if (!last) return false;
+    if (child.status === 'running') return true;
+    return !String(result || '').includes(last.replace(/…$/, ''));
+  }
+
+  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, requestLines, childLastShown, HIGHLIGHT_MAX };
 }));
 
 (function () {
@@ -577,13 +603,13 @@
     }
     c.list.replaceChildren(...rows);
   }
-  function fillChild(c, child) {
+  function fillChild(c, child, result) {
     c.child = child;
     c.box.className = `child state-${child.status}`;
     c.title.textContent = child.title || 'Subagent';
     c.state.textContent = `${CHILD_STATE_WORDS[child.status] || ''}${child.error ? `: ${child.error}` : ''}`;
     c.last.textContent = child.last || '';
-    c.last.hidden = !child.last;
+    c.last.hidden = !P.childLastShown(child, result);
     const n = (child.entries || []).length + (child.dropped || 0);
     c.sum.textContent = `Its steps (${n})`;
     c.details.hidden = !n;
@@ -828,6 +854,8 @@
         const { meta, time } = metaRow();
         entry.time = time;
         entry.heading = el('div', 'perm-title');
+        entry.what = el('div', 'perm-what');
+        entry.desc = el('div', 'perm-desc');
         entry.detail = el('pre', 'perm-detail');
         entry.path = el('div', 'perm-path');
         entry.actions = el('div', 'perm-actions');
@@ -848,7 +876,7 @@
         entry.actions.append(...entry.decide, entry.diffBtn);
         entry.hint = el('div', 'prompt-hint', 'Press 1, 2 or 3 to answer · Esc stops the turn');
         entry.result = el('div', 'perm-result');
-        entry.el.append(meta, entry.heading, entry.detail, entry.path, entry.actions, entry.hint, entry.result);
+        entry.el.append(meta, entry.heading, entry.what, entry.desc, entry.detail, entry.path, entry.actions, entry.hint, entry.result);
         break;
       }
       case 'question': {
@@ -867,8 +895,9 @@
         entry.cancel.title = 'Stops the turn without answering';
         entry.actions.append(entry.submit, entry.cancel);
         entry.hint = el('div', 'prompt-hint', 'Esc stops the turn');
+        /* Answered, the row says how it ended under its title and above the form, as Claude Code's Question row does. */
         entry.result = el('div', 'perm-result');
-        entry.el.append(meta, entry.heading, entry.form, entry.errors, entry.actions, entry.hint, entry.result);
+        entry.el.append(meta, entry.heading, entry.result, entry.form, entry.errors, entry.actions, entry.hint);
         break;
       }
       case 'compaction': {
@@ -992,7 +1021,10 @@
         }
         break;
       case 'tool': {
-        entry.el.className = `tool tl state-${item.state}${entry.open ? ' open' : ''}`;
+        const prompt = typeof item.prompt === 'string' ? item.prompt : null;
+        entry.el.className = `tool tl state-${item.state}${entry.open ? ' open' : ''}${prompt != null ? ' has-prompt' : ''}`;
+        /* The question tool's question is drawn once, on its own row in this call's place. */
+        entry.el.hidden = !!item.questionItem;
         stampIn(entry.time, item);
         if (item.doneAt) entry.time.textContent = `${stamp(item.at)}→${clock(item.doneAt)}`;
         entry.name.textContent = item.name;
@@ -1013,17 +1045,19 @@
         entry.todoBox.hidden = !todos;
         /* A list is read at once, so its row starts open. */
         if (todos && !entry.shownOnce) { entry.shownOnce = true; setOpen(entry, true); }
-        entry.inPre.textContent = inputShown(item.input);
-        entry.inBox.hidden = !item.input || item.input === '{}' || !!change || !!todos;
+        entry.inPre.textContent = prompt != null ? prompt : inputShown(item.input);
+        entry.inBox.hidden = prompt != null ? !prompt : !item.input || item.input === '{}' || !!change || !!todos;
         entry.outBox.hidden = !result || (!!todos && item.state !== 'error');
         entry.outPre.textContent = result;
-        entry.head.title = entry.open ? 'Hide the input and result' : 'Show the input and result';
+        /* A subagent's call shows the prompt it gave and the result it got back, the prompt on one line until opened. */
+        if (prompt != null) entry.head.title = entry.open ? 'Fold the prompt' : 'Show the whole prompt';
+        else entry.head.title = entry.open ? 'Hide the input and result' : 'Show the input and result';
         if (item.state === 'error' && (!prev || prev.state !== 'error')) setOpen(entry, true);
         else entry.head.setAttribute('aria-expanded', entry.open ? 'true' : 'false');
         if (item.child) {
           if (!entry.childC) { entry.childC = childBox(); entry.el.appendChild(entry.childC.box); }
           entry.childC.box.hidden = false;
-          fillChild(entry.childC, item.child);
+          fillChild(entry.childC, item.child, result);
         } else if (entry.childC) {
           entry.childC.box.hidden = true;
         }
@@ -1039,11 +1073,15 @@
         entry.time.textContent = stamp(item.at);
         const from = el('span', 'from-sub');
         fromSubagent(from, item.subagent);
-        entry.heading.replaceChildren(el('span', 'perm-label', decided ? 'Permission' : 'Allow'), el('span', 'tool-name', decided ? req.tool || '' : `${req.tool || 'this'}?`),
-          el('span', 'perm-summary', req.summary || ''), from);
-        const detail = req.command || req.detail || '';
-        entry.detail.textContent = detail;
-        entry.detail.hidden = !detail || detail === req.summary;
+        const lines = P.requestLines(req, decided);
+        entry.heading.replaceChildren(el('span', 'perm-label', lines.label), el('span', 'tool-name', lines.tool), el('span', 'perm-summary', lines.summary), from);
+        entry.what.textContent = lines.what;
+        entry.what.classList.toggle('mono', lines.mono);
+        entry.what.hidden = !lines.what;
+        entry.desc.textContent = lines.desc;
+        entry.desc.hidden = !lines.desc;
+        entry.detail.textContent = lines.detail;
+        entry.detail.hidden = !lines.detail;
         entry.path.textContent = req.path || '';
         entry.path.hidden = !req.path || (req.summary || '').includes(req.path);
         for (const b of entry.decide) {
@@ -1059,11 +1097,14 @@
         break;
       }
       case 'question': {
-        entry.time.textContent = stamp(item.at);
+        /* Answered, its time line reads like a tool row's: the delay after the message, and when its call ended. */
+        if (item.decision) stampIn(entry.time, item);
+        else entry.time.textContent = stamp(item.at);
+        if (item.decision && item.doneAt) entry.time.textContent = `${stamp(item.at)}→${clock(item.doneAt)}`;
         if (!entry.inputs) {
           const from = el('span', 'from-sub');
           fromSubagent(from, item.subagent);
-          entry.heading.replaceChildren(el('span', 'perm-label', 'Question'), el('span', 'perm-summary', item.message && item.message !== 'Questions' ? item.message : 'OpenCode asks'), from);
+          entry.heading.replaceChildren(el('span', 'perm-label', 'Question'), el('span', 'perm-summary', item.summary || (item.message && item.message !== 'Questions' ? item.message : 'OpenCode asks')), from);
           questionForm(entry, item);
           entry.submit.dataset.request = item.requestId;
           entry.cancel.dataset.request = item.requestId;
@@ -2272,6 +2313,13 @@
     if (rewind) {
       const holder = rewind.closest('[data-id]');
       if (holder) api.postMessage({ type: 'rewind', itemId: holder.dataset.id });
+      return;
+    }
+    /* A folded prompt opens where it is clicked; an open one stays open, so its text can be selected. */
+    const folded = target.closest('.tool.has-prompt:not(.open) > .tool-body > .tool-in');
+    if (folded) {
+      const entry = nodes.get(folded.closest('[data-id]').dataset.id);
+      if (entry && entry.inBox === folded) { setOpen(entry, true); fill(entry, entry.item); }
       return;
     }
     const toolHead = target.closest('.tool-head');
