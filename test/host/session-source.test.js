@@ -385,11 +385,13 @@ test('with no background service, polling the database after Agent Plus reads th
     now: () => clock, setInterval: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearInterval: () => {},
   });
   t.after(() => source.dispose());
-  /* Agent Plus's list reads the rows when they change and Account & usage on every refresh. */
+  /* As Agent Plus's list does: either event schedules one refresh, which reads the rows and then Account & usage. */
   const refresh = async () => { await source.listSessions({ folders: ['/w/p'] }); source.accountInfo({ sessionId: '' }); };
-  source.onDidChangeSessions(() => { refresh(); });
-  source.onDidChangeAccountInfo(() => { source.accountInfo({ sessionId: '' }); });
-  const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); };
+  let pending = null;
+  const schedule = () => { if (!pending) pending = new Promise((r) => setTimeout(r, 1)).then(() => { pending = null; return refresh(); }); };
+  source.onDidChangeSessions(schedule);
+  source.onDidChangeAccountInfo(schedule);
+  const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 2)); };
   await refresh();
   await settle();
   clock += 6000;
