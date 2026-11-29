@@ -210,10 +210,12 @@ test('an opencode run the conversation started is listed on its own, inside Open
   ]);
   const found = detached.scanAll({ sessionId: session, rootPid: 500, proc, self: 99999 });
   assert.deepEqual(found.detached.map((d) => d.pid), [777], 'the plain detached sleep alone');
+  /* Windows writes a link to /w/p as one to that folder on the current drive. */
+  const at = (dir) => path.resolve(dir);
   assert.deepEqual(found.runs.map((r) => [r.pid, r.folder, r.session, r.command]), [
-    [504, '/w/p', '', 'opencode run look at the tests'],
-    [800, '/w/p', '', '/home/u/.opencode/bin/opencode run summarize the logs'],
-    [803, '/w/q', 'ses_abc', 'opencode run -s ses_abc go on'],
+    [504, at('/w/p'), '', 'opencode run look at the tests'],
+    [800, at('/w/p'), '', '/home/u/.opencode/bin/opencode run summarize the logs'],
+    [803, at('/w/q'), 'ses_abc', 'opencode run -s ses_abc go on'],
   ]);
   assert.deepEqual(detached.scan({ sessionId: session, rootPid: 500, proc, self: 99999 }).map((d) => d.pid), [777]);
 });
