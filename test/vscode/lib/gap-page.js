@@ -70,7 +70,7 @@ async function run(t) {
   'code blocks that name a language are highlighted, with keywords in their own colour; a block without a language stays plain', code);
   await toUser(1);
   await picture('g01-code-dark', { features: ['code highlighting'], part: EDITOR,
-    expect: `The reply holds ${real ? 'a JavaScript and a Python code block' : 'a JavaScript code block, a Python one and a third block without a language'}. In the JavaScript and Python blocks, keywords (function, const, return, def) are blue, strings orange, numbers pale green, comments green and italic, and function names purple, all from the dark theme and readable on the block's dark background.${real ? '' : ' The last block is plain grey-white text.'}` });
+    expect: `The reply holds ${real ? 'a JavaScript and a Python code block' : 'a JavaScript code block and a Python one; a third block without a language follows below them, in the next picture'}. In the JavaScript and Python blocks, keywords (function, const, return, def) are blue, strings orange, numbers pale green, comments green and italic, and function names purple, all from the dark theme and readable on the block's dark background.` });
 
   /* Scrolls down to the last code block for the next picture. */
   await chat.evaluate(() => { const b = [...document.querySelectorAll('#log .msg.reply pre')].pop(); const l = document.getElementById('log');
@@ -109,7 +109,7 @@ async function run(t) {
   if (real) check(diffBtn >= 1, 'the answered permission request keeps its View diff button', diffBtn);
   await toUser(2);
   await picture('g02-edit-dark', { features: ['edit diff in the tool row'], part: EDITOR,
-    expect: `An edit tool row opened under its time: the row reads the tool's name, the file and a green "+n" (and a red "-n" when lines were removed); the open box shows the changed lines, removed ones on a red background with "-", added ones on a green background with "+"${real ? ', with line numbers at the left' : ''}, no IN row.${real ? '' : ' Under it a write row ("300 lines") opened to green lines that end with "… more lines not shown", and an apply_patch row with "Update README.md" and two green lines.'}` });
+    expect: `An edit tool row opened under its time: the row reads the tool's name, the file and a green "+n" (and a red "-n" when lines were removed); the open box shows the changed lines, removed ones on a red background with "-", added ones on a green background with "+"${real ? ', with line numbers at the left' : ''}, no IN row.${real ? '' : ' Under it a write row ("300 lines") opened to green lines; their end and an apply_patch row below follow in the next picture.'}` });
 
   /* Scrolls down to the end of the edit rows for the next picture. */
   await chat.evaluate(() => { const rows = [...document.querySelectorAll('#log .tool:not(.subagent)')].filter((e) => !e.querySelector('.tool-diff').hidden); const e = rows.pop(); const l = document.getElementById('log');
@@ -199,7 +199,12 @@ async function run(t) {
 
   // G7. Your message stays pinned at the top while its reply scrolls by; a click goes back to it.
   if (!real) await turn('Demo: page-long');
-  const pinState = () => chat.evaluate(() => { const p = document.getElementById('pinned'); return { shown: !p.hidden && p.getClientRects().length > 0, text: p.querySelector('.pinned-text').textContent, item: p.dataset.item || '' }; });
+  const pinState = () => chat.evaluate(() => {
+    const p = document.getElementById('pinned');
+    const box = p.dataset.item ? document.querySelector(`#log [data-id="${p.dataset.item}"] .user-box`) : null;
+    const paint = (x) => (x ? { fill: getComputedStyle(x).backgroundColor, bar: getComputedStyle(x).borderLeftColor } : null);
+    return { shown: !p.hidden && p.getClientRects().length > 0, text: p.querySelector('.pinned-text').textContent, item: p.dataset.item || '', paint: paint(p), message: paint(box) };
+  });
   /* Scrolls the log so that one of your messages is just above the top: the last one that has more than 160 px of reply
      after it and is far enough from the end for the log to scroll it out of sight. */
   const pastLast = () => chat.evaluate(() => {
@@ -219,8 +224,10 @@ async function run(t) {
   await sleep(400);
   const pinned = await pinState();
   check(!!past && pinned.shown && pinned.text === past.text, 'scrolled past your message, it stays pinned at the top of the log', { past, pinned });
+  check(!!pinned.message && pinned.paint.fill === pinned.message.fill && pinned.paint.bar === pinned.message.bar,
+    'the pinned box has the fill and the bar of the message it holds', pinned);
   await picture('g06-pinned-dark', { features: ['pinned prompt'], part: EDITOR,
-    expect: 'At the top of the conversation, over its rows, a box like your messages (a bar down its left edge, its small time before the text) holds your message, which has scrolled out of view; its reply is visible below.' });
+    expect: 'At the top of the conversation, over its rows, a box like your messages (the same blue bar down its left edge and faint blue fill, its small time before the text) holds your message, which has scrolled out of view; its reply is visible below.' });
   if (pinned.shown) {
     await chat.click('#pinned');
     await sleep(500);
@@ -308,7 +315,7 @@ async function run(t) {
   if (chat) {
     await toUser(1);
     await picture('g01-code-light', { features: ['code highlighting'], part: EDITOR,
-      expect: 'The light theme. The code blocks of the first reply use its colours: keywords dark blue, strings dark red, numbers dark green, comments green and italic, function names purple, all readable on the light grey block.' });
+      expect: 'The light theme. The code blocks of the first reply use its colours: keywords dark blue, strings dark red, numbers dark green, comments green and italic, the names of the functions defined purple, all readable on the light grey block.' });
     await toUser(2);
     await picture('g02-edit-light', { features: ['edit diff in the tool row'], part: EDITOR,
       expect: 'The light theme. The edit row is open and shows its change: removed lines on a pale red background with "-", added ones on a pale green background with "+", readable dark text; its row shows a green "+n" and a red "-n".' });

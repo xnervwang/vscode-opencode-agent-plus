@@ -193,7 +193,7 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     const tip = await until(async () => { const t = await h.hover(); return t.includes(OTHER) && t; }, 6000);
     check(!!tip && tip.includes(green), 'the hover of one open in another window names that window and the session id', tip || await h.hover());
     await shot('06b-sessions-hover', { features: ['row hover'],
-      expect: `A hover box under the row "${T.green}": OpenCode · Ungrouped, its session id ${green}, when it started and was last active, and that it is open in the VS Code window "${OTHER}".`,
+      expect: `A hover box under the row "${T.green}": OpenCode Agent Plus · Ungrouped, its session id ${green}, when it started and was last active, and that it is open in the VS Code window "${OTHER}".`,
       part: SIDEBAR });
     await h.away();
 

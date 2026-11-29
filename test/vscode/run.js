@@ -661,7 +661,7 @@ async function main() {
         const waitIcon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return /tab-waiting-dark-/.test(i) ? i : null; }, 10000);
         check(!!waitIcon, "while it waits, the chat tab's icon is the logo with a red dot", waitIcon || await iconOf((await tabOf(sessionId) || {}).label || ''));
         await shot('03-permission', { features: ['streamed reply', 'tool rows', 'permission request'],
-          expect: 'The user message "Hello there, please fix the failing test", a reasoning block, a reply that starts "I\'ll look at the test first.", each on the thin line down the left with a dot; a read_file tool row (green dot, "2 lines"), an edit_file row still running (blue dot); and, right above the message box, a framed permission box "Allow edit_file? Edit sum.js" with the numbered rows 1 Allow once (highlighted), 2 Allow in this project, 3 Deny and a View diff row.',
+          expect: 'The user message "Hello there, please fix the failing test" in a box with a blue bar down its left edge; below it a reasoning block and a reply that starts "I\'ll look at the test first.", each on the thin line down the left with a dot; a read_file tool row (green dot, "2 lines"), an edit_file row still running (blue dot); and, right above the message box, a framed permission box "Allow edit_file? Edit sum.js" with the numbered rows 1 Allow once (highlighted), 2 Allow in this project, 3 Deny and a View diff row.',
           part: '#workbench\\.parts\\.editor' });
         /* Answered from its diff's title bar rather than the page. */
         let fromTitle = false;
@@ -690,7 +690,7 @@ async function main() {
         const stopIcon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return /tab-stopped-dark-/.test(i) ? i : null; }, 10000);
         check(!!stopIcon, "once the turn is over, the chat tab's icon is the plain logo", stopIcon);
         await shot('04-reply', { features: ['reply', 'reply figures'],
-          expect: 'The conversation hangs on a thin line down the left with a dot on each row. The answered permission is one row for edit_file ending in "· Allowed once" and a small View diff button; the reply row reads "Fixed: sum subtracted instead of adding." with a code block, and its small grey time is followed by the turn\'s figures (a duration, ctx and the model name).',
+          expect: 'Below your message\'s box the reply hangs on a thin line down the left with a dot on each row. The answered permission is one row for edit_file ending in "· Allowed once" and a small View diff button; the reply row reads "Fixed: sum subtracted instead of adding." with a code block, and its small grey time is followed by the turn\'s figures (a duration, ctx and the model name).',
           part: '#workbench\\.parts\\.editor' });
 
         // 4z. Rename from the chat tab's menu: the tab, the page and the list show the new title.
@@ -835,7 +835,7 @@ async function main() {
               const icon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : 'no such tab'; return i === 'no such tab' ? null : i; }, 3000, 200);
               waitIcons.push(icon || 'no such tab');
               await shot(`${name}-permission`, { features: ['tool call', 'permission request'],
-                expect: 'The user message, a tool row, and right above the message box the permission box: "Allow <tool>?", then the numbered rows 1 Allow once (highlighted), 2 Allow in this project and 3 Deny.',
+                expect: 'The user message, a tool row, and right above the message box (the plan bar may sit between them) the permission box: "Allow <tool>?", then the numbered rows 1 Allow once (highlighted), 2 Allow in this project and 3 Deny.',
                 part: '#workbench\\.parts\\.editor' });
             }
             await button.click();
@@ -1015,10 +1015,10 @@ async function main() {
             await chat.evaluate(() => {
               const c = [...document.querySelectorAll('#log .tool .child')].pop();
               const log = document.getElementById('log');
-              if (c) log.scrollTop = c.closest('.tool').offsetTop - log.offsetTop;
+              if (c) log.scrollTop += c.closest('.tool').getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
             });
             await shot('04f-subagent', { features: ['subagent progress'],
-              expect: 'Near the top, the subagent\'s task row with a "Subagent:" box below it: the subagent\'s title, "Done", and "Its steps (n)" opened, listing its steps (a shell sleep command among them). Below it the short reply of that turn, then possibly the notice that OpenCode started a turn on its own and, in that turn, a shell row or an answered permission row (allowed once) tagged "#from subagent …".',
+              expect: 'The log scrolled up toward the subagent\'s task row, as far as it goes, the row with a "Subagent:" box below it: the subagent\'s title, "Done", and "Its steps (n)" opened, listing its steps (a shell sleep command among them). Below it the short reply of that turn, then possibly the notice that OpenCode started a turn on its own and, in that turn, a shell row or an answered permission row (allowed once) tagged "#from subagent …".',
               part: '#workbench\\.parts\\.editor' });
             await chat.evaluate(() => { const log = document.getElementById('log'); log.scrollTop = log.scrollHeight; });
             await shot('04f2-subagent-reply', { features: ['turn OpenCode started itself'],
@@ -1034,7 +1034,7 @@ async function main() {
             "the Subagents button hides what the subagent did and folds the row of the call that started it, which stays", { subOn, subOff });
             await chat.evaluate(() => { const t = document.querySelector('#log .tool.sub-fold') || document.querySelector('#log .tool'), l = document.getElementById('log'); if (t) l.scrollTop += t.getBoundingClientRect().top - l.getBoundingClientRect().top - 8; });
             await shot('04f3-subagents-hidden', { features: ['subagent filter'],
-              expect: 'Under the message box a pressed pill "Subagents hidden (n)". At the top of the log the subagent\'s task row stands alone, with no Subagent box under it; the subagent\'s shell row and its permission row are gone; the parent\'s own messages, replies and notice are there.',
+              expect: 'Under the message box a pressed pill "Subagents hidden (n)". The log scrolled up toward the subagent\'s task row, as far as it goes: the row stands alone, with no Subagent box under it; the subagent\'s shell row and its permission row are gone; the parent\'s own messages, replies and notice are there.',
               part: '#workbench\\.parts\\.editor' });
             await chat.click('#subBtn').catch(() => {});
             const subAgain = await until(async () => { const v = await subagentView(chat); return v.pressed === 'false' && v.folded.every((x) => x.child) && v.hidden.every(Boolean) ? v : null; }, 5000);
@@ -1163,7 +1163,7 @@ async function main() {
                 looks.push({ theme, themed: !!themed, colours: c, entry: e });
                 if (name) {
                   await shot(name, { features: ['plan bar', 'plan bar bubbles'],
-                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, an orange clock 1, a yellow speech bubble 1 and a purple circle 2 (the light high contrast theme gives these its own darker colours); far right a solid pill with a question mark and "2 to decide" in dark words (white on the dark blue of the light high contrast theme), then an arrow. The orange and the yellow bubble are easy to tell apart.`,
+                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, an orange clock 1, a yellow speech bubble 1 and a purple circle 2 (the light high contrast theme gives these its own darker colours, its orange a dark blue); far right a solid pill with a question mark and "2 to decide", dark words on orange, or in the high contrast themes white words on their deep orange or dark blue; then an arrow. The orange and the yellow bubble are easy to tell apart.`,
                     part: '#workbench\\.parts\\.editor' });
                 }
                 if (status) {
@@ -1255,6 +1255,8 @@ async function main() {
             await call('await vscode.workspace.getConfiguration("agentPlus").update("tokenMode", undefined, vscode.ConfigurationTarget.Global); return true;').catch(() => {});
           }
 
+          /* How far the log is from its end, in pixels. */
+          const logGap = () => chat.evaluate(() => { const l = document.getElementById('log'); return Math.round(l.scrollHeight - l.scrollTop - l.clientHeight); });
           if (step('input')) {
             // 3h. An image pasted into the box goes with the message; Claude Haiku 4.5 reads it, and the fake backend the
             // colour of its first pixel.
@@ -1300,6 +1302,7 @@ async function main() {
               'picking it puts @codeword.txt in the box, and the model answers from that file', { withFile, word, fileChips });
 
             // 3j. A selection in an editor: the page offers it, and it goes with the message.
+            const gapBeforeSplit = await logGap();
             const colours = path.join(p.folder, 'colours.txt');
             await call(`const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(${JSON.stringify(colours)}));
               const ed = await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true });
@@ -1310,6 +1313,10 @@ async function main() {
             if (selLabel) await chat.click('#addSelection');
             const selChip = await until(() => chat.evaluate(() => [...document.querySelectorAll('#attachments .att-selection')].map((e) => e.textContent).join(' | ')), 10000);
             check(/colours\.txt:2/.test(selLabel || '') && /colours\.txt:2/.test(selChip || ''), 'with text selected in an editor the page offers it, and adding it shows it in the box', { selLabel, selChip });
+            if (gapBeforeSplit < 40) {
+              const gapAfterSplit = await until(async () => { const g = await logGap(); return g < 40 ? g : null; }, 3000);
+              check(gapAfterSplit !== null, 'a log at its end stays there when an editor opened beside the chat narrows it', { gapBeforeSplit, now: await logGap() });
+            }
             await shot('11c-selection', { features: ['selection button'],
               expect: 'The editor is split: colours.txt on the right with line 2 selected; in the chat, in the row of buttons under the message box, a pill "colours.txt:2" with a selection icon, and inside the box a chip "Selection colours.txt:2" with a × button.',
               part: '#workbench\\.parts\\.editor' });
@@ -1370,9 +1377,14 @@ async function main() {
               return Object.values(out).every((v) => v === NEW_TITLE) ? out : null;
             }, 20000);
             check(r.renamed && !!renamed, "Rename in the chat tab's menu renames the conversation: the tab, the page, the Conversations list, Agent Plus's list and OpenCode's own record follow", { r, renamed });
+            const gapBeforePanel = await logGap();
             await call('await vscode.commands.executeCommand("agentPlus.conversations.focus"); return true;').catch(() => {});
             const apView = await until(() => page.evaluate((t) => { const e = document.getElementById('workbench.parts.panel'); return !!e && e.textContent.includes(t); }, NEW_TITLE), 30000);
             check(apView, "Agent Plus's Conversations view shows the new title");
+            if (gapBeforePanel < 40) {
+              const gapAfterPanel = await until(async () => { const g = await logGap(); return g < 40 ? g : null; }, 3000);
+              check(gapAfterPanel !== null, 'a log at its end stays there when the bottom panel opens under the chat', { gapBeforePanel, now: await logGap() });
+            }
             await shot('13b-renamed', { features: ['renamed conversation'],
               expect: `The chat tab reads "${NEW_TITLE}"; the panel below shows Agent Plus's Conversations view with a row of that title.` });
             await call('await vscode.commands.executeCommand("workbench.action.closePanel"); return true;').catch(() => {});
@@ -1509,8 +1521,13 @@ async function main() {
               'after Rewind the files are as before the message, the page and OpenCode no longer have it, and its text is back in the box', { after, lastSeen, stored: stored && stored.slice(-3), files: { rewound: read(rewound), notes: read(notes) } });
             const rewoundFigures = await chat.evaluate(() => [...document.querySelectorAll('#log .figures')].map((x) => x.textContent));
             check(rewoundFigures.some((x) => /ctx \d+%/.test(x)) && rewoundFigures.some((x) => /\$\d/.test(x)), 'after Rewind the turns drawn again show their context use and cost', rewoundFigures.slice(-4));
+            const keptAnswers = await chat.evaluate(() => [...document.querySelectorAll('#log .question.settled.decision-answered')]
+              .map((q) => ({ result: q.querySelector('.perm-result').textContent, picked: [...q.querySelectorAll('input:checked')].map((i) => i.value) })));
+            if (keptAnswers.length) {
+              check(keptAnswers.every((q) => /^Answered: /.test(q.result) && q.picked.length > 0), 'after Rewind an earlier answered question still shows its answer and the choice picked', keptAnswers);
+            }
             await shot('17b-rewound', { features: ['rewound conversation'],
-              expect: 'The conversation ends with the turn before the rewound message (the earlier replies are all there); the message box holds the rewound request ("Use the write tool to create a file named…").',
+              expect: 'The conversation ends with the turn before the rewound message (the earlier replies are all there, and an answered question above still reads "Answered: …" with its choice checked); the message box holds the rewound request ("Use the write tool to create a file named…").',
               part: '#workbench\\.parts\\.editor' });
             await chat.fill('#input', '');
           }
