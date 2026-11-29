@@ -159,14 +159,16 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
 .msg.user {
   position: relative;
   margin: 18px 0 14px;
+}
+.msg.user, #pinned {
   --own: var(--vscode-charts-blue, #3794ff);
   --own-bg: color-mix(in srgb, var(--own) 12%, var(--page-bg));
 }
-body.vscode-light .msg.user {
+body.vscode-light .msg.user, body.vscode-light #pinned {
   --own: var(--vscode-charts-blue, #1a85ff);
   --own-bg: color-mix(in srgb, var(--own) 5%, var(--page-bg));
 }
-body.vscode-high-contrast .msg.user {
+body.vscode-high-contrast .msg.user, body.vscode-high-contrast #pinned {
   --own-bg: var(--page-bg);
 }
 .msg.user .user-box {
@@ -178,7 +180,7 @@ body.vscode-high-contrast .msg.user {
   border-left: 3px solid var(--own);
   border-radius: 6px;
 }
-body.vscode-high-contrast .msg.user .user-box {
+body.vscode-high-contrast .msg.user .user-box, body.vscode-high-contrast #pinned {
   border-color: var(--vscode-contrastBorder, var(--own));
   border-left-color: var(--own);
 }
@@ -195,7 +197,7 @@ body.vscode-high-contrast .msg.user .user-box {
 /* A message a supervisor conversation sent for the user: a purple bar and tint instead of the focus colour, the time
    first as on the user's own messages, then a badge naming the supervisor and a link that opens its conversation.
    The sentences the supervisor added of its own are a shade lighter. */
-.msg.user.supervisor, .chip.chip-sup {
+.msg.user.supervisor, .chip.chip-sup, #pinned.supervisor {
   --sup: #c084fc;
   --sup-bg: color-mix(in srgb, #9d6ad8 12%, var(--page-bg));
   --sup-own-bg: color-mix(in srgb, #a855f7 21%, var(--page-bg));
@@ -204,7 +206,7 @@ body.vscode-high-contrast .msg.user .user-box {
   --sup-badge-fg: #e9d5ff;
   --sup-link: #a78bfa;
 }
-body.vscode-light .msg.user.supervisor, body.vscode-light .chip.chip-sup {
+body.vscode-light .msg.user.supervisor, body.vscode-light .chip.chip-sup, body.vscode-light #pinned.supervisor {
   --sup: #7c3aed;
   --sup-bg: color-mix(in srgb, #7c3aed 5%, var(--page-bg));
   --sup-own-bg: color-mix(in srgb, #7c3aed 13%, var(--page-bg));
@@ -215,7 +217,7 @@ body.vscode-light .msg.user.supervisor, body.vscode-light .chip.chip-sup {
 }
 /* High contrast themes keep the theme's own text colour on the page's background; the bar, the outlines and the
    dashed line under the supervisor's sentences carry the purple. */
-body.vscode-high-contrast .msg.user.supervisor, body.vscode-high-contrast .chip.chip-sup {
+body.vscode-high-contrast .msg.user.supervisor, body.vscode-high-contrast .chip.chip-sup, body.vscode-high-contrast #pinned.supervisor {
   --sup-bg: var(--page-bg);
   --sup-own-bg: transparent;
   --sup-own-fg: var(--vscode-foreground);
@@ -223,15 +225,15 @@ body.vscode-high-contrast .msg.user.supervisor, body.vscode-high-contrast .chip.
   --sup-badge-fg: var(--vscode-foreground);
   --sup-link: var(--vscode-textLink-foreground, var(--vscode-foreground));
 }
-body.vscode-high-contrast-light .msg.user.supervisor, body.vscode-high-contrast-light .chip.chip-sup {
+body.vscode-high-contrast-light .msg.user.supervisor, body.vscode-high-contrast-light .chip.chip-sup, body.vscode-high-contrast-light #pinned.supervisor {
   --sup: #6d28d9;
 }
-.msg.user.supervisor .user-box {
+.msg.user.supervisor .user-box, #pinned.supervisor {
   background: var(--sup-bg);
   border-color: color-mix(in srgb, var(--sup) 28%, transparent);
   border-left-color: var(--sup);
 }
-body.vscode-high-contrast .msg.user.supervisor .user-box {
+body.vscode-high-contrast .msg.user.supervisor .user-box, body.vscode-high-contrast #pinned.supervisor {
   border-color: var(--vscode-contrastBorder, var(--sup));
   border-left-color: var(--sup);
 }
@@ -2104,10 +2106,10 @@ body.focus-view .focus-out {
   gap: 6px;
   min-width: 0;
   padding: 4px 8px;
-  background: var(--vscode-input-background);
-  color: var(--vscode-input-foreground);
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--vscode-focusBorder);
+  background: var(--own-bg);
+  color: var(--vscode-foreground);
+  border: 1px solid color-mix(in srgb, var(--own) 28%, transparent);
+  border-left: 3px solid var(--own);
   border-radius: 6px;
   box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.3));
   cursor: pointer;

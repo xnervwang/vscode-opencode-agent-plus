@@ -1326,6 +1326,7 @@
     const fill = (e) => {
       pinTime.textContent = stamp(e.item.at);
       if (pinText.textContent !== e.item.text) pinText.textContent = e.item.text;
+      pinEl.classList.toggle('supervisor', !!e.item.supervisor);
     };
     /* The room the pin needs: its height with the message it would show (one line or two, so measured with that
        text in it), its 8px from the top, and a line of that message's turn below it; with less, the next message is
