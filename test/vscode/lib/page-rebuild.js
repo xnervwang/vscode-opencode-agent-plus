@@ -71,7 +71,6 @@ async function run(t) {
   let id = '';
   let id2 = '';
   try {
-    // B1. The file is put back as soon as the page reports it.
     takeAway();
     id = (await openNew()) || '';
     if (!check(!!id, 'a new conversation opens in a tab while the page script is missing', id)) return;
@@ -101,7 +100,6 @@ async function run(t) {
     }
     await closeTab(id);
 
-    // B2. The file stays missing.
     takeAway();
     id2 = (await openNew()) || '';
     if (!check(!!id2, 'a second new conversation opens with the page script missing', id2)) return;
@@ -122,7 +120,7 @@ async function run(t) {
     await sleep(12000);
     const after = await builds(id2);
     const still = await pageNow();
-    check(!!after && after.built === 2 && !!still && !still.ran, 'putting the file back later brings no third build, and the page still has no script running', { builds: after, ran: still && still.ran });
+    check(!!after && after.built === 2 && !!still && !still.ran, 'putting the file back later brings no third build', { builds: after, ran: still && still.ran });
     const line = await until(() => { const m = GAVE_UP.exec(logText(logs)); return m && m[1] === id2 ? m[0] : null; }, 10000);
     check(!!line, "the extension's log says it stopped rebuilding the page", line);
     await shot('rb3-left-as-is', { features: ['page left as it is'],

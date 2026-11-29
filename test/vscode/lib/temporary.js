@@ -76,7 +76,7 @@ async function run(t) {
     const buttons = told ? (await toast(closedText).locator('.monaco-button').allTextContents()).map((b) => b.trim()) : [];
     const text = told ? (await toast(closedText).textContent()).trim() : '';
     check(told && /It is deleted in 10 minutes/.test(text) && buttons.includes('Keep') && buttons.includes('Delete Now'),
-      'closing its tab brings a notification that it is deleted in 10 minutes, with Keep and Delete Now', { text, buttons });
+      'after its tab closes, a notification says it is deleted in 10 minutes and offers Keep and Delete Now', { text, buttons });
     check(await opencodeHas(id), 'until then OpenCode still has it');
     await shot('16b-temporary-closed', { features: ['temporary conversation'],
       expect: `At the bottom right a notification reads "Temporary conversation "${TITLE}" was closed. It is deleted in 10 minutes.", after the time in square brackets, with Keep and Delete Now buttons. The "${HOURGLASS} ${TITLE}" tab is gone, and the session list in the side bar has no row for it.` });
@@ -86,7 +86,7 @@ async function run(t) {
       await toast(closedText).locator('.monaco-button', { hasText: 'Delete Now' }).first().click();
       const gone = await until(async () => !(await opencodeHas(id)), 30000);
       check(gone, 'after Delete Now OpenCode no longer has the conversation');
-      check(!!reply && !fs.existsSync(reply), "this extension's files for it, such as its latest reply, are deleted", reply);
+      check(!!reply && !fs.existsSync(reply), "its latest reply file is deleted", reply);
       check(await until(async () => !(await isTemporary(id)), 10000), 'Agent Plus no longer has it registered as temporary');
       if (gone) id = '';
     }

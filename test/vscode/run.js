@@ -37,7 +37,7 @@
  * With an Agent Plus that keeps temporary conversations, one started from the New bar's hourglass has the hourglass on
  * its tab, stays out of that list, and is deleted from the notification that comes when its tab closes
  * (lib/temporary.js). A chat page whose script is missing when it opens is built again and works once the file is back,
- * and is left as it is after two builds while the file stays missing (lib/page-rebuild.js). With OpenCode 1 the notice
+ * and is built again at most twice while the file stays missing (lib/page-rebuild.js). With OpenCode 1 the notice
  * that the work plan needs OpenCode 2 is shown once, the / and @ lists, question forms and compaction line show only
  * what it offers, and its tab offers Fork but not Rename. The plugin writes what it does to <out>/plugin.jsonl
  * (OPENCODE_AGENT_PLUS_PLAN_LOG).

@@ -4,7 +4,7 @@
 
 'use strict';
 /*
- * The extension with an Agent Plus that keeps temporary conversations, from the create action to the deletion.
+ * The extension with an Agent Plus that keeps temporary conversations.
  */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -69,7 +69,7 @@ test('a temporary conversation from the create action to its deletion', async ()
   assert.strictEqual(api.test.agentPlus.accepted, true);
   const source = core.sources[0];
   await until(() => source.features.includes('temporary'));
-  assert.ok(source.features.includes('temporary'), 'the source lists the feature its Agent Plus has');
+  assert.ok(source.features.includes('temporary'), 'the source lists the feature \'temporary\'');
 
   const opened = [];
   control.state.handlers['vscode.openWith'] = (uri) => { opened.push(uri); return true; };
