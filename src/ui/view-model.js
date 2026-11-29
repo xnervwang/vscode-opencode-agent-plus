@@ -775,6 +775,14 @@ function reduce(s, ev, now) {
       return settle({ ...replace(s, itemId, { decision: ev.action === 'accept' ? 'answered' : 'dismissed' }), pending });
     }
 
+    /* The content the user answered a question with, kept on its row: OpenCode's events do not carry it, and a page
+       drawn again from the state (after a rewind) shows the answer from it. */
+    case 'ui.questionAnswer': {
+      const it = [...s.items].reverse().find((x) => x.kind === 'question' && x.requestId === String(ev.requestId || ''));
+      if (!it || !ev.content || typeof ev.content !== 'object') return s;
+      return replace(s, it.id, { answer: { ...ev.content } });
+    }
+
     case 'compaction': {
       const status = ['running', 'completed', 'failed', 'cancelled'].includes(ev.status) ? ev.status : '';
       if (!status) return s;

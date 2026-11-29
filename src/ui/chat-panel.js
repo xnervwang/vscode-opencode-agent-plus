@@ -785,6 +785,7 @@ ${hl}<script src="${media('kit.js')}"></script>
     }
     Promise.resolve().then(() => this.conversation.respondQuestion(requestId, answer)).then((ok) => {
       if (ok === false) this.post({ type: 'questionErrors', requestId, errors: ['The question is no longer open.'] });
+      else if (answer.content) this.dispatch({ type: 'ui.questionAnswer', requestId, content: answer.content });
     }, (err) => this.showError(err));
   }
 
