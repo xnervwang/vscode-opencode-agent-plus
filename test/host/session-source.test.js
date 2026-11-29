@@ -340,3 +340,51 @@ test('no OpenCode: no rows and a short note with a download button; another fail
   assert.match(nowhere.sessionsNotice().text, /or set the path of the one you have in opencodeAgentPlus\.opencode\.path\.$/);
   assert.ok(nowhere.sessionsNotice().text.length <= 300, 'the note fits the 300 characters the list gives it');
 });
+
+test('with no background service, polling the database after Agent Plus reads the list and Account & usage starts no more private servers', async (t) => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const { createSessionIndex } = require('../../src/opencode/session-index');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-poll-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const db = path.join(root, 'opencode.db');
+  fs.writeFileSync(db, 'x');
+  let runs = 0;
+  /* 2.4.1's private server writes the database as it starts. */
+  const execFile = (file, args, opts, cb) => {
+    runs++;
+    fs.writeFileSync(db, 'x'.repeat(2 + (runs % 7)));
+    setImmediate(() => cb(null, JSON.stringify(args[1] === 'session.list'
+      ? { data: [{ id: 'ses_a', title: 'T', location: { directory: '/w/p' }, time: { created: 1, busy: 2, idle: 3 } }], cursor: { next: null } }
+      : { data: { cost: 0 } }), ''));
+  };
+  const index = createSessionIndex({ found: () => ({ path: '/fake/opencode', version: { major: 2 } }), paths: async () => ({ state: path.join(root, 'state'), db }),
+    execFile, platform: 'linux', readsFile: path.join(root, 'reads.json') });
+  let clock = Date.UTC(2026, 10, 26, 8, 30);
+  const timers = [];
+  const source = createSessionSource({
+    index, platform: 'linux', manager: { has: () => false, snapshot: () => null }, holder: () => null, stats: (a, b, z) => index.stats(a, b, z),
+    elsewhere: { scan: async () => ({ at: 1, procs: [], tabs: new Map(), active: new Set() }), placesOf: () => [], kindOf: () => 'user', noteRuns: () => ({}) },
+    now: () => clock, setInterval: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearInterval: () => {},
+  });
+  t.after(() => source.dispose());
+  /* Agent Plus's list reads the rows when they change and Account & usage on every refresh. */
+  const refresh = async () => { await source.listSessions({ folders: ['/w/p'] }); source.accountInfo({ sessionId: '' }); };
+  source.onDidChangeSessions(() => { refresh(); });
+  source.onDidChangeAccountInfo(() => { source.accountInfo({ sessionId: '' }); });
+  const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); };
+  await refresh();
+  await settle();
+  clock += 6000;
+  await refresh();
+  await settle();
+  const poll = timers.find((x) => x.ms === 3000);
+  const before = runs;
+  for (let i = 0; i < 5; i++) {
+    clock += 3000;
+    await poll.fn();
+    await settle();
+  }
+  assert.equal(runs, before, 'the polls find no change: each private read left only its own write');
+});

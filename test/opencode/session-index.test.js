@@ -111,6 +111,62 @@ test('the database is read again only after a write to it', async (t) => {
   assert.equal(calls.length, 3);
 });
 
+/* Two windows' indexes over one database, whose private server writes the database each time it starts, as 2.4.1's
+   does. */
+function twoWindows(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-reads-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const state = path.join(root, 'state');
+  fs.mkdirSync(state);
+  const db = path.join(root, 'opencode.db');
+  fs.writeFileSync(db, 'x');
+  const calls = [];
+  let writes = 0;
+  const execFile = (file, args, opts, cb) => {
+    calls.push(args);
+    fs.writeFileSync(db, 'x'.repeat(2 + (++writes % 7)));
+    setImmediate(() => cb(null, JSON.stringify(args[1] === 'session.list' ? { data: [row('ses_a', '/w', { created: 1 })], cursor: { next: null } } : { data: { cost: 0 } }), ''));
+  };
+  const make = () => createSessionIndex({ found: () => ({ path: '/fake/opencode', version: { major: 2 } }), paths: async () => ({ state, db }), execFile,
+    platform: 'linux', readsFile: path.join(root, 'reads.json') });
+  return { a: make(), b: make(), calls, db };
+}
+
+test("a private server's own write to the database is not a change to read again for, in this window or another", async (t) => {
+  const { a, b, calls } = twoWindows(t);
+  const before = await a.stamp();
+  await a.list({ folders: ['/w'] });
+  assert.equal(calls.length, 1);
+  assert.equal(await a.stamp(), before, 'the stamp is the one from before the read');
+  await a.list({ folders: ['/w'] });
+  await a.all();
+  assert.equal(calls.length, 1, 'the read is not taken for a change');
+  await b.list({ folders: ['/w'] });
+  assert.equal(calls.length, 2, 'the other window reads once');
+  await a.list({ folders: ['/w'] });
+  await b.list({ folders: ['/w'] });
+  assert.equal(calls.length, 2, "neither window takes the other one's read for a change");
+  await a.stats(1000, 2000, '');
+  assert.equal(calls.length, 3);
+  await b.list({ folders: ['/w'] });
+  assert.equal(calls.length, 3, 'nor a reading of the statistics');
+});
+
+test('a write by anyone else, or a turn marked seen, is still read again for in every window', async (t) => {
+  const { a, b, calls, db } = twoWindows(t);
+  await a.list({ folders: ['/w'] });
+  await b.list({ folders: ['/w'] });
+  assert.equal(calls.length, 2);
+  fs.writeFileSync(`${db}-wal`, 'a turn ran');
+  await a.list({ folders: ['/w'] });
+  await b.list({ folders: ['/w'] });
+  assert.equal(calls.length, 4, 'both windows read the change');
+  await a.view('ses_a', 3);
+  const n = calls.length;
+  await b.list({ folders: ['/w'] });
+  assert.equal(calls.length, n + 1, 'marking a turn seen is a change the other window reads');
+});
+
 test('a running background service is asked over HTTP, with its password, for the session list and the running turns', async (t) => {
   const pages = [{ data: [row('ses_a', '/w', { created: 1, busy: 2 })], cursor: { next: null } }];
   const { index, calls, requests } = setup(t, { pages, service: { url: 'http://127.0.0.1:4321', pid: process.pid, password: 'pw' }, answers: { '/api/session/active': { data: { ses_a: { type: 'running' } } } } });

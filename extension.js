@@ -950,7 +950,7 @@ function start(context, log, gate, channel) {
   }
 
   const sessionIndex = createSessionIndex({ found: () => backend.detect(), paths: () => backend.dataPaths(), store: () => backend.sessionStore(), execFile: childProcess.execFile,
-    env: () => require('./src/opencode/server').subcommandEnv(plan.launch(settings.options()).env), log });
+    env: () => require('./src/opencode/server').subcommandEnv(plan.launch(settings.options()).env), readsFile: path.join(paths.root(), 'opencode-reads.json'), log });
   const runsFile = path.join(paths.root(), 'opencode-runs.json');
   const runs = {
     get: () => { try { const v = JSON.parse(fs.readFileSync(runsFile, 'utf8')); return v && v.runs && typeof v.runs === 'object' ? v.runs : {}; } catch (_) { return {}; } },

@@ -18,6 +18,12 @@
  *
  * session.list filters a folder by exact match, so the whole list is read a page at a time and filtered here, which keeps
  * the folders below a workspace folder. It is read again only once OpenCode's database has changed.
+ *
+ * A private server writes the database as it starts (2.4.1 renews a lease row in its kv table), so each private read
+ * would look like a change to read again for, here and in every other window. A private run that only reads records the
+ * database's stamp before and after it, here and in `readsFile`, which every window shares, and stamp() gives a stamp
+ * such a run left as the one before it. A write by someone else during that run (about half a second) is seen with the
+ * next one.
  */
 const fsDefault = require('fs');
 const path = require('path');
@@ -26,6 +32,8 @@ const httpDefault = require('http');
 const PAGE = 1000;
 const MOST = 20000;
 const SERVICE_TIMEOUT_MS = 5000;
+/* How many of the stamps private reads left are kept. */
+const READS_KEPT = 50;
 /* Errors that mean nothing serves the address in service.json, as opposed to a service that answered with an error. */
 const NO_ANSWER = new Set(['ECONNREFUSED', 'ECONNRESET', 'EHOSTUNREACH', 'ENETUNREACH', 'EADDRNOTAVAIL', 'EPIPE', 'ETIMEDOUT']);
 
@@ -95,6 +103,7 @@ function toRecord(row) {
  *   request          optional (url, { method, headers, body, timeout }) => Promise<{ status, body }>, plain HTTP
  *   store()          optional: Promise of null, or of a backend's own records ({ rows(), view(id, idle), stats(from, to) },
  *                    rows in the shape of session.list's), used instead of OpenCode's
+ *   readsFile        optional: the file, shared by the windows, of the stamps private reads left
  *   fs, platform, log
  */
 function createSessionIndex(deps) {
@@ -106,6 +115,36 @@ function createSessionIndex(deps) {
   let reading = null;
   /* Address, process and modification time of the service.json whose service did not answer. */
   let deadKey = '';
+  /* The stamp each private read left -> the stamp before it, with the other windows' from readsFile. */
+  const left = new Map();
+
+  function readsLeft() {
+    if (deps.readsFile) {
+      try {
+        const v = JSON.parse(fs.readFileSync(deps.readsFile, 'utf8'));
+        for (const p of Array.isArray(v && v.reads) ? v.reads : []) {
+          if (Array.isArray(p) && typeof p[0] === 'string' && typeof p[1] === 'string' && !left.has(p[1])) left.set(p[1], p[0]);
+        }
+      } catch (_) { /* none yet */ }
+    }
+    while (left.size > READS_KEPT) left.delete(left.keys().next().value);
+    return left;
+  }
+
+  function noteRead(before, after) {
+    if (!before || !after || before === after) return;
+    const m = readsLeft();
+    m.delete(after);
+    m.set(after, before);
+    while (m.size > READS_KEPT) m.delete(m.keys().next().value);
+    if (!deps.readsFile) return;
+    try {
+      fs.mkdirSync(path.dirname(deps.readsFile), { recursive: true });
+      const tmp = `${deps.readsFile}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify({ format: 1, reads: [...m].map(([a, b]) => [b, a]) }));
+      fs.renameSync(tmp, deps.readsFile);
+    } catch (e) { log(`noting a private read of OpenCode's database failed: ${e.message}`); }
+  }
 
   /* The background service as { url, password, pid }, or null when none runs. */
   async function service() {
@@ -146,13 +185,20 @@ function createSessionIndex(deps) {
   async function fromPrivate(params, { operation = 'session.list', data } = {}) {
     const found = await deps.found();
     const args = ['api', operation, ...params.flatMap(([k, v]) => ['--param', `${k}=${v}`]), ...(data === undefined ? [] : ['-d', JSON.stringify(data)]), '--standalone'];
-    return new Promise((resolve, reject) => {
-      deps.execFile(found.path, args, { timeout: 60000, maxBuffer: 64 * 1024 * 1024, env: (typeof deps.env === 'function' ? deps.env() : deps.env) || process.env, windowsHide: true }, (err, stdout, stderr) => {
-        if (err) { reject(new Error(String(stderr || err.message).trim().slice(0, 300))); return; }
-        const text = String(stdout || '').trim();
-        try { resolve(text ? JSON.parse(text) : null); } catch (e) { reject(new Error(`${operation} was not JSON: ${e.message}`)); }
+    /* Marking a turn seen is a change the other windows read; the rest only read. */
+    const reads = operation !== 'session.view';
+    const before = reads ? await rawStamp() : '';
+    try {
+      return await new Promise((resolve, reject) => {
+        deps.execFile(found.path, args, { timeout: 60000, maxBuffer: 64 * 1024 * 1024, env: (typeof deps.env === 'function' ? deps.env() : deps.env) || process.env, windowsHide: true }, (err, stdout, stderr) => {
+          if (err) { reject(new Error(String(stderr || err.message).trim().slice(0, 300))); return; }
+          const text = String(stdout || '').trim();
+          try { resolve(text ? JSON.parse(text) : null); } catch (e) { reject(new Error(`${operation} was not JSON: ${e.message}`)); }
+        });
       });
-    });
+    } finally {
+      if (reads) noteRead(before, await rawStamp());
+    }
   }
 
   const store = () => (typeof deps.store === 'function' ? Promise.resolve().then(() => deps.store()).catch(() => null) : Promise.resolve(null));
@@ -178,11 +224,19 @@ function createSessionIndex(deps) {
   }
 
   /* Changes whenever OpenCode writes its database (the file, or its write-ahead log). */
-  async function stamp() {
+  async function rawStamp() {
     const p = await deps.paths().catch(() => null);
     if (!p || !p.db) return '';
     const one = (f) => { try { const s = fs.statSync(f); return `${s.size}:${s.mtimeMs}`; } catch (_) { return '-'; } };
     return `${one(p.db)}|${one(`${p.db}-wal`)}`;
+  }
+
+  /* The same, with the writes of private reads left out. */
+  async function stamp() {
+    let s = await rawStamp();
+    const m = readsLeft();
+    for (let i = 0; i < READS_KEPT && m.has(s); i++) s = m.get(s);
+    return s;
   }
 
   async function all() {
