@@ -126,7 +126,7 @@ test("the badge shows the supervisor's title as written, and a plain label for a
   assert.equal(P.badgeWords('en', '').short, 'Supervisor');
 });
 
-test("the outline flags a supervisor's message and leaves the compass out of its label", () => {
+test("the outline flags a supervisor's message", () => {
   const rows = C.outlineRows([{ id: 'i1', kind: 'user', text: 'Mine', at: 1 }, { id: 'i2', kind: 'user', text: 'Run the tests.', at: 2, supervisor: { sessionId: SUP, title: 'Fleet lead' } }]);
   assert.deepEqual(rows.map((r) => [r.label, !!r.supervisor]), [['Mine', false], ['Run the tests.', true]]);
 });

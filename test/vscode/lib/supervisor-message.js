@@ -218,7 +218,7 @@ async function run(t) {
   if (chat) {
     await chat.evaluate(() => { const ms = document.querySelectorAll('#log .msg.user.supervisor'); ms[ms.length - 1].scrollIntoView({ block: 'center' }); });
     await picture('sm5-supervisor-narrow-dark', { features: ['supervisor message', 'narrow log'],
-      expect: 'The editor area in three columns, the chat narrow in the left one. Each supervisor\'s message has its time, then a badge cut down to the compass and the name: "构建主管" on the latest, "Fleet lead" on the earlier ones, each led by the drawn compass; no "打开主管" link beside it. The purple bar, the faint tint and the lighter supervisor\'s sentence are as before, and the text wraps normally in the narrow column, with nothing squeezed into a sliver.' });
+      expect: 'The editor area in three columns, the chat narrow in the left one. Each supervisor\'s message has its time, then a badge cut down to the compass and the name: "构建主管" on the latest, "Fleet lead" on the earlier ones; no "打开主管" link beside it. The purple bar, the faint tint and the lighter supervisor\'s sentence are as before, and the text wraps normally in the narrow column, with nothing squeezed into a sliver.' });
     await chat.evaluate(() => { const b = document.querySelectorAll('#log .sup-badge'); b[b.length - 1].click(); });
     const opened2 = await until(async () => ((await inFront()) === lead.id ? true : null), 15000);
     check(!!opened2, "in a narrow log a click on the badge opens the supervisor's conversation", { front: await inFront() });

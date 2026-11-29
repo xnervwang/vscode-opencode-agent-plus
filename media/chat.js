@@ -360,8 +360,8 @@
     i.setAttribute('aria-hidden', 'true');
     return i;
   }
-  /* The supervisor's mark, a compass drawn in the colour of the text around it rather than an emoji, which a machine
-     without an emoji font draws as an empty box. */
+  /* The supervisor's mark, a compass in the colour of the text around it. It is drawn because an emoji shows as an
+     empty box on a machine without an emoji font. */
   const SVG_NS = 'http://www.w3.org/2000/svg';
   function compass() {
     const svg = document.createElementNS(SVG_NS, 'svg');
