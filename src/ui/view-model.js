@@ -19,7 +19,9 @@
  * A subagent's progress is drawn on the tool card of the call that started it (`child` of that item), or on a card
  * of its own (kind 'subagent') when no such call is known. Only its last CHILD_ENTRIES steps are kept. A question
  * item carries `fields` from formFields(), which the page draws as a form; formContent() turns the filled-in form back
- * into the answer's content.
+ * into the answer's content. A question the question tool asks takes that call's `toolId`, `summary` and, once the call
+ * ends, its `doneAt`; the call's item names it in `questionItem`, and the page draws the question in the call's place.
+ * A call that starts a subagent carries the `prompt` it gave the subagent.
  *
  * What still runs in the background goes to the page in head().background, each with the item it is drawn on:
  * subagents not done yet, and shell commands the agent moved to the background (`background` events).
@@ -34,6 +36,8 @@
  */
 
 const MAX_SHOWN = 20000;
+/* OpenCode's tools that start a subagent, whose `prompt` is what the subagent is asked to do. */
+const SUBAGENT_CALLS = new Set(['task', 'subagent']);
 const CHILD_ENTRIES = 60;
 const CHILD_TEXT = 4000;
 /* Shown on a turn OpenCode starts by itself: after a background task finishes, or when a background subagent asks for
@@ -709,12 +713,13 @@ function reduce(s, ev, now) {
       const change = changeOf(ev.name, ev.input);
       const todos = todosOf(ev.name, ev.input);
       const file = fileOf(ev.input, change);
+      const prompt = SUBAGENT_CALLS.has(ev.name) && ev.input && typeof ev.input.prompt === 'string' ? clip(ev.input.prompt) : null;
       const r = append(s, {
         kind: 'tool', turn: s.turn.id, at, toolId: ev.id, name: ev.name || 'tool',
         /* A patch names its files only inside its text, whose first line says nothing. */
         summary: todos ? todoSummary(todos) : change && change.kind === 'patch' && change.path ? oneLine(change.path) : summarizeInput(ev.name, ev.input), input: inputText(ev.input),
         state: 'running', result: '', doneAt: null,
-        ...(change ? { change } : {}), ...(todos ? { todos } : {}), ...(file ? { file } : {}),
+        ...(change ? { change } : {}), ...(todos ? { todos } : {}), ...(file ? { file } : {}), ...(prompt != null ? { prompt } : {}),
         ...(subagentOf(ev) ? { subagent: subagentOf(ev) } : {}),
       });
       return { ...r.s, retry: null, lastAt: at, turn: { ...r.s.turn, tools: { ...r.s.turn.tools, [ev.id]: r.id } } };
@@ -730,7 +735,12 @@ function reduce(s, ev, now) {
         const found = [...s.items].reverse().find((it) => it.kind === 'tool' && it.toolId === ev.id);
         itemId = found && found.id;
       }
-      if (itemId) return { ...replace(s, itemId, patch), lastAt: at };
+      if (itemId) {
+        s = replace(s, itemId, patch);
+        const asked = s.items[indexOf(itemId)].questionItem;
+        if (asked) s = replace(s, asked, { doneAt: at });
+        return { ...s, lastAt: at };
+      }
       return append(s, {
         kind: 'tool', turn: s.turn ? s.turn.id : null, at, toolId: ev.id, name: 'tool', summary: '', input: '', ...patch,
       }).s;
@@ -758,12 +768,16 @@ function reduce(s, ev, now) {
 
     case 'question': {
       s = ensureTurn(s, at);
+      const callId = typeof ev.toolId === 'string' && ev.toolId ? toolItemOf(s, ev.toolId) : null;
+      const call = callId ? s.items[indexOf(callId)] : null;
       const r = append(s, {
         kind: 'question', turn: s.turn.id, at, requestId: String(ev.requestId || ''), message: String(ev.message || ''),
         fields: formFields(ev.schema), decision: null,
+        ...(call ? { toolId: ev.toolId, summary: call.summary || '' } : {}),
         ...(subagentOf(ev) ? { subagent: subagentOf(ev) } : {}),
       });
-      return settle({ ...r.s, pending: { ...r.s.pending, [ev.requestId]: r.id } });
+      s = call ? replace(r.s, callId, { questionItem: r.id }) : r.s;
+      return settle({ ...s, pending: { ...s.pending, [ev.requestId]: r.id } });
     }
 
     case 'questionSettled': {

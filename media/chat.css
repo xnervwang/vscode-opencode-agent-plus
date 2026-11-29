@@ -628,6 +628,24 @@ details.reasoning .md {
 .tool.state-aborted .tool-name, .tool.state-aborted .tool-summary {
   opacity: 0.7;
 }
+/* A subagent's call keeps its box in view: the prompt on one line until the row is opened, and the result. How the
+   subagent ended follows the box, unframed, as Claude Code puts it under its Agent row. */
+.tool.has-prompt > .tool-body {
+  display: block;
+}
+.tool.has-prompt:not(.open) > .tool-body > .tool-in {
+  cursor: pointer;
+}
+.tool.has-prompt:not(.open) > .tool-body > .tool-in pre {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tool.has-prompt > .child {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
 
 /* ---------- requests: the open one sits right above the message box ---------- */
 
@@ -675,6 +693,23 @@ details.reasoning .md {
 }
 .perm-label {
   font-weight: 700;
+}
+.perm-title .perm-summary:empty {
+  display: none;
+}
+/* The call asked about, under the question; a command in monospace, its description in grey below it. */
+.perm-what {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.perm-what.mono {
+  font-family: var(--mono);
+  white-space: pre-wrap;
+}
+.perm-desc {
+  margin-top: 2px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }
 .perm-detail {
   margin-top: 4px;
@@ -742,8 +777,11 @@ details.reasoning .md {
   align-items: baseline;
   column-gap: 6px;
 }
+/* Its time on a line of its own, as a tool row has it. */
 .permission.settled > .meta {
   float: none;
+  flex-basis: 100%;
+  line-height: 16px;
 }
 .permission.settled .perm-result {
   order: 3;
@@ -906,6 +944,15 @@ details.reasoning .md {
   font-size: var(--small);
 }
 .question .perm-actions button.q-cancel:hover {
+  color: var(--vscode-foreground);
+}
+/* Answered, it reads like a tool row: its time on a line of its own, then "Question" in bold and the questions in grey. */
+.question.settled > .meta {
+  float: none;
+  display: block;
+  line-height: 16px;
+}
+.question.settled .perm-title .perm-label {
   color: var(--vscode-foreground);
 }
 .question.settled .q-form {
