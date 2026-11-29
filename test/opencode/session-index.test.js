@@ -169,7 +169,7 @@ test('a write by anyone else, or a turn marked seen, is still taken for a change
   const n = calls.length;
   clock.at += HOLD_MS;
   await b.list({ folders: ['/w'] });
-  assert.equal(calls.length, n + 1, 'marking a turn seen is a change the other window reads');
+  assert.equal(calls.length, n + 1, 'the other window reads a turn marked seen');
 });
 
 test('with no background service, a change made elsewhere is read at most 30 seconds after the last private read, and one this window made at once', async (t) => {

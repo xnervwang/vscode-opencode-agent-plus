@@ -116,7 +116,7 @@ test('notifications come out the same, one per line, wherever the chunks split t
   }
 });
 
-test('a line of tens of megabytes that arrives in many chunks is read in well under a second', () => {
+test('reading a line of tens of megabytes sent in many chunks takes well under a second', () => {
   const child = chunkedChild();
   let size = 0;
   createConnection(child, { onNotification: (m, p) => { size = p.data.length; } });

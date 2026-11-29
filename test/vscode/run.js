@@ -664,7 +664,7 @@ async function main() {
             summary: p.querySelector('.perm-title .perm-summary').textContent, what: what.hidden ? '' : what.textContent } : null;
         });
         check(!!box && box.label === 'Allow' && box.tool === 'edit_file?' && !box.summary && box.what === 'Edit sum.js',
-          'the request asks its question on a line of its own and names the call on the line below, as Claude Code does', box);
+          'the request\'s first line is the question and the line below names the call, as in Claude Code', box);
         const waitIcon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return /tab-waiting-dark-/.test(i) ? i : null; }, 10000);
         check(!!waitIcon, "while it waits, the chat tab's icon is the logo with a red dot", waitIcon || await iconOf((await tabOf(sessionId) || {}).label || ''));
         await shot('03-permission', { features: ['streamed reply', 'tool rows', 'permission request'],
@@ -977,7 +977,7 @@ async function main() {
                 /* Once it has done something, so the box has a last line to show. */
                 await until(() => chat.evaluate(() => { const l = document.querySelector('#log .tool .child.state-running .child-last'); return !!l && !!l.textContent; }), 5000);
                 await shot('04f0-subagent-running', { features: ['subagent progress'],
-                  expect: 'Under the subagent\'s task row a framed box: an IN row with the prompt it gave the subagent on one line (about running sleep 8, cut short with an ellipsis if it does not fit), and an OUT row with the call\'s result (it started the subagent in the background). Below the box, not framed, "Subagent:" with the subagent\'s title, "Running…", and the last thing it did (such as a shell sleep command), maybe with "Its steps (n)"; a permission box for its shell command may be there too, tagged "#from subagent".',
+                  expect: 'Under the subagent\'s task row a framed box: an IN row with the prompt it gave the subagent on one line (about running sleep 8), and an OUT row with the call\'s result (it started the subagent in the background). Below the box, not framed, "Subagent:" with the subagent\'s title, "Running…", and the last thing it did (such as a shell sleep command), maybe with "Its steps (n)"; a permission box for its shell command may be there too, tagged "#from subagent".',
                   part: '#workbench\\.parts\\.editor' });
               }
             };
@@ -1182,7 +1182,7 @@ async function main() {
                 looks.push({ theme, themed: !!themed, colours: c, entry: e });
                 if (name) {
                   await shot(name, { features: ['plan bar', 'plan bar bubbles'],
-                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2 (the light high contrast theme gives these its own darker colours, its amber a deep brown); the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber.`,
+                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2; the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. The light high contrast theme has its own darker colours for all of these, its amber a deep brown. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber.`,
                     part: '#workbench\\.parts\\.editor' });
                 }
                 if (status) {

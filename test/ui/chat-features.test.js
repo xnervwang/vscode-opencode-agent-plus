@@ -184,7 +184,7 @@ test('only the last steps of a long-running subagent are kept', () => {
   assert.equal(child.entries[0].summary, '/f10');
 });
 
-test("a question from the question tool is drawn once: its row takes the call's questions and end time, and the call's row is left out", () => {
+test('a question from the question tool is drawn once', () => {
   let s = vm.reduce(begin(), { type: 'toolCall', id: 'call_q', name: 'question', input: { questions: [{ question: 'Do you prefer red or blue?', header: 'Color' }] }, at: 11 });
   const before = s;
   s = vm.reduce(s, { type: 'question', requestId: 'q1', message: 'Questions', schema: SCHEMA, toolId: 'call_q' }, 12);
