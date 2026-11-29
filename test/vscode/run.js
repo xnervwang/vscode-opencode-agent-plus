@@ -35,7 +35,9 @@
  * extension's conversations (lib/session-list.js): their rows, dots and stripes, the actions OpenCode carries out,
  * Recently closed, Find Conversation, the New bar, Account & usage, and the look in both themes and a narrow side bar. With an
  * Agent Plus that keeps temporary conversations, one started from the New bar's hourglass has the hourglass on its tab,
- * stays out of that list, and is deleted from the notification its closing brings (lib/temporary.js). With OpenCode 1 the notice that the
+ * stays out of that list, and is deleted from the notification its closing brings (lib/temporary.js). A chat page whose
+ * script is missing when it opens is built again and works once the file is back, and is left as it is after two builds
+ * while the file stays missing (lib/page-rebuild.js). With OpenCode 1 the notice that the
  * work plan needs OpenCode 2 is shown once, the / and @ lists, question forms and compaction line show only what it
  * offers, and its tab offers Fork but not Rename. The plugin writes what it does to <out>/plugin.jsonl
  * (OPENCODE_AGENT_PLUS_PLAN_LOG).
@@ -2104,6 +2106,7 @@ async function main() {
     if (step('prefill')) await require('./lib/prefill').run({ page, call, ext, check, shot, until, sleep, frameWith, chatUris, front, real });
     if (step('supervisor-message')) await require('./lib/supervisor-message').run({ page, call, ext, check, shot, until, sleep, frameWith, chatUris, front, real });
     if (step('temp-conversation')) await require('./lib/temporary').run({ page, call, ext, check, shot, until, sleep });
+    if (step('page-rebuild')) await require('./lib/page-rebuild').run({ page, call, ext, check, shot, until, sleep, exts: p.exts, logs: path.join(p.user, 'logs') });
   } catch (e) {
     check(false, 'the window steps ran to their end', (e && e.stack) || String(e));
     try { await shot('99-failure', { expect: 'The window as it was when the run failed.', note: String(e && e.message) }); } catch (_) { /* no window */ }
