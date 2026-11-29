@@ -31,7 +31,7 @@ function createConnection(child, opts = {}) {
   const log = (line) => { try { if (opts.log) opts.log(line); } catch (_) { /* not logged */ } };
   const pending = new Map();
   let nextId = 1;
-  let buf = '';
+  let buf = [];
   let closed = false;
 
   function write(msg) {
@@ -67,15 +67,19 @@ function createConnection(child, opts = {}) {
     if (msg.error) p.reject(new RpcError(msg.error, p.method)); else p.resolve(msg.result);
   }
 
+  /* Only the new chunk is searched for line ends, and a line not ended yet is kept in pieces: a line of several
+     megabytes (a replayed image) arrives in many chunks, and searching all of it again for each one takes seconds. */
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', (chunk) => {
-    buf += chunk;
-    let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const line = buf.slice(0, i).trim();
-      buf = buf.slice(i + 1);
+    let from = 0;
+    for (let i = chunk.indexOf('\n'); i >= 0; i = chunk.indexOf('\n', from)) {
+      buf.push(chunk.slice(from, i));
+      const line = buf.join('').trim();
+      buf = [];
+      from = i + 1;
       if (line) onLine(line);
     }
+    if (from < chunk.length) buf.push(chunk.slice(from));
   });
 
   function shut(info) {

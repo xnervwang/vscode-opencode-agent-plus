@@ -92,3 +92,37 @@ test('a request times out when asked to', async () => {
   const conn = createConnection(child);
   await assert.rejects(conn.request('session/list', {}, { timeoutMs: 20 }), /timed out/);
 });
+
+/* A child whose stdout is fed chunk by chunk, synchronously. */
+function chunkedChild() {
+  const child = new EventEmitter();
+  child.stdout = new EventEmitter();
+  child.stdout.setEncoding = () => {};
+  child.stdin = new PassThrough();
+  return child;
+}
+
+test('notifications come out the same, one per line, wherever the chunks split the stream', () => {
+  const lines = ['', ' ', ...Array.from({ length: 40 }, (_, i) => JSON.stringify({ jsonrpc: '2.0', method: 'session/update', params: { n: i, text: `é✓ ${'z'.repeat(i * 37)}` } }))];
+  const stream = `${lines.join('\n')}\r\n\n`;
+  let seed = 7;
+  const rand = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  for (let round = 0; round < 30; round++) {
+    const child = chunkedChild();
+    const seen = [];
+    createConnection(child, { onNotification: (m, p) => seen.push(p.n) });
+    for (let i = 0; i < stream.length;) { const n = 1 + rand(round % 3 ? 200 : 5); child.stdout.emit('data', stream.slice(i, i + n)); i += n; }
+    assert.deepEqual(seen, Array.from({ length: 40 }, (_, i) => i), `round ${round}`);
+  }
+});
+
+test('a line of tens of megabytes that arrives in many chunks is read in well under a second', () => {
+  const child = chunkedChild();
+  let size = 0;
+  createConnection(child, { onNotification: (m, p) => { size = p.data.length; } });
+  const line = `${JSON.stringify({ jsonrpc: '2.0', method: 'session/update', params: { data: 'y'.repeat(32 * 1024 * 1024) } })}\n`;
+  const t = Date.now();
+  for (let i = 0; i < line.length; i += 65536) child.stdout.emit('data', line.slice(i, i + 65536));
+  assert.equal(size, 32 * 1024 * 1024);
+  assert.ok(Date.now() - t < 1000, `took ${Date.now() - t} ms`);
+});
