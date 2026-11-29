@@ -1126,8 +1126,9 @@ async function main() {
               const counted = await until(async () => { const p = await parts(); return p && p.ask === '2 to decide' && p.bubbles.length === 4 ? p : null; }, 20000);
               check(!!counted && counted.bubbles.join() === 'doing 1,waiting 1,discussing 1,todo 2' && counted.plan && counted.chevron,
                 'the plan bar counts the two rows waiting for the answer only in "2 to decide", and the other doing, waiting, discussing and todo rows in a bubble per state', counted);
-              /* The colours as drawn: each bubble's icon against its state's charts colour, its tint over the bar, "to decide"'s
-                 words against its fill, and waiting against discussing. */
+              /* The colours as drawn: each bubble's icon against its state's theme colour and whether it is grey, its tint over
+                 the bar, "to decide"'s fill against the amber of discussing and its words against the fill, and waiting
+                 against discussing. */
               const colours = () => chat.evaluate(() => {
                 const parse = (c) => {
                   const n = (String(c).match(/[\d.]+/g) || []).map(Number);
@@ -1136,29 +1137,26 @@ async function main() {
                 };
                 const probe = (css) => { const e = document.createElement('span'); e.style.color = css; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return parse(c); };
                 const over = (top, under) => top.slice(0, 3).map((x, i) => x * top[3] + under[i] * (1 - top[3]));
-                const hue = ([r, g, b]) => {
-                  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
-                  if (d < 8) return null;
-                  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-                  return Math.round(((h * 60) + 360) % 360);
-                };
+                /* The distance of two parsed colours, alpha included on the same 0 to 255 scale. */
+                const off = (a, b) => Math.round(Math.hypot(...a.map((v, i) => (i === 3 ? 255 : 1) * (v - b[i]))));
                 const lum = (c) => { const v = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
                 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return Math.round(((x + 0.05) / (y + 0.05)) * 10) / 10; };
                 const bar = document.querySelector('[data-agent-plus-plan-bar]');
                 const under = parse(getComputedStyle(bar).backgroundColor);
-                const chart = { doing: 'blue', waiting: 'orange', discussing: 'yellow', todo: 'purple' };
+                const theme = { doing: 'charts-blue', waiting: 'descriptionForeground', discussing: 'charts-yellow', todo: 'charts-purple' };
                 const bubbles = {};
                 for (const x of bar.querySelectorAll('.apb-b')) {
                   const s = x.dataset.state;
                   const fill = over(parse(getComputedStyle(x).backgroundColor), under);
-                  bubbles[s] = { icon: hue(parse(getComputedStyle(x.querySelector('.apb-icon')).color)), chart: hue(probe(`var(--vscode-charts-${chart[s]})`)),
+                  const icon = parse(getComputedStyle(x.querySelector('.apb-icon')).color);
+                  const drawn = over(icon, under);
+                  bubbles[s] = { icon: drawn.map(Math.round), off: off(icon, probe(`var(--vscode-${theme[s]})`)), grey: Math.max(...drawn) - Math.min(...drawn) <= 16,
                     fill: fill.map(Math.round), apart: Math.round(Math.hypot(...fill.map((v, i) => v - under[i]))) };
                 }
                 const q = bar.querySelector('.apb-q');
                 const qFill = parse(getComputedStyle(q).backgroundColor);
-                const asked = probe('var(--vscode-charts-orange)');
                 const w = bubbles.waiting.fill, d = bubbles.discussing.fill;
-                return { bubbles, ask: { fill: hue(qFill), asked: hue(asked), words: contrast(parse(getComputedStyle(q).color), qFill) },
+                return { bubbles, ask: { off: off(qFill, probe('var(--vscode-charts-yellow)')), words: contrast(parse(getComputedStyle(q).color), qFill) },
                   waitingVsDiscussing: Math.round(Math.hypot(w[0] - d[0], w[1] - d[1], w[2] - d[2])) };
               });
               /* The contrast of Agent Plus's status bar entry with the status bar while a conversation needs the user. */
@@ -1172,7 +1170,6 @@ async function main() {
                 const [x, y] = [lum(words), lum(under)].sort((p, q) => q - p);
                 return { text: item.textContent.trim(), words, under, background: getComputedStyle(item).backgroundColor, contrast: Math.round(((x + 0.05) / (y + 0.05)) * 10) / 10 };
               });
-              const apart = (a, b) => a !== null && b !== null && Math.min(Math.abs(a - b), 360 - Math.abs(a - b)) <= 12;
               const looks = [];
               for (const [theme, cls, name, words, status] of [['Default Dark Modern', 'vs-dark', '04b3-plan-bar-bubbles-dark', 'the dark theme', true],
                 ['Default Light Modern', 'vs', '04b4-plan-bar-bubbles-light', 'the light theme', true],
@@ -1186,7 +1183,7 @@ async function main() {
                 looks.push({ theme, themed: !!themed, colours: c, entry: e });
                 if (name) {
                   await shot(name, { features: ['plan bar', 'plan bar bubbles'],
-                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, an orange clock 1, a yellow speech bubble 1 and a purple circle 2 (the light high contrast theme gives these its own darker colours, its orange a dark blue); far right a solid pill with a question mark and "2 to decide", dark words on orange, or in the high contrast themes white words on their deep orange or dark blue; then an arrow. The orange and the yellow bubble are easy to tell apart.`,
+                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2 (the light high contrast theme gives these its own darker colours, its amber a deep brown); the grey clock's tint is the palest of the four. Far right a solid pill with a question mark and "2 to decide", in the amber of the speech bubble: dark words on it, or in the light high contrast theme white words on its deep brown; then an arrow. The four bubbles are easy to tell apart, and only the speech bubble and "to decide" share the amber.`,
                     part: '#workbench\\.parts\\.editor' });
                 }
                 if (status) {
@@ -1196,10 +1193,11 @@ async function main() {
                 }
               }
               await setTheme('Default Dark Modern', 'vs-dark');
-              const good = (l) => l.themed && l.colours && Object.values(l.colours.bubbles).every((b) => apart(b.icon, b.chart) && b.apart >= 12)
-                && apart(l.colours.ask.fill, l.colours.ask.asked) && l.colours.ask.words >= 4.5;
+              const good = (l) => l.themed && l.colours && Object.values(l.colours.bubbles).every((b) => b.off <= 2 && b.apart >= 12)
+                && l.colours.bubbles.waiting.grey && !l.colours.bubbles.doing.grey && !l.colours.bubbles.discussing.grey
+                && l.colours.ask.off <= 2 && l.colours.ask.words >= 4.5;
               check(looks.every((l) => !/High Contrast/.test(l.theme) || good(l)) && looks.filter((l) => !/High Contrast/.test(l.theme)).every(good),
-                "each bubble's icon is its state's colour on a tint that stands out from the bar, and \"to decide\" is the question mark's colour with text at a contrast of 4.5:1 or more, in every theme", looks.map((l) => [l.theme, l.colours]));
+                "each bubble's icon is its state's theme colour, waiting's a neutral grey, on a tint that stands out from the bar, and \"to decide\" is the amber of discussing with text at a contrast of 4.5:1 or more, in every theme", looks.map((l) => [l.theme, l.colours]));
               const light = looks.find((l) => l.theme === 'Default Light Modern');
               check(!!light && light.colours.waitingVsDiscussing >= 10, 'in the light theme the waiting and the discussing bubbles have clearly different tints', light && light.colours);
               check(looks.filter((l) => l.entry).length === 3 && looks.filter((l) => l.entry).every((l) => /rgba\(0, 0, 0, 0\)|transparent/.test(l.entry.background) && l.entry.contrast >= 4.5),
@@ -1209,7 +1207,7 @@ async function main() {
               check(!!narrow && !narrow.plan && !narrow.chevron && narrow.bubbles.length === 4 && narrow.ask === '2',
                 'narrower than 400 pixels the bar drops Plan and the arrow, keeps its bubbles, and "to decide" keeps only its number', narrow);
               await shot('04b8-plan-bar-bubbles-narrow', { features: ['plan bar', 'plan bar bubbles'],
-                expect: 'The bar above the message box, here only about 340 pixels wide: a list icon, then the four bubbles (blue 1, orange 1, yellow 1, purple 2) and at the right a solid amber pill with a question mark and "2"; no "Plan" and no arrow.',
+                expect: 'The bar above the message box, here only about 340 pixels wide: a list icon, then the four bubbles (blue 1, grey 1, amber 1, purple 2) and at the right a solid amber pill with a question mark and "2"; no "Plan" and no arrow.',
                 part: '#workbench\\.parts\\.editor' });
               await chat.evaluate(() => { document.querySelector('[data-agent-plus-plan-bar]').style.maxWidth = ''; });
               await until(async () => { const p = await parts(); return p && p.compact === '0' ? p : null; }, 10000);
@@ -1218,7 +1216,7 @@ async function main() {
               check(!!hovered && /1 waiting/.test(hovered) && /Wait for the build/.test(hovered) && !/Pick a name/.test(hovered),
                 "hovering a bubble lists that state's rows, without those waiting for the answer", hovered);
               await shot('04b9-plan-bar-bubble-hover', { features: ['plan bar', 'plan bar hover'],
-                expect: 'Above the plan bar, a small framed list with "1 waiting" and under it one row, an orange clock and "2 Wait for the build"; the pointer rests on the orange bubble.',
+                expect: 'Above the plan bar, a small framed list with "1 waiting" and under it one row, a grey clock and "2 Wait for the build"; the pointer rests on the grey clock bubble.',
                 part: '#workbench\\.parts\\.editor' });
               await page.mouse.move(5, 5);
               gapCi.writePlan(planFile, [{ title: 'list the files', state: 'doing' }]);

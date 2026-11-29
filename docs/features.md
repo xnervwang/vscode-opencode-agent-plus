@@ -201,7 +201,7 @@ A dot or ring on the OpenCode mark shows the conversation's state:
 
 - A green dot means a turn is running.
 - A green ring means the turn has ended, but work it started is still running. This can be a command moved to the background, a subagent or, on Linux, a detached command or an `opencode run`.
-- A blue dot means a permission request or question is waiting for you.
+- A red dot means a permission request or question is waiting for you.
 - A red dot means the conversation's work plan has a question for you. See [Work Plan and Plan Bar](#work-plan-and-plan-bar).
 - A red ring means there's a plan question and a turn is still running.
 

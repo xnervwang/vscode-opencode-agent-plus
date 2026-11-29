@@ -28,7 +28,7 @@ const path = require('path');
 const SOURCE = 'opencode-plus';
 const OTHER = 'proj-b [SSH: host-b]';
 const SIDEBAR = '#workbench\\.parts\\.sidebar';
-const T = { green: 'A turn is running', ring: 'Background work only', blue: 'Waits for a permission', red: 'Asked which branch to release',
+const T = { green: 'A turn is running', ring: 'Background work only', permission: 'Waits for a permission', red: 'Asked which branch to release',
   redRing: 'Asked a question, still working' };
 
 /* The helpers that read and drive the list's page. */
@@ -142,7 +142,7 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     }
     check(made.length === 5, 'five more conversations are made and closed', made);
     if (made.length < 5) return;
-    const [green, ring, blue, red, redRing] = made;
+    const [green, ring, permission, red, redRing] = made;
     await call('return vscode.commands.executeCommand("opencodeAgentPlus.openConversation", arg);', sessionId);
     await until(async () => ((await h.frontId()) === sessionId) || null, 15000);
 
@@ -159,7 +159,7 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     const blank = listed.sessions.filter((s) => s.kind === 'empty').map((s) => s.sessionId);
     check(!blank.length || !rows.some((r) => blank.includes(r.id)), 'a conversation without a message is left out while background conversations are hidden', { blank });
 
-    // The five dots: another VS Code window reports four of them, two have a question waiting in their plan, asked
+    // The five rows' dots: another VS Code window reports four of them, two have a question waiting in their plan, asked
     // after their last message.
     const now = Date.now();
     const iso = (t) => new Date(t).toISOString();
@@ -170,24 +170,24 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     fs.writeFileSync(winState, JSON.stringify({ format: 1, pid: process.pid, at: now, conversations: [
       { sessionId: green, title: T.green, activity: 'working', running: true },
       { sessionId: ring, title: T.ring, activity: 'background', running: true, background: [{ kind: 'command', title: 'sleep 600', pid: 4242 }] },
-      { sessionId: blue, title: T.blue, activity: 'waiting', running: true, waitingFor: { kind: 'permission', tool: 'bash' } },
+      { sessionId: permission, title: T.permission, activity: 'waiting', running: true, waitingFor: { kind: 'permission', tool: 'bash' } },
       { sessionId: redRing, title: T.redRing, activity: 'working', running: true }] }));
     fs.mkdirSync(path.dirname(winEntry), { recursive: true });
-    fs.writeFileSync(winEntry, JSON.stringify({ at: now, pid: process.pid, name: OTHER, sessions: [green, ring, blue, redRing] }));
+    fs.writeFileSync(winEntry, JSON.stringify({ at: now, pid: process.pid, name: OTHER, sessions: [green, ring, permission, redRing] }));
     await changed();
-    const dots = await h.wait((r) => [['green', green], ['greenRing', ring], ['blue', blue], ['red', red], ['redRing', redRing]].every(([d, id]) => (h.find(r, id, 'ungrouped') || {}).dot === d)
-      && [green, ring, blue, redRing].every((id) => (h.find(r, id, 'ungrouped') || {}).dim), 20000);
-    check(!!dots, 'each of the five dots on OpenCode rows: a turn running, background work only, a permission waiting, a plan question after the turn stopped, a plan question during a turn',
+    const dots = await h.wait((r) => [['green', green], ['greenRing', ring], ['red', permission], ['red', red], ['redRing', redRing]].every(([d, id]) => (h.find(r, id, 'ungrouped') || {}).dot === d)
+      && [green, ring, permission, redRing].every((id) => (h.find(r, id, 'ungrouped') || {}).dim), 20000);
+    check(!!dots, 'the dot on each of the five OpenCode rows: green for a turn running, a green ring for background work only, red for a permission waiting and for a plan question after the turn stopped, a red ring for a plan question during a turn',
       (dots || await h.rows()).filter((r) => made.includes(r.id)).map((r) => [r.title, r.dot, r.stripe, r.dim]));
-    check(!!dots && [green, ring, blue, redRing].every((id) => h.find(dots, id, 'ungrouped').stripe === 'elsewhere') && !h.find(dots, red, 'ungrouped').dim,
+    check(!!dots && [green, ring, permission, redRing].every((id) => h.find(dots, id, 'ungrouped').stripe === 'elsewhere') && !h.find(dots, red, 'ungrouped').dim,
       'the four open in the other VS Code window are dimmed with the outlined stripe, their dots kept; the one not open anywhere is not dimmed');
     await h.collapse('Recently closed').catch(() => {});
     await h.away();
     await shot('06-sessions-dark', { features: ['session list', 'state dots', 'row stripes'],
-      expect: `Agent Plus's session list in the dark theme with OpenCode conversations in UNGROUPED, each row starting with the OpenCode mark (an upright rectangular frame whose lower inner half is fainter): "${T.green}" with a filled green dot at the logo's top right, "${T.ring}" with a hollow green ring, "${T.blue}" with a filled blue dot, "${T.red}" with a filled red dot, "${T.redRing}" with a hollow red ring. The conversation open here has a solid dark blue stripe at its start and a blue tint behind it; the four open in another window have an outlined stripe and greyed title and logo, their dots not greyed.`,
+      expect: `Agent Plus's session list in the dark theme with OpenCode conversations in UNGROUPED, each row starting with the OpenCode mark (an upright rectangular frame whose lower inner half is fainter): "${T.green}" with a filled green dot at the logo's top right, "${T.ring}" with a hollow green ring, "${T.permission}" with a filled red dot, "${T.red}" with a filled red dot, "${T.redRing}" with a hollow red ring. The conversation open here has a solid dark blue stripe at its start and a blue tint behind it; the four open in another window have an outlined stripe and greyed title and logo, their dots not greyed.`,
       part: SIDEBAR });
     await shot('06a-sessions-elsewhere', { features: ['open elsewhere'],
-      expect: `A close view of the list. The rows "${T.green}", "${T.ring}", "${T.blue}" and "${T.redRing}" stand out as open somewhere else at a glance: an outlined stripe at the row's start and a greyed title and logo, while "${T.red}" and the conversation open here are not greyed. Judge whether that mark is noticeable without being told to look for it.`,
+      expect: `A close view of the list. The rows "${T.green}", "${T.ring}", "${T.permission}" and "${T.redRing}" stand out as open somewhere else at a glance: an outlined stripe at the row's start and a greyed title and logo, while "${T.red}" and the conversation open here are not greyed. Judge whether that mark is noticeable without being told to look for it.`,
       part: SIDEBAR });
     await h.row(green).hover();
     const tip = await until(async () => { const t = await h.hover(); return t.includes(OTHER) && t; }, 6000);
@@ -279,18 +279,18 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     }
     const group = await until(() => h.sl.evaluate(() => { const s = [...document.querySelectorAll('.sl-section[data-kind="group"]')].find((x) => x.querySelector('.sl-head-label').textContent === 'OpenCode work'); return s && s.dataset.key; }), 8000);
     if (group) {
-      await h.row(blue).click({ button: 'right' });
+      await h.row(permission).click({ button: 'right' });
       /* A click opens the submenu, beside the menu or, in a narrow side bar, in its place. */
       await h.item('Add to Group').click();
       await h.item('OpenCode work', true).click();
-      check(!!await h.wait((r) => h.find(r, blue, group)), 'an OpenCode conversation can be added to a group');
+      check(!!await h.wait((r) => h.find(r, permission, group)), 'an OpenCode conversation can be added to a group');
       await h.away();
       await shot('06f-sessions-group', { features: ['groups'],
-        expect: `Sections in this order: OPENCODE WORK (a folder icon, count 1) holding "${T.blue}", then UNGROUPED with the other OpenCode conversations, among them the two just unarchived, and no ARCHIVED section, which has nothing left in it; each section header is a band with a line above and below.`,
+        expect: `Sections in this order: OPENCODE WORK (a folder icon, count 1) holding "${T.permission}", then UNGROUPED with the other OpenCode conversations, among them the two just unarchived, and no ARCHIVED section, which has nothing left in it; each section header is a band with a line above and below.`,
         part: SIDEBAR });
       await h.head('OpenCode work').click({ button: 'right' });
       await h.item('Delete Group').click();
-      await h.wait((r) => h.find(r, blue, 'ungrouped'));
+      await h.wait((r) => h.find(r, permission, 'ungrouped'));
     } else check(false, 'New Group makes a group named as typed');
 
     // Recently closed and Find Conversation.
@@ -299,9 +299,9 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     await shot('06k-sessions-closed', { features: ['recently closed'],
       expect: 'A RECENTLY CLOSED section with a clock icon near the top of the list, expanded, listing OpenCode conversations whose tabs closed in this window, the latest first, each with "closed now" or "closed Nm" at the right and a solid grey stripe at its start; their rows in Ungrouped have that stripe too.',
       part: SIDEBAR });
-    await h.row(blue, 'closed').click();
-    check(!!await until(async () => ((await h.frontId()) === blue) || null, 15000), 'a row of Recently closed opens that conversation again in a tab');
-    await h.close(blue);
+    await h.row(permission, 'closed').click();
+    check(!!await until(async () => ((await h.frontId()) === permission) || null, 15000), 'a row of Recently closed opens that conversation again in a tab');
+    await h.close(permission);
     await sleep(500);
     await call('vscode.commands.executeCommand("agentPlus.findConversation"); return true;');
     await page.waitForSelector('.quick-input-widget input', { state: 'visible', timeout: 15000 }).catch(() => {});
@@ -324,10 +324,10 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     await call('await vscode.commands.executeCommand("agentPlus.searchSessions"); return true;');
     await until(() => h.sl.evaluate(() => document.activeElement && document.activeElement.tagName === 'INPUT'), 5000);
     await page.keyboard.type('permission');
-    const searched = await h.wait((r) => { const s = r.filter((x) => x.shown && x.section !== 'closed'); return s.length === 1 && s[0].id === blue; }, 10000);
+    const searched = await h.wait((r) => { const s = r.filter((x) => x.shown && x.section !== 'closed'); return s.length === 1 && s[0].id === permission; }, 10000);
     check(!!searched, 'Search keeps only the OpenCode conversation whose title matches', (searched || await h.rows()).filter((x) => x.shown).map((x) => x.title));
     await shot('06h-sessions-search', { features: ['search'],
-      expect: `A search box under the chips holding "permission", and only "${T.blue}" left in the list with "permission" highlighted in its title.`,
+      expect: `A search box under the chips holding "permission", and only "${T.permission}" left in the list with "permission" highlighted in its title.`,
       part: SIDEBAR });
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
