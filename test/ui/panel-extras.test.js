@@ -144,7 +144,7 @@ test('a new history redraws the page whole, keeps the model, and puts the rewoun
   chat.dispose();
 });
 
-test('a rewind keeps the rows before the message it goes back to, answered requests and questions included', async () => {
+test('a rewind keeps the rows before the message it goes back to', async () => {
   const { panel, chat, conversation } = setup({ rewind: () => {} }, []);
   panel.fromPage({ type: 'ready' });
   await settle();

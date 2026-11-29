@@ -50,7 +50,7 @@ async function run(t) {
     check(await until(async () => (await pressed()) === 'false', 5000), 'the hourglass button turns off once the conversation has started', await pressed());
     check(await until(() => isTemporary(id), 10000), 'Agent Plus registers it from the create action\'s answer');
 
-    // T2. After a message it has a title: the source lists it, and Agent Plus's list does not.
+    // T2. After a message.
     await ext('return api.test.send(arg[0], arg[1]);', [id, 'Say: a question for a moment']);
     const replied = await until(async () => { const s = await ext('return api.test.snapshot(arg);', id); return s && s.activity === 'stopped' && s.lastReplyAt ? s : null; }, 30000);
     check(!!replied, 'the temporary conversation answers like any other');

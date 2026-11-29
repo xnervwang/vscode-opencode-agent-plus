@@ -429,7 +429,7 @@ async function run(ctx) {
     try {
       await ext('return api.test.rescanDetached();');
       const pill = await until(() => f.evaluate(() => { const b = document.getElementById('background'); return b && !b.hidden && /1 opencode run/.test(b.querySelector('summary').textContent) ? b.querySelector('summary').textContent : null; }), 15000);
-      check(!!pill && !/detached/.test(pill), 'the background pill counts the opencode run, and not as a detached command', pill);
+      check(!!pill && !/detached/.test(pill), 'the background pill counts it as an opencode run', pill);
       if (pill) await f.click('#background > summary');
       const rows = pill ? await until(() => f.evaluate(() => [...document.querySelectorAll('#background .bg-run')].map((r) => r.textContent)), 5000) : [];
       check((rows || []).some((r) => /^OpenCode run/.test(r) && /opencode run look around/.test(r) && r.includes(`pid ${runner.pid}`)), 'its row shows OpenCode run, its command line and its pid', rows);

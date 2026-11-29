@@ -139,7 +139,7 @@ test('a stale service file is ignored until it is written again', async (t) => {
   assert.ok(calls[0].includes('--standalone'));
   assert.equal(logs.length, 1);
   assert.match(logs[0], /does not answer at http:\/\/127\.0\.0\.1:4321 \(ECONNREFUSED\)/);
-  assert.equal(await index.service(), null, 'that file now counts as no service');
+  assert.equal(await index.service(), null, 'index.service() returns null for that file');
   assert.deepEqual([...await index.active()], [], 'a private server runs no turns');
   await index.view('ses_a', 3);
   assert.deepEqual(calls[1].slice(0, 2), ['api', 'session.view']);

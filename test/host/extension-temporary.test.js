@@ -4,9 +4,7 @@
 
 'use strict';
 /*
- * The extension with an Agent Plus that keeps temporary conversations: it lists the feature, starts one from the create
- * action, puts the hourglass before its tab title while Agent Plus has it registered as temporary, keeps the mark out
- * of the title it stores, and deletes it and its own files once nothing has it open.
+ * The extension with an Agent Plus that keeps temporary conversations, from the create action to the deletion.
  */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -106,7 +104,7 @@ test('a temporary conversation from the create action to its deletion', async ()
   assert.strictEqual(panel.title, `${HOURGLASS} Temp notes`, 'the tab draws it before the new title');
   const listedRename = await source.runSessionAction('rename', [id], { title: `${HOURGLASS} From the list` });
   assert.deepStrictEqual(listedRename.results, [{ sessionId: id, outcome: 'done' }]);
-  assert.strictEqual(fakeDb().sessions[id].title, 'From the list', 'a rename from the session list is stored without it too');
+  assert.strictEqual(fakeDb().sessions[id].title, 'From the list', 'a rename from the session list is stored without the hourglass');
 
   const del = async () => (await source.runSessionAction('delete', [id], { temporary: true })).results[0];
   let r = await del();
@@ -161,5 +159,5 @@ test('a temporary conversation from the create action to its deletion', async ()
   assert.ok(fs.existsSync(folderFile), 'files in the conversation\'s folder stay');
   assert.ok(fakeDb().sessions[other], 'OpenCode keeps the other conversation');
   assert.ok(control.state.log.some((l) => l.includes(`deleted temporary conversation ${id}`)), 'the log says what went');
-  assert.deepStrictEqual(core.added, [], 'Agent Plus registered it from the answer; the window did not register it again');
+  assert.deepStrictEqual(core.added, [], 'the window did not call addTemporary');
 });

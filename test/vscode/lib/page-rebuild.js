@@ -7,8 +7,7 @@
  * A chat page whose script does not arrive (src/ui/page-rebuild.js), for test/vscode/run.js after its other steps. The
  * installed extension's media/chat.js is moved away while a new conversation opens, so the page's request for it
  * fails. With the file put back as soon as the page reports it, the page built 2 s later works: it shows the model
- * and answers a message. Kept away, the page is built again twice, the log says so, and putting the file back later
- * brings no third build.
+ * and answers a message. If the file stays away, the page is built again twice and the log says so.
  */
 const fs = require('fs');
 const path = require('path');
@@ -90,7 +89,7 @@ async function run(t) {
     const up = await until(async () => { const s = await pageNow(); return s && s.ran && s.model && !/Loading models/.test(s.model) ? s : null; }, 30000, 300);
     check(!!up, 'with the file back, the new page runs its script and shows the model', up && { model: up.model });
     const once = await builds(id);
-    check(!!once && once.built === 1 && !once.gaveUp, 'it was built again once', once);
+    check(!!once && once.built === 1 && !once.gaveUp, 'the page was built again only once', once);
     if (up) {
       await up.frame.fill('#input', 'Say: built again and answering');
       await up.frame.press('#input', 'Enter');
@@ -118,7 +117,7 @@ async function run(t) {
     const firstGap = seen.b1 - seen.r1;
     const secondGap = seen.b2 - seen.b1;
     check(firstGap >= 1500 && firstGap <= 5000 && secondGap >= 9500 && secondGap <= 14000,
-      'the first build comes about 2 s after the first report, the second about 10 s after the first build', { firstGap, secondGap });
+      'the builds come about 2 s after the first report and 10 s after the first build', { firstGap, secondGap });
     putBack();
     await sleep(12000);
     const after = await builds(id2);

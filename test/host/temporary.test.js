@@ -5,7 +5,7 @@
 'use strict';
 /*
  * Tests for src/host/temporary.js and the parts of src/host/session-source.js and src/host/agentplus-source.js that
- * serve Agent Plus's temporary conversations: the features, the create and delete actions, and the hourglass.
+ * serve Agent Plus's temporary conversations.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -94,7 +94,7 @@ test('the tracker is supported only by an Agent Plus with the feature and all it
   assert.equal(t.is(ID), false, 'kept as an ordinary conversation: no hourglass');
   t.attach(null);
   assert.equal(t.supported(), false);
-  assert.equal(core.listeners.size, 0, 'the listener goes with the Agent Plus it was given to');
+  assert.equal(core.listeners.size, 0, 'the listener is disposed with the Agent Plus it was attached to');
 });
 
 test('the tracker marks a conversation started here at once', async () => {
@@ -116,7 +116,7 @@ test('the tracker marks a conversation started here at once', async () => {
   assert.equal(t.is(ID), false, 'Keep takes the mark off');
 });
 
-test('the tracker: this window registers a conversation Agent Plus left unregistered; a refusal takes its mark off', async () => {
+test('the tracker: this window registers a conversation Agent Plus left unregistered', async () => {
   const core = fakeCore();
   const { t, timers, run } = tracker({ confirmMs: 1234 });
   t.attach(core);

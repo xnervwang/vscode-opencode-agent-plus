@@ -198,7 +198,7 @@ test('detached commands: this conversation\'s processes outside the OpenCode\'s 
   assert.equal(detached.supported('win32', proc), false);
 });
 
-test('an opencode run the conversation started is listed on its own, and the processes around it are not detached commands', (t) => {
+test('an opencode run the conversation started is listed on its own', (t) => {
   const session = 'ses_dedf9bb86ffeQWHYoj0gKnGLyB';
   const env = [`OPENCODE_SESSION_ID=${session}`];
   const proc = fakeProc(t, session, [
