@@ -184,13 +184,13 @@ test('only the last steps of a long-running subagent are kept', () => {
   assert.equal(child.entries[0].summary, '/f10');
 });
 
-test("a question the question tool asks is drawn once: its own row takes the call's questions and end time, and the call's row is left out", () => {
+test("a question from the question tool is drawn once: its row takes the call's questions and end time, and the call's row is left out", () => {
   let s = vm.reduce(begin(), { type: 'toolCall', id: 'call_q', name: 'question', input: { questions: [{ question: 'Do you prefer red or blue?', header: 'Color' }] }, at: 11 });
   const before = s;
   s = vm.reduce(s, { type: 'question', requestId: 'q1', message: 'Questions', schema: SCHEMA, toolId: 'call_q' }, 12);
   const call = s.items.find((it) => it.kind === 'tool' && it.toolId === 'call_q');
   const q = s.items.find((it) => it.kind === 'question');
-  assert.equal(call.questionItem, q.id, "the call's row names the row its question is drawn on");
+  assert.equal(call.questionItem, q.id, "the call's item holds the id of its question's item");
   assert.deepEqual([q.toolId, q.summary], ['call_q', 'Do you prefer red or blue?']);
   assert.deepEqual(vm.changedItems(before, s).map((it) => it.id), [call.id, q.id], 'the page gets both, so it hides the call');
   s = vm.reduce(s, { type: 'questionSettled', requestId: 'q1', action: 'accept' }, 14);
@@ -205,7 +205,7 @@ test("a question the question tool asks is drawn once: its own row takes the cal
   assert.deepEqual(t.items.filter((it) => it.kind === 'question').map((it) => it.summary || ''), ['', '']);
 });
 
-test('a call that starts a subagent carries the prompt it gave the subagent, as it ran and as a saved conversation has it', () => {
+test('a call that starts a subagent carries the prompt it gave the subagent, both live and in a saved conversation', () => {
   const input = { description: 'Look through the notes', prompt: 'Look through notes.txt\nfor the retry delay.', subagent_type: 'general' };
   const s = vm.reduceAll([{ type: 'toolCall', id: 'c1', name: 'task', input, at: 11 }, { type: 'toolCall', id: 'c2', name: 'subagent', input: { prompt: 'Count files' }, at: 12 },
     { type: 'toolCall', id: 'c3', name: 'webfetch', input: { url: 'https://example.com', prompt: 'Summarize' }, at: 13 }], begin(), 11);
@@ -220,7 +220,7 @@ test('a call that starts a subagent carries the prompt it gave the subagent, as 
   assert.deepEqual([row.prompt, row.result], [input.prompt, 'No retry delay.']);
 });
 
-test("the page writes a permission request as Claude Code does: the question, then the command on a line of its own and its description; an answered one keeps what it asked in its title", () => {
+test("the page lays out a permission request as Claude Code does: the question, then the command and its description below it; once answered, the title says what was asked", () => {
   const P = require('../../media/chat.js');
   const run = { kind: 'command', tool: 'bash', summary: 'Run npm test', command: 'npm test', detail: 'Run the test suite' };
   assert.deepEqual(P.requestLines(run, false), { label: 'Allow', tool: 'bash?', summary: '', what: 'npm test', mono: true, desc: 'Run the test suite', detail: '' });
@@ -234,7 +234,7 @@ test("the page writes a permission request as Claude Code does: the question, th
   assert.deepEqual(P.requestLines(null, false), { label: 'Allow', tool: 'this?', summary: '', what: '', mono: false, desc: '', detail: '' });
 });
 
-test("a subagent's last step has a line of its own while it runs, and once it has ended unless its call's result already says it", () => {
+test("a subagent's last step is shown while it runs, and after it ends only if its call's result does not already hold it", () => {
   const P = require('../../media/chat.js');
   const child = (status, last) => ({ status, last });
   assert.equal(P.childLastShown(child('running', 'sleep 8'), ''), true);
