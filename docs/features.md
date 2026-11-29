@@ -296,8 +296,10 @@ can send messages. Supervisors cannot rename it or open or close its tab.
 
 If your OpenCode Agent Plus conversation has a lead and you have work plans on in [Token Mode](#token-mode), Agent Plus
 1.6.0 or later lets the model use `steward_handoff` to send the lead a request that belongs in another conversation.
-"Steward" is the old name for a supervisor. With Claude Code Plus 1.10.0 or earlier, which has no leads, the supervisor
-you last talked to counts as the lead.
+When a plan row is waiting on something only you can do, the model can also call `steward_handoff` once to tell the lead
+instead of asking you again in every reply. The lead then tells you what you need to do and where. "Steward" is the old
+name for a supervisor. With Claude Code Plus 1.10.0 or earlier, which has no leads, the supervisor you last talked to
+counts as the lead.
 
 With Agent Plus 1.6.0 or later, each message your conversation sends to the model names the lead in a note if the
 conversation has a lead and you have work plans on in [Token Mode](#token-mode). The model gets the full note the first

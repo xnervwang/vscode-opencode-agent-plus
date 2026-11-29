@@ -150,6 +150,26 @@ test("the handoff uses Claude Code Plus's wording, for a titled and an untitled 
   assert.strictEqual(handoffText(A, 'Fix the build', 'The user wrote: "update the README". It belongs to ses_x.'), TITLED(A, 'The user wrote: "update the README". It belongs to ses_x.'));
   assert.strictEqual(handoffText(A, '', 'body'), UNTITLED(A, 'body'));
   assert.ok(handoffText(A, '', 'x').startsWith('Handoff from '));
+  const waits = handoffText(A, 'Fix the build', 'Row 3 waits on the user.', 'user');
+  assert.ok(waits.startsWith(`Handoff from "Fix the build" (opencode-plus:${A}), passed on by OpenCode Agent Plus. It is not a message from the user: `),
+    'a row that waits on the user keeps the opening the supervisor knows');
+  assert.match(waits, /a plan row waiting on something only the user can do/);
+  assert.match(waits, /Tell the user in one line/);
+  assert.ok(waits.endsWith('What it wrote:\nRow 3 waits on the user.'));
+  assert.ok(!/belongs elsewhere/.test(waits));
+});
+
+test("a request for a row that waits on the user is sent with that wording", async () => {
+  const dir = tmp();
+  const s = createStewards({ dir: () => dir, ids: () => [A], title: () => 'Fix the build', pollMs: 60000, watch: () => ({ close() {} }) });
+  try {
+    const core = fakeCore();
+    s.attach(core);
+    await s.take(request(dir, A, 'k2000000', { text: 'Row 3 waits on the user.', kind: 'user' }));
+    assert.deepStrictEqual(core.delivered[0], { ...STEWARD, text: handoffText(A, 'Fix the build', 'Row 3 waits on the user.', 'user') });
+    await s.take(request(dir, A, 'k2000001', { text: 'body', kind: 'other' }));
+    assert.deepStrictEqual(core.delivered[1], { ...STEWARD, text: TITLED(A, 'body') }, 'any other kind is sent as a message that belongs elsewhere');
+  } finally { s.dispose(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('two takers race for one request: it is sent once and the result is written back', async () => {

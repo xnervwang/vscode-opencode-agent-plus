@@ -249,7 +249,10 @@ function watchedText(lead) {
   return `Your lead supervisor is ${nameOf(lead)}. It watches this conversation for the user through Claude Code Plus: it reads your `
     + 'work plan and latest reply, and speaks for the user by typing messages here, which come as the user\'s own. '
     + `Each such message starts with the line ${FIRST_LINE}. ${DECISIONS} `
-    + (lead.open ? 'Do not send it status messages; put questions for the user in your plan as rows waiting on the user, where it sees them.'
+    + (lead.open ? 'Do not send it status messages; put questions for the user in your plan as rows waiting on the user, where it sees them. '
+      + 'If a plan row is waiting on something only the user can do and you are about to ask again in a reply, call steward_handoff '
+      + 'once with kind "user" instead. Give the row number, what is held up, and exactly what the user needs to do and where. This '
+      + 'handoff is not a status message. Ask again only if the row is still waiting after the handoff.'
       : 'It is not open in a VS Code window now, so put questions for the user in your plan as rows waiting on the user for now.')
     + ' If a message plainly belongs elsewhere (meant for another conversation, unrelated to the work here, or better done by '
     + 'another one), do not start background work for it here: call the steward_handoff tool with the user\'s words, where it '
@@ -260,10 +263,15 @@ const stillLed = (lead) => `Your lead supervisor is still ${nameOf(lead)}`
   + `${lead.open ? '' : '; it is not open in a VS Code window now, so put questions for the user in your plan'}. ${DECISIONS}`;
 const STEWARD_TOOL = {
   name: 'steward_handoff',
-  description: 'Hand a message that belongs elsewhere to the lead supervisor of this conversation. '
-    + 'It returns whether the supervisor got it; do not call it again for the same message.',
+  description: 'Hand the lead supervisor of this conversation a message that belongs elsewhere, or tell it once that a row of '
+    + 'your plan waits on something only the user can do. It returns whether the supervisor got it; do not call it again for '
+    + 'the same message.',
   input: { type: 'object', required: ['text'], additionalProperties: false, properties: {
-    text: { type: 'string', description: "The user's words, where it should go (a session id, or a folder for a new conversation) and why." } } },
+    text: { type: 'string', description: "For a message that belongs elsewhere: the user's words, where it should go (a session id, "
+      + 'or a folder for a new conversation) and why. For a row waiting on the user: the row number, what is held up, and exactly '
+      + 'what the user needs to do and where.' },
+    kind: { type: 'string', enum: ['elsewhere', 'user'], description: "'elsewhere' (the default) for a message that belongs elsewhere; "
+      + "'user' for a row that waits on something only the user can do." } } },
 };
 /* deliver() settles within about 40 seconds once a window has the request. */
 const HANDOFF_WAIT_MS = 45000;
@@ -273,7 +281,9 @@ const handoffWait = () => {
 };
 const HANDOFF_POLL_MS = 250;
 const LEAVE_IT = ' Say in your reply where it seems to belong, so the user decides.';
-const NO_STEWARD = `Not done: no supervisor leads this conversation now.${LEAVE_IT}`;
+/* For a row that waits on the user, when the lead was not told. */
+const ASK_USER = ' Ask the user in your reply instead.';
+const NO_STEWARD = 'Not done: no supervisor leads this conversation now.';
 
 /* set_title: the conversation's request to be renamed, sent to the window hosting it in the request and answer files of
    Agent Plus's docs/protocol.md "Retitle requests" (plan_common.request_retitle on the Python side). The extension
@@ -418,7 +428,7 @@ function managedNote(sessionID) {
   return lines.join('\n');
 }
 
-function handedSaid(r) {
+function handedSaid(r, leave = LEAVE_IT) {
   const reason = r && typeof r.reason === 'string' && r.reason ? r.reason : '';
   const outcome = r && typeof r.outcome === 'string' ? r.outcome : '';
   if (outcome === 'submitted') {
@@ -427,26 +437,28 @@ function handedSaid(r) {
       + 'rest to the supervisor.';
   }
   if (outcome === 'uncertain') return `Unclear whether the supervisor was told: ${reason || 'no outcome came in time'}.`;
-  if (outcome === 'drafted') return `Not done: it was put into the supervisor's message input, and not sent.${LEAVE_IT}`;
-  return `Not done: ${reason || outcome || 'no reason was given'}.${LEAVE_IT}`;
+  if (outcome === 'drafted') return `Not done: it was put into the supervisor's message input, and not sent.${leave}`;
+  return `Not done: ${reason || outcome || 'no reason was given'}.${leave}`;
 }
 
 const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* Hands `input.text` to the lead supervisor through the extension, and says what came of it. Never retries. */
 async function handoff(sessionID, input, context) {
-  if (!SESSION.test(String(sessionID || '')) || !hasSteward(sessionID)) return NO_STEWARD;
+  const kind = input && input.kind === 'user' ? 'user' : '';
+  const leave = kind ? ASK_USER : LEAVE_IT;
+  if (!SESSION.test(String(sessionID || '')) || !hasSteward(sessionID)) return NO_STEWARD + leave;
   const text = input && typeof input.text === 'string' ? input.text.trim() : '';
-  if (!text) return "Not done: the text was empty. Give the user's words, where the message should go and why.";
+  if (!text) return "Not done: the text was empty. Give the user's words, where the message should go and why, or what the user has to do.";
   const key = `${process.pid.toString(36)}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`.replace(/[^0-9a-z]/g, '');
   const base = path.join(plansDir(), `${sessionID}.handoff-${key}`);
   const request = `${base}.json`, result = `${base}.result.json`;
   try {
-    fs.writeFileSync(`${base}.tmp`, JSON.stringify({ format: 1, text, at: Date.now() }), { mode: 0o600 });
+    fs.writeFileSync(`${base}.tmp`, JSON.stringify({ format: 1, text, at: Date.now(), ...(kind ? { kind } : {}) }), { mode: 0o600 });
     fs.renameSync(`${base}.tmp`, request);
   } catch (e) {
     try { fs.unlinkSync(`${base}.tmp`); } catch (_) { /* never written */ }
-    return `Not done: the handoff could not be written (${String(e && e.message || e)}).${LEAVE_IT}`;
+    return `Not done: the handoff could not be written (${String(e && e.message || e)}).${leave}`;
   }
   const signal = context && context.abort && typeof context.abort.aborted === 'boolean' ? context.abort : null;
   const wait = handoffWait();
@@ -457,7 +469,7 @@ async function handoff(sessionID, input, context) {
     if (r) {
       try { fs.unlinkSync(result); } catch (_) { /* gone */ }
       log('handoff', { sessionID, outcome: r.outcome, reason: r.reason, steward: r.steward });
-      return handedSaid(r);
+      return handedSaid(r, leave);
     }
     await sleepMs(HANDOFF_POLL_MS);
   }
@@ -465,7 +477,7 @@ async function handoff(sessionID, input, context) {
   try { fs.unlinkSync(request); untaken = true; } catch (_) { /* taken */ }
   log('handoff', { sessionID, outcome: untaken ? 'untaken' : 'unanswered', aborted: !!(signal && signal.aborted) });
   if (signal && signal.aborted && untaken) return 'Not done: the turn was stopped before a window took the handoff.';
-  if (untaken) return `Not done: no VS Code window took the handoff within ${wait / 1000} seconds.${LEAVE_IT}`;
+  if (untaken) return `Not done: no VS Code window took the handoff within ${wait / 1000} seconds.${leave}`;
   return 'Unclear whether the supervisor was told: a window took the handoff, but no result came back in time.';
 }
 

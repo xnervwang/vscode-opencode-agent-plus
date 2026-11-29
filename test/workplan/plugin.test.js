@@ -558,7 +558,8 @@ test('after a compaction the notes are sent again, separately from the plan, so 
 /* ---------- the lead supervisor's note and steward_handoff ---------- */
 
 /* What Claude Code Plus's own conversations are told (its hooks/steward.py watched() and still_led(), with the lead
-   "Docs steward"), and the one change this plugin makes: the steward_handoff tool for the relay command. */
+   "Docs steward"), and the two changes this plugin makes: the steward_handoff tool for the relay command, and, while the
+   lead is open, the sentence on telling it once about a row that waits on the user. */
 const DECISIONS = "Release, push a tag, approve, merge or speak for the user in public only on the user's own words: what the user types here, or what your lead supervisor's messages say apart from sentences marked as the supervisor's arrangement.";
 const CCPLUS_LEAD = `Your lead supervisor is "Docs steward" (aaaaaaaa-1111-4222-8333-444444444444). It watches this conversation for the user through Claude Code Plus: it reads your work plan and latest reply, and speaks for the user by typing messages here, which come as the user's own. Each such message starts with the line \`Sent by the supervisor "<title>" (<session id>) for the user:\`. ${DECISIONS} Do not send it status messages; put questions for the user in your plan as rows waiting on the user, where it sees them. If a message plainly belongs elsewhere (meant for another conversation, unrelated to the work here, or better done by another one), do not start background work for it here: run python3 '<plugin>/hooks/steward-relay.py' --handoff with a here-document holding the user's words, where it should go (a session id, or a folder for a new conversation) and why; it goes to your lead supervisor. Say in one sentence what it answered.`;
 const CCPLUS_CLOSED = 'It is not open in a VS Code window now, so put questions for the user in your plan as rows waiting on the user for now.';
@@ -567,7 +568,10 @@ const CCPLUS_STILL_CLOSED = `Your lead supervisor is still "Docs steward" (aaaaa
 const CCPLUS_NOW = 'Your lead supervisor is now "Night steward" (was "Docs steward").';
 const NO_LEAD = 'No supervisor watches this conversation now; put questions for the user in your plan.';
 const once = (text, from, to) => { assert.equal(text.split(from).length, 2, `once in the original: ${from}`); return text.replace(from, to); };
-const LEAD_TEXT = once(CCPLUS_LEAD, "run python3 '<plugin>/hooks/steward-relay.py' --handoff with a here-document holding", 'call the steward_handoff tool with');
+const SEES = 'Do not send it status messages; put questions for the user in your plan as rows waiting on the user, where it sees them.';
+const WAITS_ON_USER = 'If a plan row is waiting on something only the user can do and you are about to ask again in a reply, call steward_handoff once with kind "user" instead. Give the row number, what is held up, and exactly what the user needs to do and where. This handoff is not a status message. Ask again only if the row is still waiting after the handoff.';
+const LEAD_TEXT = once(once(CCPLUS_LEAD, "run python3 '<plugin>/hooks/steward-relay.py' --handoff with a here-document holding", 'call the steward_handoff tool with'),
+  SEES, `${SEES} ${WAITS_ON_USER}`);
 const DOCS = { sourceId: 'claude-code', sessionId: 'aaaaaaaa-1111-4222-8333-444444444444', title: 'Docs steward' };
 const NIGHT = { sourceId: 'claude-code', sessionId: 'bbbbbbbb-1111-4222-8333-444444444444', title: 'Night steward' };
 /* The note naming `who` instead of the Docs steward. */
@@ -600,7 +604,8 @@ test("the lead's note after the plan and the steward_handoff tool come with a st
   const tool = f.tool('steward_handoff');
   assert.deepEqual(tool.input.required, ['text']);
   assert.equal(tool.input.additionalProperties, false);
-  assert.deepEqual(Object.keys(tool.input.properties), ['text'], 'no `to`: a handoff goes to the lead');
+  assert.deepEqual(Object.keys(tool.input.properties), ['text', 'kind'], 'no `to`: a handoff goes to the lead');
+  assert.deepEqual(tool.input.properties.kind.enum, ['elsewhere', 'user'], 'a message that belongs elsewhere, or a row that waits on the user');
   assert.deepEqual(tool.options, { codemode: false });
   assert.ok(tool.description.length < 250, 'a short description');
   const third = prompt(SID, 'msg_3', 'x');
@@ -661,7 +666,7 @@ test('the note is whole on the first turn, after the lead changes and after a co
   assert.equal(await note('msg_7'), naming(CCPLUS_STILL, NIGHT));
   watch(env, SID, NIGHT, false);
   fs.unlinkSync(told);
-  assert.equal(await note('msg_8'), naming(once(LEAD_TEXT, 'Do not send it status messages; put questions for the user in your plan as rows waiting on the user, where it sees them.', CCPLUS_CLOSED), NIGHT),
+  assert.equal(await note('msg_8'), naming(once(LEAD_TEXT, `${SEES} ${WAITS_ON_USER}`, CCPLUS_CLOSED), NIGHT),
     'without the record the turn counts as the first; the whole note for a lead not open');
 
   watch(env, SID, null);
@@ -722,6 +727,14 @@ test('steward_handoff writes a request beside the plan, waits for the result, an
       answerNext(env, { outcome: 'submitted', reason: '', steward: DOCS.sessionId, title: 'Docs steward' })]);
     assert.ok(!('to' in withTo.body), 'a `to` the model adds anyway is not written');
     assert.equal(named, `Handed off to your lead supervisor "Docs steward" (${DOCS.sessionId}), marked as not from the user. Tell the user so in one sentence and leave the rest to the supervisor.`);
+    const waits = 'Row 3 waits on the user: run the script handed to them in the executions folder.';
+    const [told, asked] = await Promise.all([run({ text: waits, kind: 'user' }), answerNext(env, { outcome: 'submitted', reason: '' })]);
+    assert.deepEqual([asked.body.text, asked.body.kind], [waits, 'user'], 'a row that waits on the user is written with its kind');
+    assert.match(told, /^Handed off to your lead supervisor/);
+    const [, odd] = await Promise.all([run({ text: said, kind: 'later' }), answerNext(env, { outcome: 'submitted', reason: '' })]);
+    assert.ok(!('kind' in odd.body), 'any other kind is the default and is not written');
+    const [unsent] = await Promise.all([run({ text: waits, kind: 'user' }), answerNext(env, { outcome: 'notReceived', reason: 'no VS Code window shows that steward' })]);
+    assert.equal(unsent, 'Not done: no VS Code window shows that steward. Ask the user in your reply instead.', 'when the lead was not told, the model asks the user');
     const [closed] = await Promise.all([run({ text: said }), answerNext(env, { outcome: 'notReceived', steward: DOCS.sessionId, title: 'Docs steward',
       reason: `its lead supervisor "Docs steward" (${DOCS.sessionId}) is not open in a VS Code window now` })]);
     assert.equal(closed, `Not done: its lead supervisor "Docs steward" (${DOCS.sessionId}) is not open in a VS Code window now. Say in your reply where it seems to belong, so the user decides.`);
