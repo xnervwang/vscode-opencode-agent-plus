@@ -10,8 +10,9 @@
  * terminal interface writes when it shows a finished turn; archived.
  *
  * The rows are read from the background service when one runs: state/service.json names its address, process and
- * password, and a file whose process is gone is left over from a crash. Otherwise from a private server of that one
- * command (`opencode api ... --standalone`). Never with `opencode api` alone: with no service running it starts one, and
+ * password, and a file whose process is gone is left over from a crash. A file left over from a restart can name a process
+ * number that another program now has, so a service that does not answer at its address counts as gone until the file is
+ * written again. Otherwise from a private server of that one command (`opencode api ... --standalone`). Never with `opencode api` alone: with no service running it starts one, and
  * a service that starts resumes every turn a crash left unfinished.
  *
  * session.list filters a folder by exact match, so the whole list is read a page at a time and filtered here, which keeps
@@ -24,6 +25,8 @@ const httpDefault = require('http');
 const PAGE = 1000;
 const MOST = 20000;
 const SERVICE_TIMEOUT_MS = 5000;
+/* Errors that mean nothing serves the address in service.json, as opposed to a service that answered with an error. */
+const NO_ANSWER = new Set(['ECONNREFUSED', 'ECONNRESET', 'EHOSTUNREACH', 'ENETUNREACH', 'EADDRNOTAVAIL', 'EPIPE', 'ETIMEDOUT']);
 
 const num = (v) => (typeof v === 'number' && isFinite(v) && v > 0 ? v : 0);
 
@@ -100,16 +103,22 @@ function createSessionIndex(deps) {
   const request = deps.request || httpGet;
   let cache = null;
   let reading = null;
+  /* The service.json whose service did not answer, as address, process and the file's modification time. */
+  let deadKey = '';
 
   /* The background service as { url, password, pid }, or null when none runs. */
   async function service() {
     const p = await deps.paths().catch(() => null);
     if (!p || !p.state) return null;
+    const file = path.join(p.state, 'service.json');
     let v;
-    try { v = JSON.parse(fs.readFileSync(path.join(p.state, 'service.json'), 'utf8')); } catch (_) { return null; }
+    let written;
+    try { written = fs.statSync(file).mtimeMs; v = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return null; }
     if (!v || typeof v.url !== 'string' || !/^http:\/\/127\.0\.0\.1:\d+$/.test(v.url) || typeof v.password !== 'string') return null;
     if (!processAlive(v.pid)) return null;
-    return { url: v.url, password: v.password, pid: v.pid };
+    const key = `${v.url}|${v.pid}|${written}`;
+    if (key === deadKey) return null;
+    return { url: v.url, password: v.password, pid: v.pid, key };
   }
 
   async function fromService(svc, apiPath, { method = 'GET', body } = {}) {
@@ -118,6 +127,18 @@ function createSessionIndex(deps) {
     const r = await request(`${svc.url}${apiPath}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), timeout: SERVICE_TIMEOUT_MS });
     if (!r || r.status < 200 || r.status >= 300) throw new Error(`the background service answered ${r ? r.status : 'nothing'}`);
     return r.body ? JSON.parse(r.body) : null;
+  }
+
+  /* Asks the service `svc`, or calls `privately` when there is none or nothing answers at its address. */
+  async function ask(svc, apiPath, privately, opts) {
+    if (svc && svc.key !== deadKey) {
+      try { return await fromService(svc, apiPath, opts); } catch (e) {
+        if (!e || !NO_ANSWER.has(e.code)) throw e;
+        deadKey = svc.key;
+        log(`OpenCode's background service does not answer at ${svc.url} (${e.code}); reading OpenCode's sessions without it until service.json is written again`);
+      }
+    }
+    return privately();
   }
 
   async function fromPrivate(params, { operation = 'session.list', data } = {}) {
@@ -145,7 +166,7 @@ function createSessionIndex(deps) {
       const params = [['limit', String(PAGE)]];
       if (cursor) params.push(['cursor', cursor]);
       const query = params.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
-      const page = svc ? await fromService(svc, `/api/session?${query}`) : await fromPrivate(params);
+      const page = await ask(svc, `/api/session?${query}`, () => fromPrivate(params));
       const data = page && Array.isArray(page.data) ? page.data : [];
       for (const r of data) { const rec = toRecord(r); if (rec) rows.push(rec); }
       cursor = page && page.cursor && typeof page.cursor.next === 'string' ? page.cursor.next : '';
@@ -186,7 +207,8 @@ function createSessionIndex(deps) {
       const svc = await service();
       if (!svc) return new Set();
       try {
-        const v = await fromService(svc, '/api/session/active');
+        /* A private server runs no turns. */
+        const v = await ask(svc, '/api/session/active', () => null);
         return new Set(Object.keys((v && v.data) || {}));
       } catch (e) {
         log(`asking OpenCode's background service for its running sessions failed: ${e.message}`);
@@ -200,8 +222,7 @@ function createSessionIndex(deps) {
       const own = await store();
       if (own) { await own.view(id, idle); return; }
       const svc = await service();
-      if (svc) await fromService(svc, `/api/session/${encodeURIComponent(id)}/view`, { method: 'POST', body: { idle } });
-      else await fromPrivate([['sessionID', id]], { operation: 'session.view', data: { idle } });
+      await ask(svc, `/api/session/${encodeURIComponent(id)}/view`, () => fromPrivate([['sessionID', id]], { operation: 'session.view', data: { idle } }), { method: 'POST', body: { idle } });
       cache = null;
     },
     /* OpenCode's cost and token totals for all sessions from `from` to `to` (epoch milliseconds). */
@@ -210,9 +231,8 @@ function createSessionIndex(deps) {
       if (own) return own.stats(from, to, timeZone);
       const params = [['from', String(Math.floor(from))], ['to', String(Math.floor(to))], ...(timeZone ? [['timezone', timeZone]] : [])];
       const svc = await service();
-      const v = svc
-        ? await fromService(svc, `/api/experimental/session/stats?${params.map(([k, x]) => `${k}=${encodeURIComponent(x)}`).join('&')}`)
-        : await fromPrivate(params, { operation: 'experimental.session.stats' });
+      const v = await ask(svc, `/api/experimental/session/stats?${params.map(([k, x]) => `${k}=${encodeURIComponent(x)}`).join('&')}`,
+        () => fromPrivate(params, { operation: 'experimental.session.stats' }));
       return (v && v.data) || null;
     },
     invalidate() { cache = null; },
@@ -227,7 +247,7 @@ function httpGet(url, { method = 'GET', headers = {}, body, timeout = SERVICE_TI
       res.on('end', () => resolve({ status: res.statusCode, body: Buffer.concat(chunks).toString('utf8') }));
       res.on('error', reject);
     });
-    req.on('timeout', () => req.destroy(new Error('timed out')));
+    req.on('timeout', () => req.destroy(Object.assign(new Error('timed out'), { code: 'ETIMEDOUT' })));
     req.on('error', reject);
     req.end(body);
   });

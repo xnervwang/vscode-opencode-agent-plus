@@ -10,6 +10,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
+const net = require('net');
 const os = require('os');
 const path = require('path');
 const { createSessionIndex, toRecord, within } = require('../../src/opencode/session-index');
@@ -43,7 +44,7 @@ test('a folder contains itself and the folders below it, and not a folder whose 
   assert.equal(within('', '/w', 'linux'), false);
 });
 
-function setup(t, { service = null, pages = [], answers = {} } = {}) {
+function setup(t, { service = null, pages = [], answers = {}, statuses = {}, refuse = '', http = false } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-index-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const state = path.join(root, 'state');
@@ -53,6 +54,8 @@ function setup(t, { service = null, pages = [], answers = {} } = {}) {
   if (service) fs.writeFileSync(path.join(state, 'service.json'), JSON.stringify(service));
   const calls = [];
   const requests = [];
+  const logs = [];
+  const ctl = { refuse };
   const execFile = (file, args, opts, cb) => {
     calls.push(args);
     const cursor = (args.find((a) => a.startsWith('cursor=')) || '').slice(7);
@@ -61,13 +64,15 @@ function setup(t, { service = null, pages = [], answers = {} } = {}) {
   };
   const request = async (url, opts) => {
     requests.push({ url, opts });
+    if (ctl.refuse) throw Object.assign(new Error(`connect ${ctl.refuse} ${new URL(url).host}`), { code: ctl.refuse });
     const u = new URL(url);
+    if (statuses[u.pathname]) return { status: statuses[u.pathname], body: '' };
     if (answers[u.pathname]) return { status: 200, body: JSON.stringify(answers[u.pathname]) };
     const page = pages[u.searchParams.get('cursor') ? Number(u.searchParams.get('cursor')) : 0];
     return { status: 200, body: JSON.stringify(page || { data: [] }) };
   };
-  const index = createSessionIndex({ found: () => ({ path: '/fake/opencode', version: { major: 2 } }), paths: async () => ({ state, db }), execFile, request, platform: 'linux' });
-  return { index, calls, requests, db, state };
+  const index = createSessionIndex({ found: () => ({ path: '/fake/opencode', version: { major: 2 } }), paths: async () => ({ state, db }), execFile, request: http ? undefined : request, platform: 'linux', log: (m) => logs.push(m) });
+  return { index, calls, requests, logs, ctl, db, state };
 }
 
 const full = (n, dir, from = 0) => Array.from({ length: n }, (_, i) => row(`ses_${from + i}`, dir, { created: 1000 - from - i }));
@@ -124,6 +129,50 @@ test('a service file left by a crashed service, or one naming another host, coun
   assert.equal(dead.requests.length, 0);
   const remote = setup(t, { service: { url: 'http://example.test:4321', pid: process.pid, password: 'pw' } });
   assert.equal(await remote.index.service(), null);
+});
+
+test('a service file whose process number another program now has, with nothing at its address, is read past until the file is written again', async (t) => {
+  const pages = [{ data: [row('ses_a', '/w', { created: 1, busy: 2, idle: 3 })], cursor: { next: null } }];
+  const { index, calls, requests, logs, ctl, state } = setup(t, { pages, refuse: 'ECONNREFUSED', service: { url: 'http://127.0.0.1:4321', pid: process.pid, password: 'pw' }, answers: { '/api/session/active': { data: { ses_a: { type: 'running' } } } } });
+  assert.deepEqual((await index.list({ folders: ['/w'] })).map((r) => r.id), ['ses_a'], 'the list still comes, from a private server');
+  assert.equal(requests.length, 1);
+  assert.ok(calls[0].includes('--standalone'));
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], /does not answer at http:\/\/127\.0\.0\.1:4321 \(ECONNREFUSED\)/);
+  assert.equal(await index.service(), null, 'that file now counts as no service');
+  assert.deepEqual([...await index.active()], [], 'a private server runs no turns');
+  await index.view('ses_a', 3);
+  assert.deepEqual(calls[1].slice(0, 2), ['api', 'session.view']);
+  await index.stats(1000, 2000, '');
+  assert.deepEqual(calls[2].slice(0, 2), ['api', 'experimental.session.stats']);
+  assert.equal(requests.length, 1, 'the address is not tried again');
+  assert.equal(logs.length, 1, 'and that is said once');
+
+  ctl.refuse = '';
+  const file = path.join(state, 'service.json');
+  fs.writeFileSync(file, JSON.stringify({ url: 'http://127.0.0.1:4322', pid: process.pid, password: 'pw2' }));
+  const later = new Date(Date.now() + 60000);
+  fs.utimesSync(file, later, later);
+  assert.equal((await index.service()).url, 'http://127.0.0.1:4322', 'a service that starts again writes the file again');
+  assert.deepEqual([...await index.active()], ['ses_a']);
+  assert.match(requests[1].url, /^http:\/\/127\.0\.0\.1:4322\/api\/session\/active$/);
+});
+
+test('nothing listening at the address, as plain HTTP finds it, sends the reading to a private server', async (t) => {
+  const port = await new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+  const pages = [{ data: [row('ses_a', '/w', { created: 1 })], cursor: { next: null } }];
+  const { index, calls, logs } = setup(t, { pages, http: true, service: { url: `http://127.0.0.1:${port}`, pid: process.pid, password: 'pw' } });
+  assert.deepEqual((await index.list({ folders: ['/w'] })).map((r) => r.id), ['ses_a']);
+  assert.equal(calls.length, 1);
+  assert.match(logs[0], /\(ECONNREFUSED\)/);
+});
+
+test('a service that answers with an error is not taken for a gone one', async (t) => {
+  const { index, calls, logs } = setup(t, { statuses: { '/api/experimental/session/stats': 500 }, service: { url: 'http://127.0.0.1:4321', pid: process.pid, password: 'pw' } });
+  await assert.rejects(index.stats(1000, 2000, ''), /answered 500/);
+  assert.equal(calls.length, 0);
+  assert.equal(logs.length, 0);
+  assert.notEqual(await index.service(), null);
 });
 
 test('a seen turn and the day\'s statistics go to the background service when it runs, else to a private server', async (t) => {
