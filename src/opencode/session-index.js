@@ -239,7 +239,7 @@ function createSessionIndex(deps) {
     return `${one(p.db)}|${one(`${p.db}-wal`)}`;
   }
 
-  /* The same, with the writes of private reads left out. */
+  /* rawStamp() with the writes of private reads left out. */
   async function stamp() {
     let s = await rawStamp();
     const m = readsLeft();
@@ -247,8 +247,8 @@ function createSessionIndex(deps) {
     return s;
   }
 
-  /* How long yet a change to the database waits before it is read: 0 with a background service, or once HOLD_MS has
-     passed since the last private read of the list. */
+  /* The time left before a change to the database is read: 0 with a background service, or once HOLD_MS has passed
+     since the last private read of the list. */
   async function holding() {
     const left = privateAt ? HOLD_MS - (now() - privateAt) : 0;
     if (left <= 0 || await store()) return 0;

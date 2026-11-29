@@ -138,8 +138,8 @@ function createSessionSource(deps) {
   let pages = null;
   let timers = [];
   let dbStamp = '';
-  /* Set by a change this window made (changed(), an action): the next reading takes in OpenCode's database at once,
-     where a change made elsewhere may wait (session-index.js holding()). */
+  /* Set when this window makes a change (changed() or an action): the next reading takes in OpenCode's database at
+     once, where a change made elsewhere may wait (session-index.js holding()). */
   let own = false;
   const takeOwn = () => { const v = own; own = false; return v; };
   let today = { day: 0, at: 0, stats: null };

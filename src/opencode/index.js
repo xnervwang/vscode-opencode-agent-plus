@@ -369,7 +369,7 @@ function createOpenCode(opts = {}) {
     const p = proc;
     if (!p || !p.stuck || p.restarting || othersBusy(p)) return;
     p.restarting = true;
-    log('restarting OpenCode, which did not stop a turn');
+    log('restarting OpenCode to end a turn it did not stop');
     stopProcess().then(p.stuck.resolve, p.stuck.resolve);
   }
 
@@ -909,7 +909,7 @@ function createOpenCode(opts = {}) {
         attachments.push(...files.shown);
         if (h.disposed) return Promise.resolve(null);
         return new Promise((resolve) => {
-          /* Rejected when the turn is given up on here (watchStop, or stopped while it waits for a restart). */
+          /* Rejected by watchStop, or when the turn is stopped while it waits for a restart. */
           let giveUp;
           const givenUp = new Promise((_, reject) => { giveUp = reject; });
           givenUp.catch(() => {});
