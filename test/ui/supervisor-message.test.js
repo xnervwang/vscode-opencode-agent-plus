@@ -78,26 +78,6 @@ test("a supervisor's message queued during a turn shows its words and supervisor
   assert.equal(C.queuedText({ text: 'Next, the docs.' }), 'Next, the docs.');
 });
 
-test('ownLanguage follows most of the last five messages the user wrote, leaving out the supervisor\'s', () => {
-  assert.equal(vm.languageOf('继续'), 'zh');
-  assert.equal(vm.languageOf('看一下 run.js 的 test'), 'zh', 'a few English words in a Chinese sentence');
-  assert.equal(vm.languageOf('please fix the 模块 test'), 'en');
-  assert.equal(vm.languageOf('[2 images]'), '', 'the note for images is not the user\'s');
-  assert.equal(vm.languageOf('42 !'), '');
-  assert.equal(vm.ownLanguage([]), '');
-  assert.equal(vm.ownLanguage(['zh', 'en']), 'en', 'a tie goes to the latest');
-  assert.equal(vm.ownLanguage(['en', 'en', 'zh']), 'en');
-  const msg = (text) => [{ type: 'turnStart', turnId: text }, { type: 'userMessage', text }, { type: 'turnEnd', turnId: text, reason: 'endTurn' }];
-  let s = run([...msg('Fix the build'), ...msg('Run it again')]);
-  assert.equal(vm.head(s).ownLanguage, 'en');
-  s = run([...msg('Fix the build'), ...msg(`${LINE}\n先看一下日志。`), ...msg(`${LINE}\n再跑一遍。`)]);
-  assert.equal(vm.head(s).ownLanguage, 'en', "a supervisor's Chinese does not count as the user's");
-  s = run(['a', 'b', 'c', 'd'].flatMap((x) => msg(`English ${x}`)).concat(...['好的', '继续', '先别动', '再看看', '就这样'].map(msg)));
-  assert.equal(s.own.length, vm.OWN_LANGUAGES);
-  assert.equal(vm.head(s).ownLanguage, 'zh', 'only the last five count');
-  assert.equal(vm.head(vm.initialState()).ownLanguage, '');
-});
-
 test("supervisorParts cuts out each sentence the supervisor marked as its own, in Chinese and in English", () => {
   const zh = P.supervisorParts('夜里的构建挂了一次，测试没跑完。先看日志找出原因，再重跑一遍。（主管的安排）遇到审批我来点。');
   assert.deepEqual(zh, [
@@ -123,25 +103,25 @@ test("supervisorParts cuts out each sentence the supervisor marked as its own, i
   assert.equal(P.supervisorParts(joined).map((p) => p.text).join(''), joined, 'nothing is lost or repeated');
 });
 
-test("the badge's language: the setting, else the user's own messages, else VS Code's display language", () => {
-  assert.equal(P.badgeLanguage('chinese', 'en', 'en'), 'zh');
-  assert.equal(P.badgeLanguage('english', 'zh', 'zh-cn'), 'en');
-  assert.equal(P.badgeLanguage('auto', 'zh', 'en'), 'zh');
-  assert.equal(P.badgeLanguage('auto', 'en', 'zh-cn'), 'en');
-  assert.equal(P.badgeLanguage('auto', '', 'zh-cn'), 'zh');
-  assert.equal(P.badgeLanguage('auto', '', 'zh-tw'), 'zh');
-  assert.equal(P.badgeLanguage('auto', '', 'en-us'), 'en');
-  assert.equal(P.badgeLanguage(undefined, '', ''), 'en');
+test("the badge's language: the setting, and with auto VS Code's display language", () => {
+  assert.equal(P.badgeLanguage('chinese', 'en'), 'zh');
+  assert.equal(P.badgeLanguage('english', 'zh-cn'), 'en');
+  assert.equal(P.badgeLanguage('auto', 'zh-cn'), 'zh');
+  assert.equal(P.badgeLanguage('auto', 'zh-tw'), 'zh');
+  assert.equal(P.badgeLanguage('auto', 'en-us'), 'en');
+  assert.equal(P.badgeLanguage('auto', 'ja'), 'en');
+  assert.equal(P.badgeLanguage(undefined, ''), 'en');
 });
 
 test("the badge's words name the supervisor by its title as it is, and say a supervisor sent it when it has none", () => {
-  assert.deepEqual(P.badgeWords('zh', '构建主管'), { full: '主管「构建主管」代你发送', short: '构建主管', open: '打开主管对话 ↗',
-    tip: '主管「构建主管」替你发了这条消息，点击打开主管对话' });
+  assert.deepEqual(P.badgeWords('zh', '构建主管'), { full: '主管「构建主管」的指示', short: '构建主管', open: '打开主管对话 ↗',
+    tip: '主管「构建主管」给这个对话的指示，点击打开主管对话' });
   const en = P.badgeWords('en', 'Fleet lead');
-  assert.equal(en.full, 'Sent for you by the supervisor "Fleet lead"');
+  assert.equal(en.full, 'Instruction from supervisor Fleet lead');
   assert.equal(en.short, 'Fleet lead');
   assert.equal(en.open, "Open the supervisor's conversation ↗");
-  assert.equal(P.badgeWords('zh', '').full, '主管代你发送');
+  assert.equal(P.badgeWords('zh', '').full, '主管的指示');
+  assert.equal(P.badgeWords('en', '').full, 'Instruction from a supervisor');
   assert.equal(P.badgeWords('zh', '').short, '主管');
   assert.equal(P.badgeWords('en', '').short, 'Supervisor');
 });

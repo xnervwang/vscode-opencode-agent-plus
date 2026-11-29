@@ -8,7 +8,7 @@
  * conversation without the message box, whose draft stays as it was; during a turn it waits in the queue, with the
  * supervisor's compass, and comes once the turn is over. The page draws it with a purple bar and tint, the time first,
  * then a badge naming the supervisor and a link that opens its conversation, and the supervisor's own sentences a shade
- * lighter; the words follow the language of the user's own messages unless the setting names one, in the light theme
+ * lighter; the words follow VS Code's display language unless the setting names one, in the light theme
  * too, in a high contrast theme the theme's own text colour, and in a narrow log the badge is the compass and the supervisor's name. Here the supervisor is another of this
  * extension's conversations, so that its link can be followed in this window.
  */
@@ -115,11 +115,11 @@ async function run(t) {
   "the page leaves out the supervisor's first line, keeps its words, and gives the sentence the supervisor added a lighter shade", s1);
   check(!!s1 && !!mine && s1.timeFirst && s1.badgeAfterTime && Math.abs(s1.timeLeft - mine.timeLeft) <= 1 && s1.bar === 'rgb(192, 132, 252)' && s1.bar !== mine.bar,
     "its time is in the same column as the user's own messages, the badge comes after the time, and its bar is purple", { s1, mine });
-  check(!!s1 && s1.lang === 'en' && s1.full === 'Sent for you by the supervisor "Fleet lead"' && s1.open === "Open the supervisor's conversation ↗" && s1.fullShown && s1.openShown && !s1.shortShown,
-    "with the user's own messages in English, the badge and the link are in English", s1);
+  check(!!s1 && s1.lang === 'en' && s1.full === 'Instruction from supervisor Fleet lead' && s1.open === "Open the supervisor's conversation ↗" && s1.fullShown && s1.openShown && !s1.shortShown,
+    "in VS Code's English display language the badge reads as the supervisor's instruction, and it and the link are in English", s1);
   await toLast(chat);
   await picture('sm1-supervisor-english-dark', { features: ['supervisor message', 'supervisor badge'],
-    expect: `The chat tab with three messages: the user's "Reply with only the word one." in a box with a blue bar, its reply "one", then a box with a purple bar and a faint purple background. That box starts with its time in the same column as the user's message, then a rounded purple badge "🧭 Sent for you by the supervisor "Fleet lead"" and an underlined link "Open the supervisor's conversation ↗". Below are the three lines of the message; the middle one, ending "(the supervisor's arrangement)", sits on a slightly lighter purple patch in a lighter purple. No line starting "Sent by the supervisor". The reply "two" follows. The message box holds "${DRAFT}".` });
+    expect: `The chat tab with three messages: the user's "Reply with only the word one." in a box with a blue bar, its reply "one", then a box with a purple bar and a faint purple background. That box starts with its time in the same column as the user's message, then a rounded purple badge "🧭 Instruction from supervisor Fleet lead" and an underlined link "Open the supervisor's conversation ↗". Below are the three lines of the message; the middle one, ending "(the supervisor's arrangement)", sits on a slightly lighter purple patch in a lighter purple. No line starting "Sent by the supervisor". The reply "two" follows. The message box holds "${DRAFT}".` });
 
   // S4. During a turn, a supervisor's message waits in the queue, after the turn, and the draft stays.
   await chat.fill('#input', 'Wait 6 seconds, then reply with only the word three.');
@@ -138,24 +138,30 @@ async function run(t) {
   check(!!after2 && !!three && after2.sups[1].at > three.at && after2.queued.length === 0 && after2.input === DRAFT2,
     "the queued message comes once the running turn has ended, after its reply, and the second draft is still in the box", after2);
 
-  // S5. Once most of the user's own messages are in Chinese, the badges are in Chinese; the setting overrides that.
+  // S5. The badge follows VS Code's display language (English here), not the language of the user's messages; the setting picks one.
   for (const words of ['Say: 好的，先这样。', 'Say: 继续看日志。', 'Say: 先别动配置。']) await say(chat, words);
-  const zh = await until(async () => { const l = await look(chat); return l.sups.every((s) => s.full === '主管「Fleet lead」代你发送' && s.open === '打开主管对话 ↗' && s.lang === 'zh-CN') ? l : null; }, 10000);
-  check(!!zh, "with most of the user's own messages in Chinese, every badge and link turns Chinese; the supervisor's title stays as it is", zh && zh.sups);
+  await sleep(1000);
+  const still = await look(chat);
+  check(still.sups.length === 2 && still.sups.every((s) => s.lang === 'en' && s.full === 'Instruction from supervisor Fleet lead'),
+    "with the user's own messages in Chinese, the badges stay in VS Code's display language", still.sups);
+  await setting('chinese');
+  const zh = await until(async () => { const l = await look(chat); return l.sups.every((s) => s.full === '主管「Fleet lead」的指示' && s.open === '打开主管对话 ↗' && s.lang === 'zh-CN') ? l : null; }, 10000);
+  check(!!zh, "with the setting at chinese, every badge and link is Chinese; the supervisor's title stays as it is", zh && zh.sups);
   const r3 = await deliver(id, signed(lead.id, '构建主管', ZH_BODY), 'window-supervisor-3');
   const after3 = await until(async () => { const l = await look(chat); return l.sups.length === 3 && l.status === 'idle' ? l : null; }, turnMs);
   const s3 = after3 && after3.sups[2];
-  check(!!r3 && r3.outcome === 'submitted' && !!s3 && s3.full === '主管「构建主管」代你发送' && s3.own.length === 1 && s3.own[0] === ZH_BODY[1],
+  check(!!r3 && r3.outcome === 'submitted' && !!s3 && s3.full === '主管「构建主管」的指示' && s3.own.length === 1 && s3.own[0] === ZH_BODY[1],
     "a supervisor's message in Chinese gets the Chinese badge, and its sentence marked （主管的安排） the lighter shade", s3);
+  await setting('auto');
+  const auto = await until(async () => { const l = await look(chat); return l.sups.every((s) => s.lang === 'en' && /^Instruction from supervisor /.test(s.full)) ? l : null; }, 10000);
   await setting('english');
-  const en = await until(async () => { const l = await look(chat); return l.sups.every((s) => s.lang === 'en' && /^Sent for you by the supervisor/.test(s.full)) ? l : null; }, 10000);
+  const en = await until(async () => { const l = await look(chat); return l.sups.every((s) => s.lang === 'en' && /^Instruction from supervisor /.test(s.full)) ? l : null; }, 10000);
   await setting('chinese');
   const zh2 = await until(async () => { const l = await look(chat); return l.sups.every((s) => s.lang === 'zh-CN') ? l : null; }, 10000);
-  await setting('auto');
-  check(!!en && !!zh2, `the ${KEY} setting puts every badge in English or in Chinese whatever the user's messages are in`, { en: !!en, zh: !!zh2 });
+  check(!!auto && !!en && !!zh2, `the ${KEY} setting at auto follows VS Code's display language, and english or chinese puts every badge in that language`, { auto: !!auto, en: !!en, zh: !!zh2 });
   await chat.evaluate(() => { const ms = document.querySelectorAll('#log .msg.user.supervisor'); ms[ms.length - 1].scrollIntoView({ block: 'center' }); });
   await picture('sm3-supervisor-chinese-dark', { features: ['supervisor message', 'supervisor badge', 'badge language'],
-    expect: `In the middle, the latest supervisor's message: a box with a purple bar and a faint purple background, its time first (in the same column as the user's own messages), then a rounded purple badge "🧭 主管「构建主管」代你发送" and an underlined "打开主管对话 ↗". Its three lines below; the middle one, "${ZH_BODY[1]}", sits on a slightly lighter purple patch in a lighter purple. Above it the user's own Chinese messages ("Say: 先别动配置。" and the like) with the blue bar; any earlier supervisor's message in sight has the Chinese badge "🧭 主管「Fleet lead」代你发送" too.` });
+    expect: `In the middle, the latest supervisor's message: a box with a purple bar and a faint purple background, its time first (in the same column as the user's own messages), then a rounded purple badge "🧭 主管「构建主管」的指示" and an underlined "打开主管对话 ↗". Its three lines below; the middle one, "${ZH_BODY[1]}", sits on a slightly lighter purple patch in a lighter purple. Above it the user's own Chinese messages ("Say: 先别动配置。" and the like) with the blue bar; any earlier supervisor's message in sight has the Chinese badge "🧭 主管「Fleet lead」的指示" too.` });
 
   // S6. The link opens the supervisor's conversation.
   await chat.evaluate(() => { const b = document.querySelectorAll('#log .sup-open'); b[b.length - 1].click(); });
@@ -198,6 +204,7 @@ async function run(t) {
     const opened2 = await until(async () => ((await inFront()) === lead.id ? true : null), 15000);
     check(!!opened2, "in a narrow log a click on the badge opens the supervisor's conversation", { front: await inFront() });
   }
+  await setting('auto');
   await call(`const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((x) => x.input instanceof vscode.TabInputText);
     await vscode.window.tabGroups.close(tabs); await vscode.commands.executeCommand("workbench.action.editorLayoutSingle"); return true;`).catch(() => {});
   void chatUris;

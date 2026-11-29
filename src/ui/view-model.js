@@ -30,9 +30,7 @@
  *
  * A message a supervisor conversation sent for the user starts with a line that names the supervisor (supervisorOf).
  * The model reads that line; a user item for such a message carries `supervisor: { sessionId, title }` and, as `text`,
- * the words after the line, and so does its entry in the queue. head().ownLanguage is 'zh' or 'en' for the language
- * most of the user's own last OWN_LANGUAGES messages are in, those a supervisor sent left out, or '' when they do not
- * tell.
+ * the words after the line, and so does its entry in the queue.
  */
 
 const MAX_SHOWN = 20000;
@@ -47,7 +45,6 @@ const REGION_PREFIX = /^(us-gov|us|eu|apac|jp|au|in|ca|global)\./;
 /* The first line of a message a supervisor sent for the user, as Claude Code Plus writes it; its builds before the
    supervisor was renamed wrote "steward". The title is left out when the supervisor has none. */
 const SUPERVISOR_LINE = /^Sent by the (?:supervisor|steward) (?:"(.*)" )?\(([A-Za-z0-9][A-Za-z0-9_-]{0,199})\) for the user:[ \t]*$/i;
-const OWN_LANGUAGES = 5;
 
 function initialState() {
   return {
@@ -65,7 +62,6 @@ function initialState() {
     diffOrder: [],
     queued: [],
     qseq: 0,
-    own: [],
     retry: null,
     lastAt: 0,
     compaction: null,
@@ -84,24 +80,6 @@ function supervisorOf(text) {
   const m = SUPERVISOR_LINE.exec((nl < 0 ? t : t.slice(0, nl)).replace(/\r$/, ''));
   if (!m) return null;
   return { sessionId: m[2], title: String(m[1] || '').replace(/\s+/g, ' ').trim().slice(0, 200), body: nl < 0 ? '' : t.slice(nl + 1) };
-}
-
-/* 'zh' when a message has at least as many Han characters as Latin words, 'en' when it has more words, '' for neither.
-   The note a saved message gets for its images is not the user's. */
-function languageOf(text) {
-  const t = String(text || '').replace(/\[\d+ images?\]/g, '');
-  const han = (t.match(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g) || []).length;
-  const words = (t.match(/[A-Za-z]+/g) || []).length;
-  if (!han && !words) return '';
-  return han >= words ? 'zh' : 'en';
-}
-
-/* The language most of `langs` (oldest first) are in; on a tie, the latest one's. */
-function ownLanguage(langs) {
-  const list = Array.isArray(langs) ? langs.filter((l) => l === 'zh' || l === 'en') : [];
-  if (!list.length) return '';
-  const zh = list.filter((l) => l === 'zh').length, en = list.length - zh;
-  return zh === en ? list[list.length - 1] : zh > en ? 'zh' : 'en';
 }
 
 /* ---------- formatting, shared with the tests ---------- */
@@ -716,9 +694,7 @@ function reduce(s, ev, now) {
       if (typeof ev.messageId === 'string' && ev.messageId) item.messageId = ev.messageId;
       const shown = attachmentsOf(ev.attachments);
       if (shown.length) item.attachments = shown;
-      const lang = from ? '' : languageOf(text);
-      const own = lang ? [...s.own, lang].slice(-OWN_LANGUAGES) : s.own;
-      const r = append({ ...s, queued, own, lastAt: at }, item);
+      const r = append({ ...s, queued, lastAt: at }, item);
       return r.s;
     }
 
@@ -1022,7 +998,6 @@ function head(s) {
     costUsd: s.costKnown ? s.costUsd : null,
     costText: s.costKnown ? fmtCost(s.costUsd) : '',
     queued: s.queued,
-    ownLanguage: ownLanguage(s.own),
     retry: s.retry,
     turnStartedAt: s.turn ? s.turn.startedAt : null,
     pending: Object.keys(s.pending).length,
@@ -1067,7 +1042,4 @@ module.exports = {
   todosOf,
   fileOf,
   supervisorOf,
-  languageOf,
-  ownLanguage,
-  OWN_LANGUAGES,
 };

@@ -44,8 +44,7 @@
  * Replies link the other conversations they mention by title or id (agentPlusKit's mentions); a click opens one.
  * A message a supervisor conversation sent for the user has a purple bar and background and, after its time, a badge
  * naming the supervisor with a link that opens its conversation; the sentences the supervisor added of its own are a
- * shade lighter. The badge's words follow supervisorBadge's setting, by default the language of the user's own
- * messages here and otherwise VS Code's.
+ * shade lighter. The badge's words follow supervisorBadge's setting, by default VS Code's display language.
  * The rail on the right edge moves between the user's messages, and its middle button opens a list of them and of the
  * compaction points; a click scrolls to one. The Subagents button hides what subagents did and folds their progress,
  * but a subagent's request that still waits for the user stays. Both choices live in the page's state.
@@ -169,26 +168,25 @@
     return out;
   }
 
-  /* 'zh' or 'en' for the badge on a supervisor's message: `mode` is the setting (auto, chinese, english), `own` the
-     language of the user's own messages in the conversation ('' when they do not tell), `ui` VS Code's display
-     language. */
-  function badgeLanguage(mode, own, ui) {
+  /* 'zh' or 'en' for the badge on a supervisor's message: `mode` is the setting (auto, chinese, english), `ui` VS
+     Code's display language, which auto follows. */
+  function badgeLanguage(mode, ui) {
     if (mode === 'chinese') return 'zh';
     if (mode === 'english') return 'en';
-    if (own === 'zh' || own === 'en') return own;
     return /^zh\b/i.test(String(ui || '')) ? 'zh' : 'en';
   }
 
   /* The words of the badge in `lang`: the badge (`full`, and `short` for a narrow log), the link that opens the
-     supervisor's conversation, and the badge's tooltip. The title is shown as it is. */
+     supervisor's conversation, and the badge's tooltip. The badge reads as an instruction the supervisor gave this
+     conversation. The title is shown as it is. */
   function badgeWords(lang, title) {
     const name = String(title || '').trim();
     if (lang === 'zh') {
-      return { full: name ? `主管「${name}」代你发送` : '主管代你发送', short: name || '主管', open: '打开主管对话 ↗',
-        tip: `${name ? `主管「${name}」` : '主管'}替你发了这条消息，点击打开主管对话` };
+      return { full: name ? `主管「${name}」的指示` : '主管的指示', short: name || '主管', open: '打开主管对话 ↗',
+        tip: `${name ? `主管「${name}」` : '主管'}给这个对话的指示，点击打开主管对话` };
     }
-    return { full: name ? `Sent for you by the supervisor "${name}"` : 'Sent for you by a supervisor', short: name || 'Supervisor',
-      open: "Open the supervisor's conversation ↗", tip: `${name ? `The supervisor "${name}"` : 'A supervisor'} sent this message for you. Click to open its conversation.` };
+    return { full: name ? `Instruction from supervisor ${name}` : 'Instruction from a supervisor', short: name || 'Supervisor',
+      open: "Open the supervisor's conversation ↗", tip: `An instruction from ${name ? `supervisor ${name}` : 'a supervisor'} to this conversation. Click to open the supervisor's conversation.` };
   }
 
   return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, HIGHLIGHT_MAX };
@@ -270,11 +268,9 @@
   const toRender = new Set();
   let head = null;
   let skew = 0;
-  /* The badge on a supervisor's message: the setting and VS Code's display language (supervisorBadge), and the
-     language of the user's own messages here (head.ownLanguage). */
+  /* The badge on a supervisor's message: the setting and VS Code's display language (supervisorBadge). */
   let supBadge = { mode: 'auto', ui: '' };
-  let ownLang = '';
-  const supLang = () => P.badgeLanguage(supBadge.mode, ownLang, supBadge.ui);
+  const supLang = () => P.badgeLanguage(supBadge.mode, supBadge.ui);
   let ticker = null;
   let frame = 0;
   let stick = true;
@@ -1440,7 +1436,7 @@
       if (!modelMenu.hidden) renderModelMenu();
     }
 
-    if ((h.ownLanguage || '') !== ownLang) { ownLang = h.ownLanguage || ''; paintSupervisors(); } else paintQueued(h);
+    paintQueued(h);
 
     for (const entry of nodes.values()) showRewind(entry);
     renderBackground(h.background);
