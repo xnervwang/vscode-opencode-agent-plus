@@ -4,7 +4,7 @@
 
 'use strict';
 /*
- * Temporary conversations (Agent Plus docs/protocol.md, Temporary conversations). Agent Plus keeps which conversations
+ * Temporary conversations (Agent Plus docs/protocol.md, Temporary conversations). Agent Plus records which conversations
  * are temporary, leaves them out of its session list, and asks this extension to delete one once it has been closed for
  * its grace period. This extension starts them, puts an hourglass on their tabs, and deletes the files it keeps for
  * them.
@@ -42,13 +42,14 @@ function descendants(records, id) {
  *
  *   sourceId          this source's id with Agent Plus
  *   log(line)         optional
- *   confirmMs         optional: how long after the create action's answer Agent Plus has to register it
+ *   confirmMs         optional: how long Agent Plus has to register it before this window does (CONFIRM_MS)
  *   setTimeout, clearTimeout   optional
  */
 function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: later = setTimeout, clearTimeout: cancel = clearTimeout } = {}) {
   const say = (line) => { try { if (log) log(line); } catch (_) { /* not logged */ } };
   let core = null, sub = null;
-  /* Started here as temporary and not registered yet: session id -> the timer that registers it, or null. */
+  /* Session ids started here as temporary that Agent Plus has not registered yet, each with its registration timer
+     or null. */
   const pending = new Map();
   const listeners = new Set();
   const fire = () => { for (const fn of [...listeners]) { try { fn(); } catch (_) { /* the others still run */ } } };

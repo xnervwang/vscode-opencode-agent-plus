@@ -43,7 +43,7 @@
  *
  * Replies link the other conversations they mention by title or id (agentPlusKit's mentions); a click opens one.
  * A supervisor's message has a purple bar and background, and the sentences the supervisor added of its own are a
- * shade lighter. The words of its badge follow supervisorBadge's setting, by default VS Code's display language.
+ * shade lighter.
  * The rail on the right edge moves between the user's messages, and its middle button opens a list of them and of the
  * compaction points; a click scrolls to one. The Subagents button hides what subagents did and folds their progress,
  * but a subagent's request that still waits for the user stays. Both choices live in the page's state.
@@ -147,8 +147,8 @@
   /* Whether the text ends a sentence at index `i`: a line break, an end mark (a semicolon counts), or a space after an
      English full stop, question mark or exclamation mark. */
   const endsAt = (t, i) => /[\n。！？；!?;]/.test(t[i]) || (/[ \t]/.test(t[i]) && i > 0 && /[.!?]/.test(t[i - 1]));
-  /* The words of a supervisor's message as [{ text, own }] in order, `own` true for a sentence the supervisor added:
-     from the end of the sentence before it, or an earlier mark, through its mark. */
+  /* Splits a supervisor's message into [{ text, own }] in order. `own` marks a sentence the supervisor added, which
+     runs from the end of the sentence before it, or an earlier mark, through its mark. */
   function supervisorParts(text) {
     const t = String(text || '');
     const out = [];

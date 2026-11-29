@@ -346,7 +346,6 @@ function start(context, log, gate, channel) {
   subs.push(vscode.workspace.onDidChangeConfiguration((e) => {
     if (e.affectsConfiguration(`${brand.prefix}.supervisorBadgeLanguage`)) for (const c of chats) c.postSupervisorBadge();
   }));
-  /* A message Agent Plus delivers is sent as the user's own. */
   const deliverHere = (id, text) => {
     const e = manager.get(id);
     if (e) for (const c of chats) if (!c.disposed && c.conversation === e.conversation) c.delivered(text);
@@ -722,9 +721,9 @@ function start(context, log, gate, channel) {
   const loadTimer = setTimeout(() => { loadRestored().catch((e) => log(`loading the restored chat tabs failed: ${(e && e.message) || e}`)); }, 8000);
   subs.push({ dispose: () => clearTimeout(loadTimer) });
 
-  /* Starts a conversation and opens its tab; resolves with its id, or '' when either failed. A temporary one carries its
-     hourglass from its first title, and its id is given even when its tab did not open, so that Agent Plus registers it
-     and deletes it like any closed temporary conversation. */
+  /* Starts a conversation and opens its tab; resolves with its id, or '' when either failed. A temporary one has its
+     hourglass from the first title. Its id is returned even if its tab did not open: Agent Plus registers it and later
+     deletes it like any closed temporary conversation. */
   async function newConversationId({ temporary: temp = false } = {}) {
     let s;
     const model = named();
@@ -1099,7 +1098,6 @@ function start(context, log, gate, channel) {
       loginProgram: (p) => { loginProgram = String(p || ''); return true; }, logins: () => ({ ...logins }),
       loadRestored: () => loadRestored(),
       chatPages: () => [...chats].map((c) => c.conversation && c.conversation.id).filter(Boolean),
-      /* Each chat page's rebuilds after a script did not arrive (src/ui/page-rebuild.js). */
       pageBuilds: () => [...chats].map((c) => ({ id: (c.conversation && c.conversation.id) || '', ...c.rebuilds() })),
       /* Tells the session list's source that what it reads changed, as a DB change or another window would. */
       sessionsChanged: () => { sessionSource.changed(); return true; },

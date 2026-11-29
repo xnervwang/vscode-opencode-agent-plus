@@ -2257,7 +2257,8 @@ button.fork .codicon {
 .bg-detached {
   cursor: default;
 }
-/* An `opencode run` whose session is known shows its title in the text font; until then, its command line. */
+/* An `opencode run` row shows its session's title in the text font once the session is known, and its command line
+   before that. */
 .bg-run .bg-title.named {
   font-family: inherit;
 }
