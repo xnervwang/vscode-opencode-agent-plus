@@ -186,7 +186,7 @@ test('with no background service, a change made elsewhere waits until 30 seconds
   assert.equal(calls.length, 1);
   assert.equal(await a.holding(), HOLD_MS - 20000);
   await a.list({ folders: ['/w'], fresh: true });
-  assert.equal(calls.length, 2, 'fresh: true reads at once');
+  assert.equal(calls.length, 2);
   fs.writeFileSync(`${db}-wal`, 'three');
   clock.at += HOLD_MS - 1;
   await a.all();
