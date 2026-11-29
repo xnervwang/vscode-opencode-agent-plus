@@ -243,10 +243,9 @@ function start(context, log, gate, channel) {
   };
 
   const replies = createReplyFiles({ dir: () => workplan.planDir(), log });
-  /* Which conversations Agent Plus has as temporary, once this extension has registered with it. */
+  /* Agent Plus's temporary conversations, known once this extension has registered with Agent Plus. */
   const temps = temporary.createTemporary({ sourceId: ap.ID, log });
   subs.push(temps);
-  /* The title without the marks the tabs draw, as OpenCode stores it and the rename box shows it. */
   const plainTitle = (title) => marks.withoutMarks(title);
   const autoEdit = autoEditing.createAutoEdit({ memo: context.workspaceState });
   let manager = null;

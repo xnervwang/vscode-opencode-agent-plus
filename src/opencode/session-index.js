@@ -136,7 +136,7 @@ function createSessionIndex(deps) {
       try { return await fromService(svc, apiPath, opts); } catch (e) {
         if (!e || !NO_ANSWER.has(e.code)) throw e;
         deadKey = svc.key;
-        log(`OpenCode's background service does not answer at ${svc.url} (${e.code}); reading sessions from a private server until service.json is written again`);
+        log(`OpenCode's background service does not answer at ${svc.url} (${e.code}); reading sessions from a private server`);
       }
     }
     return privately();

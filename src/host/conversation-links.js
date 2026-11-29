@@ -21,7 +21,8 @@ const SOURCE = 'opencode-plus';
 const LABEL = 'OpenCode Agent Plus';
 const MAX_LISTED = 2000;
 const MAX_TITLE = 300;
-/* How long openSession() waits for Agent Plus's list of every conversation, which it builds only while something listens. */
+/* openSession() waits this long for Agent Plus's list of every conversation. Agent Plus builds that list only while
+   something listens. */
 const OPEN_WAIT_MS = 5000;
 
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');

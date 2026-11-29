@@ -46,8 +46,8 @@
  *   detached   () => [{ pid, command, startedAt }], or { detached: that, runs: [{ pid, command, startedAt, sessionId,
  *              title }] }, or a promise of either: the conversation's detached commands and `opencode run`s
  *              (src/host/detached.js), looked for when a turn starts or ends and when the background list opens, and
- *              again every DETACHED_RECHECK_MS while any runs, to see them end
- *   onDetached (count) => void: how many detached commands and runs the last look found
+ *              every DETACHED_RECHECK_MS while any of them runs
+ *   onDetached (count) => void: the number of detached commands and runs found the last time
  *   readRange  (path, startLine, endLine) => text or null: lines of a file named with @<path>#L.. in a message
  *   supervisor { badge(): { mode, ui }, open(sessionId, title, conversationId) }: badge() gives the language setting of
  *              the badge on a supervisor's message (auto, chinese or english) and VS Code's display language, sent to
@@ -55,7 +55,7 @@
  *              conversation for 'openSupervisor' { sessionId, title } and resolves to 'nowhere' when nothing lists it
  *
  * delivered(text) is called for a message that reaches the conversation without the page, such as one Agent Plus
- * delivers for a supervisor: while a turn runs, the page shows it queued, as one the user sends from the box.
+ * delivers for a supervisor: while a turn runs, the page shows it queued, like a message sent from the box.
  *
  * compose({ refs, draft }) puts @ references or a draft into the message box, after any text already there, and
  * focuses it; before the page has loaded, it waits. prefill(text, ms) does the same when Agent Plus asks, and

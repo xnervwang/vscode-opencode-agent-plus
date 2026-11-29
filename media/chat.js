@@ -42,10 +42,9 @@
  * shown as a link and never fetched, so an image URL in a reply cannot send data anywhere.
  *
  * Replies link the other conversations they mention by title or id (agentPlusKit's mentions); a click opens one.
- * A supervisor's message, one a supervisor conversation sent for the user, has a purple bar and background. After its
- * time come a badge naming the supervisor and a link that opens its conversation, and the sentences the supervisor
- * added of its own are a shade lighter. The badge's words follow supervisorBadge's setting, by default VS Code's
- * display language.
+ * A supervisor's message has a purple bar and background. After its time come a badge naming the supervisor and a link
+ * that opens its conversation, and the sentences the supervisor added of its own are a shade lighter. The badge's words
+ * follow supervisorBadge's setting, by default VS Code's display language.
  * The rail on the right edge moves between the user's messages, and its middle button opens a list of them and of the
  * compaction points; a click scrolls to one. The Subagents button hides what subagents did and folds their progress,
  * but a subagent's request that still waits for the user stays. Both choices live in the page's state.
@@ -270,7 +269,6 @@
   const toRender = new Set();
   let head = null;
   let skew = 0;
-  /* What the last 'supervisorBadge' message said: the language setting and VS Code's display language. */
   let supBadge = { mode: 'auto', ui: '' };
   const supLang = () => P.badgeLanguage(supBadge.mode, supBadge.ui);
   let ticker = null;
@@ -916,8 +914,8 @@
     if (!entry.row.parentElement) log.appendChild(entry.row);
   }
 
-  /* The badge after the time of a supervisor's message, and the link beside it that opens the supervisor's
-     conversation; in a narrow log the badge alone, its name and its compass, and a click on it opens the conversation. */
+  /* The badge after the time of a supervisor's message and the link beside it. A narrow log shows only the badge's
+     compass and name, and a click on the badge opens the conversation. */
   function paintSupervisor(entry) {
     const sup = entry.item && entry.item.supervisor;
     if (!sup) return;
@@ -1394,7 +1392,7 @@
     sendBtn.classList.toggle('empty', !typed);
   }
 
-  /* A message from a supervisor waits with its compass and the supervisor's name. */
+  /* A queued supervisor's message shows the compass and the supervisor's name. */
   function paintQueued(h) {
     queuedEl.replaceChildren(...(h.queued || []).map((q) => {
       const row = el('div', q.supervisor ? 'chip chip-sup' : 'chip');

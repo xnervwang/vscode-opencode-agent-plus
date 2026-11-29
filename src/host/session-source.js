@@ -23,9 +23,9 @@
  *   processes  this window, another VS Code window holding it, and each place elsewhere: more than one is a warning.
  *   delete     only a session that no VS Code window and no terminal interface has open, and that runs no turn
  *              anywhere. The core adds its own rules (archived, not pinned) before it asks.
- *   temporary  while Agent Plus keeps temporary conversations (src/host/temporary.js), create can start one. Delete with
- *              `temporary` removes a conversation only when Agent Plus has it as temporary and nothing has it open,
- *              and then removes only that conversation's own files.
+ *   temporary  while Agent Plus keeps temporary conversations (src/host/temporary.js), create can start one. Delete
+ *              with `temporary` removes a conversation only when Agent Plus has registered it as temporary and nothing
+ *              has it open, and then removes only that conversation's own files.
  *   seen       written back to OpenCode's own record of what was read (/api/session/:id/view), which the terminal
  *              interface reads.
  *   notice     why the rows could not be read, above the list: OpenCode not found (no rows, with a button to download
@@ -84,7 +84,8 @@ const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n /
  *   canRename()      whether OpenCode can rename (2.x)
  *   rename(id, t)    Promise
  *   remove(id)       Promise: deletes it and its subagents' sessions
- *   temporary        optional: src/host/temporary.js createTemporary, which conversations Agent Plus has as temporary
+ *   temporary        optional: src/host/temporary.js createTemporary, which conversations Agent Plus has registered as
+ *                    temporary
  *   removeTemporary(id, { children, gone })  optional, needed with `temporary`: Promise, deletes a temporary conversation
  *                    and its own things (src/host/temporary.js remover); `children` its subagents' session ids, `gone`
  *                    when OpenCode no longer has it

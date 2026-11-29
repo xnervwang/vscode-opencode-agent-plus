@@ -6,7 +6,8 @@
 /*
  * Temporary conversations (Agent Plus docs/protocol.md, Temporary conversations). Agent Plus keeps which conversations
  * are temporary, leaves them out of its session list, and asks this extension to delete one once it has been closed for
- * its grace period. This extension starts them, marks their tabs, and deletes their own things.
+ * its grace period. This extension starts them, puts an hourglass on their tabs, and deletes the files it keeps for
+ * them.
  *
  *   mark      an hourglass before the tab title while the conversation is temporary. It is drawn, never stored: a title
  *             typed in the rename box or set by the conversation loses it, as it loses the marks of
@@ -75,7 +76,7 @@ function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: la
     fire();
   }
   return {
-    /* Whether the Agent Plus attached has the members of its feature 'temporary'. */
+    /* Whether the attached Agent Plus has every one of MEMBERS. */
     supported,
     /* `c` is Agent Plus's interface, or null. Returns supported(). */
     attach(c) {
@@ -88,10 +89,10 @@ function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: la
       fire();
       return supported();
     },
-    /* Whether Agent Plus has it as temporary. */
+    /* Whether Agent Plus has registered it as temporary. */
     registered: (id) => supported() && registered(id),
-    /* Whether its tab carries the hourglass: Agent Plus has it as temporary, or this window started it as temporary and
-       Agent Plus has not answered yet. */
+    /* Whether its tab carries the hourglass: Agent Plus has registered it as temporary, or this window started it as
+       temporary and Agent Plus has not answered yet. */
     is: (id) => typeof id === 'string' && !!id && (pending.has(id) || (supported() && registered(id))),
     /* This window has just started `id` as temporary, before answering the create action. */
     starting(id) {
@@ -99,7 +100,6 @@ function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: la
       pending.set(id, null);
       fire();
     },
-    /* The create action answered with `id`: Agent Plus registers it now, or this window tries to after confirmMs. */
     answered(id) {
       if (typeof id !== 'string' || !id) return;
       if (registered(id)) { if (pending.has(id)) { const t = pending.get(id); if (t) cancel(t); pending.delete(id); fire(); } return; }
@@ -127,7 +127,7 @@ function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: la
 }
 
 /*
- * The delete of a temporary conversation, as session-source's removeTemporary(id, { children, gone }): OpenCode's session
+ * Deletes a temporary conversation for session-source's removeTemporary(id, { children, gone }): OpenCode's session
  * unless `gone` (OpenCode no longer has it), then for it and each of `children` the plan with the files beside it, the
  * scratch folder and a lock no live process holds, then forget(id). Resolves to the names removed, for the log.
  *
