@@ -842,7 +842,7 @@ async function main() {
               const icon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : 'no such tab'; return i === 'no such tab' ? null : i; }, 3000, 200);
               waitIcons.push(icon || 'no such tab');
               await shot(`${name}-permission`, { features: ['tool call', 'permission request'],
-                expect: 'The user message, a tool row, and the permission box right above the message box (the plan bar may sit between them): "Allow <tool>?", the command it asks about on a line of its own in a monospaced font, then the numbered rows 1 Allow once (highlighted), 2 Allow in this project and 3 Deny.',
+                expect: 'The user message, a tool row, and the permission box right above the message box (the plan bar may sit between them): "Allow <tool>?", the call it asks about on a line of its own (a command in a monospaced font; an edit\'s summary, such as "Edit notes.txt", in the page\'s font), then the numbered rows 1 Allow once (highlighted), 2 Allow in this project and 3 Deny, and for an edit a View diff link under them.',
                 part: '#workbench\\.parts\\.editor' });
             }
             await button.click();
@@ -886,6 +886,19 @@ async function main() {
         await shot('04-answer', { features: ['answer', 'reply figures'],
           expect: `The tool row is done (a green dot) and the answered permission row says allowed; the model answer lists the files of the folder (README.md, notes.txt, src), and its row's time is followed by the figures: a duration, the ctx percentage, a cost if there is one, and the model name ${real ? 'grok' : 'fake-small'}.`,
           part: '#workbench\\.parts\\.editor' });
+        const pin = await chat.evaluate(() => {
+          const l = document.getElementById('log');
+          const p = document.getElementById('pinned');
+          const [u, v] = l.querySelectorAll('.msg.user .user-box');
+          const b = u && u.querySelector('.bubble');
+          const top = l.getBoundingClientRect().top;
+          return { hidden: p.hidden, text: (p.querySelector('.pinned-text') || p).textContent.slice(0, 40), first: b ? b.textContent.slice(0, 40) : '',
+            firstBottom: u ? u.getBoundingClientRect().bottom - top : null, nextTop: v ? v.getBoundingClientRect().top - top : null };
+        });
+        /* With the next message within 120 pixels of the top the pin makes way for it. */
+        if (pin.firstBottom !== null && pin.firstBottom < 1 && pin.first && (pin.nextTop === null || pin.nextTop > 120)) {
+          check(!pin.hidden && pin.text === pin.first, 'with the first message scrolled out above, even by a fraction of a pixel, it is pinned at the top of the log', pin);
+        }
 
         if (line === 1 && step('opencode1')) {
           // 3z. On OpenCode 1 the / and @ lists, question forms and compaction line show only what it offers, and nothing
@@ -1179,7 +1192,8 @@ async function main() {
                 await sleep(800);
                 const c = await colours();
                 const e = status ? await until(entry, 10000) : null;
-                looks.push({ theme, themed: !!themed, colours: c, entry: e });
+                const send = await chat.evaluate(() => { const s = getComputedStyle(document.getElementById('send')); return { width: s.borderTopWidth, colour: s.borderTopColor }; });
+                looks.push({ theme, themed: !!themed, colours: c, entry: e, send });
                 if (name) {
                   await shot(name, { features: ['plan bar', 'plan bar bubbles'],
                     expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2; the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. The light high contrast theme has its own darker colours for all of these, its amber a deep brown. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber.`,
@@ -1197,6 +1211,8 @@ async function main() {
                 && l.colours.ask.off <= 2 && l.colours.ask.words >= 4.5;
               check(looks.every((l) => !/High Contrast/.test(l.theme) || good(l)) && looks.filter((l) => !/High Contrast/.test(l.theme)).every(good),
                 "each bubble's icon has its state's theme colour (waiting's is a neutral grey) and its tint stands out from the bar, and \"to decide\" is the amber of discussing with text at a contrast of 4.5:1 or more, in every theme", looks.map((l) => [l.theme, l.colours]));
+              check(looks.filter((l) => /High Contrast/.test(l.theme)).every((l) => l.send.width === '1px' && !/rgba\(0, 0, 0, 0\)|transparent/.test(l.send.colour)),
+                'in the high contrast themes the send button is outlined, as VS Code outlines its buttons there', looks.map((l) => [l.theme, l.send]));
               const light = looks.find((l) => l.theme === 'Default Light Modern');
               check(!!light && light.colours.waitingVsDiscussing >= 10, 'in the light theme the waiting and the discussing bubbles have clearly different tints', light && light.colours);
               check(looks.filter((l) => l.entry).length === 3 && looks.filter((l) => l.entry).every((l) => /rgba\(0, 0, 0, 0\)|transparent/.test(l.entry.background) && l.entry.contrast >= 4.5),
@@ -1455,7 +1471,7 @@ async function main() {
             check(!!secondId && !!delivered && delivered.outcome === 'submitted' && !!unread && !unread.active && !!apUnseen && apUnseen.unseen === true,
               'a reply in a tab not in front puts an envelope after its title, and Agent Plus hears it is unseen', { secondId, delivered, unread, apUnseen });
             await shot('15-unread-envelope', { features: ['unread envelope', 'tab state dot'],
-              expect: `Two chat tabs, each with the activity bar's OpenCode mark as its icon and no dot (neither conversation is working or waiting): the one in front is a new, empty conversation; the other reads "${NEW_TITLE} 📩", the envelope after its title.`,
+              expect: `Two chat tabs, each with the OpenCode mark (an upright rectangular frame whose lower inner half is fainter) as its icon and no dot (neither conversation is working or waiting): the one in front is a new, empty conversation; the other reads "${NEW_TITLE} 📩", the envelope after its title.`,
               part: '#workbench\\.parts\\.editor' });
             const all = (await ext('return api.test.source.listAllConversations();')) || [];
             let windowFile = null;

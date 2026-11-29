@@ -202,8 +202,9 @@ async function run(t) {
   const pinState = () => chat.evaluate(() => {
     const p = document.getElementById('pinned');
     const box = p.dataset.item ? document.querySelector(`#log [data-id="${p.dataset.item}"] .user-box`) : null;
-    const paint = (x) => (x ? { fill: getComputedStyle(x).backgroundColor, bar: getComputedStyle(x).borderLeftColor } : null);
-    return { shown: !p.hidden && p.getClientRects().length > 0, text: p.querySelector('.pinned-text').textContent, item: p.dataset.item || '', paint: paint(p), message: paint(box) };
+    const paint = (x, words) => (x ? { fill: getComputedStyle(x).backgroundColor, bar: getComputedStyle(x).borderLeftColor, line: words ? getComputedStyle(words).lineHeight : '' } : null);
+    return { shown: !p.hidden && p.getClientRects().length > 0, text: p.querySelector('.pinned-text').textContent, item: p.dataset.item || '',
+      paint: paint(p, p.querySelector('.pinned-text')), message: paint(box, box && box.querySelector('.bubble')) };
   });
   /* Scrolls the log so that one of your messages is just above the top: the last one that has more than 160 px of reply
      after it and is far enough from the end for the log to scroll it out of sight. */
@@ -224,8 +225,8 @@ async function run(t) {
   await sleep(400);
   const pinned = await pinState();
   check(!!past && pinned.shown && pinned.text === past.text, 'scrolled past your message, it stays pinned at the top of the log', { past, pinned });
-  check(!!pinned.message && pinned.paint.fill === pinned.message.fill && pinned.paint.bar === pinned.message.bar,
-    'the pinned box has the same fill and bar as the message it shows', pinned);
+  check(!!pinned.message && pinned.paint.fill === pinned.message.fill && pinned.paint.bar === pinned.message.bar && pinned.paint.line === pinned.message.line,
+    'the pinned box has the same fill, bar and line height as the message it shows', pinned);
   await picture('g06-pinned-dark', { features: ['pinned prompt'], part: EDITOR,
     expect: 'At the top of the conversation, over its rows, a box holds your message, which has scrolled out of view. It looks like your messages: the same blue bar down its left edge, the same faint blue fill and its small time before the text. Its reply is visible below.' });
   if (pinned.shown) {
@@ -282,7 +283,7 @@ async function run(t) {
   'Ctrl+Alt+F in the chat tab turns Focus view on, which keeps your messages and the last reply of each turn and hides tool rows, thinking and the earlier replies of a turn', { before, on, set });
   await toUser(3);
   await picture('g07-focus-view-dark', { features: ['focus view'], part: EDITOR,
-    expect: 'Focus view is on: the conversation shows only your messages (boxes with a bar down the left) and one reply row under each, the last of its turn, with its time (followed by the turn\'s figures, if any); no tool rows, thinking rows or todo list. The eye button under the message box shows as pressed. A message of yours may be pinned over the top row.' });
+    expect: 'Focus view is on: the conversation shows only your messages (boxes with a bar down the left) and one reply row under each, the last of its turn, with its time (followed by the turn\'s figures, if any); no tool rows, thinking rows or todo list. The Focus view button under the message box (a line with two arrows pointing at it) shows as pressed. A message of yours may be pinned over the top row.' });
   await chat.click('#focusBtn');
   await chat.hover('#log').catch(() => {});
   const off = await until(async () => { const f = await focusOf(); return !f.on && (await read('focusView')) === false ? f : null; }, 10000);
