@@ -254,7 +254,7 @@ In the New bar at the top of the Conversations list, click the hourglass button 
 
 A temporary conversation stays out of all sections of the Conversations list, its search results and its counts. Its editor tab shows "⏳ " before the title. The mark appears only on the tab. The rename box shows the title without it, and if you type an hourglass there, OpenCode Agent Plus removes it before OpenCode stores the title.
 
-When you close the tab and nothing else has the conversation open or is running it, you see a notification. With the default wait, it reads: `Temporary conversation "<title>" was closed. It is deleted in 10 minutes.` Click Keep to turn it into an ordinary conversation that appears in the list again and has no hourglass on its tab. Click Delete Now to delete it at once.
+When you close the tab and nothing else has the conversation open or is running it, you see a notification. With the default wait, it reads: `Temporary conversation "<title>" was closed. It will be deleted in 10 minutes.` Click Keep to turn it into an ordinary conversation that appears in the list again and has no hourglass on its tab. Click Delete Now to delete it at once.
 
 Set `agentPlus.temporaryConversations.deleteAfterMinutes` to change the wait (default 10 minutes, range 1 to 1440). Reopening the conversation before the wait ends cancels deletion. When you close the tab, Agent Plus saves the deletion time on disk. If VS Code quits or your machine restarts during the wait, Agent Plus deletes the conversation once it's due when it next lists conversations after startup; it also checks once an hour.
 

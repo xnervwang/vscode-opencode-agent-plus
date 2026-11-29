@@ -75,11 +75,11 @@ async function run(t) {
     const told = await until(() => toast(closedText).isVisible().catch(() => false), 30000);
     const buttons = told ? (await toast(closedText).locator('.monaco-button').allTextContents()).map((b) => b.trim()) : [];
     const text = told ? (await toast(closedText).textContent()).trim() : '';
-    check(told && /It is deleted in 10 minutes/.test(text) && buttons.includes('Keep') && buttons.includes('Delete Now'),
+    check(told && /deleted in 10 minutes/.test(text) && buttons.includes('Keep') && buttons.includes('Delete Now'),
       'after its tab closes, a notification says it is deleted in 10 minutes and offers Keep and Delete Now', { text, buttons });
     check(await opencodeHas(id), 'OpenCode still has it during those 10 minutes');
     await shot('16b-temporary-closed', { features: ['temporary conversation'],
-      expect: `At the bottom right a notification reads "Temporary conversation "${TITLE}" was closed. It is deleted in 10 minutes.", after the time in square brackets, with Keep and Delete Now buttons. The "${HOURGLASS} ${TITLE}" tab is gone, and the session list in the side bar has no row for it.` });
+      expect: `At the bottom right a notification reads "Temporary conversation "${TITLE}" was closed. It will be deleted in 10 minutes.", after the time in square brackets, with Keep and Delete Now buttons. The "${HOURGLASS} ${TITLE}" tab is gone, and the session list in the side bar has no row for it.` });
 
     // T4. Delete Now.
     if (told) {
