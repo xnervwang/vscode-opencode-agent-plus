@@ -337,7 +337,7 @@ When your lead supervisor sends a message through Agent Plus, it goes straight i
 
 The message starts with an English line: `Sent by the supervisor "<title>" (<session id>) for the user:`. The model gets this line, and it stays in the conversation's record. The chat page hides the line and shows the message with a purple bar and a faint purple background.
 
-The time appears in the same column as the time on your own messages. After the time, you see a badge and a link. In Chinese, the badge reads `🧭 主管「<supervisor's conversation title>」的指示` and the link reads `打开主管对话 ↗`. In English, they read `Instruction from supervisor <title>` and `Open the supervisor's conversation ↗`.
+The time appears in the same column as the time on your own messages. After the time, you see a badge that starts with a compass, and a link. In Chinese, the badge reads `主管「<supervisor's conversation title>」的指示` and the link reads `打开主管 ↗`. In English, they read `Instruction from supervisor <title>` and `Open the supervisor ↗`.
 
 Click the link to open the supervisor's conversation through Agent Plus, whichever extension the conversation belongs to. If the supervisor's conversation is in OpenCode Agent Plus, it opens in this window. When the chat is narrow, the badge shows only the compass and the supervisor's name. Click the badge to open the conversation.
 

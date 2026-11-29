@@ -114,21 +114,21 @@ test("the badge's language: the setting, and with auto VS Code's display languag
 });
 
 test("the badge shows the supervisor's title as written, and a plain label for a supervisor with no title", () => {
-  assert.deepEqual(P.badgeWords('zh', '构建主管'), { full: '主管「构建主管」的指示', short: '构建主管', open: '打开主管对话 ↗',
+  assert.deepEqual(P.badgeWords('zh', '构建主管'), { full: '主管「构建主管」的指示', short: '构建主管', open: '打开主管 ↗',
     tip: '主管「构建主管」给这个对话的指示，点击打开主管对话' });
   const en = P.badgeWords('en', 'Fleet lead');
   assert.equal(en.full, 'Instruction from supervisor Fleet lead');
   assert.equal(en.short, 'Fleet lead');
-  assert.equal(en.open, "Open the supervisor's conversation ↗");
+  assert.equal(en.open, 'Open the supervisor ↗');
   assert.equal(P.badgeWords('zh', '').full, '主管的指示');
   assert.equal(P.badgeWords('en', '').full, 'Instruction from a supervisor');
   assert.equal(P.badgeWords('zh', '').short, '主管');
   assert.equal(P.badgeWords('en', '').short, 'Supervisor');
 });
 
-test("the outline marks a supervisor's message with its compass", () => {
+test("the outline marks a supervisor's message, for the page to draw its compass before the label", () => {
   const rows = C.outlineRows([{ id: 'i1', kind: 'user', text: 'Mine', at: 1 }, { id: 'i2', kind: 'user', text: 'Run the tests.', at: 2, supervisor: { sessionId: SUP, title: 'Fleet lead' } }]);
-  assert.deepEqual(rows.map((r) => r.label), ['Mine', '\u{1F9ED} Run the tests.']);
+  assert.deepEqual(rows.map((r) => [r.label, !!r.supervisor]), [['Mine', false], ['Run the tests.', true]]);
 });
 
 function setup(opts = {}) {

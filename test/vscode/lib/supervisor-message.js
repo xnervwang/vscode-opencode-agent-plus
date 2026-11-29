@@ -76,6 +76,8 @@ async function run(t) {
         bar: getComputedStyle(box).borderLeftColor, tint: getComputedStyle(box).backgroundColor,
         ownTint: own ? getComputedStyle(own).backgroundColor : '',
         badgeFg: badge ? getComputedStyle(badge).color : '', ownFg: own ? getComputedStyle(own).color : '',
+        compass: (() => { const s = badge && badge.querySelector('svg.sup-compass'); return s ? { width: Math.round(s.getBoundingClientRect().width), color: getComputedStyle(s).color } : null; })(),
+        emoji: !!badge && /\u{1F9ED}/u.test(badge.textContent),
       };
     });
     const own = [...log.querySelectorAll('.msg.user:not(.supervisor)')].map((m) => ({ at: kids.indexOf(m), text: m.querySelector('.bubble').textContent,
@@ -90,7 +92,8 @@ async function run(t) {
     const replies = [...log.querySelectorAll('.msg.reply')].map((m) => ({ at: kids.indexOf(m), text: m.textContent }));
     return {
       sups, own, replies, blue, pageBg, users: log.querySelectorAll('.msg.user').length, input: document.getElementById('input').value, status: document.body.dataset.status,
-      queued: [...document.querySelectorAll('#queued .chip')].map((c) => ({ sup: c.classList.contains('chip-sup'), from: (c.querySelector('.chip-from') || {}).textContent || '',
+      queued: [...document.querySelectorAll('#queued .chip')].map((c) => ({ sup: c.classList.contains('chip-sup'), from: ((c.querySelector('.chip-from') || {}).textContent || '').trim(),
+        compass: !!c.querySelector('.chip-from svg.sup-compass'),
         text: (c.querySelector('.chip-text') || {}).textContent || '' })),
       line: log.textContent.includes('Sent by the supervisor'), width: log.clientWidth, light: document.body.classList.contains('vscode-light'),
       contrast: document.body.classList.contains('vscode-high-contrast'), fg: getComputedStyle(document.body).color,
@@ -125,11 +128,13 @@ async function run(t) {
     "its time lines up with the user's own messages, with the badge after it and a purple bar", { s1, mine });
   check(!!mine && mine.bar === after1.blue && mine.tint !== after1.pageBg && mine.tint !== s1.tint,
     "the user's own message has the theme's blue for its bar and a faint blue fill", { mine, blue: after1.blue, page: after1.pageBg, sup: s1 && s1.tint });
-  check(!!s1 && s1.lang === 'en' && s1.full === 'Instruction from supervisor Fleet lead' && s1.open === "Open the supervisor's conversation ↗" && s1.fullShown && s1.openShown && !s1.shortShown,
+  check(!!s1 && !!s1.compass && s1.compass.width > 0 && s1.compass.color === s1.badgeFg && !s1.emoji,
+    "the supervisor's badge starts with a drawn compass in the badge's own colour, not an emoji", s1 && { compass: s1.compass, badgeFg: s1.badgeFg, emoji: s1.emoji });
+  check(!!s1 && s1.lang === 'en' && s1.full === 'Instruction from supervisor Fleet lead' && s1.open === 'Open the supervisor ↗' && s1.fullShown && s1.openShown && !s1.shortShown,
     "with VS Code in English, the badge reads as the supervisor's instruction and the link is in English", s1);
   await toLast(chat);
   await picture('sm1-supervisor-english-dark', { features: ['supervisor message', 'supervisor badge'],
-    expect: `The chat tab with three messages: the user's "Reply with only the word one." in a box with a blue bar and a faint blue background, its reply "one", then a box with a purple bar and a faint purple background. That box starts with its time in the same column as the user's message, then a rounded purple badge "🧭 Instruction from supervisor Fleet lead" and an underlined link "Open the supervisor's conversation ↗". Below are the three lines of the message; the middle one, ending "(the supervisor's arrangement)", sits on a slightly lighter purple patch in a lighter purple. No line starting "Sent by the supervisor". The reply "two" follows. The message box holds "${DRAFT}".` });
+    expect: `The chat tab with three messages: the user's "Reply with only the word one." in a box with a blue bar and a faint blue background, its reply "one", then a box with a purple bar and a faint purple background. That box starts with its time in the same column as the user's message, then a rounded purple badge "Instruction from supervisor Fleet lead" led by a small drawn compass in the badge's purple (not an emoji or an empty box), and an underlined link "Open the supervisor ↗". Below are the three lines of the message; the middle one, ending "(the supervisor's arrangement)", sits on a slightly lighter purple patch in a lighter purple. No line starting "Sent by the supervisor". The reply "two" follows. The message box holds "${DRAFT}".` });
 
   // S4. A supervisor's message during a turn.
   await chat.fill('#input', 'Wait 6 seconds, then reply with only the word three.');
@@ -139,10 +144,10 @@ async function run(t) {
   const r2 = await deliver(id, signed(lead.id, 'Fleet lead', QUEUED_BODY), 'window-supervisor-2');
   const waiting = await until(async () => { const l = await look(chat); return l.queued.some((q) => q.sup) ? l : null; }, 5000);
   check(!!busy && !!r2 && r2.outcome === 'submitted' && !!waiting && waiting.status === 'working' && waiting.sups.length === 1
-    && waiting.queued.length === 1 && waiting.queued[0].from === '🧭 Fleet lead' && waiting.queued[0].text === QUEUED_BODY.join('\n'),
+    && waiting.queued.length === 1 && waiting.queued[0].from === 'Fleet lead' && waiting.queued[0].compass && waiting.queued[0].text === QUEUED_BODY.join('\n'),
   "during a turn a supervisor's message is queued, with its compass and the supervisor's name, and does not show in the conversation yet", { r2, waiting });
   await picture('sm2-supervisor-queued-dark', { features: ['supervisor message', 'queue'],
-    expect: `A turn is running (the status shows it working). Above the message box one queued row: "Queued", then "🧭 Fleet lead" in purple and the words "Check the logs once this turn is over. Reply with only the word four.", on a faint purple background with a purple edge on its left. The message box holds "${DRAFT2}".` });
+    expect: `A turn is running (the status shows it working). Above the message box one queued row: "Queued", then a small drawn compass and "Fleet lead" in purple and the words "Check the logs once this turn is over. Reply with only the word four.", on a faint purple background with a purple edge on its left. The message box holds "${DRAFT2}".` });
   const after2 = await until(async () => { const l = await look(chat); return l.sups.length === 2 && l.status === 'idle' && l.replies.some((r) => /four/.test(r.text)) ? l : null; }, turnMs);
   const three = after2 && after2.replies.find((r) => /three/.test(r.text));
   check(!!after2 && !!three && after2.sups[1].at > three.at && after2.queued.length === 0 && after2.input === DRAFT2,
@@ -155,7 +160,7 @@ async function run(t) {
   check(still.sups.length === 2 && still.sups.every((s) => s.lang === 'en' && s.full === 'Instruction from supervisor Fleet lead'),
     "with the user's own messages in Chinese, the badges stay in VS Code's display language", still.sups);
   await setting('chinese');
-  const zh = await until(async () => { const l = await look(chat); return l.sups.every((s) => s.full === '主管「Fleet lead」的指示' && s.open === '打开主管对话 ↗' && s.lang === 'zh-CN') ? l : null; }, 10000);
+  const zh = await until(async () => { const l = await look(chat); return l.sups.every((s) => s.full === '主管「Fleet lead」的指示' && s.open === '打开主管 ↗' && s.lang === 'zh-CN') ? l : null; }, 10000);
   check(!!zh, "with the setting at chinese, every badge and link is Chinese; the supervisor's title stays as it is", zh && zh.sups);
   const r3 = await deliver(id, signed(lead.id, '构建主管', ZH_BODY), 'window-supervisor-3');
   const after3 = await until(async () => { const l = await look(chat); return l.sups.length === 3 && l.status === 'idle' ? l : null; }, turnMs);
@@ -171,7 +176,7 @@ async function run(t) {
   check(!!auto && !!en && !!zh2, `the ${KEY} setting at auto follows VS Code's display language, and english or chinese puts every badge in that language`, { auto: !!auto, en: !!en, zh: !!zh2 });
   await chat.evaluate(() => { const ms = document.querySelectorAll('#log .msg.user.supervisor'); ms[ms.length - 1].scrollIntoView({ block: 'center' }); });
   await picture('sm3-supervisor-chinese-dark', { features: ['supervisor message', 'supervisor badge', 'badge language'],
-    expect: `In the middle, the latest supervisor's message: a box with a purple bar and a faint purple background, its time first (in the same column as the user's own messages), then a rounded purple badge "🧭 主管「构建主管」的指示" and an underlined "打开主管对话 ↗". Its three lines below; the middle one, "${ZH_BODY[1]}", sits on a slightly lighter purple patch in a lighter purple. Above it the user's own Chinese messages ("Say: 先别动配置。" and the like) with the blue bar; any earlier supervisor's message in sight has the Chinese badge "🧭 主管「Fleet lead」的指示" too.` });
+    expect: `In the middle, the latest supervisor's message: a box with a purple bar and a faint purple background, its time first (in the same column as the user's own messages), then a rounded purple badge "主管「构建主管」的指示" led by a small drawn compass in the badge's purple, and an underlined "打开主管 ↗". Its three lines below; the middle one, "${ZH_BODY[1]}", sits on a slightly lighter purple patch in a lighter purple. Above it the user's own Chinese messages ("Say: 先别动配置。" and the like) with the blue bar; any earlier supervisor's message in sight has the Chinese badge "主管「Fleet lead」的指示", with its compass, too.` });
 
   // S6. The link opens the supervisor's conversation.
   await chat.evaluate(() => { const b = document.querySelectorAll('#log .sup-open'); b[b.length - 1].click(); });
@@ -190,7 +195,7 @@ async function run(t) {
     'in the light theme the bar is a deeper purple, the tint very faint, and the supervisor\'s sentence a shade more purple', light && light.sups.map((s) => [s.bar, s.tint, s.ownTint]));
   await chat.evaluate(() => { const ms = document.querySelectorAll('#log .msg.user.supervisor'); ms[ms.length - 1].scrollIntoView({ block: 'center' }); });
   await picture('sm4-supervisor-chinese-light', { features: ['supervisor message', 'light theme'],
-    expect: 'The light theme: the supervisor\'s message has a deeper purple bar and a very faint purple background; its badge has dark purple words on a pale purple fill with a purple outline, and "打开主管对话 ↗" is underlined in dark purple. The sentence ending "（主管的安排）" sits on a slightly more purple patch in dark purple. The user\'s own messages keep their blue bar and a very faint blue background. Every word reads clearly.' });
+    expect: 'The light theme: the supervisor\'s message has a deeper purple bar and a very faint purple background; its badge has dark purple words on a pale purple fill with a purple outline, and "打开主管 ↗" is underlined in dark purple. The sentence ending "（主管的安排）" sits on a slightly more purple patch in dark purple. The user\'s own messages keep their blue bar and a very faint blue background. Every word reads clearly.' });
   await theme(CONTRAST);
   const hc = await until(async () => { const l = await look(chat); return l.contrast && !l.light && l.sups.length === 3 ? l : null; }, 15000);
   check(!!hc && hc.own.every((o) => o.tint === hc.pageBg && o.bar === hc.blue),
@@ -213,7 +218,7 @@ async function run(t) {
   if (chat) {
     await chat.evaluate(() => { const ms = document.querySelectorAll('#log .msg.user.supervisor'); ms[ms.length - 1].scrollIntoView({ block: 'center' }); });
     await picture('sm5-supervisor-narrow-dark', { features: ['supervisor message', 'narrow log'],
-      expect: 'The editor area in three columns, the chat narrow in the left one. Each supervisor\'s message has its time, then a badge cut down to the compass and the name: "🧭 构建主管" on the latest, "🧭 Fleet lead" on the earlier ones; no "打开主管对话" link beside it. The purple bar, the faint tint and the lighter supervisor\'s sentence are as before, and the text wraps normally in the narrow column, with nothing squeezed into a sliver.' });
+      expect: 'The editor area in three columns, the chat narrow in the left one. Each supervisor\'s message has its time, then a badge cut down to the compass and the name: "构建主管" on the latest, "Fleet lead" on the earlier ones, each led by the drawn compass; no "打开主管" link beside it. The purple bar, the faint tint and the lighter supervisor\'s sentence are as before, and the text wraps normally in the narrow column, with nothing squeezed into a sliver.' });
     await chat.evaluate(() => { const b = document.querySelectorAll('#log .sup-badge'); b[b.length - 1].click(); });
     const opened2 = await until(async () => ((await inFront()) === lead.id ? true : null), 15000);
     check(!!opened2, "in a narrow log a click on the badge opens the supervisor's conversation", { front: await inFront() });

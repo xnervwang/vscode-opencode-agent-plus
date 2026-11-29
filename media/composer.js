@@ -234,10 +234,9 @@
       if (it.kind === 'user') {
         n += 1;
         const words = String(it.text || '').replace(/\s+/g, ' ').trim();
-        /* In the outline, a supervisor's message starts with the compass. */
-        const line = it.supervisor ? `\u{1F9ED} ${words}`.trim() : words;
-        out.push({ id: it.id, kind: 'user', n, at: it.at || 0,
-          label: line.length > OUTLINE_CHARS ? `${line.slice(0, OUTLINE_CHARS - 1)}…` : line || '(no text)' });
+        /* In the outline, a supervisor's message starts with the compass, which the page draws before its label. */
+        out.push({ id: it.id, kind: 'user', n, at: it.at || 0, ...(it.supervisor ? { supervisor: true } : {}),
+          label: words.length > OUTLINE_CHARS ? `${words.slice(0, OUTLINE_CHARS - 1)}…` : words || '(no text)' });
       } else if (it.kind === 'compaction') {
         out.push({ id: it.id, kind: 'compaction', at: it.at || 0, label: COMPACTION_WORDS[it.status] || 'Compacted' });
       }

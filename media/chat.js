@@ -182,11 +182,11 @@
   function badgeWords(lang, title) {
     const name = String(title || '').trim();
     if (lang === 'zh') {
-      return { full: name ? `主管「${name}」的指示` : '主管的指示', short: name || '主管', open: '打开主管对话 ↗',
+      return { full: name ? `主管「${name}」的指示` : '主管的指示', short: name || '主管', open: '打开主管 ↗',
         tip: `${name ? `主管「${name}」` : '主管'}给这个对话的指示，点击打开主管对话` };
     }
     return { full: name ? `Instruction from supervisor ${name}` : 'Instruction from a supervisor', short: name || 'Supervisor',
-      open: "Open the supervisor's conversation ↗", tip: `An instruction from ${name ? `supervisor ${name}` : 'a supervisor'} to this conversation. Click to open the supervisor's conversation.` };
+      open: 'Open the supervisor ↗', tip: `An instruction from ${name ? `supervisor ${name}` : 'a supervisor'} to this conversation. Click to open the supervisor's conversation.` };
   }
 
   /* The lines of a permission request, as Claude Code lays one out: the question naming the tool, the call on a line
@@ -359,6 +359,23 @@
     const i = el('i', `codicon codicon-${name}`);
     i.setAttribute('aria-hidden', 'true');
     return i;
+  }
+  /* The supervisor's mark, a compass drawn in the colour of the text around it rather than an emoji, which a machine
+     without an emoji font draws as an empty box. */
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function compass() {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'sup-compass');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('aria-hidden', 'true');
+    const ring = document.createElementNS(SVG_NS, 'circle');
+    ring.setAttribute('cx', '8');
+    ring.setAttribute('cy', '8');
+    ring.setAttribute('r', '6.5');
+    const needle = document.createElementNS(SVG_NS, 'path');
+    needle.setAttribute('d', 'M10.9 5.1 9.1 9.1 5.1 10.9 6.9 6.9Z');
+    svg.append(ring, needle);
+    return svg;
   }
   const p2 = (n) => String(n).padStart(2, '0');
   function stamp(ms) {
@@ -959,7 +976,7 @@
       const badge = el('button', 'sup-badge');
       badge.type = 'button';
       const full = el('span', 'sup-full'), short = el('span', 'sup-short');
-      badge.append(el('span', 'sup-icon', '\u{1F9ED}'), full, short);
+      badge.append(compass(), full, short);
       const open = el('button', 'sup-open');
       open.type = 'button';
       box.append(badge, open);
@@ -1288,7 +1305,11 @@
       const row = el('button', `outline-row outline-${r.kind}`);
       row.type = 'button';
       row.dataset.item = r.id;
-      if (r.kind === 'user') row.append(el('span', 'outline-n', r.at ? stamp(r.at) : `${r.n}`), el('span', 'outline-text', r.label));
+      if (r.kind === 'user') {
+        const text = el('span', 'outline-text', r.label);
+        if (r.supervisor) text.prepend(compass(), ' ');
+        row.append(el('span', 'outline-n', r.at ? stamp(r.at) : `${r.n}`), text);
+      }
       else row.append(el('span', 'outline-text', r.label));
       row.title = `${r.at ? `${stamp(r.at)}  ` : ''}${r.kind === 'user' ? (nodes.get(r.id) && nodes.get(r.id).item.text) || r.label : r.label}`;
       return row;
@@ -1451,7 +1472,8 @@
       row.append(el('span', 'chip-label', 'Queued'));
       if (q.supervisor) {
         const w = P.badgeWords(supLang(), q.supervisor.title);
-        const from = el('span', 'chip-from', `\u{1F9ED} ${w.short}`);
+        const from = el('span', 'chip-from');
+        from.append(compass(), document.createTextNode(` ${w.short}`));
         from.title = w.full;
         row.append(from);
       }
