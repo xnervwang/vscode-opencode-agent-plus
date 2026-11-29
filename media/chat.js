@@ -2295,12 +2295,19 @@
   function scrollEnd() {
     log.scrollTop = log.scrollHeight;
   }
-  log.addEventListener('scroll', () => { stick = atBottom(); });
+  /* The log's size as the resize observer last saw it. A scroll while the size differs is the browser keeping a row
+     in place as the log is resized (scroll anchoring), not the user leaving the end, so it leaves `stick` to the
+     observer, whose callback comes after the scroll events of the same frame. */
+  const observed = typeof ResizeObserver === 'function';
+  let seenSize = `${log.clientWidth}x${log.clientHeight}`;
+  log.addEventListener('scroll', () => { if (!observed || `${log.clientWidth}x${log.clientHeight}` === seenSize) stick = atBottom(); });
   /* The scrollbar's width, which the rail and an open request allow for. */
   const gutter = () => document.body.style.setProperty('--sb', `${Math.max(0, log.offsetWidth - log.clientWidth)}px`);
   gutter();
   /* When the bottom bar grows (a list, attachments, a status line), a log scrolled to its end stays there. */
-  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { gutter(); if (stick) scrollEnd(); schedulePin(); }).observe(log);
+  if (observed) {
+    new ResizeObserver(() => { seenSize = `${log.clientWidth}x${log.clientHeight}`; gutter(); if (stick) scrollEnd(); schedulePin(); }).observe(log);
+  }
 
   /* ---------- the plan bar ---------- */
 
