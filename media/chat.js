@@ -290,6 +290,8 @@
   let lastOptions = [];
   /* Commands of this conversation that run detached from OpenCode: [{ pid, command, startedAt }]. */
   let detached = [];
+  /* The `opencode run`s this conversation started that still run: [{ pid, command, startedAt, sessionId, title }]. */
+  let runs = [];
   let sound = { shown: false, on: false };
   /* The last head's status and pending count, which the chimes compare against; null until the first reset. */
   let heard = null;
@@ -1487,10 +1489,18 @@
   function renderBackground(list) {
     const items = Array.isArray(list) ? list : [];
     bgItems = items;
-    bgEl.hidden = !items.length && !detached.length;
-    if (!items.length && !detached.length) { bgList.replaceChildren(); bgEl.open = false; return; }
-    bgSum.textContent = C.backgroundSummary(items, detached.length);
+    bgEl.hidden = !items.length && !detached.length && !runs.length;
+    if (bgEl.hidden) { bgList.replaceChildren(); bgEl.open = false; return; }
+    bgSum.textContent = C.backgroundSummary(items, detached.length, runs.length);
     bgSum.title = 'Show what runs in the background';
+    const ran = runs.map((r) => {
+      const row = el('div', `bg-row bg-run${r.sessionId ? '' : ' bg-unknown'}`);
+      if (r.sessionId) row.dataset.session = r.sessionId;
+      row.title = [r.sessionId ? `Session ${r.sessionId}. Click to open it once the run is over.` : 'Its session is not known yet.', r.command].join('\n');
+      row.append(el('span', 'bg-kind', 'OpenCode run'), el('span', `bg-title${r.title ? ' named' : ''}`, r.title || r.command),
+        el('span', 'bg-detail', [`pid ${r.pid}`, r.startedAt ? `since ${stamp(r.startedAt)}` : ''].filter(Boolean).join(' · ')));
+      return row;
+    });
     const away = detached.map((d) => {
       const row = el('div', 'bg-row bg-detached');
       row.title = 'Still running after leaving OpenCode. The extension does not stop it.';
@@ -1498,7 +1508,7 @@
         el('span', 'bg-detail', [`pid ${d.pid}`, d.startedAt ? `since ${stamp(d.startedAt)}` : ''].filter(Boolean).join(' · ')));
       return row;
     });
-    bgList.replaceChildren(...away, ...items.map((b) => {
+    bgList.replaceChildren(...ran, ...away, ...items.map((b) => {
       const row = el('div', `bg-row bg-${b.kind}`);
       row.dataset.item = b.itemId || '';
       row.title = b.itemId ? 'Show it in the conversation' : '';
@@ -1510,6 +1520,11 @@
   bgEl.addEventListener('toggle', () => { if (bgEl.open) api.postMessage({ type: 'background' }); });
   bgList.addEventListener('click', (e) => {
     const row = e.target.closest('.bg-row');
+    if (row && row.dataset.session) {
+      bgEl.open = false;
+      api.postMessage({ type: 'openConversation', sourceId: 'opencode-plus', sessionId: row.dataset.session });
+      return;
+    }
     const entry = row && row.dataset.item ? nodes.get(row.dataset.item) : null;
     if (!entry) return;
     if (hideSubs && entry.share) { hideSubs = false; keep({ hideSubagents: false }); renderSide(); }
@@ -2371,6 +2386,7 @@
       input.focus();
     } else if (m.type === 'detached') {
       detached = Array.isArray(m.list) ? m.list.filter((d) => d && d.pid) : [];
+      runs = Array.isArray(m.runs) ? m.runs.filter((r) => r && r.pid) : [];
       renderBackground(bgItems);
     } else if (m.type === 'commands') {
       commands = Array.isArray(m.commands) ? m.commands : [];

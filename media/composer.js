@@ -208,17 +208,18 @@
 
   /* The words on the background pill for head().background and the detached commands found, or '' when nothing
      runs. */
-  function backgroundSummary(list, detached = 0) {
+  function backgroundSummary(list, detached = 0, runs = 0) {
     const items = Array.isArray(list) ? list : [];
     const away = Number(detached) > 0 ? Math.floor(Number(detached)) : 0;
-    if (!items.length && !away) return '';
+    const ran = Number(runs) > 0 ? Math.floor(Number(runs)) : 0;
+    if (!items.length && !away && !ran) return '';
     const subs = items.filter((b) => b && b.kind === 'subagent').length;
     const cmds = items.length - subs;
     const parts = [];
     if (subs) parts.push(`${subs} subagent${subs === 1 ? '' : 's'}`);
     if (cmds) parts.push(`${cmds} command${cmds === 1 ? '' : 's'}`);
     const running = parts.length ? `${parts.join(', ')} running` : '';
-    return [running, away ? `${away} detached` : ''].filter(Boolean).join(' · ');
+    return [running, ran ? `${ran} opencode run${ran === 1 ? '' : 's'}` : '', away ? `${away} detached` : ''].filter(Boolean).join(' · ');
   }
 
   const COMPACTION_WORDS = { running: 'Compacting…', completed: 'Compacted', failed: 'Compacting failed', cancelled: 'Compacting cancelled' };

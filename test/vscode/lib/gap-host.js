@@ -11,7 +11,8 @@
  * open in the editor and the selection go along with a message unless removed (where the page takes files); Cmd+Esc
  * moves between an editor and the message box, Alt+K and Add to Conversation (the editor's and the Explorer's menus) put
  * @ references in it; Fix with OpenCode Agent Plus in the quick fixes of a JSON error drafts a message after what the box
- * holds; on Linux a process carrying the conversation's OPENCODE_SESSION_ID shows as detached on the background pill;
+ * holds; on Linux a process carrying the conversation's OPENCODE_SESSION_ID shows as detached on the background pill and
+ * puts the conversation in the background state, a green ring on its tab;
  * a message with only an image is sent (where the page takes images); on OpenCode 2 the effort chosen comes back after a
  * model without it, and stays when OpenCode starts again, in the page and in what OpenCode records; and with no chat tab
  * open, Cmd+Esc starts a conversation.
@@ -20,6 +21,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const { spawn } = require('child_process');
 const { modelChoices, pickModel } = require('./window');
 
@@ -402,11 +404,13 @@ async function run(ctx) {
       await ext('return api.test.rescanDetached();');
       const pill = await until(() => f.evaluate(() => { const b = document.getElementById('background'); return b && !b.hidden && /1 detached/.test(b.querySelector('summary').textContent) ? b.querySelector('summary').textContent : null; }), 15000);
       check(!!pill, 'the background pill counts the detached command', pill);
+      const ringed = await until(async () => { const s = await ext('return api.test.snapshot(arg);', autoId); return s && s.activity === 'background' ? s : null; }, 5000);
+      check(!!ringed && ringed.detached === 1, 'and the conversation, its turn over, is in the background state, which its tab draws as a green ring', ringed);
       if (pill) await f.click('#background > summary');
       const rows = pill ? await until(() => f.evaluate(() => [...document.querySelectorAll('#background .bg-detached')].map((r) => r.textContent)), 5000) : [];
       check((rows || []).some((r) => /sleep 287/.test(r) && r.includes(`pid ${child.pid}`)), 'its list shows the command line, the pid and when it started', rows);
       if (pill) await shot('host-10-detached', { features: ['detached commands'], part: '#workbench\\.parts\\.editor',
-        expect: 'Above the message box, the background list is open: a row with a hollow green dot, "Detached", "sleep 287" in monospace and "pid <number> · since <time>". The pill under the box reads "1 detached".' });
+        expect: 'Above the message box, the background list is open: a row with a hollow green dot, "Detached", "sleep 287" in monospace and "pid <number> · since <time>". The pill under the box reads "1 detached". The chat tab\'s OpenCode mark has a small green ring at its top right.' });
     } finally {
       try { process.kill(child.pid, 'SIGTERM'); } catch (_) { /* gone */ }
     }
@@ -414,6 +418,33 @@ async function run(ctx) {
     await ext('return api.test.rescanDetached();');
     const cleared = await until(() => f.evaluate(() => { const b = document.getElementById('background'); return b.hidden || !/detached/.test(b.querySelector('summary').textContent) ? true : null; }), 15000);
     check(!!cleared, 'once the command has ended, the pill no longer counts it');
+    const stopped = await until(async () => { const s = await ext('return api.test.snapshot(arg);', autoId); return s && s.activity === 'stopped' ? s : null; }, 5000);
+    check(!!stopped, 'and the conversation is stopped again', stopped);
+
+    // 11j. An `opencode run` the conversation started is listed on its own (Linux): a stand-in whose command line reads `opencode run …`.
+    const runDir = fs.mkdtempSync(path.join(os.tmpdir(), 'oap-run-'));
+    fs.writeFileSync(path.join(runDir, 'run'), 'setTimeout(() => {}, 287000);\n');
+    const runner = spawn(process.execPath, ['run', 'look', 'around'], { argv0: 'opencode', cwd: runDir, detached: true, stdio: 'ignore', env: { ...process.env, OPENCODE_SESSION_ID: autoId } });
+    runner.unref();
+    try {
+      await ext('return api.test.rescanDetached();');
+      const pill = await until(() => f.evaluate(() => { const b = document.getElementById('background'); return b && !b.hidden && /1 opencode run/.test(b.querySelector('summary').textContent) ? b.querySelector('summary').textContent : null; }), 15000);
+      check(!!pill && !/detached/.test(pill), 'the background pill counts the opencode run, and not as a detached command', pill);
+      if (pill) await f.click('#background > summary');
+      const rows = pill ? await until(() => f.evaluate(() => [...document.querySelectorAll('#background .bg-run')].map((r) => r.textContent)), 5000) : [];
+      check((rows || []).some((r) => /^OpenCode run/.test(r) && /opencode run look around/.test(r) && r.includes(`pid ${runner.pid}`)), 'its row reads OpenCode run, with its command line until its session is known, and its pid', rows);
+      const ringed = await until(async () => { const s = await ext('return api.test.snapshot(arg);', autoId); return s && s.activity === 'background' ? s : null; }, 5000);
+      check(!!ringed, 'and the conversation is in the background state while it runs', ringed);
+      if (pill) await shot('host-10b-opencode-run', { features: ['detached commands', 'opencode run'], part: '#workbench\\.parts\\.editor',
+        expect: 'Above the message box, the background list is open with one row: a green dot, "OpenCode run", "opencode run look around" in monospace and "pid <number> · since <time>". The pill under the box reads "1 opencode run". The chat tab\'s OpenCode mark has a small green ring at its top right.' });
+    } finally {
+      try { process.kill(runner.pid, 'SIGTERM'); } catch (_) { /* gone */ }
+    }
+    await sleep(500);
+    await ext('return api.test.rescanDetached();');
+    const gone = await until(() => f.evaluate(() => { const b = document.getElementById('background'); return b.hidden || !/opencode run/.test(b.querySelector('summary').textContent) ? true : null; }), 15000);
+    check(!!gone, 'once the run has ended, the pill no longer counts it');
+    try { fs.rmSync(runDir, { recursive: true, force: true }); } catch (_) { /* left for the system */ }
   } else {
     note('detached commands are found through /proc, so only on Linux');
   }

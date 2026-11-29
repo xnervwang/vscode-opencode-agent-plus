@@ -165,7 +165,7 @@ To copy the whole conversation, right-click the conversation row in Agent Plus's
 
 ## Subagents and Background Work
 
-A pill with a green dot in the row of buttons under the input box counts running subagents and any shell commands still running in the background. For example, you might see "1 subagent, 1 command running". Click the pill to open a list above the input box. Each item shows its kind, command or title, process ID and start time. Selecting an item scrolls the conversation to its row. OpenCode Agent Plus checks whether a background command is still running only when a turn starts or ends or when you open the list.
+A pill with a green dot in the row of buttons under the input box counts running subagents and any shell commands still running in the background. For example, you might see "1 subagent, 1 command running". Click the pill to open a list above the input box. Each item shows its kind, command or title, process ID and start time. Selecting an item scrolls the conversation to its row. OpenCode reports when commands its shell tool moves to the background start and end. On Linux, OpenCode Agent Plus checks for detached commands and `opencode run` processes when a turn starts or ends and when you open the background list. While any of those processes are running, it checks again every 30 seconds so the list and pill update when they end.
 
 In OpenCode 2, look below the tool row that started a subagent. The Subagent box there shows its title, status and latest output. Expand "Its steps (n)", where n counts all of the subagent's steps, to see the last 60 entries, including tool calls and text. Agent Plus's Conversations list hides subagent sessions (the conversations subagents run in) by default along with other background conversations (see [Finding a conversation](#finding-a-conversation) to show them), and replies omit subagent sessions from their links to other conversations. On OpenCode 1, OpenCode Agent Plus does not distinguish subagent conversations from other conversations.
 
@@ -174,6 +174,10 @@ A subagent or background command finishing can trigger a new turn. The page show
 ### Detached Commands
 
 On Linux, the background pill also counts detached commands, which the conversation started and which keep running after they leave OpenCode, such as a command started with `nohup … &`. The pill counts detached commands separately: "1 command running · 1 detached" means one command is running in OpenCode and another is still running after leaving OpenCode. For each detached command, you can see when it started, its process ID and its command line in the list.
+
+On Linux, the background list also shows each `opencode run` the conversation started that is still running, whether it runs inside a command or was detached with `nohup … &`. The pill counts these runs, for example "1 opencode run" or "1 command running · 1 opencode run". Each row shows "OpenCode run", the session title, the process ID and the start time. Until the session is known, the row shows the command line in place of the title. Hover over the row to see the session ID and command line.
+
+If the run names a session with `-s`, the row uses that session. Otherwise, it uses the first session created in the run's folder between just before the run started and one minute after it started. You can click the row to open the session only after the run finishes. Detached command counts exclude the `opencode run` process, any command that wraps it (such as `nohup sh -c 'opencode run …'`) and any processes the run starts.
 
 ## The Conversations List
 
@@ -196,7 +200,7 @@ The Conversations list shows turns running in this or another VS Code window, Op
 A dot or ring on the OpenCode mark shows the conversation's state:
 
 - A green dot means a turn is running.
-- A green ring means the turn has ended, but work it started is still running. This can be a command moved to the background or a subagent.
+- A green ring means the turn has ended, but work it started is still running. This can be a command moved to the background, a subagent or, on Linux, a detached command or an `opencode run`.
 - A blue dot means a permission request or question is waiting for you.
 - A red dot means the conversation's work plan has a question for you. See [Work Plan and Plan Bar](#work-plan-and-plan-bar).
 - A red ring means there's a plan question and a turn is still running.
@@ -259,7 +263,7 @@ In Restricted Mode, OpenCode Agent Plus does not start, so the list has no OpenC
 
 ## Chat Tabs and Windows
 
-Each chat tab shows the OpenCode mark as its icon. The icon has a green dot while the conversation is working, a red dot while it waits for your permission or an answer, and no dot when it is idle. Background work has no dot of its own. If a background tab has an unread reply, an envelope appears after its title and disappears when you view the tab.
+Each chat tab shows the OpenCode mark as its icon. The icon has a green dot while the conversation is working, a red dot while it waits for your permission or an answer, and no dot when it is idle. Once the turn ends, the tab icon shows a green ring while work the conversation started is still running. This can be a command moved to the background, a subagent or, on Linux, a detached command or an `opencode run`. If a background tab has an unread reply, an envelope appears after its title and disappears when you view the tab.
 
 On OpenCode 2, you can choose `OpenCode Agent Plus: Rename Conversation` from the tab's context menu or the `...` menu in the editor title bar. For `OpenCode Agent Plus: Fork Conversation`, see [Forking](#forking).
 

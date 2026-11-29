@@ -396,7 +396,8 @@ function start(context, log, gate, channel) {
         onDidChange: (fn) => autoEdit.onDidChange((id) => { if (id === entry.id) fn(); }),
       },
       forkFrom: backend.canForkBefore() ? (target) => forkFromMessage(entry.id, target) : undefined,
-      detached: detaching.supported() ? () => detaching.scan({ sessionId: entry.id, rootPid: (backend.info() || {}).pid || 0 }) : undefined,
+      detached: detaching.supported() ? () => detachedOf(entry.id) : undefined,
+      onDetached: (count) => manager.setDetached(entry.id, count),
       readRange: (file, from, to) => {
         const doc = (vscode.workspace.textDocuments || []).find((d) => d.uri.scheme === 'file' && d.uri.fsPath === file);
         return mentions.rangeText(file, from, to, { open: doc ? doc.getText() : null });
@@ -568,8 +569,8 @@ function start(context, log, gate, channel) {
 
   /* Connect a Model Provider. OpenCode is restarted only when no turn in this window is running, since a restart would
      end the turn. */
-  /* Restarting OpenCode stops what runs in it, background commands and subagents included. */
-  const idleHere = () => manager.list().every((s) => s.activity !== 'working' && s.activity !== 'waiting' && s.activity !== 'background');
+  /* Restarting OpenCode stops what runs in it, background commands and subagents included; a detached command lives on. */
+  const idleHere = () => manager.list().every((s) => s.activity !== 'working' && s.activity !== 'waiting' && !(s.background && s.background.length));
   const whenIdle = () => new Promise((resolve) => {
     if (idleHere()) { resolve(); return; }
     const d = manager.onDidChange(() => { if (idleHere()) { d.dispose(); resolve(); } });
@@ -932,6 +933,23 @@ function start(context, log, gate, channel) {
 
   /* Agent Plus's session list (src/host/session-source.js): OpenCode's own records of this window's folders, and where
      else they are open. The sessions an `opencode run` created are kept in a file every window reads. */
+  /* The conversation's detached commands and `opencode run`s, each run with the session it runs once that is known. */
+  const runSessions = new Map();
+  async function detachedOf(id) {
+    const found = detaching.scanAll({ sessionId: id, rootPid: (backend.info() || {}).pid || 0 });
+    if (!found.runs.length) return found.detached;
+    const records = await sessionIndex.all().catch(() => []);
+    const runs = found.runs.map((r) => {
+      const key = `${r.pid}:${r.startedAt}`;
+      const known = runSessions.get(key) || detaching.runSession(r, records, id);
+      if (known) runSessions.set(key, known);
+      const now = known && records.find((x) => x.id === known.sessionId);
+      return { pid: r.pid, command: r.command, startedAt: r.startedAt, sessionId: known ? known.sessionId : '', title: (now && now.title) || (known && known.title) || '' };
+    });
+    if (runSessions.size > 200) runSessions.clear();
+    return { detached: found.detached, runs };
+  }
+
   const sessionIndex = createSessionIndex({ found: () => backend.detect(), paths: () => backend.dataPaths(), store: () => backend.sessionStore(), execFile: childProcess.execFile,
     env: () => require('./src/opencode/server').subcommandEnv(plan.launch(settings.options()).env), log });
   const runsFile = path.join(paths.root(), 'opencode-runs.json');

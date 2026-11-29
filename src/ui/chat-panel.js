@@ -43,8 +43,11 @@
  *   permissionMode   { get(), set(on), onDidChange(fn) }: whether this conversation's edits are allowed without asking
  *              (src/host/auto-edit.js), which the mode pill sets
  *   forkFrom   copies the history before a user message into a new conversation and opens it (OpenCode 2)
- *   detached   () => [{ pid, command, startedAt }] or a promise of them: the conversation's detached commands
- *              (src/host/detached.js), looked for when a turn starts or ends and when the background list opens
+ *   detached   () => [{ pid, command, startedAt }], or { detached: that, runs: [{ pid, command, startedAt, sessionId,
+ *              title }] }, or a promise of either: the conversation's detached commands and `opencode run`s
+ *              (src/host/detached.js), looked for when a turn starts or ends and when the background list opens, and
+ *              again every DETACHED_RECHECK_MS while any runs, to see them end
+ *   onDetached (count) => void: how many detached commands and runs the last look found
  *   readRange  (path, startLine, endLine) => text or null: lines of a file named with @<path>#L.. in a message
  *   supervisor { badge(): { mode, ui }, open(sessionId, title, conversationId) }: the setting for the words of the badge
  *              on a supervisor's message (auto, chinese or english) and VS Code's display language, sent to the page as
@@ -89,6 +92,8 @@ const HIGHLIGHT = ['node_modules', '@highlightjs', 'cdn-assets'];
 const MAX_PATHS = 200;
 /* A file found is trusted for FILE_OK_MS and a missing one for FILE_MISS_MS, as a reply may name a file about to be written. */
 const FILE_OK_MS = 60000;
+/* How often detached commands are looked for again while any runs; a look reads every process's environment. */
+const DETACHED_RECHECK_MS = 30000;
 const FILE_MISS_MS = 5000;
 const FILE_CACHE = new Map();
 const FLUSH_MS = 16;
@@ -246,6 +251,7 @@ class ChatPanel {
     this.permissionMode = opts.permissionMode && typeof opts.permissionMode.get === 'function' ? opts.permissionMode : null;
     this.forkFrom = typeof opts.forkFrom === 'function' ? opts.forkFrom : null;
     this.detached = typeof opts.detached === 'function' ? opts.detached : null;
+    this.onDetached = typeof opts.onDetached === 'function' ? opts.onDetached : null;
     this.readRange = typeof opts.readRange === 'function' ? opts.readRange : null;
     this.supervisor = opts.supervisor && typeof opts.supervisor.badge === 'function' ? opts.supervisor : null;
     /* Messages for the page held until it has loaded: compose, prefill and focus. */
@@ -568,9 +574,17 @@ ${hl}<script src="${media('kit.js')}"></script>
     if (this.detachedTimer) clearTimeout(this.detachedTimer);
     this.detachedTimer = setTimeout(() => {
       this.detachedTimer = null;
-      Promise.resolve().then(() => this.detached()).then((list) => {
-        if (this.ready) this.post({ type: 'detached', list: (Array.isArray(list) ? list : []).filter((d) => d && Number(d.pid) > 0)
-          .map((d) => ({ pid: Number(d.pid), command: String(d.command || ''), startedAt: Number(d.startedAt) || 0 })) });
+      Promise.resolve().then(() => this.detached()).then((found) => {
+        if (this.disposed) return;
+        const valid = (d) => d && Number(d.pid) > 0;
+        const away = Array.isArray(found) ? found : (found && Array.isArray(found.detached) ? found.detached : []);
+        const list = away.filter(valid).map((d) => ({ pid: Number(d.pid), command: String(d.command || ''), startedAt: Number(d.startedAt) || 0 }));
+        const runs = (found && Array.isArray(found.runs) ? found.runs : []).filter(valid)
+          .map((r) => ({ pid: Number(r.pid), command: String(r.command || ''), startedAt: Number(r.startedAt) || 0, sessionId: String(r.sessionId || ''), title: String(r.title || '') }));
+        if (this.ready) this.post({ type: 'detached', list, runs });
+        const count = list.length + runs.length;
+        try { if (this.onDetached) this.onDetached(count); } catch (_) { /* nobody listening */ }
+        if (count && !this.detachedTimer) this.lookForDetached(DETACHED_RECHECK_MS);
       }, () => {});
     }, ms);
     if (typeof this.detachedTimer.unref === 'function') this.detachedTimer.unref();

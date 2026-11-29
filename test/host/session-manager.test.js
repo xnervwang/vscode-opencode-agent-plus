@@ -52,7 +52,7 @@ test("opens a conversation with the backend's folder and state", async () => {
   assert.strictEqual(manager.snapshot(A).cwd, '/work/folder');
   assert.strictEqual(made[0].askedFor, A, 'the info is read with the conversation at hand');
   assert.deepStrictEqual(manager.list(), [{ sessionId: A, title: 'New conversation', named: false, cwd: '/work/folder', activity: 'stopped', unseen: false,
-    lastActiveAt: 5000, running: true, lastUserAt: 0, lastReplyAt: 0, background: [] }]);
+    lastActiveAt: 5000, running: true, lastUserAt: 0, lastReplyAt: 0, background: [], detached: 0 }]);
   assert.deepStrictEqual(changes, [A]);
 });
 
@@ -313,4 +313,25 @@ test('a conversation whose turn ended with a background command or subagent stil
   c.fire({ type: 'background', id: 'call_1', kind: 'shell', title: 'npm test', status: 'done', pid: 4321, at: 130 });
   assert.strictEqual(manager.snapshot(A).activity, 'stopped');
   assert.deepStrictEqual(manager.snapshot(A).background, []);
+});
+
+test('detached commands the chat tab found keep a stopped conversation in the background until none is left', async () => {
+  const { manager, made, changes } = setup();
+  await manager.open(A);
+  const c = made[0];
+  changes.length = 0;
+  manager.setDetached(A, 2);
+  assert.strictEqual(manager.snapshot(A).activity, 'background');
+  assert.strictEqual(manager.snapshot(A).detached, 2);
+  assert.deepStrictEqual(manager.snapshot(A).background, [], 'not work that a restart of OpenCode would stop');
+  manager.setDetached(A, 2);
+  assert.deepStrictEqual(changes, [A], 'the same count again changes nothing');
+  c.fire({ type: 'turnStart', turnId: 't1', at: 100 });
+  assert.strictEqual(manager.snapshot(A).activity, 'working');
+  c.fire({ type: 'turnEnd', reason: 'endTurn', at: 120 });
+  assert.strictEqual(manager.snapshot(A).activity, 'background');
+  manager.setDetached(A, 0);
+  assert.strictEqual(manager.snapshot(A).activity, 'stopped');
+  manager.setDetached('ses_nobody', 3);
+  assert.strictEqual(manager.snapshot('ses_nobody'), null);
 });

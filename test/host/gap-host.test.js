@@ -162,13 +162,14 @@ test('the guard answers an allowed request once and hides the request and its an
 
 /* A fake /proc holding this conversation's detached sleep (ppid 1), its shell under the OpenCode process (pid 500),
    another conversation's command, and a process whose environment cannot be read. */
-function fakeProc(t, session) {
+function fakeProc(t, session, more = []) {
   const proc = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-proc-'));
   t.after(() => fs.rmSync(proc, { recursive: true, force: true }));
   fs.writeFileSync(path.join(proc, 'stat'), 'cpu  1 2 3\nbtime 1795590000\nprocesses 9\n');
-  const put = (pid, { ppid, start = 100, env = [], cmd = [], unreadable = false }) => {
+  const put = (pid, { ppid, start = 100, env = [], cmd = [], unreadable = false, cwd = '' }) => {
     const d = path.join(proc, String(pid));
     fs.mkdirSync(d);
+    if (cwd) fs.symlinkSync(cwd, path.join(d, 'cwd'));
     fs.writeFileSync(path.join(d, 'stat'), `${pid} (some (odd) name) S ${ppid} ${pid} ${pid} 0 -1 4194560 0 0 0 0 0 0 0 0 20 0 1 0 ${start} 0 0`);
     if (!unreadable) fs.writeFileSync(path.join(d, 'environ'), `${env.join('\0')}\0`);
     fs.writeFileSync(path.join(d, 'cmdline'), `${cmd.join('\0')}\0`);
@@ -179,6 +180,7 @@ function fakeProc(t, session) {
   put(777, { ppid: 1, start: 12345, env: ['HOME=/h', `OPENCODE_SESSION_ID=${session}`], cmd: ['sleep', '287'] });
   put(778, { ppid: 1, start: 99, env: ['OPENCODE_SESSION_ID=ses_other'], cmd: ['sleep', '9'] });
   put(779, { ppid: 1, unreadable: true, cmd: ['secret'] });
+  for (const m of more) put(m.pid, m);
   fs.mkdirSync(path.join(proc, 'self'));
   return proc;
 }
@@ -194,6 +196,43 @@ test('detached commands: this conversation\'s processes outside the OpenCode\'s 
   assert.equal(detached.supported('linux', proc), true);
   assert.equal(detached.supported('darwin', proc), false, 'other systems list none');
   assert.equal(detached.supported('win32', proc), false);
+});
+
+test('an opencode run the conversation started is listed on its own, inside OpenCode\'s tree or out of it, and what wraps it or runs under it is not a detached command', (t) => {
+  const session = 'ses_dedf9bb86ffeQWHYoj0gKnGLyB';
+  const env = [`OPENCODE_SESSION_ID=${session}`];
+  const proc = fakeProc(t, session, [
+    { pid: 504, ppid: 501, start: 200, env, cmd: ['opencode', 'run', 'look at the tests'], cwd: '/w/p' },
+    { pid: 800, ppid: 1, start: 300, env, cmd: ['/home/u/.opencode/bin/opencode', 'run', 'summarize the logs'], cwd: '/w/p' },
+    { pid: 801, ppid: 800, start: 310, env, cmd: ['node', 'mcp-server.js'] },
+    { pid: 802, ppid: 1, start: 400, env, cmd: ['sh', '-c', 'opencode run -s ses_abc go on'] },
+    { pid: 803, ppid: 802, start: 401, env, cmd: ['opencode', 'run', '-s', 'ses_abc', 'go on'], cwd: '/w/q' },
+  ]);
+  const found = detached.scanAll({ sessionId: session, rootPid: 500, proc, self: 99999 });
+  assert.deepEqual(found.detached.map((d) => d.pid), [777], 'the plain detached sleep alone');
+  assert.deepEqual(found.runs.map((r) => [r.pid, r.folder, r.session, r.command]), [
+    [504, '/w/p', '', 'opencode run look at the tests'],
+    [800, '/w/p', '', '/home/u/.opencode/bin/opencode run summarize the logs'],
+    [803, '/w/q', 'ses_abc', 'opencode run -s ses_abc go on'],
+  ]);
+  assert.deepEqual(detached.scan({ sessionId: session, rootPid: 500, proc, self: 99999 }).map((d) => d.pid), [777]);
+});
+
+test('the session an opencode run runs: the one it names with -s, else the first created in its folder from just before it started to a minute after', () => {
+  const at = 1795590000000;
+  const records = [
+    { id: 'ses_self', cwd: '/w/p', createdAt: at + 100, title: 'This conversation' },
+    { id: 'ses_old', cwd: '/w/p', createdAt: at - 60000, title: 'Older' },
+    { id: 'ses_new', cwd: '/w/p', createdAt: at + 1500, title: 'Summarize the logs' },
+    { id: 'ses_later', cwd: '/w/p', createdAt: at + 5000, title: 'Later' },
+    { id: 'ses_abc', cwd: '/w/q', createdAt: at - 999999, title: 'Named one' },
+  ];
+  assert.deepEqual(detached.runSession({ folder: '/w/p', startedAt: at, session: '' }, records, 'ses_self'), { sessionId: 'ses_new', title: 'Summarize the logs' });
+  assert.deepEqual(detached.runSession({ folder: '/w/q', startedAt: at, session: 'ses_abc' }, records, 'ses_self'), { sessionId: 'ses_abc', title: 'Named one' });
+  assert.deepEqual(detached.runSession({ folder: '/w/q', startedAt: at, session: 'ses_gone' }, records), { sessionId: 'ses_gone', title: '' }, 'a session named with -s is that one even before the list has it');
+  assert.equal(detached.runSession({ folder: '/w/p', startedAt: at + 120000, session: '' }, records, 'ses_self'), null, 'nothing new in its folder yet');
+  assert.equal(detached.runSession({ folder: '/w/q', startedAt: at, session: 'ses_abc', fork: true }, records), null, 'a fork makes a session of its own');
+  assert.equal(detached.runSession({ folder: '', startedAt: at, session: '' }, records), null);
 });
 
 test('the quick fix is offered for errors and warnings in files while the setting is on, and passes them to the command', () => {

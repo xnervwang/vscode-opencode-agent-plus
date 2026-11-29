@@ -106,6 +106,8 @@ test('the background pill counts detached commands, and only OpenCode\'s free mo
   assert.equal(C.backgroundSummary([], 0), '');
   assert.equal(C.backgroundSummary([], 1), '1 detached');
   assert.equal(C.backgroundSummary([{ kind: 'shell' }], 1), '1 command running · 1 detached');
+  assert.equal(C.backgroundSummary([], 0, 1), '1 opencode run');
+  assert.equal(C.backgroundSummary([{ kind: 'subagent' }], 1, 2), '1 subagent running · 2 opencode runs · 1 detached');
   assert.equal(C.backgroundSummary([{ kind: 'subagent' }, { kind: 'shell' }]), '1 subagent, 1 command running', 'as before without any');
   assert.equal(C.onlyFreeModels([{ id: 'opencode/big-pickle' }]), true);
   assert.equal(C.onlyFreeModels([{ id: 'opencode/big-pickle' }, { id: 'amazon-bedrock/x' }]), false);
@@ -241,6 +243,49 @@ test('detached commands are looked for when the page loads, a turn ends and the 
   await settle(700);
   assert.equal(asked, 3, 'once for the start and end close together');
   assert.equal(posted(panel, 'caps').pop().detached, true);
+  chat.dispose();
+});
+
+test('while detached commands run they are looked for again every 30 seconds, each count goes to the host, and once none runs the looking stops', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const flush = () => new Promise((r) => setImmediate(r));
+  const conv = conversation();
+  const answers = [[{ pid: 777, command: 'sleep 287', startedAt: 5 }], [{ pid: 777, command: 'sleep 287', startedAt: 5 }], []];
+  let asked = 0;
+  const counts = [];
+  const { panel, chat } = panelFor(conv, { detached: () => answers[Math.min(asked++, answers.length - 1)], onDetached: (n) => counts.push(n) });
+  panel.fromPage({ type: 'ready' });
+  t.mock.timers.tick(0);
+  await flush();
+  assert.equal(asked, 1);
+  assert.deepEqual(counts, [1]);
+  t.mock.timers.tick(29000);
+  await flush();
+  assert.equal(asked, 1, 'not before 30 seconds');
+  t.mock.timers.tick(1000);
+  await flush();
+  assert.deepEqual(counts, [1, 1]);
+  t.mock.timers.tick(30000);
+  await flush();
+  assert.deepEqual(counts, [1, 1, 0], 'the command ended');
+  assert.deepEqual(posted(panel, 'detached').pop().list, [], 'and the page is told');
+  t.mock.timers.tick(120000);
+  await flush();
+  assert.equal(asked, 3, 'nothing left to look for');
+  chat.dispose();
+});
+
+test('the opencode runs the conversation started go to the page with their sessions and count toward what runs detached', async () => {
+  const conv = conversation();
+  const counts = [];
+  const run = { pid: 800, command: 'opencode run summarize the logs', startedAt: 9, sessionId: 'ses_new', title: 'Summarize the logs', folder: '/w' };
+  const { panel, chat } = panelFor(conv, { detached: () => ({ detached: [{ pid: 777, command: 'sleep 287', startedAt: 5 }], runs: [run, { pid: 0 }] }), onDetached: (n) => counts.push(n) });
+  panel.fromPage({ type: 'ready' });
+  await settle(40);
+  const m = posted(panel, 'detached').pop();
+  assert.deepEqual(m.list, [{ pid: 777, command: 'sleep 287', startedAt: 5 }]);
+  assert.deepEqual(m.runs, [{ pid: 800, command: 'opencode run summarize the logs', startedAt: 9, sessionId: 'ses_new', title: 'Summarize the logs' }]);
+  assert.deepEqual(counts, [2]);
   chat.dispose();
 });
 

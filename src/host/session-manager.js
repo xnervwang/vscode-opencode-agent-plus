@@ -95,14 +95,16 @@ function createSessionManager(deps) {
       title: e.title || 'New conversation',
       named: !!e.title,
       cwd: e.cwd,
-      /* A turn over with background work still running: a command moved to the background, or a subagent. */
-      activity: e.state === 'stopped' && e.background.size ? 'background' : e.state,
+      /* A turn over with background work still running: a command moved to the background, a subagent, or a command
+         that left OpenCode (setDetached). */
+      activity: e.state === 'stopped' && (e.background.size || e.detached) ? 'background' : e.state,
       unseen: e.unseen,
       lastActiveAt: e.lastActiveAt,
       running: true,
       lastUserAt: e.lastUserAt,
       lastReplyAt: e.lastReplyAt,
       background: [...e.background.values()].map((b) => ({ ...b })),
+      detached: e.detached,
     };
     if (e.state === 'waiting') out.waitingFor = e.waitingKind === 'question' ? { kind: 'question' } : { kind: 'permission', tool: e.waitingTool || '' };
     return out;
@@ -182,7 +184,7 @@ function createSessionManager(deps) {
       const info = deps.info ? await deps.info(id, conversation) : conversation;
       if (!info) throw new Error('there is no such conversation');
       const e = {
-        id, conversation, cwd: String(info.cwd || ''), panels: new Set(), asking: new Map(), background: new Map(),
+        id, conversation, cwd: String(info.cwd || ''), panels: new Set(), asking: new Map(), background: new Map(), detached: 0,
         state: stateOfInfo(info), waitingTool: toolOfInfo(info), waitingKind: kindOfInfo(info), unseen: false,
         title: typeof info.title === 'string' ? info.title : '',
         lastUserAt: num(info.lastUserAt), lastReplyAt: num(info.lastReplyAt),
@@ -254,6 +256,14 @@ function createSessionManager(deps) {
     },
     panelOf(id) { const e = entries.get(id); return e && e.panels.size ? [...e.panels][e.panels.size - 1] : null; },
     seen(id) { const e = entries.get(id); if (e && e.unseen) { e.unseen = false; fire(id); } },
+    /* How many commands of conversation `id` run detached from OpenCode, as its chat tab last found them. */
+    setDetached(id, count) {
+      const e = entries.get(id);
+      const n = Math.max(0, Math.floor(Number(count) || 0));
+      if (!e || e.detached === n) return;
+      e.detached = n;
+      fire(id);
+    },
     /* A turn in progress queues the text. */
     send(id, text) {
       const e = entries.get(id);

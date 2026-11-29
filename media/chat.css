@@ -2243,6 +2243,13 @@ button.fork .codicon {
 .bg-detached {
   cursor: default;
 }
+/* An `opencode run` whose session is known shows its title in the text font; until then, its command line. */
+.bg-run .bg-title.named {
+  font-family: inherit;
+}
+.bg-run.bg-unknown {
+  cursor: default;
+}
 
 /* In a narrow box the context pill and the mode pill give way before the row of buttons wraps:
    their flex basis is 0, and they take nearly all the room that is left, up to their own width. */
