@@ -2158,6 +2158,9 @@ async function main() {
   } finally {
     await closeWindow();
     if (real) console.log(`  note  ${stopLeftovers(xdgEnv.XDG_STATE_HOME)}`);
+    /* Each run's folders, VS Code's profile among them, take tens of megabytes; a failed run's stay for its logs. */
+    if (failed) console.log(`  note  the temporary root is kept for its logs: ${root}`);
+    else { try { fs.rmSync(root, { recursive: true, force: true }); } catch (e) { console.log(`  note  the temporary root was not removed: ${e.message}`); } }
   }
   console.log(`\nVS Code window: ${passed} passed, ${failed} failed; screenshots in ${shots}`);
   process.exitCode = failed ? 1 : 0;
