@@ -73,14 +73,14 @@ async function run(t) {
   let id = '';
   let id2 = '';
   try {
-    // B1. With the script missing, the new page reports it; put back at once, the page built 2 s later works.
+    // B1. The file is put back as soon as the page reports it.
     takeAway();
     id = (await openNew()) || '';
     if (!check(!!id, 'a new conversation opens in a tab while the page script is missing', id)) return;
     const reported = await until(async () => { const b = await builds(id); return b && b.reports >= 1 ? b : null; }, 30000, 100);
     check(!!reported, 'the page tells the extension that its script did not arrive', await builds(id));
     const bare = await pageNow();
-    /* Back before the build 2 s after the report, which then finds it. */
+    /* Put back before the first build, 2 s after the report, so that build finds the file. */
     putBack();
     check(!!bare && !bare.ran, 'the page has its HTML but media/chat.js did not run in it', bare && { ran: bare.ran, model: bare.model });
     if (bare) {
@@ -103,7 +103,7 @@ async function run(t) {
     }
     await closeTab(id);
 
-    // B2. Kept missing, the page is built again 2 s and then 10 s after its reports, and left as it is after that.
+    // B2. The file stays missing.
     takeAway();
     id2 = (await openNew()) || '';
     if (!check(!!id2, 'a second new conversation opens with the page script missing', id2)) return;
@@ -115,7 +115,7 @@ async function run(t) {
       if (b && b.built >= 2 && !seen.b2) seen.b2 = Date.now();
       return b && b.gaveUp ? b : null;
     }, 40000, 100);
-    check(!!gaveUp && gaveUp.built === 2, 'kept missing, the page is built again twice and then left as it is', gaveUp || await builds(id2));
+    check(!!gaveUp && gaveUp.built === 2, 'with the file still missing, the page is built again twice and then left as it is', gaveUp || await builds(id2));
     const firstGap = seen.b1 - seen.r1;
     const secondGap = seen.b2 - seen.b1;
     check(firstGap >= 1500 && firstGap <= 5000 && secondGap >= 9500 && secondGap <= 14000,

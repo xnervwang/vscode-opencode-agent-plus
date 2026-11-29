@@ -131,7 +131,7 @@ test('a service file left by a crashed service, or one naming another host, coun
   assert.equal(await remote.index.service(), null);
 });
 
-test('a service file whose process number another program now has, with nothing at its address, is read past until the file is written again', async (t) => {
+test('a stale service file whose process number another program now has is ignored until it is written again', async (t) => {
   const pages = [{ data: [row('ses_a', '/w', { created: 1, busy: 2, idle: 3 })], cursor: { next: null } }];
   const { index, calls, requests, logs, ctl, state } = setup(t, { pages, refuse: 'ECONNREFUSED', service: { url: 'http://127.0.0.1:4321', pid: process.pid, password: 'pw' }, answers: { '/api/session/active': { data: { ses_a: { type: 'running' } } } } });
   assert.deepEqual((await index.list({ folders: ['/w'] })).map((r) => r.id), ['ses_a'], 'the list still comes, from a private server');
@@ -158,7 +158,7 @@ test('a service file whose process number another program now has, with nothing 
   assert.match(requests[1].url, /^http:\/\/127\.0\.0\.1:4322\/api\/session\/active$/);
 });
 
-test('nothing listening at the address, as plain HTTP finds it, sends the reading to a private server', async (t) => {
+test('when plain HTTP finds nothing listening at the address, the sessions are read from a private server', async (t) => {
   const port = await new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
   const pages = [{ data: [row('ses_a', '/w', { created: 1 })], cursor: { next: null } }];
   const { index, calls, logs } = setup(t, { pages, http: true, service: { url: `http://127.0.0.1:${port}`, pid: process.pid, password: 'pw' } });
@@ -167,7 +167,7 @@ test('nothing listening at the address, as plain HTTP finds it, sends the readin
   assert.match(logs[0], /\(ECONNREFUSED\)/);
 });
 
-test('a service that answers with an error is not taken for a gone one', async (t) => {
+test('a service that answers with an error still counts as running', async (t) => {
   const { index, calls, logs } = setup(t, { statuses: { '/api/experimental/session/stats': 500 }, service: { url: 'http://127.0.0.1:4321', pid: process.pid, password: 'pw' } });
   await assert.rejects(index.stats(1000, 2000, ''), /answered 500/);
   assert.equal(calls.length, 0);

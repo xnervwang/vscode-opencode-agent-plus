@@ -220,7 +220,7 @@ test('an opencode run the conversation started is listed on its own, inside Open
   assert.deepEqual(detached.scan({ sessionId: session, rootPid: 500, proc, self: 99999 }).map((d) => d.pid), [777]);
 });
 
-test('the session an opencode run runs: the one it names with -s, else the first created in its folder from just before it started to a minute after', () => {
+test('runSession() picks the session named with -s, or else the first one created in the run\'s folder around its start', () => {
   const at = 1795590000000;
   const records = [
     { id: 'ses_self', cwd: '/w/p', createdAt: at + 100, title: 'This conversation' },

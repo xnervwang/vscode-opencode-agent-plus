@@ -5,12 +5,13 @@
 'use strict';
 /*
  * A supervisor's message, delivered through the source's deliverAnswer() as Agent Plus delivers one. It goes into the
- * conversation without the message box, whose draft stays as it was; during a turn it waits in the queue, with the
- * supervisor's compass, and comes once the turn is over. The page draws it with a purple bar and tint, the time first,
+ * conversation without the message box, whose draft stays as it was; during a turn it waits in the queue with the
+ * supervisor's compass and comes once the turn is over. The page draws it with a purple bar and tint, the time first,
  * then a badge naming the supervisor and a link that opens its conversation, and the supervisor's own sentences a shade
- * lighter; the words follow VS Code's display language unless the setting names one, in the light theme
- * too, in a high contrast theme the theme's own text colour, and in a narrow log the badge is the compass and the supervisor's name. Here the supervisor is another of this
- * extension's conversations, so that its link can be followed in this window.
+ * lighter. The badge's words follow VS Code's display language unless the setting names one. The light theme is checked
+ * too, then a high contrast theme, where the text keeps the theme's own colour, and a narrow log, where the badge is
+ * only the compass and the supervisor's name. The supervisor here is another of this extension's conversations, so
+ * that its link can be followed in this window.
  */
 const SCHEME = 'opencodeagentplus-session:';
 const EDITOR = '#workbench\\.parts\\.editor';
@@ -109,7 +110,7 @@ async function run(t) {
   if (!chat || !id) return;
   await say(chat, 'Reply with only the word one.');
 
-  // S3. With a draft in the message box, a supervisor's message goes straight into the conversation and the draft stays.
+  // S3. A supervisor's message while a draft is in the message box.
   await setBox(chat, DRAFT);
   const r1 = await deliver(id, signed(lead.id, 'Fleet lead', EN_BODY), 'window-supervisor-1');
   const after1 = await until(async () => { const l = await look(chat); return l.sups.length === 1 && l.status === 'idle' && l.replies.some((r) => /two/.test(r.text)) ? l : null; }, turnMs);
@@ -123,14 +124,14 @@ async function run(t) {
   check(!!s1 && !!mine && s1.timeFirst && s1.badgeAfterTime && Math.abs(s1.timeLeft - mine.timeLeft) <= 1 && s1.bar === 'rgb(192, 132, 252)' && s1.bar !== mine.bar,
     "its time is in the same column as the user's own messages, the badge comes after the time, and its bar is purple", { s1, mine });
   check(!!mine && mine.bar === after1.blue && mine.tint !== after1.pageBg && mine.tint !== s1.tint,
-    "the user's own message has the theme's blue for its bar and a faint blue fill, as the supervisor's has its purple", { mine, blue: after1.blue, page: after1.pageBg, sup: s1 && s1.tint });
+    "the user's own message has the theme's blue for its bar and a faint blue fill", { mine, blue: after1.blue, page: after1.pageBg, sup: s1 && s1.tint });
   check(!!s1 && s1.lang === 'en' && s1.full === 'Instruction from supervisor Fleet lead' && s1.open === "Open the supervisor's conversation ↗" && s1.fullShown && s1.openShown && !s1.shortShown,
-    "in VS Code's English display language the badge reads as the supervisor's instruction, and it and the link are in English", s1);
+    "with VS Code in English, the badge reads as the supervisor's instruction and the link is in English", s1);
   await toLast(chat);
   await picture('sm1-supervisor-english-dark', { features: ['supervisor message', 'supervisor badge'],
     expect: `The chat tab with three messages: the user's "Reply with only the word one." in a box with a blue bar and a faint blue background, its reply "one", then a box with a purple bar and a faint purple background. That box starts with its time in the same column as the user's message, then a rounded purple badge "🧭 Instruction from supervisor Fleet lead" and an underlined link "Open the supervisor's conversation ↗". Below are the three lines of the message; the middle one, ending "(the supervisor's arrangement)", sits on a slightly lighter purple patch in a lighter purple. No line starting "Sent by the supervisor". The reply "two" follows. The message box holds "${DRAFT}".` });
 
-  // S4. During a turn, a supervisor's message waits in the queue, after the turn, and the draft stays.
+  // S4. A supervisor's message during a turn.
   await chat.fill('#input', 'Wait 6 seconds, then reply with only the word three.');
   await chat.press('#input', 'Enter');
   const busy = await until(async () => { const l = await look(chat); return l.status === 'working' ? l : null; }, 15000);

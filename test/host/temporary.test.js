@@ -28,7 +28,8 @@ const GRANDKID = 'ses_temporary0000000000k2';
 const OTHER = 'ses_temporary0000000other';
 const settle = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 
-/* Agent Plus's interface as far as temporary conversations go; `ids` is what it has as temporary for this source. */
+/* A fake Agent Plus with the members of its feature 'temporary'; `ids` are the conversations it has as temporary for
+   this source. */
 function fakeCore({ features = ['temporary'], addAnswer = { ok: true, reason: '' }, members = true } = {}) {
   const listeners = new Set();
   const core = {
@@ -68,7 +69,7 @@ test('descendants: a conversation\'s subagents and theirs, from OpenCode\'s reco
   assert.deepEqual(temporary.descendants(records, 'ses_none'), []);
 });
 
-test('the tracker: supported only with an Agent Plus that has the feature and all its members; is() follows it and its changes', () => {
+test('the tracker is supported only by an Agent Plus with the feature and all its members, and is() follows its changes', () => {
   const { t } = tracker();
   let told = 0;
   t.onDidChange(() => { told++; });
@@ -115,7 +116,7 @@ test('the tracker: a conversation started here is marked from the start, and Age
   assert.equal(t.is(ID), false, 'Keep takes the mark off');
 });
 
-test('the tracker: when Agent Plus has not registered it after the answer, this window does, and the mark goes if that is refused', async () => {
+test('the tracker: this window registers a conversation Agent Plus left unregistered; a refusal takes its mark off', async () => {
   const core = fakeCore();
   const { t, timers, run } = tracker({ confirmMs: 1234 });
   t.attach(core);
@@ -132,7 +133,7 @@ test('the tracker: when Agent Plus has not registered it after the answer, this 
   const second = tracker({ log: (l) => logged.push(l) });
   second.t.attach(refusing);
   second.t.answered(OTHER);
-  assert.equal(second.t.is(OTHER), true, 'answered with no start seen still marks it until Agent Plus has answered');
+  assert.equal(second.t.is(OTHER), true, 'an answer without a start still marks it until Agent Plus replies');
   await second.run();
   assert.equal(second.t.is(OTHER), false);
   assert.ok(logged.some((l) => /did not take .* as temporary: only a new conversation/.test(l)), logged.join('\n'));
@@ -175,13 +176,13 @@ test('features: \'temporary\' is listed while the Agent Plus attached has it, wi
   assert.ok(link.source.features.includes('temporary'), 'the source registered with Agent Plus lists it');
   assert.equal(link.source.features.filter((f) => f === 'temporary').length, 1);
   t.attach(null);
-  assert.ok(!link.source.features.includes('temporary'), 'and drops it once there is no such Agent Plus');
+  assert.ok(!link.source.features.includes('temporary'), 'the source drops it once no Agent Plus is attached');
   link.dispose();
   const bare = createSessionSource({ index: {}, elsewhere: {}, manager: {}, holder: () => null, canRename: () => false, create: async () => '' });
   assert.deepEqual(bare.features, plain, 'a source with no tracker never lists it');
 });
 
-test('create with temporary: started as temporary, answered with the id, and refused by a window that keeps none', async () => {
+test('create with temporary starts a marked conversation and answers its id; a window that keeps none refuses it', async () => {
   const core = fakeCore();
   const { source, calls, t } = sessions({ core });
   const r = await source.runSessionAction('create', [], { where: 'tab', temporary: true });
@@ -190,7 +191,7 @@ test('create with temporary: started as temporary, answered with the id, and ref
   assert.equal(t.is(ID), true, 'marked until Agent Plus registers it');
   const plainCreate = await source.runSessionAction('create', [], { where: 'tab' });
   assert.deepEqual(plainCreate.results, [{ sessionId: ID, outcome: 'done' }]);
-  assert.deepEqual(calls.find((c) => c[0] === 'create' && !c[2].temporary), ['create', 'tab', {}], 'an ordinary one is started as before');
+  assert.deepEqual(calls.find((c) => c[0] === 'create' && !c[2].temporary), ['create', 'tab', {}], 'an ordinary one is started without the option');
 
   const off = sessions();
   const refused = await off.source.runSessionAction('create', [], { where: 'tab', temporary: true });
@@ -243,7 +244,7 @@ test('delete with temporary: refused unless Agent Plus has it as temporary and n
 
   const plainDelete = sessions({ core, records });
   assert.deepEqual((await plainDelete.source.runSessionAction('delete', [ID], {})).results, [{ sessionId: ID, outcome: 'done' }]);
-  assert.deepEqual(removals(plainDelete.calls), [['remove', ID]], 'a delete without temporary takes the usual way');
+  assert.deepEqual(removals(plainDelete.calls), [['remove', ID]], 'a delete without temporary calls remove()');
 });
 
 test('the remover deletes OpenCode\'s session and, for it and its subagents, the plan files, the scratch folder and a lock no one holds; nothing else', async () => {

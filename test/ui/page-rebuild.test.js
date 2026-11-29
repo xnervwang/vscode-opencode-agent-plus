@@ -48,7 +48,7 @@ function fakeWindow() {
   return { win, acquire, api, posted, listeners, fire, acquired: () => acquired };
 }
 
-test('a page whose script did not arrive is built again 2 s and then 10 s after its reports, and not a third time', (t) => {
+test('a page whose script did not arrive is built again twice, 2 s and 10 s after its reports', (t) => {
   const { panel, chat, lines } = setup(t);
   const first = panel.webview.html;
   assert.equal(markOf(first), undefined);
@@ -80,7 +80,7 @@ test('a page whose script did not arrive is built again 2 s and then 10 s after 
   ], 'a line for each build and one when it gives up');
 });
 
-test('the HTML is new each time: a fresh nonce, the rest of the page the same, and the count at its end', (t) => {
+test('each build has a fresh nonce and a count at the end of the HTML; the rest of the page is unchanged', (t) => {
   const { panel } = setup(t);
   const pages = [panel.webview.html];
   for (const ms of rebuild.DELAYS_MS) {
@@ -132,7 +132,7 @@ test('a panel closed while its HTML is set leaves the page as it was, without th
   assert.deepEqual(lines, []);
 });
 
-test('the page built again gets the whole view on its ready, with what waited for it', async (t) => {
+test('once the page built again is ready, it gets the whole view and the draft that waited', async (t) => {
   const { panel, chat } = setup(t);
   chat.dispatch({ type: 'userMessage', text: 'fix the test' });
   chat.compose({ draft: 'and the docs' });
@@ -182,7 +182,7 @@ test('the inline script reports the first script that failed to load, once, and 
   assert.equal(w.acquired(), 1);
 });
 
-test('a script that arrived and threw is not reported, so its page is not built again', (t) => {
+test('a script that loaded and then threw is not reported', (t) => {
   const w = fakeWindow();
   rebuild.pageWatch(w.win, w.acquire);
   /* An error thrown while a script runs is an ErrorEvent with the window as its target. */
@@ -222,7 +222,7 @@ test('the inline script runs as the page\'s own source text', () => {
   assert.deepEqual(bare.listeners, [], 'a page without acquireVsCodeApi is left alone');
 });
 
-test('a report with a file name that is not one is logged as "a script"', () => {
+test('a report naming something other than a file name is logged as "a script"', () => {
   const timers = [];
   const lines = [];
   let html = '';

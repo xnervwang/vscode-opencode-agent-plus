@@ -246,7 +246,7 @@ test('detached commands are looked for when the page loads, a turn ends and the 
   chat.dispose();
 });
 
-test('while detached commands run they are looked for again every 30 seconds, each count goes to the host, and once none runs the looking stops', async (t) => {
+test('while detached commands run, the panel looks for them every 30 seconds and tells the host each count, until none is left', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const flush = () => new Promise((r) => setImmediate(r));
   const conv = conversation();

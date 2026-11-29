@@ -49,7 +49,7 @@ async function run(t) {
     check(!!id, 'New in tab opens the temporary conversation in an editor tab', id);
     if (!id) return;
     check(await until(async () => (await pressed()) === 'false', 5000), 'the hourglass lets go once the conversation has started', await pressed());
-    check(await until(() => isTemporary(id), 10000), 'Agent Plus has it as temporary, from the id the create action answered with');
+    check(await until(() => isTemporary(id), 10000), 'Agent Plus registers it from the create action\'s answer');
 
     // T2. With a message and a title it would be listed, were it not temporary: the source lists it, the list does not.
     await ext('return api.test.send(arg[0], arg[1]);', [id, 'Say: a question for a moment']);
@@ -58,7 +58,7 @@ async function run(t) {
     const renamed = await ext('return api.test.source.runSessionAction("rename", [arg[0]], { title: arg[1] });', [id, TITLE]);
     check(renamed && renamed.results && renamed.results[0].outcome === 'done', 'it is renamed', renamed);
     const label = await until(async () => { const l = await labelOf(id); return l === `${HOURGLASS} ${TITLE}` ? l : null; }, 15000);
-    check(!!label, `its tab is titled "${HOURGLASS} ${TITLE}": the hourglass, a space, then its title`, await labelOf(id));
+    check(!!label, `its tab is titled "${HOURGLASS} ${TITLE}"`, await labelOf(id));
     const rows = replied ? (await ext('return api.test.source.listSessions({ folders: [arg] });', replied.cwd)).sessions || [] : [];
     check(rows.some((r) => r.sessionId === id && r.title === TITLE), 'the source lists it as before, under its title without the hourglass', rows.map((r) => [r.sessionId, r.title]));
     await sleep(2500);
@@ -70,7 +70,7 @@ async function run(t) {
     await shot('16-temporary', { features: ['temporary conversation'],
       expect: `An editor tab titled "${HOURGLASS} ${TITLE}" is in front, its page showing the message "Say: a question for a moment" and the reply. In the side bar Agent Plus's session list has no row titled "${TITLE}" (with no other conversation that has a message, it says "No conversations yet"); the hourglass button at the right end of its New bar, after New in tab and New in sidebar, is not pressed.` });
 
-    // T3. Closed: a notification says it is deleted in 10 minutes, with Keep and Delete Now.
+    // T3. Its tab is closed.
     await h.close(id);
     const closedText = `Temporary conversation "${TITLE}" was closed`;
     const told = await until(() => toast(closedText).isVisible().catch(() => false), 30000);
@@ -82,7 +82,7 @@ async function run(t) {
     await shot('16b-temporary-closed', { features: ['temporary conversation'],
       expect: `At the bottom right a notification reads "Temporary conversation "${TITLE}" was closed. It is deleted in 10 minutes.", after the time in square brackets, with Keep and Delete Now buttons. The "${HOURGLASS} ${TITLE}" tab is gone, and the session list in the side bar has no row for it.` });
 
-    // T4. Delete Now: OpenCode no longer has it, nor this extension its files, nor Agent Plus its record.
+    // T4. Delete Now.
     if (told) {
       await toast(closedText).locator('.monaco-button', { hasText: 'Delete Now' }).first().click();
       const gone = await until(async () => !(await opencodeHas(id)), 30000);

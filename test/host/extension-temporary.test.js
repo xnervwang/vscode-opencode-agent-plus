@@ -65,7 +65,7 @@ const until = async (fn, ms = 10000) => {
 };
 const fakeDb = () => JSON.parse(fs.readFileSync(path.join(HOME, 'fake-backend.json'), 'utf8'));
 
-test('a temporary conversation: started from the create action, marked on its tab while temporary, deleted with only its own files', async () => {
+test('a temporary conversation from the create action to its deletion', async () => {
   const api = extension.activate(context);
   await api.test.registered;
   assert.strictEqual(api.test.agentPlus.accepted, true);
