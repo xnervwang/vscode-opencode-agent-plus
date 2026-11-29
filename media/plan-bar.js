@@ -31,7 +31,8 @@ var agentPlusPlanBar = (function () {
 
   /* The colours of the work plan view's state icons (LOOK in src/workplan-view.js), as the page's theme variables:
      blue for work under way, amber for what the user decides, neutral grey for a row held up by someone else, and a
-     fainter grey for a parked row. Light themes get a higher TINT, as a light tint barely shows on a light background. */
+     fainter grey for a parked row. Light themes get the higher TINT because a pale tint barely shows on a light
+     background. */
   var COLOR = {
     done: 'var(--vscode-charts-green, #89d185)',
     doing: 'var(--vscode-charts-blue, #3794ff)',
@@ -41,11 +42,11 @@ var agentPlusPlanBar = (function () {
     parked: 'var(--vscode-disabledForeground, rgba(204, 204, 204, .5))'
   };
   var TINT = { dark: 24, light: 45 };
-  /* The tint of the waiting bubble, half the others': its grey stays quiet beside the colours of the rest. */
+  /* Tinted at half the others' strength, so the grey of waiting draws the eye less than the colours beside it. */
   var QUIET = { waiting: true };
-  /* "to decide" is filled with the amber of discussing and of the work plan view's question mark (src/workplan-view.js),
-     with dark words on it; the light high contrast theme makes that amber a deep brown, where the words are white. Not
-     the status bar's warning colour, which some themes make red. */
+  /* "to decide" is filled with the amber that discussing and the work plan view's question mark use
+     (src/workplan-view.js), with dark words on it; the light high contrast theme makes that amber a deep brown, where
+     the words are white. Not the status bar's warning colour, which some themes make red. */
   var ASK = 'var(--vscode-charts-yellow, #cca700)';
   var ASK_TEXT = '#1f1f1f';
   var MUTED = 'var(--vscode-descriptionForeground, #8c8c8c)';
