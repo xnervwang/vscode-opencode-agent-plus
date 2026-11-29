@@ -243,7 +243,6 @@ function start(context, log, gate, channel) {
   };
 
   const replies = createReplyFiles({ dir: () => workplan.planDir(), log });
-  /* Agent Plus's temporary conversations, known once this extension has registered with Agent Plus. */
   const temps = temporary.createTemporary({ sourceId: ap.ID, log });
   subs.push(temps);
   const plainTitle = (title) => marks.withoutMarks(title);
@@ -338,7 +337,8 @@ function start(context, log, gate, channel) {
     if (e.affectsConfiguration(`${brand.prefix}.openCodeModels`)) for (const c of chats) c.postModels();
   }));
 
-  /* The badge on a supervisor's message (opencodeAgentPlus.supervisorBadgeLanguage), and the supervisor it opens. */
+  /* For the badge on a supervisor's message: its language setting (opencodeAgentPlus.supervisorBadgeLanguage), and
+     opening the supervisor's conversation. */
   const supervisor = {
     badge: () => ({ mode: String(vscode.workspace.getConfiguration(brand.prefix).get('supervisorBadgeLanguage') || 'auto'), ui: vscode.env.language }),
     open: (sessionId, title, from) => links.openSession(sessionId, { from }),

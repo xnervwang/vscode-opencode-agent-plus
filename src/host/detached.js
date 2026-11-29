@@ -21,7 +21,8 @@ const { roleOf, RUN_CREATES_WITHIN_MS } = require('../opencode/elsewhere');
 
 const MAX_LISTED = 20;
 const CMDLINE_CHARS = 300;
-/* A session `opencode run` creates can be dated a little before the process: the two clocks are read apart. */
+/* OpenCode can date a session a little before the `opencode run` process that made it: the two times come from
+   different clocks. */
 const RUN_STARTS_BEFORE_MS = 2000;
 
 /* The parent pid and start time (clock ticks after boot) from /proc/<pid>/stat, or null. */
@@ -46,7 +47,7 @@ function bootTime(proc) {
  * Processes of conversation `sessionId`: { detached, runs }. `detached` are those outside the tree of `rootPid` that
  * are not a run or above or below one, [{ pid, command, startedAt }]; `runs` its `opencode run` processes,
  * [{ pid, command, startedAt, folder, session, fork }], where `session` is the one named with -s, if any. Each oldest
- * first, at most MAX_LISTED. `proc` is the /proc folder (a test gives another), `ticks` the clock ticks per second
+ * first, at most MAX_LISTED. `proc` is the /proc folder (tests pass another) and `ticks` the clock ticks per second
  * (100 on Linux).
  */
 function scanAll({ sessionId, rootPid = 0, proc = '/proc', ticks = 100, self = process.pid } = {}) {

@@ -343,7 +343,6 @@ function createSessionSource(deps) {
     return '';
   }
 
-  /* Whether this window starts and deletes temporary conversations now. */
   const canTemporary = () => {
     try { return !!deps.temporary && typeof deps.removeTemporary === 'function' && deps.temporary.supported() === true; } catch (_) { return false; }
   };

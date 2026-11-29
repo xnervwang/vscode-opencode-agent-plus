@@ -28,7 +28,7 @@
  * file's change once a permission request brings it), `todos` (todowrite's list) and `file` (the file it reads or
  * writes, which the page links once the extension has found it).
  *
- * A message a supervisor conversation sent for the user starts with a line that names the supervisor (supervisorOf).
+ * A message that a supervisor conversation sent for the user starts with a line naming the supervisor (supervisorOf).
  * The model reads that line. A user item for such a message carries `supervisor: { sessionId, title }`, with the words
  * after the line as its `text`; its entry in the queue carries the same.
  */

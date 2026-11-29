@@ -12,7 +12,7 @@
  *   mark      an hourglass before the tab title while the conversation is temporary. It is drawn, never stored: a title
  *             typed in the rename box or set by the conversation loses it, as it loses the marks of
  *             src/shared/title-marks.js.
- *   pending   a conversation this window started as temporary is marked from the start, before Agent Plus registers it
+ *   pending   a conversation this window started as temporary is marked at once, before Agent Plus registers it
  *             from the create action's answer. If Agent Plus has not registered it CONFIRM_MS after that answer (it gave
  *             up waiting, say), this window registers it with addTemporary, and the mark goes when that is refused.
  *   deleting  OpenCode's session, which takes its subagents' sessions with it, and the files this extension keeps by
@@ -76,7 +76,6 @@ function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: la
     fire();
   }
   return {
-    /* Whether the attached Agent Plus has every one of MEMBERS. */
     supported,
     /* `c` is Agent Plus's interface, or null. Returns supported(). */
     attach(c) {
@@ -89,7 +88,6 @@ function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: la
       fire();
       return supported();
     },
-    /* Whether Agent Plus has registered it as temporary. */
     registered: (id) => supported() && registered(id),
     /* Whether its tab carries the hourglass: Agent Plus has registered it as temporary, or this window started it as
        temporary and Agent Plus has not answered yet. */
@@ -127,11 +125,12 @@ function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: la
 }
 
 /*
- * Deletes a temporary conversation for session-source's removeTemporary(id, { children, gone }): OpenCode's session
- * unless `gone` (OpenCode no longer has it), then for it and each of `children` the plan with the files beside it, the
- * scratch folder and a lock no live process holds, then forget(id). Resolves to the names removed, for the log.
+ * Deletes a temporary conversation for session-source's removeTemporary(id, { children, gone }): first OpenCode's
+ * session, unless `gone` (OpenCode no longer has it). Then, for it and each of `children`, the plan with the files
+ * beside it, the scratch folder and a lock no live process holds; last, forget(id). Resolves to the names removed,
+ * for the log.
  *
- *   deleteSession(id)   Promise: OpenCode's delete, which takes the subagents' sessions too
+ *   deleteSession(id)   Promise: OpenCode's delete
  *   removePlan(id)      the names removed (src/workplan removePlan)
  *   removeScratch(id)   whether there was a folder to remove (src/workplan removeScratch)
  *   lockFile(id)        optional: the lock's path (src/host/locks.js file)

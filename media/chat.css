@@ -2158,7 +2158,7 @@ body.focus-view .focus-out {
   }
 }
 /* In a log 480px wide or less, as in a side bar, a supervisor's badge shrinks to its compass and name, and a click on
-   it opens the conversation the link beside it would. */
+   the badge opens the supervisor's conversation, as the link does. */
 @container (max-width: 480px) {
   .sup-full, button.sup-open {
     display: none;

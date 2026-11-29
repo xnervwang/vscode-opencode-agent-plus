@@ -256,7 +256,6 @@ function createSessionManager(deps) {
     },
     panelOf(id) { const e = entries.get(id); return e && e.panels.size ? [...e.panels][e.panels.size - 1] : null; },
     seen(id) { const e = entries.get(id); if (e && e.unseen) { e.unseen = false; fire(id); } },
-    /* The count of conversation `id`'s detached commands, from its chat tab's last look. */
     setDetached(id, count) {
       const e = entries.get(id);
       const n = Math.max(0, Math.floor(Number(count) || 0));

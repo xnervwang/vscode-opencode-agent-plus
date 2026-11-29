@@ -142,8 +142,8 @@
     return next.top < (typeof height === 'function' ? height(at) : height) ? -1 : at;
   }
 
-  /* The mark a supervisor writes right after each sentence of its own in a message it sends for the user, in the
-     message's language. */
+  /* The note a supervisor puts after each sentence it adds itself, such as "(the supervisor's arrangement)", in
+     English or Chinese. */
   const OWN_MARK = /[（(][ \t]*(?:主管的安排|主管查到的|(?:the )?supervisor['’]s (?:arrangement|finding)s?|what the supervisor found|found by the supervisor)[ \t]*[）)]/gi;
   /* Whether the text ends a sentence at index `i`: a line break, an end mark (a semicolon counts), or a space after an
      English full stop, question mark or exclamation mark. */
@@ -178,7 +178,7 @@
   }
 
   /* The badge's text in `lang`: `full`, and `short` for a narrow log; `open` for the link to the supervisor's
-     conversation; `tip` for the tooltip. The badge reads as an instruction the supervisor gave this conversation, and
+     conversation. The badge reads as an instruction the supervisor gave this conversation, and
      the title is shown as it is. */
   function badgeWords(lang, title) {
     const name = String(title || '').trim();
@@ -914,8 +914,7 @@
     if (!entry.row.parentElement) log.appendChild(entry.row);
   }
 
-  /* The badge after the time of a supervisor's message and the link beside it. A narrow log shows only the badge's
-     compass and name, and a click on the badge opens the conversation. */
+  /* A narrow log shows only the badge's compass and name, and a click on the badge opens the conversation. */
   function paintSupervisor(entry) {
     const sup = entry.item && entry.item.supervisor;
     if (!sup) return;
