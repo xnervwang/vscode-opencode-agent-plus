@@ -357,11 +357,11 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     // The New bar.
     await h.sl.locator('.sl-new-agent').click();
     const agents = await h.menu();
-    const agentTip = await h.sl.evaluate(() => (document.querySelector('.sl-new-agent') || {}).title || '');
+    const agentTip = await h.sl.evaluate(() => ((b) => (b ? b.getAttribute('aria-label') || b.title : ''))(document.querySelector('.sl-new-agent')));
     check(!!agents && agents.some((x) => /^OpenCode/.test(x)), "the New bar's logo lists OpenCode Agent Plus among the agents", { agents, agentTip });
     if (agents) await h.item('OpenCode').click().catch(() => {});
     else await page.keyboard.press('Escape');
-    await until(() => h.sl.evaluate(() => /OpenCode/.test(document.querySelector('.sl-new-agent').title)), 5000);
+    await until(() => h.sl.evaluate(() => ((b) => /OpenCode/.test(b.getAttribute('aria-label') || b.title))(document.querySelector('.sl-new-agent'))), 5000);
     const was = await h.frontId();
     await h.sl.locator('.sl-new-half[data-where="tab"]').click();
     const fresh = await until(async () => { const f = await h.frontId(); return f && f !== was && /^ses_/.test(f) ? f : null; }, 20000);
