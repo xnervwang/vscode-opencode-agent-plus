@@ -142,7 +142,6 @@ function createAgentPlusSource(deps) {
     const busy = waitReason(typeof deps.manager.snapshot === 'function' ? deps.manager.snapshot(sessionId) : null);
     if (busy) return { outcome: 'notReceived', reason: busy };
     try {
-      /* Straight to the conversation, as a message the user sends: the message box and the draft in it stay as they are. */
       if (typeof deps.deliver === 'function') deps.deliver(sessionId, String(text));
       else deps.manager.send(sessionId, String(text));
       return { outcome: 'submitted' };

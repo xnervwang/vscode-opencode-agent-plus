@@ -74,13 +74,13 @@ test('a page whose script did not arrive is built again twice, 2 s and 10 s afte
   assert.equal(panel.webview.html, third, 'no third build');
   assert.deepEqual(chat.rebuilds(), { reports: 4, built: 2, waiting: false, gaveUp: true });
   assert.deepEqual(lines, [
-    'the chat page of ses_rebuild did not get chat.js; built again, time 1',
-    'the chat page of ses_rebuild did not get chat.js; built again, time 2',
+    'the chat page of ses_rebuild did not get chat.js; built again (1 of 2)',
+    'the chat page of ses_rebuild did not get chat.js; built again (2 of 2)',
     'the chat page of ses_rebuild still did not get chat.js after being built again 2 times; left as it is',
   ], 'a line for each build and one when it gives up');
 });
 
-test('each build has a fresh nonce and a count at the end of the HTML; the rest of the page is unchanged', (t) => {
+test('each build differs from the last only in its nonce and in the count at the end of the HTML', (t) => {
   const { panel } = setup(t);
   const pages = [panel.webview.html];
   for (const ms of rebuild.DELAYS_MS) {
@@ -132,7 +132,7 @@ test('a panel closed while its HTML is set leaves the page as it was, without th
   assert.deepEqual(lines, []);
 });
 
-test('once the page built again is ready, it gets the whole view and the draft that waited', async (t) => {
+test('once the new page is ready, it gets the whole view and the draft that waited', async (t) => {
   const { panel, chat } = setup(t);
   chat.dispatch({ type: 'userMessage', text: 'fix the test' });
   chat.compose({ draft: 'and the docs' });
@@ -145,7 +145,7 @@ test('once the page built again is ready, it gets the whole view and the draft t
   const reset = panel.posted.find((m) => m.type === 'reset');
   assert.ok(reset, 'the new page gets the whole view');
   assert.deepEqual(reset.items.filter((i) => i.kind === 'user').map((i) => i.text), ['fix the test']);
-  assert.ok(panel.posted.some((m) => m.type === 'compose' && m.draft === 'and the docs'), 'and the draft that waited for it');
+  assert.ok(panel.posted.some((m) => m.type === 'compose' && m.draft === 'and the docs'), 'the draft that waited goes to the new page too');
   assert.ok(panel.posted.some((m) => m.type === 'models' && m.current === MODEL.id));
 });
 
@@ -167,7 +167,7 @@ test('a page that loaded before a later report waits for the new page\'s ready, 
   assert.ok(panel.posted.some((m) => m.type === 'compose' && m.draft === 'held'));
 });
 
-test('the inline script reports the first script that failed to load, once, and shares the one VS Code API object', () => {
+test('the inline script reports only the first script that failed to load, and shares the VS Code API object', () => {
   const w = fakeWindow();
   rebuild.pageWatch(w.win, w.acquire);
   assert.equal(w.acquired(), 0, 'the API is taken only when needed');
@@ -200,7 +200,7 @@ test('a script that loaded and then threw is not reported', (t) => {
   assert.equal(chat.rebuilds().reports, 0);
 });
 
-test('without the VS Code API the inline script does nothing, and media/chat.js still takes it itself', () => {
+test('without the VS Code API the inline script does nothing, and media/chat.js acquires the API itself', () => {
   const w = fakeWindow();
   rebuild.pageWatch(w.win, null);
   assert.deepEqual(w.listeners, []);
@@ -230,5 +230,5 @@ test('a report naming something other than a file name is logged as "a script"',
   r.notDelivered('<b>chat.js</b>');
   timers[0].fn();
   assert.equal(html, '<p></p>\n<!-- built again 1 -->');
-  assert.deepEqual(lines, ['did not get a script; built again, time 1']);
+  assert.deepEqual(lines, ['did not get a script; built again (1 of 2)']);
 });

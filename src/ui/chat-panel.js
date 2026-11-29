@@ -49,10 +49,10 @@
  *              again every DETACHED_RECHECK_MS while any runs, to see them end
  *   onDetached (count) => void: how many detached commands and runs the last look found
  *   readRange  (path, startLine, endLine) => text or null: lines of a file named with @<path>#L.. in a message
- *   supervisor { badge(): { mode, ui }, open(sessionId, title, conversationId) }: the setting for the words of the badge
- *              on a supervisor's message (auto, chinese or english) and VS Code's display language, sent to the page as
- *              'supervisorBadge' and again by postSupervisorBadge(); and opening the supervisor a badge names
- *              ('openSupervisor' { sessionId, title }), which resolves to 'nowhere' when it is found nowhere
+ *   supervisor { badge(): { mode, ui }, open(sessionId, title, conversationId) }: badge() gives the language setting of
+ *              the badge on a supervisor's message (auto, chinese or english) and VS Code's display language, sent to
+ *              the page as 'supervisorBadge' when it loads and from postSupervisorBadge(); open() opens the supervisor's
+ *              conversation for 'openSupervisor' { sessionId, title } and resolves to 'nowhere' when nothing lists it
  *
  * delivered(text) is called for a message that reaches the conversation without the page, such as one Agent Plus
  * delivers for a supervisor: while a turn runs, the page shows it queued, as one the user sends from the box.
@@ -65,7 +65,7 @@
  * a permission card gets Allow once, Allow in this project and Deny in its editor's title bar (see answerFromDiff);
  * its right side's path is listed under the context key opencodeAgentPlus.openDiffs while the request is open.
  *
- * The page's one inline script, allowed by its nonce, reports a script of the page that did not arrive
+ * The page's inline script, allowed by its nonce, reports any of the page's scripts that did not arrive
  * ('scriptNotDelivered' { file }); the panel then builds the page again, twice at most (src/ui/page-rebuild.js), and
  * holds what it would post until the new page is 'ready'. `log(line)`, optional, gets a line for each of those builds.
  */
@@ -92,7 +92,7 @@ const HIGHLIGHT = ['node_modules', '@highlightjs', 'cdn-assets'];
 const MAX_PATHS = 200;
 /* A file found is trusted for FILE_OK_MS and a missing one for FILE_MISS_MS, as a reply may name a file about to be written. */
 const FILE_OK_MS = 60000;
-/* How often detached commands are looked for again while any runs; a look reads every process's environment. */
+/* While a detached command runs, the panel checks again this often; each check reads every process's environment. */
 const DETACHED_RECHECK_MS = 30000;
 const FILE_MISS_MS = 5000;
 const FILE_CACHE = new Map();
@@ -518,7 +518,6 @@ ${hl}<script src="${media('kit.js')}"></script>
     this.post({ type: 'supervisorBadge', mode: ['auto', 'chinese', 'english'].includes(b.mode) ? b.mode : 'auto', ui: ui.slice(0, 40) });
   }
 
-  /* A message that goes to the conversation without the page: shown queued while a turn runs, as the 'send' case does. */
   delivered(text) {
     if (this.disposed) return;
     const t = String(text || '');

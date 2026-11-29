@@ -246,7 +246,7 @@ function start(context, log, gate, channel) {
   /* Which conversations Agent Plus has as temporary, once this extension has registered with it. */
   const temps = temporary.createTemporary({ sourceId: ap.ID, log });
   subs.push(temps);
-  /* A title as it is stored and shown in the rename box: without the marks the tabs draw. */
+  /* The title without the marks the tabs draw, as OpenCode stores it and the rename box shows it. */
   const plainTitle = (title) => marks.withoutMarks(title);
   const autoEdit = autoEditing.createAutoEdit({ memo: context.workspaceState });
   let manager = null;
@@ -347,7 +347,7 @@ function start(context, log, gate, channel) {
   subs.push(vscode.workspace.onDidChangeConfiguration((e) => {
     if (e.affectsConfiguration(`${brand.prefix}.supervisorBadgeLanguage`)) for (const c of chats) c.postSupervisorBadge();
   }));
-  /* A message Agent Plus delivers goes to the conversation as one the user sends does, never through a message box. */
+  /* A message Agent Plus delivers is sent as the user's own, and no message box is touched. */
   const deliverHere = (id, text) => {
     const e = manager.get(id);
     if (e) for (const c of chats) if (!c.disposed && c.conversation === e.conversation) c.delivered(text);
@@ -723,7 +723,7 @@ function start(context, log, gate, channel) {
   const loadTimer = setTimeout(() => { loadRestored().catch((e) => log(`loading the restored chat tabs failed: ${(e && e.message) || e}`)); }, 8000);
   subs.push({ dispose: () => clearTimeout(loadTimer) });
 
-  /* Starts a conversation and opens its tab; resolves with its id, or '' when that failed. A temporary one carries its
+  /* Starts a conversation and opens its tab; resolves with its id, or '' when either failed. A temporary one carries its
      hourglass from its first title, and its id is given even when its tab did not open, so that Agent Plus registers it
      and deletes it like any closed temporary conversation. */
   async function newConversationId({ temporary: temp = false } = {}) {
@@ -933,7 +933,8 @@ function start(context, log, gate, channel) {
 
   /* Agent Plus's session list (src/host/session-source.js): OpenCode's own records of this window's folders, and where
      else they are open. The sessions an `opencode run` created are kept in a file every window reads. */
-  /* The conversation's detached commands and `opencode run`s, each run with the session it runs once that is known. */
+  /* The conversation's detached commands and `opencode run`s; a run gets its session's id and title once that session
+     is found. */
   const runSessions = new Map();
   async function detachedOf(id) {
     const found = detaching.scanAll({ sessionId: id, rootPid: (backend.info() || {}).pid || 0 });
@@ -1099,7 +1100,7 @@ function start(context, log, gate, channel) {
       loginProgram: (p) => { loginProgram = String(p || ''); return true; }, logins: () => ({ ...logins }),
       loadRestored: () => loadRestored(),
       chatPages: () => [...chats].map((c) => c.conversation && c.conversation.id).filter(Boolean),
-      /* How each chat page was built again after a script of it did not arrive (src/ui/page-rebuild.js). */
+      /* Each chat page's rebuilds after a script did not arrive (src/ui/page-rebuild.js). */
       pageBuilds: () => [...chats].map((c) => ({ id: (c.conversation && c.conversation.id) || '', ...c.rebuilds() })),
       /* Tells the session list's source that what it reads changed, as a DB change or another window would. */
       sessionsChanged: () => { sessionSource.changed(); return true; },

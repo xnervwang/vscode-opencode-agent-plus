@@ -143,9 +143,9 @@ function createConversationLinks(deps) {
       return 'nowhere';
     },
     /*
-     * A conversation named by its id alone, as the first line of a supervisor's message names the supervisor; `from` is
-     * this extension's conversation the message went to. The agent it belongs to is the one that lists it: the links'
-     * list, then the supervisors Agent Plus's stewardsOf() names for `from`, then Agent Plus's list of every
+     * A conversation known only by its id, such as the supervisor named on the first line of a supervisor's message;
+     * `from` is this extension's conversation the message went to. The agent it belongs to is the one that lists it:
+     * the links' list, then the supervisors Agent Plus's stewardsOf() names for `from`, then Agent Plus's list of every
      * conversation, listened to for up to `waitMs`, and last this extension's own sessions. Resolves as open() does.
      */
     async openSession(sessionId, { from = '', waitMs = OPEN_WAIT_MS } = {}) {

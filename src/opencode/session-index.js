@@ -10,10 +10,11 @@
  * terminal interface writes when it shows a finished turn; archived.
  *
  * The rows are read from the background service when one runs: state/service.json names its address, process and
- * password, and a file whose process is gone is left over from a crash. A file left over from a restart can name a process
- * number that another program now has, so a service that does not answer at its address counts as gone until the file is
- * written again. Otherwise from a private server of that one command (`opencode api ... --standalone`). Never with `opencode api` alone: with no service running it starts one, and
- * a service that starts resumes every turn a crash left unfinished.
+ * password, and a file whose process is gone is left over from a crash. Otherwise from a private server of that one
+ * command (`opencode api ... --standalone`). Never with `opencode api` alone: with no service running it starts one, and
+ * a service that starts resumes every turn a crash left unfinished. A file left over from a restart can name a process
+ * number that another program now has, so a service that does not answer at its address counts as gone until the file
+ * is written again.
  *
  * session.list filters a folder by exact match, so the whole list is read a page at a time and filtered here, which keeps
  * the folders below a workspace folder. It is read again only once OpenCode's database has changed.
@@ -103,7 +104,7 @@ function createSessionIndex(deps) {
   const request = deps.request || httpGet;
   let cache = null;
   let reading = null;
-  /* The service.json whose service did not answer, as address, process and the file's modification time. */
+  /* Address, process and modification time of the service.json whose service did not answer. */
   let deadKey = '';
 
   /* The background service as { url, password, pid }, or null when none runs. */
@@ -135,7 +136,7 @@ function createSessionIndex(deps) {
       try { return await fromService(svc, apiPath, opts); } catch (e) {
         if (!e || !NO_ANSWER.has(e.code)) throw e;
         deadKey = svc.key;
-        log(`OpenCode's background service does not answer at ${svc.url} (${e.code}); reading OpenCode's sessions without it until service.json is written again`);
+        log(`OpenCode's background service does not answer at ${svc.url} (${e.code}); reading sessions from a private server until service.json is written again`);
       }
     }
     return privately();

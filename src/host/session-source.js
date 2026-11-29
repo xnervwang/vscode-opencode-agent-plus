@@ -23,8 +23,9 @@
  *   processes  this window, another VS Code window holding it, and each place elsewhere: more than one is a warning.
  *   delete     only a session that no VS Code window and no terminal interface has open, and that runs no turn
  *              anywhere. The core adds its own rules (archived, not pinned) before it asks.
- *   temporary  while Agent Plus keeps temporary conversations (src/host/temporary.js): create starts one, and delete with
- *              `temporary` takes only one Agent Plus has as temporary, closed everywhere, and with it only its own things.
+ *   temporary  while Agent Plus keeps temporary conversations (src/host/temporary.js), create can start one. Delete with
+ *              `temporary` removes a conversation only when Agent Plus has it as temporary and nothing has it open,
+ *              and then removes only that conversation's own files.
  *   seen       written back to OpenCode's own record of what was read (/api/session/:id/view), which the terminal
  *              interface reads.
  *   notice     why the rows could not be read, above the list: OpenCode not found (no rows, with a button to download
@@ -346,9 +347,9 @@ function createSessionSource(deps) {
     try { return !!deps.temporary && typeof deps.removeTemporary === 'function' && deps.temporary.supported() === true; } catch (_) { return false; }
   };
 
-  /* The delete Agent Plus asks for once a temporary conversation's grace period has run out. */
+  /* Agent Plus asks for this delete once a temporary conversation's grace period has run out. */
   async function removeTemporary(id) {
-    if (!canTemporary()) return { sessionId: id, outcome: 'refused', reason: 'Not deleted: this window keeps no temporary conversations.' };
+    if (!canTemporary()) return { sessionId: id, outcome: 'refused', reason: 'Not deleted: this window does not keep temporary conversations.' };
     if (!deps.temporary.registered(id)) return { sessionId: id, outcome: 'refused', reason: 'Not deleted: it is not a temporary conversation.' };
     const why = (await busyReason(id)) || (deps.tabbed && deps.tabbed(id) ? 'it has a tab in this window; close it first' : '');
     if (why) return { sessionId: id, outcome: 'refused', reason: `Not deleted: ${why}.` };
@@ -417,7 +418,7 @@ function createSessionSource(deps) {
     async runSessionAction(action, sessionIds, args) {
       if (action === 'create') {
         const temporary = !!args && args.temporary === true;
-        if (temporary && !canTemporary()) return { results: [{ sessionId: '', outcome: 'refused', reason: 'This window starts no temporary conversations.' }] };
+        if (temporary && !canTemporary()) return { results: [{ sessionId: '', outcome: 'refused', reason: 'Not started: this window cannot start temporary conversations.' }] };
         try {
           const id = await deps.create((args && args.where) || 'tab', temporary ? { temporary: true } : {});
           if (temporary && id) deps.temporary.answered(id);

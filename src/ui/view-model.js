@@ -42,8 +42,8 @@ const UNSOLICITED_NOTE = 'OpenCode started this turn on its own, for a backgroun
 /* The geographies of Bedrock's cross-Region model ids, with the names OpenCode's model list uses. */
 const REGIONS = { us: 'US', eu: 'EU', apac: 'APAC', jp: 'JP', au: 'AU', in: 'India', ca: 'Canada', 'us-gov': 'GovCloud', global: 'Global' };
 const REGION_PREFIX = /^(us-gov|us|eu|apac|jp|au|in|ca|global)\./;
-/* The first line of a message a supervisor sent for the user, as Claude Code Plus writes it; its builds before the
-   supervisor was renamed wrote "steward". The title is left out when the supervisor has none. */
+/* The first line of a message a supervisor sent for the user, as Claude Code Plus writes it; conversations saved by
+   its older builds say "steward" instead. The title is left out when the supervisor has none. */
 const SUPERVISOR_LINE = /^Sent by the (?:supervisor|steward) (?:"(.*)" )?\(([A-Za-z0-9][A-Za-z0-9_-]{0,199})\) for the user:[ \t]*$/i;
 
 function initialState() {
@@ -72,8 +72,8 @@ function initialState() {
 
 /* ---------- a supervisor's messages ---------- */
 
-/* { sessionId, title, body } when `text` starts with the line a supervisor's message starts with, `body` being the
-   words after that line; else null. */
+/* { sessionId, title, body } when the first line of `text` matches SUPERVISOR_LINE, `body` being the words after
+   that line; else null. */
 function supervisorOf(text) {
   const t = String(text || '').replace(/^\s+/, '');
   const nl = t.indexOf('\n');

@@ -14,9 +14,8 @@
  *   pending   a conversation this window started as temporary is marked from the start, before Agent Plus registers it
  *             from the create action's answer. If Agent Plus has not registered it CONFIRM_MS after that answer (it gave
  *             up waiting, say), this window registers it with addTemporary, and the mark goes when that is refused.
- *   deleting  OpenCode's session, which takes its subagents' sessions with it, and what this extension keeps by session
- *             id for it and for each subagent: the plan and the files beside it (src/workplan removePlan), the scratch
- *             folder, and a lock that no live process holds; then what this window holds for it in memory.
+ *   deleting  OpenCode's session, which takes its subagents' sessions with it, and the files this extension keeps by
+ *             session id for it and each subagent (remover, below).
  */
 const fs = require('fs');
 const path = require('path');
@@ -72,7 +71,7 @@ function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: la
     if (supported()) { try { r = await core.addTemporary(sourceId, id, { by: 'source' }); } catch (e) { r = { ok: false, reason: String((e && e.message) || e) }; } }
     pending.delete(id);
     if (r && r.ok === true) say(`registered ${id} with Agent Plus as temporary`);
-    else say(`Agent Plus did not take ${id} as temporary: ${(r && r.reason) || 'it keeps no temporary conversations'}`);
+    else say(`Agent Plus did not take ${id} as temporary: ${(r && r.reason) || 'it does not keep temporary conversations'}`);
     fire();
   }
   return {
@@ -100,7 +99,7 @@ function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: la
       pending.set(id, null);
       fire();
     },
-    /* The create action answered with `id`: Agent Plus registers it now, or this window does after confirmMs. */
+    /* The create action answered with `id`: Agent Plus registers it now, or this window tries to after confirmMs. */
     answered(id) {
       if (typeof id !== 'string' || !id) return;
       if (registered(id)) { if (pending.has(id)) { const t = pending.get(id); if (t) cancel(t); pending.delete(id); fire(); } return; }
