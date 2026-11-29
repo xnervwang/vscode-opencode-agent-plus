@@ -16,7 +16,7 @@ When you reopen a conversation from OpenCode's history, you see your messages, r
 
 - Each reply's last row still shows how long the reply took, context use (how full the model's context window is), the conversation's cost so far and the model after the message time, but it leaves out the effort setting (how much the model reasons).
 - On OpenCode 2, permission requests you already answered do not reappear.
-- In a reopened conversation, the call that started a subagent shows its prompt and result. The status line and steps below the call are missing.
+- When you reopen a conversation, the call that started a subagent shows the prompt it gave the subagent and the call's own result. The [status line and steps](features.md#subagents-and-background-work) below the call are missing.
 - If OpenCode started a turn on its own, it appears as part of the previous turn, whose duration includes the wait for the background task.
 - Message times come from OpenCode's export of the conversation. If the export fails or takes longer than 5 seconds, each message shows the time you reopened the conversation.
 
