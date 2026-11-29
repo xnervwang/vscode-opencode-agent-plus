@@ -190,7 +190,7 @@ test("a question from the question tool is drawn once: its row takes the call's 
   s = vm.reduce(s, { type: 'question', requestId: 'q1', message: 'Questions', schema: SCHEMA, toolId: 'call_q' }, 12);
   const call = s.items.find((it) => it.kind === 'tool' && it.toolId === 'call_q');
   const q = s.items.find((it) => it.kind === 'question');
-  assert.equal(call.questionItem, q.id, "the call's item holds the id of its question's item");
+  assert.equal(call.questionItem, q.id);
   assert.deepEqual([q.toolId, q.summary], ['call_q', 'Do you prefer red or blue?']);
   assert.deepEqual(vm.changedItems(before, s).map((it) => it.id), [call.id, q.id], 'the page gets both, so it hides the call');
   s = vm.reduce(s, { type: 'questionSettled', requestId: 'q1', action: 'accept' }, 14);
@@ -220,7 +220,7 @@ test('a call that starts a subagent carries the prompt it gave the subagent, bot
   assert.deepEqual([row.prompt, row.result], [input.prompt, 'No retry delay.']);
 });
 
-test("the page lays out a permission request as Claude Code does: the question, then the command and its description below it; once answered, the title says what was asked", () => {
+test('the page lays out a permission request as Claude Code does', () => {
   const P = require('../../media/chat.js');
   const run = { kind: 'command', tool: 'bash', summary: 'Run npm test', command: 'npm test', detail: 'Run the test suite' };
   assert.deepEqual(P.requestLines(run, false), { label: 'Allow', tool: 'bash?', summary: '', what: 'npm test', mono: true, desc: 'Run the test suite', detail: '' });
@@ -241,7 +241,7 @@ test("a subagent's last step is shown while it runs, and after it ends only if i
   assert.equal(P.childLastShown(child('running', 'The notes do not name a retry delay.'), 'The notes do not name a retry delay.'), true, 'still running');
   assert.equal(P.childLastShown(child('done', 'The notes do not name a retry delay.'), 'task_id: ses_x\n\nThe notes do not name a retry delay.'), false);
   assert.equal(P.childLastShown(child('done', `${'word '.repeat(31).trim()}…`), `${'word '.repeat(40)}`), false, 'a last line cut short still matches');
-  assert.equal(P.childLastShown(child('done', 'finished'), 'Started the subagent ses_x in the background.'), true, 'a result that does not hold it');
+  assert.equal(P.childLastShown(child('done', 'finished'), 'Started the subagent ses_x in the background.'), true, 'a result without the step');
   assert.equal(P.childLastShown(child('done', ''), 'anything'), false);
   assert.equal(P.childLastShown(null, 'x'), false);
 });
