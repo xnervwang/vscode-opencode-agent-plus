@@ -51,7 +51,7 @@ const STATES = [
   { name: 'question', themes: ['dark', 'light'],
     expect: 'A question from the model, framed in the focus colour, right above (or in place of) the message box: the question, each choice a row with a round button, its label and a grey description, a box for typing your own answer, and a Submit button.' },
   { name: 'subagent', themes: ['dark', 'light'],
-    expect: 'A subagent\'s call as a tool row, under it a framed box saying what the subagent was asked and how it ended, with a small dot; the reply after it.' },
+    expect: 'A subagent\'s call as a tool row, under it a framed box with what the subagent was asked after IN, and below the box how it ended, with a small dot; the reply after it.' },
   { name: 'error', themes: ['dark'],
     expect: 'A tool call that failed: a red dot on its row, and its framed box with the command after IN and the error after OUT.' },
   { name: 'running', themes: ['dark', 'light'],
