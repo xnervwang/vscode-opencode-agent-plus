@@ -32,7 +32,6 @@ const httpDefault = require('http');
 const PAGE = 1000;
 const MOST = 20000;
 const SERVICE_TIMEOUT_MS = 5000;
-/* At most this many private reads are remembered. */
 const READS_KEPT = 50;
 /* Errors that mean nothing serves the address in service.json, as opposed to a service that answered with an error. */
 const NO_ANSWER = new Set(['ECONNREFUSED', 'ECONNRESET', 'EHOSTUNREACH', 'ENETUNREACH', 'EADDRNOTAVAIL', 'EPIPE', 'ETIMEDOUT']);
@@ -115,7 +114,7 @@ function createSessionIndex(deps) {
   let reading = null;
   /* Address, process and modification time of the service.json whose service did not answer. */
   let deadKey = '';
-  /* The stamp each private read left -> the stamp before it, with the other windows' from readsFile. */
+  /* For each private read here or in another window (from readsFile): the stamp after it -> the stamp before it. */
   const left = new Map();
 
   function readsLeft() {

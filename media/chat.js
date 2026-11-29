@@ -206,8 +206,8 @@
       desc: command && detail !== command ? detail : '', detail: !command && detail !== summary ? detail : '' };
   }
 
-  /* Whether a subagent's last step gets a line of its own: while it runs, and after that unless the result of the call
-     that started it already holds that line (its last line may be cut short with an ellipsis). */
+  /* A subagent's last step is shown while it runs, and after it ends only when the result of the call that started it
+     does not already hold it; a step cut short ends in an ellipsis, which the match ignores. */
   function childLastShown(child, result) {
     const last = String((child && child.last) || '');
     if (!last) return false;
@@ -1023,7 +1023,6 @@
       case 'tool': {
         const prompt = typeof item.prompt === 'string' ? item.prompt : null;
         entry.el.className = `tool tl state-${item.state}${entry.open ? ' open' : ''}${prompt != null ? ' has-prompt' : ''}`;
-        /* The question this call asks has a row of its own here, so the call's row is hidden. */
         entry.el.hidden = !!item.questionItem;
         stampIn(entry.time, item);
         if (item.doneAt) entry.time.textContent = `${stamp(item.at)}→${clock(item.doneAt)}`;
@@ -1097,7 +1096,6 @@
         break;
       }
       case 'question': {
-        /* An answered question's time reads like a tool row's: the delay after the message, and when its call ended. */
         if (item.decision) stampIn(entry.time, item);
         else entry.time.textContent = stamp(item.at);
         if (item.decision && item.doneAt) entry.time.textContent = `${stamp(item.at)}→${clock(item.doneAt)}`;
@@ -2315,7 +2313,7 @@
       if (holder) api.postMessage({ type: 'rewind', itemId: holder.dataset.id });
       return;
     }
-    /* A folded prompt opens where it is clicked; an open one stays open, so its text can be selected. */
+    /* A click on a folded prompt opens it; on an open one it does nothing, so the text can be selected. */
     const folded = target.closest('.tool.has-prompt:not(.open) > .tool-body > .tool-in');
     if (folded) {
       const entry = nodes.get(folded.closest('[data-id]').dataset.id);

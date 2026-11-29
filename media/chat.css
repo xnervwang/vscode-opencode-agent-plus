@@ -628,8 +628,8 @@ details.reasoning .md {
 .tool.state-aborted .tool-name, .tool.state-aborted .tool-summary {
   opacity: 0.7;
 }
-/* A subagent's call keeps its box in view: the prompt on one line until the row is opened, and the result. How the
-   subagent ended follows the box, unframed, as Claude Code puts it under its Agent row. */
+/* A subagent's call keeps its box in view, with the prompt (on one line until the row is opened) and the result. How
+   the subagent ended follows the box, unframed, as Claude Code puts it under its Agent row. */
 .tool.has-prompt > .tool-body {
   display: block;
 }
@@ -697,7 +697,6 @@ details.reasoning .md {
 .perm-title .perm-summary:empty {
   display: none;
 }
-/* The call asked about, under the question; a command in monospace, its description in grey below it. */
 .perm-what {
   margin-top: 4px;
   overflow-wrap: anywhere;
@@ -945,7 +944,8 @@ details.reasoning .md {
 .question .perm-actions button.q-cancel:hover {
   color: var(--vscode-foreground);
 }
-/* Answered, it reads like a tool row: its time on a line of its own, then "Question" in bold and the questions in grey. */
+/* An answered question reads like a tool row: its time on a line of its own, then "Question" in bold and the questions
+   in grey. */
 .question.settled > .meta {
   float: none;
   display: block;
