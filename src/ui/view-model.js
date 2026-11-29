@@ -19,9 +19,9 @@
  * A subagent's progress is drawn on the tool card of the call that started it (`child` of that item), or on a card
  * of its own (kind 'subagent') when no such call is known. Only its last CHILD_ENTRIES steps are kept. A question
  * item carries `fields` from formFields(), which the page draws as a form; formContent() turns the filled-in form back
- * into the answer's content. A question the question tool asks takes that call's `toolId`, `summary` and, once the call
- * ends, its `doneAt`; the call's item names it in `questionItem`, and the page draws the question in the call's place.
- * A call that starts a subagent carries the `prompt` it gave the subagent.
+ * into the answer's content. A question from a `question` tool call takes that call's `toolId`, `summary` and, once the
+ * call ends, its `doneAt`; the call's item names it in `questionItem`, and the page draws the question in the call's
+ * place. A call that starts a subagent carries the `prompt` it gave the subagent.
  *
  * What still runs in the background goes to the page in head().background, each with the item it is drawn on:
  * subagents not done yet, and shell commands the agent moved to the background (`background` events).
@@ -36,7 +36,7 @@
  */
 
 const MAX_SHOWN = 20000;
-/* OpenCode's tools that start a subagent, whose `prompt` is what the subagent is asked to do. */
+/* OpenCode's tools that start a subagent. */
 const SUBAGENT_CALLS = new Set(['task', 'subagent']);
 const CHILD_ENTRIES = 60;
 const CHILD_TEXT = 4000;
