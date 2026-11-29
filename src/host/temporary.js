@@ -4,7 +4,7 @@
 
 'use strict';
 /*
- * Temporary conversations (Agent Plus docs/protocol.md, Temporary conversations). Agent Plus records which conversations
+ * Temporary conversations, as Agent Plus's docs/protocol.md describes them. Agent Plus records which conversations
  * are temporary, leaves them out of its session list, and asks this extension to delete one once it has been closed for
  * its grace period.
  *

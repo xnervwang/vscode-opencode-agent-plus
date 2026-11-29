@@ -22,7 +22,7 @@
  *   src/host/window-states.js     every window's open conversations, for Agent Plus's listAllConversations()
  *   src/host/reply-file.js        each conversation's latest reply beside its plan, for a steward to read
  *   src/host/steward.js           which stewards look after each conversation, and the handoffs to them
- *   src/host/temporary.js         Agent Plus's temporary conversations: the hourglass on their tabs, and their deletion
+ *   src/host/temporary.js         Agent Plus's temporary conversations: which tabs get an hourglass, and deleting them
  *   src/host/rewind.js            rewinding a conversation to before one of the user's messages (OpenCode 2)
  *   src/host/reply-images.js      reads the local image files a reply shows
  *   src/host/conversation-links.js   links to the conversations a reply names

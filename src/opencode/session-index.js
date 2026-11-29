@@ -130,13 +130,14 @@ function createSessionIndex(deps) {
     return r.body ? JSON.parse(r.body) : null;
   }
 
-  /* Reads from the service, or from `privately` when there is no service or nothing answers at its address. */
+  /* Sends the request to the service, or calls `privately` when there is no service or nothing answers at its
+     address. */
   async function ask(svc, apiPath, privately, opts) {
     if (svc && svc.key !== deadKey) {
       try { return await fromService(svc, apiPath, opts); } catch (e) {
         if (!e || !NO_ANSWER.has(e.code)) throw e;
         deadKey = svc.key;
-        log(`OpenCode's background service does not answer at ${svc.url} (${e.code}); reading sessions from a private server`);
+        log(`OpenCode's background service does not answer at ${svc.url} (${e.code}); using a private server instead`);
       }
     }
     return privately();

@@ -51,8 +51,9 @@
  *   readRange  (path, startLine, endLine) => text or null: lines of a file named with @<path>#L.. in a message
  *   supervisor { badge(): { mode, ui }, open(sessionId, title, conversationId) }: badge() gives the language setting of
  *              the badge on a supervisor's message (auto, chinese or english) and VS Code's display language, sent to
- *              the page as 'supervisorBadge' when it loads and from postSupervisorBadge(); open() opens the supervisor's
- *              conversation for 'openSupervisor' { sessionId, title } and resolves to 'nowhere' when nothing lists it
+ *              the page as 'supervisorBadge' by postSupervisorBadge() when it loads and when the setting changes;
+ *              open() opens the supervisor's conversation for 'openSupervisor' { sessionId, title } and resolves to
+ *              'nowhere' when nothing lists it
  *
  * delivered(text) is called for a message that reaches the conversation without the page, such as one Agent Plus
  * delivers for a supervisor: while a turn runs, the page shows it queued, like a message sent from the box.

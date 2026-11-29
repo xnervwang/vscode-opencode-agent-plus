@@ -177,8 +177,8 @@
   }
 
   /* The badge's text in `lang`: `full`, and `short` for a narrow log; `open` for the link to the supervisor's
-     conversation. The badge reads as an instruction the supervisor gave this conversation, and
-     the title is shown as it is. */
+     conversation. The badge reads as an instruction the supervisor gave this conversation, and the title is shown as
+     it is. */
   function badgeWords(lang, title) {
     const name = String(title || '').trim();
     if (lang === 'zh') {
