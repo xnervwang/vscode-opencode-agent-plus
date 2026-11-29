@@ -1631,6 +1631,10 @@ button.pill:hover, .pill:hover {
 .send-btn:hover {
   background: var(--vscode-button-hoverBackground);
 }
+/* High contrast themes may give buttons no fill; VS Code outlines its own buttons there. */
+body.vscode-high-contrast .send-btn {
+  border: 1px solid var(--vscode-button-border, var(--vscode-contrastBorder, transparent));
+}
 #send.empty {
   opacity: 0.4;
 }
@@ -2165,6 +2169,8 @@ body.focus-view .focus-out {
   gap: 6px;
   min-width: 0;
   padding: 4px 8px;
+  /* The log's, which it sits over but is not part of. */
+  line-height: 1.5;
   background: var(--own-bg);
   color: var(--vscode-foreground);
   border: 1px solid color-mix(in srgb, var(--own) 28%, transparent);

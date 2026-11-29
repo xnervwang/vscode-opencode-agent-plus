@@ -282,6 +282,8 @@ test('the pinned prompt is the last of your messages scrolled out above, until t
   assert.equal(P.pinIndex([{ top: -300, bottom: -260 }, { top: -100, bottom: -60 }, { top: 500, bottom: 530 }], 40), 1);
   assert.equal(P.pinIndex([{ top: -100, bottom: -60 }, { top: 20, bottom: 50 }], 40), -1, 'the next one is coming in under the pin');
   assert.equal(P.pinIndex([{ top: -10, bottom: 20 }], 40), -1, 'still partly in sight');
+  assert.equal(P.pinIndex([{ top: -30, bottom: 1 }], 40), -1, 'a pixel of it still in sight');
+  assert.equal(P.pinIndex([{ top: -30, bottom: 0.046875 }, { top: 300, bottom: 330 }], 40), 0, 'a fraction of a pixel is out of sight');
   assert.equal(P.pinIndex([{ top: -100, bottom: -60 }], 40), 0, 'the last message of the conversation');
   assert.equal(P.pinIndex([], 40), -1);
   const asked = [];
