@@ -50,6 +50,7 @@ Intended differences aren't findings, but report defects such as unreadable acce
 - The right's slash list holds only OpenCode's commands, without Claude Code's groups and setting rows; the model, effort and mode are in the pills under the message box.
 - Only the last row of a reply on the right names the model; the other rows show their time and how long after the user's message they came.
 - Your messages on the right, and the copy pinned at the top, are filled with a faint tint of the theme's blue and outlined in it; Claude Code's are grey.
+- On the right, the conversation's title is on its editor tab. Claude Code has a thin title header above the conversation; the panel on the right has no header there.
 
 ## Verdict
 
