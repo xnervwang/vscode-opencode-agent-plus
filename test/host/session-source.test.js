@@ -311,7 +311,7 @@ test('with nothing else to show, OpenCode\'s part of Account & usage keeps one r
     'with today\'s cost, the part shows it as before');
 });
 
-test("today's statistics that could not be read are tried again after a minute, not with every reading of Account & usage", async () => {
+test("today's statistics that could not be read are tried again only after a minute", async () => {
   const clock = { at: Date.UTC(2026, 10, 26, 8, 30) };
   const { source, calls } = setup({ records: [rec('ses_a')], statsError: new Error('broken'), clock });
   const read = async () => { source.accountInfo({ sessionId: 'ses_a' }); for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 2)); };
@@ -357,7 +357,7 @@ test('no OpenCode: no rows and a short note with a download button; another fail
   assert.ok(nowhere.sessionsNotice().text.length <= 300, 'the note fits the 300 characters the list gives it');
 });
 
-test('with no background service, polling the database after Agent Plus reads the list and Account & usage starts no more private servers', async (t) => {
+test('with no background service, polling the database starts no more private servers', async (t) => {
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
@@ -404,10 +404,10 @@ test('with no background service, polling the database after Agent Plus reads th
     await poll.fn();
     await settle();
   }
-  assert.equal(runs, before, 'the polls find no change: each private read left only its own write');
+  assert.equal(runs, before, 'the polls find no change');
 });
 
-test('with no background service, changes made elsewhere within 30 seconds are announced and read once, the last of them included, and a change this window made is read at once', async (t) => {
+test('with no background service, changes made elsewhere are announced and read together once 30 seconds have passed, and a change this window made at once', async (t) => {
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
@@ -462,6 +462,6 @@ test('with no background service, changes made elsewhere within 30 seconds are a
   fs.writeFileSync(`${db}-wal`, 'renamed here');
   source.changed();
   await settle();
-  assert.equal(lists, before + 2, 'a change this window made is read at once');
+  assert.equal(lists, before + 2);
   assert.equal(shown, 'T4');
 });

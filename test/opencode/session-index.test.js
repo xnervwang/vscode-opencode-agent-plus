@@ -135,15 +135,15 @@ function twoWindows(t, clock = { at: 1e12 }) {
   return { a: make(), b: make(), calls, db, clock };
 }
 
-test("a private server's own write to the database is not a change to read again for, in this window or another", async (t) => {
+test("a private server's own write to the database is not taken for a change, in this window or another", async (t) => {
   const { a, b, calls } = twoWindows(t);
   const before = await a.stamp();
   await a.list({ folders: ['/w'] });
   assert.equal(calls.length, 1);
-  assert.equal(await a.stamp(), before, 'the stamp is the one from before the read');
+  assert.equal(await a.stamp(), before, 'the read leaves the stamp unchanged');
   await a.list({ folders: ['/w'] });
   await a.all();
-  assert.equal(calls.length, 1, 'the read is not taken for a change');
+  assert.equal(calls.length, 1);
   await b.list({ folders: ['/w'] });
   assert.equal(calls.length, 2, 'the other window reads once');
   await a.list({ folders: ['/w'] });
@@ -155,7 +155,7 @@ test("a private server's own write to the database is not a change to read again
   assert.equal(calls.length, 3, 'nor a reading of the statistics');
 });
 
-test('a write by anyone else, or a turn marked seen, is still read again for in every window', async (t) => {
+test('a write by anyone else, or a turn marked seen, is still taken for a change in every window', async (t) => {
   const { a, b, calls, db, clock } = twoWindows(t);
   await a.list({ folders: ['/w'] });
   await b.list({ folders: ['/w'] });
@@ -169,16 +169,16 @@ test('a write by anyone else, or a turn marked seen, is still read again for in 
   const n = calls.length;
   clock.at += HOLD_MS;
   await b.list({ folders: ['/w'] });
-  assert.equal(calls.length, n + 1, 'marking a turn seen is a change the other window reads');
+  assert.equal(calls.length, n + 1, 'the other window reads a turn marked seen');
 });
 
-test('with no background service, a change made elsewhere is read at most 30 seconds after the last private read, and one this window made at once', async (t) => {
+test('with no background service, a change made elsewhere waits until 30 seconds after the last private read, and fresh: true reads at once', async (t) => {
   const { a, calls, db, clock } = twoWindows(t);
   await a.list({ folders: ['/w'] });
   assert.equal(calls.length, 1);
   fs.writeFileSync(`${db}-wal`, 'one');
   await a.list({ folders: ['/w'] });
-  assert.equal(calls.length, 1, 'the rows read before stand in');
+  assert.equal(calls.length, 1, 'the last rows read are returned');
   assert.equal(await a.holding(), HOLD_MS);
   clock.at += 20000;
   fs.writeFileSync(`${db}-wal`, 'two');
@@ -186,7 +186,7 @@ test('with no background service, a change made elsewhere is read at most 30 sec
   assert.equal(calls.length, 1);
   assert.equal(await a.holding(), HOLD_MS - 20000);
   await a.list({ folders: ['/w'], fresh: true });
-  assert.equal(calls.length, 2, 'a change this window made is read at once');
+  assert.equal(calls.length, 2);
   fs.writeFileSync(`${db}-wal`, 'three');
   clock.at += HOLD_MS - 1;
   await a.all();
@@ -194,7 +194,7 @@ test('with no background service, a change made elsewhere is read at most 30 sec
   clock.at += 1;
   await a.all();
   assert.equal(calls.length, 3, 'read once the wait is over');
-  assert.equal(a.readStamp(), await a.stamp(), 'the rows are of the database as it is now');
+  assert.equal(a.readStamp(), await a.stamp(), 'the rows match the database\'s current stamp');
 });
 
 test('with a background service running, every change is read at once', async (t) => {

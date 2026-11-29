@@ -109,7 +109,7 @@ async function run(t) {
   if (real) check(diffBtn >= 1, 'the answered permission request keeps its View diff button', diffBtn);
   await toUser(2);
   await picture('g02-edit-dark', { features: ['edit diff in the tool row'], part: EDITOR,
-    expect: `An edit tool row opened under its time: the row reads the tool's name, the file and a green "+n" (and a red "-n" when lines were removed); the open box shows the changed lines, removed ones on a red background with "-", added ones on a green background with "+"${real ? ', with line numbers at the left' : ''}, no IN row.${real ? '' : ' Under it a write row ("300 lines") opened to green lines; their end and an apply_patch row below follow in the next picture.'}` });
+    expect: `An edit tool row opened under its time: the row reads the tool's name, the file and a green "+n" (and a red "-n" when lines were removed); the open box shows the changed lines, removed ones on a red background with "-", added ones on a green background with "+"${real ? ', with line numbers at the left' : ''}, no IN row.${real ? '' : ' Under it a write row ("300 lines") opened to green lines; the next picture shows where they end and the apply_patch row below.'}` });
 
   /* Scrolls down to the end of the edit rows for the next picture. */
   await chat.evaluate(() => { const rows = [...document.querySelectorAll('#log .tool:not(.subagent)')].filter((e) => !e.querySelector('.tool-diff').hidden); const e = rows.pop(); const l = document.getElementById('log');
@@ -225,9 +225,9 @@ async function run(t) {
   const pinned = await pinState();
   check(!!past && pinned.shown && pinned.text === past.text, 'scrolled past your message, it stays pinned at the top of the log', { past, pinned });
   check(!!pinned.message && pinned.paint.fill === pinned.message.fill && pinned.paint.bar === pinned.message.bar,
-    'the pinned box has the fill and the bar of the message it holds', pinned);
+    'the pinned box has the same fill and bar as the message it shows', pinned);
   await picture('g06-pinned-dark', { features: ['pinned prompt'], part: EDITOR,
-    expect: 'At the top of the conversation, over its rows, a box like your messages (the same blue bar down its left edge and faint blue fill, its small time before the text) holds your message, which has scrolled out of view; its reply is visible below.' });
+    expect: 'At the top of the conversation, over its rows, a box holds your message, which has scrolled out of view. It looks like your messages: the same blue bar down its left edge, the same faint blue fill and its small time before the text. Its reply is visible below.' });
   if (pinned.shown) {
     await chat.click('#pinned');
     await sleep(500);
@@ -315,7 +315,7 @@ async function run(t) {
   if (chat) {
     await toUser(1);
     await picture('g01-code-light', { features: ['code highlighting'], part: EDITOR,
-      expect: 'The light theme. The code blocks of the first reply use its colours: keywords dark blue, strings dark red, numbers dark green, comments green and italic, the names of the functions defined purple, all readable on the light grey block.' });
+      expect: 'The light theme. The code blocks of the first reply use its colours: keywords dark blue, strings dark red, numbers dark green, comments green and italic, the names in function definitions purple, all readable on the light grey block.' });
     await toUser(2);
     await picture('g02-edit-light', { features: ['edit diff in the tool row'], part: EDITOR,
       expect: 'The light theme. The edit row is open and shows its change: removed lines on a pale red background with "-", added ones on a pale green background with "+", readable dark text; its row shows a green "+n" and a red "-n".' });

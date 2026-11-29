@@ -664,8 +664,8 @@ async function main() {
             summary: p.querySelector('.perm-title .perm-summary').textContent, what: what.hidden ? '' : what.textContent } : null;
         });
         check(!!box && box.label === 'Allow' && box.tool === 'edit_file?' && !box.summary && box.what === 'Edit sum.js',
-          'the request asks its question on a line of its own and names the call on the line below, as Claude Code does', box);
-        const waitIcon =await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return /tab-waiting-dark-/.test(i) ? i : null; }, 10000);
+          'the request\'s first line is the question and the line below names the call, as in Claude Code', box);
+        const waitIcon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return /tab-waiting-dark-/.test(i) ? i : null; }, 10000);
         check(!!waitIcon, "while it waits, the chat tab's icon is the logo with a red dot", waitIcon || await iconOf((await tabOf(sessionId) || {}).label || ''));
         await shot('03-permission', { features: ['streamed reply', 'tool rows', 'permission request'],
           expect: 'The user message "Hello there, please fix the failing test" in a box with a blue bar down its left edge; below it a reasoning block and a reply that starts "I\'ll look at the test first.", each on the thin line down the left with a dot; a read_file tool row (green dot, "2 lines"), an edit_file row still running (blue dot); and, right above the message box, a framed permission box: "Allow edit_file?" in bold, "Edit sum.js" on the line below it, then the numbered rows 1 Allow once (highlighted), 2 Allow in this project, 3 Deny and a View diff row.',
@@ -842,7 +842,7 @@ async function main() {
               const icon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : 'no such tab'; return i === 'no such tab' ? null : i; }, 3000, 200);
               waitIcons.push(icon || 'no such tab');
               await shot(`${name}-permission`, { features: ['tool call', 'permission request'],
-                expect: 'The user message, a tool row, and right above the message box (the plan bar may sit between them) the permission box: "Allow <tool>?", the command it asks about on a line of its own in a monospaced font, then the numbered rows 1 Allow once (highlighted), 2 Allow in this project and 3 Deny.',
+                expect: 'The user message, a tool row, and the permission box right above the message box (the plan bar may sit between them): "Allow <tool>?", the command it asks about on a line of its own in a monospaced font, then the numbered rows 1 Allow once (highlighted), 2 Allow in this project and 3 Deny.',
                 part: '#workbench\\.parts\\.editor' });
             }
             await button.click();
@@ -977,7 +977,7 @@ async function main() {
                 /* Once it has done something, so the box has a last line to show. */
                 await until(() => chat.evaluate(() => { const l = document.querySelector('#log .tool .child.state-running .child-last'); return !!l && !!l.textContent; }), 5000);
                 await shot('04f0-subagent-running', { features: ['subagent progress'],
-                  expect: 'Under the subagent\'s task row a framed box: an IN row with the prompt it gave the subagent on one line (about running sleep 8, perhaps cut short with an ellipsis), and an OUT row with the call\'s result (it started the subagent in the background). Below the box, not framed, "Subagent:" with the subagent\'s title, "Running…", and the last thing it did (such as a shell sleep command), maybe with "Its steps (n)"; a permission box for its shell command may be there too, tagged "#from subagent".',
+                  expect: 'Under the subagent\'s task row a framed box: an IN row with the prompt it gave the subagent on one line (about running sleep 8), and an OUT row with the call\'s result (it started the subagent in the background). Below the box, not framed, "Subagent:" with the subagent\'s title, "Running…", and the last thing it did (such as a shell sleep command), maybe with "Its steps (n)"; a permission box for its shell command may be there too, tagged "#from subagent".',
                   part: '#workbench\\.parts\\.editor' });
               }
             };
@@ -1018,7 +1018,6 @@ async function main() {
             const fromSub = await chat.evaluate(() => [...document.querySelectorAll('#log .permission .from-sub')].filter((e) => !e.hidden).map((e) => e.textContent));
             check(runningShot && !!card && card.tools.length > 0 && fromSub.length > 0,
               "the subagent's box showed it running and then done with its steps, and its request said it came from the subagent", { runningShot, card, fromSub });
-            /* The call's own box: the prompt on one line until it is clicked, and the result the call got back. */
             const promptBox = () => chat.evaluate(() => {
               const t = [...document.querySelectorAll('#log .tool.has-prompt')].pop();
               const pre = t && t.querySelector('.tool-body > .tool-in pre');
@@ -1033,7 +1032,7 @@ async function main() {
             const refolded = await until(async () => { const v = await promptBox(); return v && !v.open ? v : null; }, 5000);
             check(!!folded && !!folded.prompt && folded.wrap === 'nowrap' && !folded.open && folded.shown && !!folded.result
               && (real || (/sleep 8/.test(folded.prompt) && /Started the subagent/.test(folded.result))) && !!unfolded && unfolded.wrap === 'pre-wrap' && !!refolded && refolded.wrap === 'nowrap',
-            "the subagent's call shows the prompt it gave, on one line until clicked, and the result it got back", { folded, unfolded, refolded });
+            "the subagent's call shows its prompt, folded to one line until clicked, and its result", { folded, unfolded, refolded });
             /* Opening the steps lengthens the log above its end and pushes the end below the view, so this takes two pictures. */
             await chat.evaluate(() => {
               const c = [...document.querySelectorAll('#log .tool .child')].pop();
@@ -1041,7 +1040,7 @@ async function main() {
               if (c) log.scrollTop += c.closest('.tool').getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
             });
             await shot('04f-subagent', { features: ['subagent progress'],
-              expect: 'The log scrolled up toward the subagent\'s task row, as far as it goes, the row with its framed box of an IN row (the prompt, on one line) and an OUT row (the call\'s result), and below the box, not framed, "Subagent:" with the subagent\'s title, "Done", its last line, and "Its steps (n)" opened, listing its steps (a shell sleep command among them). Below it the short reply of that turn, then possibly the notice that OpenCode started a turn on its own and, in that turn, a shell row or an answered permission row (allowed once) tagged "#from subagent …".',
+              expect: 'The log scrolled up toward the subagent\'s task row, as far as it goes. The row\'s framed box shows the prompt after IN, on one line, and the call\'s result after OUT; below the box, not framed, "Subagent:" with the subagent\'s title, "Done", its last line, and "Its steps (n)" opened, listing its steps (a shell sleep command among them). Below it the short reply of that turn, then possibly the notice that OpenCode started a turn on its own and, in that turn, a shell row or an answered permission row (allowed once) tagged "#from subagent …".',
               part: '#workbench\\.parts\\.editor' });
             await chat.evaluate(() => { const log = document.getElementById('log'); log.scrollTop = log.scrollHeight; });
             await shot('04f2-subagent-reply', { features: ['turn OpenCode started itself'],
@@ -1126,9 +1125,9 @@ async function main() {
               const counted = await until(async () => { const p = await parts(); return p && p.ask === '2 to decide' && p.bubbles.length === 4 ? p : null; }, 20000);
               check(!!counted && counted.bubbles.join() === 'doing 1,waiting 1,discussing 1,todo 2' && counted.plan && counted.chevron,
                 'the plan bar counts the two rows waiting for the answer only in "2 to decide", and the other doing, waiting, discussing and todo rows in a bubble per state', counted);
-              /* The colours as drawn: each bubble's icon against its state's theme colour and whether it is grey, its tint over
-                 the bar, "to decide"'s fill against the amber of discussing and its words against the fill, and waiting
-                 against discussing. */
+              /* The colours as drawn: for each bubble, how far its icon is from its state's theme colour, whether the
+                 icon is grey, and its tint over the bar; how far "to decide"'s fill is from the amber of discussing, and
+                 the contrast of its words. */
               const colours = () => chat.evaluate(() => {
                 const parse = (c) => {
                   const n = (String(c).match(/[\d.]+/g) || []).map(Number);
@@ -1183,7 +1182,7 @@ async function main() {
                 looks.push({ theme, themed: !!themed, colours: c, entry: e });
                 if (name) {
                   await shot(name, { features: ['plan bar', 'plan bar bubbles'],
-                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2 (the light high contrast theme gives these its own darker colours, its amber a deep brown); the grey clock's tint is the palest of the four. Far right a solid pill with a question mark and "2 to decide", in the amber of the speech bubble: dark words on it, or in the light high contrast theme white words on its deep brown; then an arrow. The four bubbles are easy to tell apart, and only the speech bubble and "to decide" share the amber.`,
+                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2; the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. The light high contrast theme has its own darker colours for all of these, its amber a deep brown. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber.`,
                     part: '#workbench\\.parts\\.editor' });
                 }
                 if (status) {
@@ -1197,7 +1196,7 @@ async function main() {
                 && l.colours.bubbles.waiting.grey && !l.colours.bubbles.doing.grey && !l.colours.bubbles.discussing.grey
                 && l.colours.ask.off <= 2 && l.colours.ask.words >= 4.5;
               check(looks.every((l) => !/High Contrast/.test(l.theme) || good(l)) && looks.filter((l) => !/High Contrast/.test(l.theme)).every(good),
-                "each bubble's icon is its state's theme colour, waiting's a neutral grey, on a tint that stands out from the bar, and \"to decide\" is the amber of discussing with text at a contrast of 4.5:1 or more, in every theme", looks.map((l) => [l.theme, l.colours]));
+                "each bubble's icon has its state's theme colour (waiting's is a neutral grey) and its tint stands out from the bar, and \"to decide\" is the amber of discussing with text at a contrast of 4.5:1 or more, in every theme", looks.map((l) => [l.theme, l.colours]));
               const light = looks.find((l) => l.theme === 'Default Light Modern');
               check(!!light && light.colours.waitingVsDiscussing >= 10, 'in the light theme the waiting and the discussing bubbles have clearly different tints', light && light.colours);
               check(looks.filter((l) => l.entry).length === 3 && looks.filter((l) => l.entry).every((l) => /rgba\(0, 0, 0, 0\)|transparent/.test(l.entry.background) && l.entry.contrast >= 4.5),
@@ -1383,9 +1382,9 @@ async function main() {
               return { calls: calls.length, asked: c ? c.querySelector('.perm-title .perm-summary').textContent : '', time: c ? c.querySelector('.meta .time').textContent : '' };
             });
             check(askedOnce.calls === 0 && /red|blue/i.test(askedOnce.asked) && /→/.test(askedOnce.time),
-              "the question shows once: its row stands in the question tool's place, names the question and ends when the call does", askedOnce);
+              "the question shows once, in place of the question tool's row", askedOnce);
             await shot('12b-answered', { features: ['question answered'],
-              expect: 'The answered question is one row in the log, like a tool row, and no question tool row repeats it: its time on a line of its own (a start and an end time), then "Question" in bold with the question about red or blue in grey, "Answered: … Blue" under that, then a framed copy of the form: Blue\'s choice is checked and in bold, the other choice is faded (an own-answer box left empty may be left out), and there are no buttons; below it the reply "Blue" (or "blue"), its time followed by the figures.',
+              expect: 'The answered question appears once in the log, with no question tool row above it: its time on a line of its own (a start and an end time), then "Question" in bold with the question about red or blue in grey, "Answered: … Blue" under that, then a framed copy of the form: Blue\'s choice is checked and in bold, the other choice is faded (an empty box for your own answer may be missing), and there are no buttons; below it the reply "Blue" (or "blue"), its time followed by the figures.',
               part: '#workbench\\.parts\\.editor' });
           }
 

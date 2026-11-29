@@ -138,8 +138,8 @@ function createSessionSource(deps) {
   let pages = null;
   let timers = [];
   let dbStamp = '';
-  /* Set by a change this window made (changed(), an action): the next reading takes in OpenCode's database at once,
-     where a change made elsewhere may wait (session-index.js holding()). */
+  /* Set when this window makes a change (changed() or an action): the next reading takes in OpenCode's database at
+     once, where a change made elsewhere may wait (session-index.js holding()). */
   let own = false;
   const takeOwn = () => { const v = own; own = false; return v; };
   let today = { day: 0, at: 0, stats: null };
@@ -202,7 +202,7 @@ function createSessionSource(deps) {
         const day = startOfDay(t, zone);
         if (today.day !== day || t - today.at > 60000) {
           try { today = { day, at: t, stats: await deps.stats(day, t, zone) }; statsFailed = false; } catch (e) {
-            /* Tried again after the same minute as a reading that worked: each try can start a private server. */
+            /* A failed reading also waits a minute before the next try: each try can start a private server. */
             today = { day, at: t, stats: today.day === day ? today.stats : null };
             statsFailed = true;
             log(`reading OpenCode's statistics failed: ${e.message}`);
@@ -339,7 +339,7 @@ function createSessionSource(deps) {
     if (deps.git) {
       for (const cwd of new Set(records.map((r) => r.cwd).filter(Boolean))) branches.set(cwd, await deps.git.branchOf(cwd).catch(() => ''));
     }
-    /* The stamp of the rows just listed: when they stood in for a change still waiting, the poll announces it later. */
+    /* The stamp of the rows just listed, which is older than the database's while a change waits. */
     if (typeof deps.index.readStamp === 'function') dbStamp = deps.index.readStamp() || dbStamp;
     else if (typeof deps.index.stamp === 'function') dbStamp = await deps.index.stamp().catch(() => dbStamp);
     return records.map((r) => rowOf(r, known, far, trees, branches));

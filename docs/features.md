@@ -24,7 +24,9 @@ The `todowrite` row starts open with one item per line: a filled blue circle mar
 
 By default, OpenCode asks you before it edits files, runs commands, fetches web pages, or reads or writes files outside the project. OpenCode Agent Plus keeps a separate folder outside the project for each conversation. Under the default rules, OpenCode can write to [the conversation's own folder](#links-and-images-in-replies) without asking.
 
-When OpenCode asks for permission, a framed box just above the input box starts with a question in bold, such as "Allow edit_file?". The next row shows what the call will do: a command in a monospace font or a summary such as "Edit sum.js". If the command has a description, it appears on a grey row below. The last three rows show your choices: 1 Allow once, 2 Allow in this project and 3 Deny. When the input box does not have focus, you can press 1, 2 or 3 to answer. The request then appears as a single row in the conversation showing your choice.
+When OpenCode asks for permission, a framed box just above the input box starts with a question in bold, such as "Allow edit_file?". When OpenCode asks to run a shell command, the prompt shows the command as typed in a monospace font below the question. If the command has a description, it appears on a grey line below the command. For other requests, you see a short summary such as "Edit sum.js".
+
+Choose from the three options below: 1 Allow once, 2 Allow in this project and 3 Deny. When the input box does not have focus, you can press 1, 2 or 3 to answer. The request then appears as a single row in the conversation showing your choice.
 
 If you choose Allow in this project, OpenCode saves the pattern the request names, such as a command or file path. It then allows matching requests without asking in any conversation in this project, even after OpenCode restarts. If the request names no pattern, your choice allows only that request.
 
@@ -34,7 +36,11 @@ The `opencodeAgentPlus.opencode.askPermissions` setting applies these defaults i
 
 ### Questions from the Model
 
-On [OpenCode 2.4.1 or later](setup.md#what-needs-opencode-2), questions from the model appear in a form. For a single-choice question, you can pick an option or type your own answer in the box. Other questions let you choose multiple options or ask for a yes/no answer, a number, or text. The conversation shows that it is waiting for your answer. Cancel ends the turn; you cannot skip a single question. While a question waits for your answer, it appears only in the box above the message box. After you answer, it appears once in the conversation, in a row that replaces the question tool's call. The row shows the time, "Question" and the question itself. An "Answered:" line shows your answer, with a copy of the form as you answered it below.
+On [OpenCode 2.4.1 or later](setup.md#what-needs-opencode-2), questions from the model appear in a form. For a single-choice question, you can pick an option or type your own answer in the box. Other questions let you choose multiple options or ask for a yes/no answer, a number, or text. The conversation shows that it is waiting for your answer. Cancel ends the turn; you cannot skip a single question.
+
+You see the pending question only in the box above the input box. The model opens the form by calling OpenCode's question tool. Once you answer, a single row shows the question in place of the tool call's usual row.
+
+The first line shows when the model asks the question and how much time passes between your message at the start of this turn and the question. When the tool call ends, an arrow and the end time appear on the same line. Below that line, you see the bold label "Question" and the question in grey. The "Answered:" line shows your answer. Below it is a copy of the completed form.
 
 ## Writing a Message
 
@@ -59,6 +65,10 @@ Paste images into the input box, drop image files onto it, or use its + button t
 With `opencodeAgentPlus.useCtrlEnterToSend` on, Enter starts a new line and Ctrl+Enter (Cmd+Enter on macOS) sends.
 
 If you send a message while a turn is running, it waits in a "Queued" row until the turn ends, then sends. Click Stop to end the turn. You can also press Esc while the chat page has focus. If a list or box is open, Esc closes it first.
+
+If the turn is still running 10 seconds after you click Stop or press Esc, OpenCode Agent Plus ends it. The chat page then shows this notice at the end of the turn: "OpenCode did not stop the turn within 10 seconds, so it was ended here." OpenCode Agent Plus restarts OpenCode at once if no other conversation in this window has a turn running, or once those turns end.
+
+If you send a message in this conversation before OpenCode restarts, the message waits. You can click Stop while it waits to end that message's turn immediately without sending it to OpenCode. Otherwise, OpenCode Agent Plus sends the waiting message automatically.
 
 ## Models, Modes and Reply Figures
 
@@ -113,7 +123,7 @@ The list opens over the conversation; type in the box at the top marked "Filter 
 
 ### Subagents Filter
 
-Use the Subagents button under the input box to hide subagent activity, including tool calls. This also hides the [status line and steps](#subagents-and-background-work) below the call that started each subagent. The call's box stays visible with the prompt and result. Requests from subagents stay visible while they wait for you. The button then reads "Subagents hidden (n)", where n is the number of subagent rows it hides or folds.
+Use the Subagents button under the input box to hide subagent activity, including tool calls. This also hides the [status line and steps](#subagents-and-background-work) below the call that started each subagent. You can still read the prompt and result in the call's box. Requests from subagents stay visible while they wait for you. The button then reads "Subagents hidden (n)", where n is the number of subagent rows it hides or folds.
 
 ### Focus View
 
@@ -167,7 +177,11 @@ To copy the whole conversation, right-click the conversation row in Agent Plus's
 
 A pill with a green dot in the row of buttons under the input box counts running subagents and any shell commands still running in the background. For example, you might see "1 subagent, 1 command running". Click the pill to open a list above the input box. Each item shows its kind, command or title, process ID and start time. Selecting an item scrolls the conversation to its row. OpenCode reports when commands its shell tool moves to the background start and end. On Linux, OpenCode Agent Plus checks for detached commands and `opencode run` processes when a turn starts or ends and when you open the background list. While any of those processes are running, it checks again every 30 seconds so the list and pill update when they end.
 
-In OpenCode 2, the tool row that started a subagent has a box with the prompt it sent and the result the subagent returned. The prompt is folded to one line. Click it to see the full prompt. A line below the box shows the subagent's title and status and, while it runs, its latest step. When the subagent finishes, the line omits the last step if the result already includes it. Expand "Its steps (n)", where n counts all of the subagent's steps, to see the last 60 entries, including tool calls and text. Agent Plus's Conversations list hides subagent sessions (the conversations subagents run in) by default along with other background conversations (see [Finding a conversation](#finding-a-conversation) to show them), and replies omit subagent sessions from their links to other conversations. On OpenCode 1, OpenCode Agent Plus does not distinguish subagent conversations from other conversations.
+In OpenCode 2, the tool row for the call that starts a subagent has a box showing the prompt it sends to the subagent and its own result. If the call starts the subagent in the background, its result says only that the subagent started. The prompt is folded to one line. Click it to see the full prompt. A line below the box shows the subagent's title and status and, while it runs, its latest step. When the subagent finishes, the line omits the last step if the result already includes it.
+
+Expand "Its steps (n)", where n counts all of the subagent's steps, to see the last 60 entries, including tool calls and text.
+
+Agent Plus's Conversations list hides subagent sessions (the conversations subagents run in) by default along with other background conversations (see [Finding a conversation](#finding-a-conversation) to show them), and replies omit subagent sessions from their links to other conversations. On OpenCode 1, OpenCode Agent Plus does not distinguish subagent conversations from other conversations.
 
 A subagent or background command finishing can trigger a new turn. The page shows a separate turn with the line "OpenCode started this turn on its own, for a background subagent or command." During the turn, the conversation appears as working. If you aren't viewing it when the reply arrives, the reply counts as unread. The turn's cost is still unknown when it ends; the next time OpenCode reports usage, that cost is added to the conversation cost you see in the figures on each reply.
 
@@ -197,12 +211,15 @@ By default, Agent Plus hides background conversations: subagent sessions, sessio
 
 The Conversations list shows turns running in this or another VS Code window, OpenCode's terminal interface or OpenCode's background service, which runs turns for OpenCode's terminal, web and desktop clients.
 
+When OpenCode's background service is not running, OpenCode Agent Plus starts a short-lived OpenCode process each time it reads the Conversations list, which costs most of a second of CPU. OpenCode Agent Plus therefore groups changes from OpenCode's terminal interface, `opencode run` or another program and reads them together no sooner than 30 seconds after it last read the Conversations list for any reason.
+
+OpenCode Agent Plus reads changes immediately when you start or rename a conversation in this window, a reply is marked as read, a turn starts or ends, or you act on the Conversations list. With OpenCode's background service running, it reads changes from other programs just as soon as changes in this window.
+
 A dot or ring on the OpenCode mark shows the conversation's state:
 
 - A green dot means a turn is running.
 - A green ring means the turn has ended, but work it started is still running. This can be a command moved to the background, a subagent or, on Linux, a detached command or an `opencode run`.
-- A red dot means a permission request or question is waiting for you.
-- A red dot means the conversation's work plan has a question for you. See [Work Plan and Plan Bar](#work-plan-and-plan-bar).
+- A red dot means a permission request or question is waiting for you, or the conversation's work plan has a question for you. See [Work Plan and Plan Bar](#work-plan-and-plan-bar).
 - A red ring means there's a plan question and a turn is still running.
 
 A dimmed row with an outlined stripe at the start means the conversation is open in another VS Code window or a tab of OpenCode's terminal interface, or `opencode run` is running it. The status dot stays at full brightness. Hover over the row to see the VS Code window's name or the terminal, folder, and process ID.

@@ -102,7 +102,7 @@ async function run(t) {
     'prefill sends nothing: the text stays in the box and the conversation has no new message from the user',
     { usersBefore, lastBefore, lastOpened, lastAfter, after: after && { value: after.value, users: after.users } });
   await shot('15-prefill', { features: ['prefill'],
-    expect: `The chat tab in front is the conversation prefill reopened, its message box holding "${want}" with the caret after it (the caret may be hidden while it blinks); the conversation above ends with its last reply, with no new message from the user after it.`,
+    expect: `The chat tab in front is the conversation prefill reopened, its message box holding "${want}" with the caret after it (the caret may be hidden while it blinks); the conversation above still ends with its last reply.`,
     part: '#workbench\\.parts\\.editor' });
   if (after) await setBox(after.f, '');
 

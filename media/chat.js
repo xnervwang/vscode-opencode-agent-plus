@@ -206,8 +206,6 @@
       desc: command && detail !== command ? detail : '', detail: !command && detail !== summary ? detail : '' };
   }
 
-  /* Whether a subagent's last step gets a line of its own: while it runs, and after that unless the result of the call
-     that started it already holds that line (its last line may be cut short with an ellipsis). */
   function childLastShown(child, result) {
     const last = String((child && child.last) || '');
     if (!last) return false;
@@ -710,7 +708,6 @@
     };
   }
 
-  /* Puts the answer the host kept for a question back into its form, for a row drawn again from the state. */
   function restoreAnswer(entry, item) {
     const prefix = `${item.requestId}:`;
     for (const i of entry.inputs || []) {
@@ -895,7 +892,7 @@
         entry.cancel.title = 'Stops the turn without answering';
         entry.actions.append(entry.submit, entry.cancel);
         entry.hint = el('div', 'prompt-hint', 'Esc stops the turn');
-        /* Answered, the row says how it ended under its title and above the form, as Claude Code's Question row does. */
+        /* How it ended goes under the title and above the form, as on Claude Code's Question row. */
         entry.result = el('div', 'perm-result');
         entry.el.append(meta, entry.heading, entry.result, entry.form, entry.errors, entry.actions, entry.hint);
         break;
@@ -1023,7 +1020,6 @@
       case 'tool': {
         const prompt = typeof item.prompt === 'string' ? item.prompt : null;
         entry.el.className = `tool tl state-${item.state}${entry.open ? ' open' : ''}${prompt != null ? ' has-prompt' : ''}`;
-        /* The question tool's question is drawn once, on its own row in this call's place. */
         entry.el.hidden = !!item.questionItem;
         stampIn(entry.time, item);
         if (item.doneAt) entry.time.textContent = `${stamp(item.at)}→${clock(item.doneAt)}`;
@@ -1049,7 +1045,7 @@
         entry.inBox.hidden = prompt != null ? !prompt : !item.input || item.input === '{}' || !!change || !!todos;
         entry.outBox.hidden = !result || (!!todos && item.state !== 'error');
         entry.outPre.textContent = result;
-        /* A subagent's call shows the prompt it gave and the result it got back, the prompt on one line until opened. */
+        /* A subagent's call shows the prompt it gave, on one line until opened, and the result it got back. */
         if (prompt != null) entry.head.title = entry.open ? 'Fold the prompt' : 'Show the whole prompt';
         else entry.head.title = entry.open ? 'Hide the input and result' : 'Show the input and result';
         if (item.state === 'error' && (!prev || prev.state !== 'error')) setOpen(entry, true);
@@ -1097,7 +1093,6 @@
         break;
       }
       case 'question': {
-        /* Answered, its time line reads like a tool row's: the delay after the message, and when its call ended. */
         if (item.decision) stampIn(entry.time, item);
         else entry.time.textContent = stamp(item.at);
         if (item.decision && item.doneAt) entry.time.textContent = `${stamp(item.at)}→${clock(item.doneAt)}`;
@@ -2315,7 +2310,7 @@
       if (holder) api.postMessage({ type: 'rewind', itemId: holder.dataset.id });
       return;
     }
-    /* A folded prompt opens where it is clicked; an open one stays open, so its text can be selected. */
+    /* A click on a folded prompt opens it; on an open one it does nothing, so the text can be selected. */
     const folded = target.closest('.tool.has-prompt:not(.open) > .tool-body > .tool-in');
     if (folded) {
       const entry = nodes.get(folded.closest('[data-id]').dataset.id);

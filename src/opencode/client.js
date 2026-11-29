@@ -67,8 +67,9 @@ function createConnection(child, opts = {}) {
     if (msg.error) p.reject(new RpcError(msg.error, p.method)); else p.resolve(msg.result);
   }
 
-  /* Only the new chunk is searched for line ends, and a line not ended yet is kept in pieces: a line of several
-     megabytes (a replayed image) arrives in many chunks, and searching all of it again for each one takes seconds. */
+  /* Search only the new chunk for line ends, and keep the start of an unfinished line as pieces, joined once it ends: a
+     line of several megabytes (a replayed image) arrives in many chunks, and searching all of it again for each one
+     takes seconds. */
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', (chunk) => {
     let from = 0;

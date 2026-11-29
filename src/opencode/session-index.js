@@ -19,16 +19,16 @@
  * session.list filters a folder by exact match, so the whole list is read a page at a time and filtered here, which keeps
  * the folders below a workspace folder. It is read again only once OpenCode's database has changed.
  *
- * A private server writes the database as it starts (2.4.1 renews a lease row in its kv table), so each private read
- * would look like a change to read again for, here and in every other window. A private run that only reads records the
- * database's stamp before and after it, here and in `readsFile`, which every window shares, and stamp() gives a stamp
- * such a run left as the one before it. A write by someone else during that run (about half a second) is seen with the
- * next one.
+ * A private server writes the database as it starts (2.4.1 renews a lease row in its kv table), so without more, every
+ * private read would make this window and every other one see a change and read again. A private run that only reads
+ * records the database's stamp before and after it, here and in `readsFile`, which every window shares; stamp() maps a
+ * stamp such a run left back to the one before it. A write by someone else during that run (about half a second) goes
+ * unseen until something other than a private read writes the database again.
  *
  * Each private read costs most of a second of CPU, and while a turn runs anywhere OpenCode writes the database all the
- * time. So with no background service, a change is read at most every HOLD_MS after the last private read of the list,
- * the rows read before standing in meanwhile (holding() says how long yet); all({ fresh: true }), for a change this
- * window made, reads at once.
+ * time. So with no background service, a change is read no sooner than HOLD_MS after the last private read of the
+ * list; until then the rows read last are returned, and holding() gives the time left. all({ fresh: true }) reads at
+ * once, for a change this window made.
  */
 const fsDefault = require('fs');
 const path = require('path');
@@ -37,7 +37,6 @@ const httpDefault = require('http');
 const PAGE = 1000;
 const MOST = 20000;
 const SERVICE_TIMEOUT_MS = 5000;
-/* How many of the stamps private reads left are kept. */
 const READS_KEPT = 50;
 const HOLD_MS = 30000;
 /* Errors that mean nothing serves the address in service.json, as opposed to a service that answered with an error. */
@@ -109,7 +108,7 @@ function toRecord(row) {
  *   request          optional (url, { method, headers, body, timeout }) => Promise<{ status, body }>, plain HTTP
  *   store()          optional: Promise of null, or of a backend's own records ({ rows(), view(id, idle), stats(from, to) },
  *                    rows in the shape of session.list's), used instead of OpenCode's
- *   readsFile        optional: the file, shared by the windows, of the stamps private reads left
+ *   readsFile        optional: the file the windows share, holding the stamps of their private reads
  *   fs, platform, now, log
  */
 function createSessionIndex(deps) {
@@ -124,7 +123,6 @@ function createSessionIndex(deps) {
   let reading = null;
   /* Address, process and modification time of the service.json whose service did not answer. */
   let deadKey = '';
-  /* The stamp each private read left -> the stamp before it, with the other windows' from readsFile. */
   const left = new Map();
 
   function readsLeft() {
@@ -194,7 +192,7 @@ function createSessionIndex(deps) {
   async function fromPrivate(params, { operation = 'session.list', data } = {}) {
     const found = await deps.found();
     const args = ['api', operation, ...params.flatMap(([k, v]) => ['--param', `${k}=${v}`]), ...(data === undefined ? [] : ['-d', JSON.stringify(data)]), '--standalone'];
-    /* Marking a turn seen is a change the other windows read; the rest only read. */
+    /* session.view marks a turn seen, a change the other windows have to read; the other operations only read. */
     const reads = operation !== 'session.view';
     const before = reads ? await rawStamp() : '';
     try {
@@ -241,7 +239,7 @@ function createSessionIndex(deps) {
     return `${one(p.db)}|${one(`${p.db}-wal`)}`;
   }
 
-  /* The same, with the writes of private reads left out. */
+  /* rawStamp() with the writes of private reads left out. */
   async function stamp() {
     let s = await rawStamp();
     const m = readsLeft();
@@ -249,8 +247,8 @@ function createSessionIndex(deps) {
     return s;
   }
 
-  /* How long yet a change to the database waits before it is read: 0 with a background service, or once HOLD_MS has
-     passed since the last private read of the list. */
+  /* The time left before a change to the database is read: 0 with a background service, or once HOLD_MS has passed
+     since the last private read of the list. */
   async function holding() {
     const left = privateAt ? HOLD_MS - (now() - privateAt) : 0;
     if (left <= 0 || await store()) return 0;
@@ -277,7 +275,7 @@ function createSessionIndex(deps) {
     },
     all,
     holding,
-    /* The stamp of the database the rows last read come from, '' before any. */
+    /* The database's stamp when the rows were last read ('' before the first read). */
     readStamp: () => (cache ? cache.stamp : ''),
     /* The ids of the sessions running a turn in the background service; empty when no service runs. */
     async active() {

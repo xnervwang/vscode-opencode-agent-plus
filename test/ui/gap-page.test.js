@@ -304,7 +304,7 @@ test('the page: thinking starts folded, a todo list starts open, an edit row ope
   for (const sel of ['.diff-row.d-add', '.diff-row.d-del', '.todo-completed .todo-text', '.todo-cancelled', '#pinned']) assert.ok(CSS.includes(sel), sel);
 });
 
-test("the page draws a question once, in its call's place, as a row like a tool's; a subagent's call keeps its prompt, folded, and its result in view", () => {
+test("the page draws a question once in its call's place and keeps a subagent call's folded prompt and its result in view", () => {
   assert.match(PAGE, /entry\.el\.hidden = !!item\.questionItem;/, "the question tool's row is left out");
   assert.match(PAGE, /entry\.el\.append\(meta, entry\.heading, entry\.result, entry\.form,/, 'answered, how it ended comes under its title, above the form');
   assert.match(CSS, /\.question\.settled > \.meta \{\s*float: none;\s*display: block;/, 'its time on a line of its own');
