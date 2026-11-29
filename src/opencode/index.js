@@ -63,6 +63,12 @@ const SHOWN_OPTIONS = Object.freeze(['mode', 'effort']);
  */
 const OWN_QUIET_MS = 20000;
 const OWN_AFTER_TEXT_MS = 4000;
+/*
+ * How long a stopped turn may run on. 2.4.1 ends one within about half a second, with the model's request hanging, a
+ * shell command that ignores SIGTERM or a permission request open; one still running after this is ended here and the
+ * process is restarted (see restartIfIdle).
+ */
+const STOP_WAIT_MS = 10000;
 const KINDS_KEPT = 5000;
 const LOOKUP_ROWS = 200;
 const MAX_TITLE = 200;
@@ -192,6 +198,7 @@ function bedrockHelp(major) {
  *   newSessionTimeoutMs  how long session/new may take (60 s)
  *   exportWaitMs   overrides EXPORT_WAIT_MS
  *   ownQuietMs, ownAfterTextMs   override OWN_QUIET_MS and OWN_AFTER_TEXT_MS
+ *   stopWaitMs     overrides STOP_WAIT_MS
  *   findOpenCode, startAcp, execFile, isAlive(pid)   test seams
  */
 function createOpenCode(opts = {}) {
@@ -203,6 +210,7 @@ function createOpenCode(opts = {}) {
   const newSessionTimeoutMs = opts.newSessionTimeoutMs > 0 ? opts.newSessionTimeoutMs : NEW_SESSION_TIMEOUT_MS;
   const ownQuietMs = opts.ownQuietMs > 0 ? opts.ownQuietMs : OWN_QUIET_MS;
   const ownAfterTextMs = opts.ownAfterTextMs > 0 ? opts.ownAfterTextMs : OWN_AFTER_TEXT_MS;
+  const stopWaitMs = opts.stopWaitMs > 0 ? opts.stopWaitMs : STOP_WAIT_MS;
   const find = opts.findOpenCode || server.findOpenCode;
   const start = opts.startAcp || server.startAcp;
   const execFile = opts.execFile || childProcess.execFile;
@@ -329,6 +337,7 @@ function createOpenCode(opts = {}) {
   function onExit(g, info) {
     if (!proc || proc.gen !== g) return;
     const tail = proc.stderrTail ? proc.stderrTail().trim().split('\n').slice(-3).join(' ') : '';
+    if (proc.stuck) proc.stuck.resolve();
     proc = null;
     if (!disposed) log(`OpenCode stopped: ${info.message}${tail ? ` — ${tail}` : ''}`);
     for (const h of handles.values()) h.processGone();
@@ -340,6 +349,28 @@ function createOpenCode(opts = {}) {
     if (!p) return Promise.resolve();
     for (const h of handles.values()) h.processGone();
     return server.stopAcp(p.child);
+  }
+
+  /*
+   * A process that left a stopped turn running is stopped once no other conversation runs a turn on it, so that the
+   * next message starts a new one and loads the conversation there (ensureLoaded). Until then that conversation's
+   * messages wait (p.stuck.done); the others are not interrupted.
+   */
+  function restartWhenIdle(p, id) {
+    if (!p.stuck) {
+      let resolve;
+      p.stuck = { ids: new Set(), done: new Promise((r) => { resolve = r; }), resolve };
+    }
+    p.stuck.ids.add(id);
+    restartIfIdle();
+  }
+  const othersBusy = (p) => [...handles.values()].some((x) => !p.stuck.ids.has(x.id) && (x.running || x.own));
+  function restartIfIdle() {
+    const p = proc;
+    if (!p || !p.stuck || p.restarting || othersBusy(p)) return;
+    p.restarting = true;
+    log('restarting OpenCode, which did not stop a turn');
+    stopProcess().then(p.stuck.resolve, p.stuck.resolve);
   }
 
   async function onRequest(method, params) {
@@ -555,6 +586,22 @@ function createOpenCode(opts = {}) {
       const open = [...asks.values(), ...questions.values()].sort((a, b) => a.seq - b.seq).pop();
       if (open) setStatus('waiting', open.tool, open.kind);
       else setStatus(h.running || h.own ? 'working' : 'idle');
+      restartIfIdle();
+    }
+    /* Ends a stopped turn that OpenCode leaves running for stopWaitMs, and has the process restarted. */
+    function watchStop(item) {
+      if (item.stopTimer) return;
+      item.stopTimer = setTimeout(() => {
+        const p = proc;
+        if (h.running !== item || !p) return;
+        const busy = [...handles.values()].some((x) => x !== h && (x.running || x.own));
+        log(`OpenCode did not stop the turn of ${id} within ${stopWaitMs / 1000}s; ${busy ? 'it restarts once the other conversations\' turns end' : 'restarting it'}`);
+        item.giveUp(new server.OpenCodeError('stuck', `OpenCode did not stop the turn within ${Math.round(stopWaitMs / 1000)} seconds, so it was ended here. ${busy
+          ? 'OpenCode restarts once the turns running in this window\'s other conversations end; a message sent here meanwhile waits for that.'
+          : 'OpenCode restarts, and the conversation carries on with the next message.'}`));
+        restartWhenIdle(p, id);
+      }, stopWaitMs);
+      if (typeof item.stopTimer.unref === 'function') item.stopTimer.unref();
     }
     function cancelAsks() {
       for (const a of asks.values()) a.resolve({ outcome: { outcome: 'cancelled' } });
@@ -804,16 +851,24 @@ function createOpenCode(opts = {}) {
       let error;
       try {
         p = await ensure();
+        if (p.stuck && p.stuck.ids.has(id)) {
+          /* This process did not stop the conversation's last turn: the message goes to the one that replaces it. */
+          item.waiting = true;
+          await Promise.race([p.stuck.done, item.givenUp]);
+          item.waiting = false;
+          p = await ensure();
+        }
         await ensureLoaded(p);
         if (h.model && h.modelGen !== p.gen) await applyModel(p);
         if (h.pendingOptions.size) await applyOptions(p);
         if (item.aborted) result = { stopReason: 'cancelled' };
-        else result = await p.conn.request('session/prompt', { sessionId: id, prompt: item.prompt }, { timeoutMs: 0 });
+        else result = await Promise.race([p.conn.request('session/prompt', { sessionId: id, prompt: item.prompt }, { timeoutMs: 0 }), item.givenUp]);
       } catch (e) {
         error = e;
       }
+      if (item.stopTimer) clearTimeout(item.stopTimer);
       cancelAsks();
-      if (item.aborted && error) error = { message: 'aborted', code: 0 };
+      if (item.aborted && error && error.code !== 'stuck') error = { message: 'aborted', code: 0 };
       const evs = m.end(result, error);
       emit(evs);
       const endEv = evs.find((e) => e.type === 'turnEnd');
@@ -854,7 +909,11 @@ function createOpenCode(opts = {}) {
         attachments.push(...files.shown);
         if (h.disposed) return Promise.resolve(null);
         return new Promise((resolve) => {
-          queue.push({ text: String(text || ''), prompt, attachments, done: resolve, aborted: false });
+          /* Rejected when the turn is given up on here (watchStop, or stopped while it waits for a restart). */
+          let giveUp;
+          const givenUp = new Promise((_, reject) => { giveUp = reject; });
+          givenUp.catch(() => {});
+          queue.push({ text: String(text || ''), prompt, attachments, done: resolve, aborted: false, givenUp, giveUp });
           drain();
         });
       },
@@ -863,7 +922,11 @@ function createOpenCode(opts = {}) {
         for (const item of queue.splice(0)) item.done(null);
         cancelAsks();
         if (h.running || h.own) {
-          if (h.running) h.running.aborted = true;
+          if (h.running) {
+            h.running.aborted = true;
+            if (h.running.waiting) h.running.giveUp(new Error('aborted'));
+            else watchStop(h.running);
+          }
           if (proc && !proc.conn.closed) proc.conn.notify('session/cancel', { sessionId: id });
         }
         if (h.own) ownEnd(null, true);
