@@ -123,7 +123,6 @@ function createSessionIndex(deps) {
   let reading = null;
   /* Address, process and modification time of the service.json whose service did not answer. */
   let deadKey = '';
-  /* For each private read here or in another window (from readsFile): the stamp after it -> the stamp before it. */
   const left = new Map();
 
   function readsLeft() {
@@ -193,7 +192,7 @@ function createSessionIndex(deps) {
   async function fromPrivate(params, { operation = 'session.list', data } = {}) {
     const found = await deps.found();
     const args = ['api', operation, ...params.flatMap(([k, v]) => ['--param', `${k}=${v}`]), ...(data === undefined ? [] : ['-d', JSON.stringify(data)]), '--standalone'];
-    /* Marking a turn seen is a change the other windows read; the rest only read. */
+    /* session.view marks a turn seen, a change the other windows have to read; the other operations only read. */
     const reads = operation !== 'session.view';
     const before = reads ? await rawStamp() : '';
     try {

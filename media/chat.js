@@ -206,8 +206,6 @@
       desc: command && detail !== command ? detail : '', detail: !command && detail !== summary ? detail : '' };
   }
 
-  /* A subagent's last step is shown while it runs, and after it ends only when the result of the call that started it
-     does not already hold it; a step cut short ends in an ellipsis, which the match ignores. */
   function childLastShown(child, result) {
     const last = String((child && child.last) || '');
     if (!last) return false;
@@ -710,7 +708,6 @@
     };
   }
 
-  /* Fills the form with the answer the host kept, when the row is drawn again from the state. */
   function restoreAnswer(entry, item) {
     const prefix = `${item.requestId}:`;
     for (const i of entry.inputs || []) {

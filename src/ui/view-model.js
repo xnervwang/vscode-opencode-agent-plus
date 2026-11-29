@@ -20,8 +20,8 @@
  * of its own (kind 'subagent') when no such call is known. Only its last CHILD_ENTRIES steps are kept. A question
  * item carries `fields` from formFields(), which the page draws as a form; formContent() turns the filled-in form back
  * into the answer's content. A question from a `question` tool call takes that call's `toolId`, `summary` and, once the
- * call ends, its `doneAt`; the call's item holds the question item's id in `questionItem`, and the page draws the
- * question in the call's place. A call that starts a subagent carries its `prompt`.
+ * call ends, its `doneAt`; the page draws the question in the call's place. A call that starts a subagent carries its
+ * `prompt`.
  *
  * What still runs in the background goes to the page in head().background, each with the item it is drawn on:
  * subagents not done yet, and shell commands the agent moved to the background (`background` events).
@@ -789,7 +789,7 @@ function reduce(s, ev, now) {
       return settle({ ...replace(s, itemId, { decision: ev.action === 'accept' ? 'answered' : 'dismissed' }), pending });
     }
 
-    /* The content the user answered a question with, kept on its row: OpenCode's events do not carry it, and a page
+    /* The user's answer to a question, kept on its row: OpenCode's events do not carry it, and a page
        drawn again from the state (after a rewind) needs it to show the answer. */
     case 'ui.questionAnswer': {
       const it = [...s.items].reverse().find((x) => x.kind === 'question' && x.requestId === String(ev.requestId || ''));
