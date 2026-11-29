@@ -283,7 +283,7 @@ async function run(t) {
   'Ctrl+Alt+F in the chat tab turns Focus view on, which keeps your messages and the last reply of each turn and hides tool rows, thinking and the earlier replies of a turn', { before, on, set });
   await toUser(3);
   await picture('g07-focus-view-dark', { features: ['focus view'], part: EDITOR,
-    expect: 'Focus view is on: the conversation shows only your messages (boxes with a bar down the left) and one reply row under each, the last of its turn, with its time (followed by the turn\'s figures, if any); no tool rows, thinking rows or todo list. The Focus view button under the message box (a line with two arrows pointing at it) shows as pressed. A message of yours may be pinned over the top row.' });
+    expect: 'Focus view is on: the conversation shows only your messages (boxes with a bar down the left) and one reply row under each, the last of its turn, with its time (followed by the turn\'s figures, if any); no tool rows, thinking rows or todo list. The Focus view button under the message box shows as pressed; its icon is a line with two arrows pointing at it. A message of yours may be pinned over the top row.' });
   await chat.click('#focusBtn');
   await chat.hover('#log').catch(() => {});
   const off = await until(async () => { const f = await focusOf(); return !f.on && (await read('focusView')) === false ? f : null; }, 10000);

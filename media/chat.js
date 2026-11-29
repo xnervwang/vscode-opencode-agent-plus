@@ -132,8 +132,8 @@
   function pinIndex(rects, height) {
     let at = -1;
     for (let i = 0; i < (rects || []).length; i++) {
-      /* Less than a pixel left in sight is out of it: half-pixel line heights can leave a box's bottom a fraction of a
-         pixel below the top at the end of the log. */
+      /* A box with less than a pixel showing counts as scrolled out. With half-pixel line heights, the last box can
+         stop a fraction of a pixel below the top of the log. */
       if (rects[i].bottom < 1) at = i;
       else break;
     }

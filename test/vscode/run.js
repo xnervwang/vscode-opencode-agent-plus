@@ -842,7 +842,7 @@ async function main() {
               const icon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : 'no such tab'; return i === 'no such tab' ? null : i; }, 3000, 200);
               waitIcons.push(icon || 'no such tab');
               await shot(`${name}-permission`, { features: ['tool call', 'permission request'],
-                expect: 'The user message, a tool row, and the permission box right above the message box (the plan bar may sit between them): "Allow <tool>?", the call it asks about on a line of its own (a command in a monospaced font; an edit\'s summary, such as "Edit notes.txt", in the page\'s font), then the numbered rows 1 Allow once (highlighted), 2 Allow in this project and 3 Deny, and for an edit a View diff link under them.',
+                expect: 'The user message, a tool row, and the permission box right above the message box (the plan bar may sit between them): "Allow <tool>?", the call it asks about on a line of its own (a command in a monospaced font; an edit\'s summary, such as "Edit notes.txt", in the page\'s font), then the numbered rows 1 Allow once (highlighted), 2 Allow in this project and 3 Deny. An edit also has a View diff link under them.',
                 part: '#workbench\\.parts\\.editor' });
             }
             await button.click();
@@ -1212,7 +1212,7 @@ async function main() {
               check(looks.every((l) => !/High Contrast/.test(l.theme) || good(l)) && looks.filter((l) => !/High Contrast/.test(l.theme)).every(good),
                 "each bubble's icon has its state's theme colour (waiting's is a neutral grey) and its tint stands out from the bar, and \"to decide\" is the amber of discussing with text at a contrast of 4.5:1 or more, in every theme", looks.map((l) => [l.theme, l.colours]));
               check(looks.filter((l) => /High Contrast/.test(l.theme)).every((l) => l.send.width === '1px' && !/rgba\(0, 0, 0, 0\)|transparent/.test(l.send.colour)),
-                'in the high contrast themes the send button is outlined, as VS Code outlines its buttons there', looks.map((l) => [l.theme, l.send]));
+                'in the high contrast themes the send button has an outline, like VS Code\'s own buttons', looks.map((l) => [l.theme, l.send]));
               const light = looks.find((l) => l.theme === 'Default Light Modern');
               check(!!light && light.colours.waitingVsDiscussing >= 10, 'in the light theme the waiting and the discussing bubbles have clearly different tints', light && light.colours);
               check(looks.filter((l) => l.entry).length === 3 && looks.filter((l) => l.entry).every((l) => /rgba\(0, 0, 0, 0\)|transparent/.test(l.entry.background) && l.entry.contrast >= 4.5),
@@ -1471,7 +1471,7 @@ async function main() {
             check(!!secondId && !!delivered && delivered.outcome === 'submitted' && !!unread && !unread.active && !!apUnseen && apUnseen.unseen === true,
               'a reply in a tab not in front puts an envelope after its title, and Agent Plus hears it is unseen', { secondId, delivered, unread, apUnseen });
             await shot('15-unread-envelope', { features: ['unread envelope', 'tab state dot'],
-              expect: `Two chat tabs, each with the OpenCode mark (an upright rectangular frame whose lower inner half is fainter) as its icon and no dot (neither conversation is working or waiting): the one in front is a new, empty conversation; the other reads "${NEW_TITLE} 📩", the envelope after its title.`,
+              expect: `Two chat tabs, each with the OpenCode mark as its icon and no dot (neither conversation is working or waiting): the one in front is a new, empty conversation; the other reads "${NEW_TITLE} 📩", the envelope after its title. The mark is an upright rectangular frame, fainter in the lower half inside.`,
               part: '#workbench\\.parts\\.editor' });
             const all = (await ext('return api.test.source.listAllConversations();')) || [];
             let windowFile = null;

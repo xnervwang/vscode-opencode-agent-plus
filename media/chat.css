@@ -1631,7 +1631,7 @@ button.pill:hover, .pill:hover {
 .send-btn:hover {
   background: var(--vscode-button-hoverBackground);
 }
-/* High contrast themes may give buttons no fill; VS Code outlines its own buttons there. */
+/* VS Code outlines its buttons in high contrast themes, where a button may have no fill. */
 body.vscode-high-contrast .send-btn {
   border: 1px solid var(--vscode-button-border, var(--vscode-contrastBorder, transparent));
 }
