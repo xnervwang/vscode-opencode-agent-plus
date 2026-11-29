@@ -7,7 +7,7 @@
  * A chat page whose script does not arrive (src/ui/page-rebuild.js), for test/vscode/run.js after its other steps. The
  * installed extension's media/chat.js is moved away while a new conversation opens, so the page's request for it
  * fails. With the file put back as soon as the page reports it, the page built 2 s later works: it shows the model
- * and answers a message. If the file stays away, the page is built again twice and the log says so.
+ * and answers a message.
  */
 const fs = require('fs');
 const path = require('path');

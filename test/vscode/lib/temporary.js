@@ -6,7 +6,7 @@
 /*
  * Agent Plus's temporary conversations with this extension's source (src/host/temporary.js): the New bar's hourglass
  * starts one in a tab, the tab's title starts with the hourglass, and the session list leaves it out though the source
- * lists it. With an Agent Plus that keeps no temporary conversations the step says so and checks nothing.
+ * lists it.
  */
 const fs = require('fs');
 const sessionList = require('./session-list');
