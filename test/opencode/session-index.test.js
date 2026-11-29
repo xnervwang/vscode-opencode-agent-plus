@@ -143,7 +143,7 @@ test("a private server's own write to the database is not taken for a change, in
   assert.equal(await a.stamp(), before, 'the read leaves the stamp unchanged');
   await a.list({ folders: ['/w'] });
   await a.all();
-  assert.equal(calls.length, 1, 'the read is not taken for a change');
+  assert.equal(calls.length, 1);
   await b.list({ folders: ['/w'] });
   assert.equal(calls.length, 2, 'the other window reads once');
   await a.list({ folders: ['/w'] });
