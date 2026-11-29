@@ -21,14 +21,15 @@ const DEFAULT_MODE = 'all';
 const CUSTOM = 'custom';
 
 /* In the order they are shown. `note` and `detail` are what the status bar's list shows beside and under each name;
-   `detail` is also the setting's enumDescription. */
+   `detail` is also the setting's enumDescription. The list cuts a `detail` it cannot fit on one line, and in a window
+   800 pixels wide that is a little over 70 characters. */
 const MODES = Object.freeze([
   { id: 'interface', label: 'Interface features', short: 'Interface', note: 'no tokens',
     detail: 'Adds nothing to the agent\'s context, and unloads the work plan plugin.' },
   { id: 'essential', label: 'Essential features', short: 'Essential', note: '',
-    detail: 'Adds the work plan and time-zone note, plus notes for reply images or a supervisor.' },
+    detail: 'Adds the work plan, time-zone note, and image and supervisor notes.' },
   { id: 'all', label: 'All features', short: 'All', note: 'default',
-    detail: 'Adds every feature, including the brief, wake-ups and detached-command notices.' },
+    detail: 'Essential, plus the brief, wake-ups and detached-command notices.' },
   { id: CUSTOM, label: 'Custom', short: 'Custom', note: '',
     detail: 'Each feature follows its own setting; all are on until you turn one off.' },
 ].map((m) => Object.freeze(m)));

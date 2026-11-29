@@ -1,5 +1,5 @@
 {
-  "core": "07297d87ae220664d116b14b90b73a29f9b065bc",
+  "core": "d066195a6c9ea4fe86fa9c9843628465bc0103b5",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -39,7 +39,7 @@
     {
       "path": "src/shared/token-mode.js",
       "from": "src/token-mode.js",
-      "sha256": "665ad69688a2aea8200479a0ce6c05a8a67163d5cfa2fd1f48b7978b717d2944"
+      "sha256": "4223ac58ca92934a75c2fc485c6d02e81d297a13982b8c8aae1b36c291c21031"
     },
     {
       "path": "src/shared/notice-time.js",
