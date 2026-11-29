@@ -448,7 +448,7 @@
             "English."
           ],
           "default": "auto",
-          "markdownDescription": "The language of the badge on a supervisor's message, which names the supervisor and opens its conversation. The supervisor's title is shown as it is."
+          "markdownDescription": "The language of the badge on a supervisor's message. The supervisor's title is never translated."
         },
         "opencodeAgentPlus.focusView": {
           "type": "boolean",

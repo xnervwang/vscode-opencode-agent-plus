@@ -4,9 +4,9 @@
 
 'use strict';
 /*
- * A message a supervisor conversation sent for the user: the view model reads the supervisor from its first line, the
- * page cuts the supervisor's own sentences out of its words and picks the badge's language, and the chat panel shows a
- * delivered message queued while a turn runs and opens the supervisor a badge names.
+ * A supervisor's message: the view model reads the supervisor from its first line, the page marks the sentences the
+ * supervisor added of its own and picks the badge's language, and the chat panel shows a delivered message queued while
+ * a turn runs and opens the supervisor's conversation from the badge.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -36,11 +36,11 @@ test('supervisorOf reads the supervisor and the words after the first line, in t
   assert.deepEqual(vm.supervisorOf(`Sent by the supervisor "Has "quotes" in it" (${SUP}) for the user:`), { sessionId: SUP, title: 'Has "quotes" in it', body: '' });
   assert.equal(vm.supervisorOf(`Hello\n${LINE}\nhi`), null, 'only a first line counts');
   assert.equal(vm.supervisorOf(`Sent by the supervisor "x" (${SUP}) for you:\nhi`), null);
-  assert.equal(vm.supervisorOf('Sent by the supervisor "x" (../etc) for the user:\nhi'), null, 'an id of the session id form only');
+  assert.equal(vm.supervisorOf('Sent by the supervisor "x" (../etc) for the user:\nhi'), null, 'the id must look like a session id');
   assert.equal(vm.supervisorOf(''), null);
 });
 
-test("a supervisor's message is a user item with the supervisor and without the first line; the user's own words stay as they are", () => {
+test("a supervisor's message becomes a user item that names the supervisor and drops the first line; other messages keep their text", () => {
   const s = run([
     { type: 'turnStart', turnId: 't1' },
     { type: 'userMessage', text: `${LINE}\nThe build is green.`, messageId: 'm1' },
@@ -113,7 +113,7 @@ test("the badge's language: the setting, and with auto VS Code's display languag
   assert.equal(P.badgeLanguage(undefined, ''), 'en');
 });
 
-test("the badge's words name the supervisor by its title as it is, and say a supervisor sent it when it has none", () => {
+test("the badge shows the supervisor's title as written, and a plain label for a supervisor with no title", () => {
   assert.deepEqual(P.badgeWords('zh', '构建主管'), { full: '主管「构建主管」的指示', short: '构建主管', open: '打开主管对话 ↗',
     tip: '主管「构建主管」给这个对话的指示，点击打开主管对话' });
   const en = P.badgeWords('en', 'Fleet lead');
@@ -158,7 +158,7 @@ test("the page gets the badge's setting and VS Code's display language when it l
   } finally { chat.dispose(); }
 });
 
-test('a delivered message during a turn is shown queued, as one sent from the box, and nothing goes to the message box', async () => {
+test('a delivered message during a turn is queued like one sent from the box, and the message box is left alone', async () => {
   const { panel, conversation, chat } = setup();
   try {
     panel.fromPage({ type: 'ready' });
@@ -181,7 +181,7 @@ test('a delivered message during a turn is shown queued, as one sent from the bo
   } finally { chat.dispose(); }
 });
 
-test("a click on the badge opens the supervisor it names, from this conversation; one found nowhere is reported", async () => {
+test("a click on the badge opens the supervisor's conversation, and an error says when it is not found", async () => {
   const shown = setup();
   try {
     shown.panel.fromPage({ type: 'openSupervisor', sessionId: SUP, title: 'Fleet lead' });

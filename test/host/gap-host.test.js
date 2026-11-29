@@ -198,7 +198,7 @@ test('detached commands: this conversation\'s processes outside the OpenCode\'s 
   assert.equal(detached.supported('win32', proc), false);
 });
 
-test('an opencode run the conversation started is listed on its own, inside OpenCode\'s tree or out of it, and what wraps it or runs under it is not a detached command', (t) => {
+test('an opencode run the conversation started is listed on its own', (t) => {
   const session = 'ses_dedf9bb86ffeQWHYoj0gKnGLyB';
   const env = [`OPENCODE_SESSION_ID=${session}`];
   const proc = fakeProc(t, session, [
@@ -220,7 +220,7 @@ test('an opencode run the conversation started is listed on its own, inside Open
   assert.deepEqual(detached.scan({ sessionId: session, rootPid: 500, proc, self: 99999 }).map((d) => d.pid), [777]);
 });
 
-test('the session an opencode run runs: the one it names with -s, else the first created in its folder from just before it started to a minute after', () => {
+test('runSession() picks the session named with -s, or else the first one created in the run\'s folder around its start', () => {
   const at = 1795590000000;
   const records = [
     { id: 'ses_self', cwd: '/w/p', createdAt: at + 100, title: 'This conversation' },
@@ -231,7 +231,7 @@ test('the session an opencode run runs: the one it names with -s, else the first
   ];
   assert.deepEqual(detached.runSession({ folder: '/w/p', startedAt: at, session: '' }, records, 'ses_self'), { sessionId: 'ses_new', title: 'Summarize the logs' });
   assert.deepEqual(detached.runSession({ folder: '/w/q', startedAt: at, session: 'ses_abc' }, records, 'ses_self'), { sessionId: 'ses_abc', title: 'Named one' });
-  assert.deepEqual(detached.runSession({ folder: '/w/q', startedAt: at, session: 'ses_gone' }, records), { sessionId: 'ses_gone', title: '' }, 'a session named with -s is that one even before the list has it');
+  assert.deepEqual(detached.runSession({ folder: '/w/q', startedAt: at, session: 'ses_gone' }, records), { sessionId: 'ses_gone', title: '' }, 'a run with -s runs that session even before the list has it');
   assert.equal(detached.runSession({ folder: '/w/p', startedAt: at + 120000, session: '' }, records, 'ses_self'), null, 'nothing new in its folder yet');
   assert.equal(detached.runSession({ folder: '/w/q', startedAt: at, session: 'ses_abc', fork: true }, records), null, 'a fork makes a session of its own');
   assert.equal(detached.runSession({ folder: '', startedAt: at, session: '' }, records), null);

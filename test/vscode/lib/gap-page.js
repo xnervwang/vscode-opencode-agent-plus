@@ -228,8 +228,8 @@ async function run(t) {
       return m ? { offset: Math.round(m.getBoundingClientRect().top - l.getBoundingClientRect().top), pinned: !document.getElementById('pinned').hidden } : null; }, pinned.item);
     check(!!back && Math.abs(back.offset) <= 40 && !back.pinned, 'a click on the pinned message scrolls back to it, and the pin goes', back);
   }
-  /* One of your messages scrolled out above with the next one just under where the pin would sit: nothing of its
-     turn would show below the pin, so nothing is pinned over the next message. */
+  /* The next message sits just under where the pin would be, so no line of the earlier message's turn would show
+     below the pin; nothing is pinned. */
   const close = await chat.evaluate(() => {
     const l = document.getElementById('log');
     const us = [...document.querySelectorAll('#log .msg.user')];
@@ -244,7 +244,7 @@ async function run(t) {
   });
   await sleep(400);
   const covering = await pinState();
-  check(!!close && !covering.shown, "with the next message 50 px from the top, the one before it is not pinned over it", { close, covering });
+  check(!!close && !covering.shown, "the message before one 50 px from the top is not pinned", { close, covering });
   await setting('pinPrompt', false);
   await until(async () => (await read('pinPrompt')) === false || null, 5000);
   await sleep(400);

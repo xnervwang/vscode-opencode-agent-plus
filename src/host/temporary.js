@@ -4,25 +4,23 @@
 
 'use strict';
 /*
- * Temporary conversations (Agent Plus docs/protocol.md, Temporary conversations). Agent Plus keeps which conversations
+ * Temporary conversations, as Agent Plus's docs/protocol.md describes them. Agent Plus records which conversations
  * are temporary, leaves them out of its session list, and asks this extension to delete one once it has been closed for
- * its grace period. This extension starts them, marks their tabs, and deletes their own things.
+ * its grace period.
  *
  *   mark      an hourglass before the tab title while the conversation is temporary. It is drawn, never stored: a title
  *             typed in the rename box or set by the conversation loses it, as it loses the marks of
  *             src/shared/title-marks.js.
- *   pending   a conversation this window started as temporary is marked from the start, before Agent Plus registers it
+ *   pending   a conversation this window started as temporary is marked at once, before Agent Plus registers it
  *             from the create action's answer. If Agent Plus has not registered it CONFIRM_MS after that answer (it gave
  *             up waiting, say), this window registers it with addTemporary, and the mark goes when that is refused.
- *   deleting  OpenCode's session, which takes its subagents' sessions with it, and what this extension keeps by session
- *             id for it and for each subagent: the plan and the files beside it (src/workplan removePlan), the scratch
- *             folder, and a lock that no live process holds; then what this window holds for it in memory.
+ *   deleting  OpenCode's session, which takes its subagents' sessions with it, and the files this extension keeps by
+ *             session id for it and each subagent (remover, below).
  */
 const fs = require('fs');
 const path = require('path');
 
 const CONFIRM_MS = 5000;
-/* The members of Agent Plus's feature 'temporary'. */
 const MEMBERS = ['isTemporary', 'temporaryIds', 'onDidChangeTemporary', 'addTemporary'];
 
 /* The session ids of `id`'s subagents and theirs, from OpenCode's records ({ id, parentId }). */
@@ -43,13 +41,14 @@ function descendants(records, id) {
  *
  *   sourceId          this source's id with Agent Plus
  *   log(line)         optional
- *   confirmMs         optional: how long after the create action's answer Agent Plus has to register it
+ *   confirmMs         optional: how long Agent Plus has to register it before this window does (CONFIRM_MS)
  *   setTimeout, clearTimeout   optional
  */
 function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: later = setTimeout, clearTimeout: cancel = clearTimeout } = {}) {
   const say = (line) => { try { if (log) log(line); } catch (_) { /* not logged */ } };
   let core = null, sub = null;
-  /* Started here as temporary and not registered yet: session id -> the timer that registers it, or null. */
+  /* Session ids started here as temporary that Agent Plus has not registered yet, each with its registration timer
+     or null. */
   const pending = new Map();
   const listeners = new Set();
   const fire = () => { for (const fn of [...listeners]) { try { fn(); } catch (_) { /* the others still run */ } } };
@@ -72,11 +71,10 @@ function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: la
     if (supported()) { try { r = await core.addTemporary(sourceId, id, { by: 'source' }); } catch (e) { r = { ok: false, reason: String((e && e.message) || e) }; } }
     pending.delete(id);
     if (r && r.ok === true) say(`registered ${id} with Agent Plus as temporary`);
-    else say(`Agent Plus did not take ${id} as temporary: ${(r && r.reason) || 'it keeps no temporary conversations'}`);
+    else say(`Agent Plus did not register ${id} as temporary: ${(r && r.reason) || 'it does not keep temporary conversations'}`);
     fire();
   }
   return {
-    /* Whether the Agent Plus attached has the members of its feature 'temporary'. */
     supported,
     /* `c` is Agent Plus's interface, or null. Returns supported(). */
     attach(c) {
@@ -89,18 +87,15 @@ function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: la
       fire();
       return supported();
     },
-    /* Whether Agent Plus has it as temporary. */
     registered: (id) => supported() && registered(id),
-    /* Whether its tab carries the hourglass: Agent Plus has it as temporary, or this window started it as temporary and
-       Agent Plus has not answered yet. */
+    /* Whether its tab carries the hourglass: Agent Plus has registered it as temporary, or this window started it as
+       temporary and Agent Plus has not answered yet. */
     is: (id) => typeof id === 'string' && !!id && (pending.has(id) || (supported() && registered(id))),
-    /* This window has just started `id` as temporary, before answering the create action. */
     starting(id) {
       if (typeof id !== 'string' || !id || pending.has(id)) return;
       pending.set(id, null);
       fire();
     },
-    /* The create action answered with `id`: Agent Plus registers it now, or this window does after confirmMs. */
     answered(id) {
       if (typeof id !== 'string' || !id) return;
       if (registered(id)) { if (pending.has(id)) { const t = pending.get(id); if (t) cancel(t); pending.delete(id); fire(); } return; }
@@ -128,11 +123,12 @@ function createTemporary({ sourceId, log, confirmMs = CONFIRM_MS, setTimeout: la
 }
 
 /*
- * The delete of a temporary conversation, as session-source's removeTemporary(id, { children, gone }): OpenCode's session
- * unless `gone` (OpenCode no longer has it), then for it and each of `children` the plan with the files beside it, the
- * scratch folder and a lock no live process holds, then forget(id). Resolves to the names removed, for the log.
+ * Deletes a temporary conversation for session-source's removeTemporary(id, { children, gone }): first OpenCode's
+ * session, unless `gone` (OpenCode no longer has it). Then, for it and each of `children`, the plan with the files
+ * beside it, the scratch folder and a lock no live process holds; last, forget(id). Resolves to the names removed,
+ * for the log.
  *
- *   deleteSession(id)   Promise: OpenCode's delete, which takes the subagents' sessions too
+ *   deleteSession(id)   Promise: OpenCode's delete
  *   removePlan(id)      the names removed (src/workplan removePlan)
  *   removeScratch(id)   whether there was a folder to remove (src/workplan removeScratch)
  *   lockFile(id)        optional: the lock's path (src/host/locks.js file)

@@ -276,7 +276,7 @@ test('Account & usage, given at once from the last reading: the provider and mod
   assert.deepEqual(none.rows.map((r) => r.label), ['Today, all conversations']);
 });
 
-test("Account & usage names the conversation in front as the list does, by the title this window has for it before OpenCode's record has one", async () => {
+test("Account & usage gives the conversation in front this window's title", async () => {
   const here = { ses_a: { title: 'Retry once, then reply', model: 'amazon-bedrock/x.grok' } };
   const { source } = setup({ records: [rec('ses_a', { title: '' })], here });
   let told = 0;

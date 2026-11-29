@@ -287,8 +287,8 @@ test('the pinned prompt is the last of your messages scrolled out above, until t
   const asked = [];
   const tall = (i) => { asked.push(i); return 60; };
   assert.equal(P.pinIndex([{ top: -100, bottom: -60 }, { top: 50, bottom: 80 }], tall), -1,
-    "a pin two lines tall for that message would cover the next one, which a one-line height would not");
-  assert.deepEqual(asked, [0], 'the height is asked for the message the pin would show');
+    "a two-line pin for that message would cover the next one");
+  assert.deepEqual(asked, [0], 'pinIndex() asks for the height of the message the pin would show');
   assert.equal(P.pinIndex([{ top: -100, bottom: -60 }, { top: 70, bottom: 100 }], tall), 0);
 });
 

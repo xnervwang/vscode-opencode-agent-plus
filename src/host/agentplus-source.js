@@ -17,7 +17,7 @@
  *   plans           the plugin's files (src/workplan); 'brief' is listed while the token mode lets the plugin keep one
  *   time zone       the one the chat pages report, the reader's even when this runs on a remote machine
  *   temporary       listed with the session list's features (src/host/session-source.js) while the Agent Plus attached
- *                   keeps temporary conversations; their tabs carry an hourglass (src/host/temporary.js)
+ *                   keeps temporary conversations (src/host/temporary.js)
  */
 const path = require('path');
 const vscode = require('vscode');
@@ -105,8 +105,8 @@ function emitter() {
 /*
  * deps:
  *   manager            src/host/session-manager.js
- *   deliver(sessionId, text)  optional: sends a delivered message as manager.send does, and has the conversation's
- *                      pages show it queued while a turn runs; manager.send otherwise
+ *   deliver(sessionId, text)  optional: used instead of manager.send; it also has the conversation's pages show the
+ *                      message queued while a turn runs
  *   planDir()          the plans folder (src/workplan planDir)
  *   planPath(id)       optional: src/workplan planPath
  *   brief()            optional: whether the conversations keep a brief in their plans now
@@ -142,7 +142,6 @@ function createAgentPlusSource(deps) {
     const busy = waitReason(typeof deps.manager.snapshot === 'function' ? deps.manager.snapshot(sessionId) : null);
     if (busy) return { outcome: 'notReceived', reason: busy };
     try {
-      /* Straight to the conversation, as a message the user sends: the message box and the draft in it stay as they are. */
       if (typeof deps.deliver === 'function') deps.deliver(sessionId, String(text));
       else deps.manager.send(sessionId, String(text));
       return { outcome: 'submitted' };

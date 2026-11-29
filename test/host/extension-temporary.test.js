@@ -4,9 +4,7 @@
 
 'use strict';
 /*
- * The extension with an Agent Plus that keeps temporary conversations: it lists the feature, starts one from the create
- * action, puts the hourglass before its tab title while Agent Plus has it as temporary, keeps the mark out of the title it
- * stores, and deletes it with only its own files once nothing has it open.
+ * The extension with an Agent Plus that keeps temporary conversations.
  */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -28,7 +26,7 @@ const SOURCE = 'opencode-plus';
 const HOURGLASS = '⏳';
 const memento = (m) => ({ get: (k, d) => (m.has(k) ? m.get(k) : d), update: async (k, v) => { m.set(k, v); }, keys: () => [...m.keys()] });
 
-/* Agent Plus with the members of its feature 'temporary'; `ids` is what it has as temporary for this source. */
+/* Agent Plus with the members of its feature 'temporary'; `ids` are the conversations it has registered as temporary. */
 const listeners = new Set();
 const core = {
   version: '1.13.0',
@@ -65,13 +63,13 @@ const until = async (fn, ms = 10000) => {
 };
 const fakeDb = () => JSON.parse(fs.readFileSync(path.join(HOME, 'fake-backend.json'), 'utf8'));
 
-test('a temporary conversation: started from the create action, marked on its tab while temporary, deleted with only its own files', async () => {
+test('a temporary conversation from the create action to its deletion', async () => {
   const api = extension.activate(context);
   await api.test.registered;
   assert.strictEqual(api.test.agentPlus.accepted, true);
   const source = core.sources[0];
   await until(() => source.features.includes('temporary'));
-  assert.ok(source.features.includes('temporary'), 'the source lists the feature its Agent Plus has');
+  assert.ok(source.features.includes('temporary'), 'the source lists the feature \'temporary\'');
 
   const opened = [];
   control.state.handlers['vscode.openWith'] = (uri) => { opened.push(uri); return true; };
@@ -98,7 +96,6 @@ test('a temporary conversation: started from the create action, marked on its ta
   core.tell();
   assert.strictEqual(panel.title, `${HOURGLASS} New conversation`);
 
-  /* The rename box shows the title without the mark, and the title stored loses one typed in. */
   control.state.inputAnswer = `${HOURGLASS} Temp notes`;
   assert.strictEqual(await control.state.handlers['opencodeAgentPlus.renameConversation'](id), true);
   assert.ok(!String(control.state.inputs[control.state.inputs.length - 1].value).includes(HOURGLASS), 'the rename box has no hourglass');
@@ -107,7 +104,7 @@ test('a temporary conversation: started from the create action, marked on its ta
   assert.strictEqual(panel.title, `${HOURGLASS} Temp notes`, 'the tab draws it before the new title');
   const listedRename = await source.runSessionAction('rename', [id], { title: `${HOURGLASS} From the list` });
   assert.deepStrictEqual(listedRename.results, [{ sessionId: id, outcome: 'done' }]);
-  assert.strictEqual(fakeDb().sessions[id].title, 'From the list', 'a rename from the session list is stored without it too');
+  assert.strictEqual(fakeDb().sessions[id].title, 'From the list', 'a rename from the session list is stored without the hourglass');
 
   const del = async () => (await source.runSessionAction('delete', [id], { temporary: true })).results[0];
   let r = await del();
@@ -162,5 +159,5 @@ test('a temporary conversation: started from the create action, marked on its ta
   assert.ok(fs.existsSync(folderFile), 'files in the conversation\'s folder stay');
   assert.ok(fakeDb().sessions[other], 'OpenCode keeps the other conversation');
   assert.ok(control.state.log.some((l) => l.includes(`deleted temporary conversation ${id}`)), 'the log says what went');
-  assert.deepStrictEqual(core.added, [], 'Agent Plus registered it from the answer; the window did not register it again');
+  assert.deepStrictEqual(core.added, [], 'the window did not call addTemporary');
 });

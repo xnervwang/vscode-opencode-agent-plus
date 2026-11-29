@@ -246,7 +246,7 @@ test('detached commands are looked for when the page loads, a turn ends and the 
   chat.dispose();
 });
 
-test('while detached commands run they are looked for again every 30 seconds, each count goes to the host, and once none runs the looking stops', async (t) => {
+test('while detached commands run, the panel looks for them every 30 seconds', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const flush = () => new Promise((r) => setImmediate(r));
   const conv = conversation();
@@ -275,7 +275,7 @@ test('while detached commands run they are looked for again every 30 seconds, ea
   chat.dispose();
 });
 
-test('the opencode runs the conversation started go to the page with their sessions and count toward what runs detached', async () => {
+test('the conversation\'s opencode runs reach the page with their sessions and are counted with the detached commands', async () => {
   const conv = conversation();
   const counts = [];
   const run = { pid: 800, command: 'opencode run summarize the logs', startedAt: 9, sessionId: 'ses_new', title: 'Summarize the logs', folder: '/w' };

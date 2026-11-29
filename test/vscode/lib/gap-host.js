@@ -405,7 +405,7 @@ async function run(ctx) {
       const pill = await until(() => f.evaluate(() => { const b = document.getElementById('background'); return b && !b.hidden && /1 detached/.test(b.querySelector('summary').textContent) ? b.querySelector('summary').textContent : null; }), 15000);
       check(!!pill, 'the background pill counts the detached command', pill);
       const ringed = await until(async () => { const s = await ext('return api.test.snapshot(arg);', autoId); return s && s.activity === 'background' ? s : null; }, 5000);
-      check(!!ringed && ringed.detached === 1, 'and the conversation, its turn over, is in the background state, which its tab draws as a green ring', ringed);
+      check(!!ringed && ringed.detached === 1, 'the conversation is in the background state once its turn is over', ringed);
       if (pill) await f.click('#background > summary');
       const rows = pill ? await until(() => f.evaluate(() => [...document.querySelectorAll('#background .bg-detached')].map((r) => r.textContent)), 5000) : [];
       check((rows || []).some((r) => /sleep 287/.test(r) && r.includes(`pid ${child.pid}`)), 'its list shows the command line, the pid and when it started', rows);
@@ -421,7 +421,7 @@ async function run(ctx) {
     const stopped = await until(async () => { const s = await ext('return api.test.snapshot(arg);', autoId); return s && s.activity === 'stopped' ? s : null; }, 5000);
     check(!!stopped, 'and the conversation is stopped again', stopped);
 
-    // 11j. An `opencode run` the conversation started is listed on its own (Linux): a stand-in whose command line reads `opencode run …`.
+    // An `opencode run` stand-in: a process whose command line reads `opencode run …`.
     const runDir = fs.mkdtempSync(path.join(os.tmpdir(), 'oap-run-'));
     fs.writeFileSync(path.join(runDir, 'run'), 'setTimeout(() => {}, 287000);\n');
     const runner = spawn(process.execPath, ['run', 'look', 'around'], { argv0: 'opencode', cwd: runDir, detached: true, stdio: 'ignore', env: { ...process.env, OPENCODE_SESSION_ID: autoId } });
@@ -429,12 +429,12 @@ async function run(ctx) {
     try {
       await ext('return api.test.rescanDetached();');
       const pill = await until(() => f.evaluate(() => { const b = document.getElementById('background'); return b && !b.hidden && /1 opencode run/.test(b.querySelector('summary').textContent) ? b.querySelector('summary').textContent : null; }), 15000);
-      check(!!pill && !/detached/.test(pill), 'the background pill counts the opencode run, and not as a detached command', pill);
+      check(!!pill && !/detached/.test(pill), 'the background pill counts it as an opencode run', pill);
       if (pill) await f.click('#background > summary');
       const rows = pill ? await until(() => f.evaluate(() => [...document.querySelectorAll('#background .bg-run')].map((r) => r.textContent)), 5000) : [];
-      check((rows || []).some((r) => /^OpenCode run/.test(r) && /opencode run look around/.test(r) && r.includes(`pid ${runner.pid}`)), 'its row reads OpenCode run, with its command line until its session is known, and its pid', rows);
+      check((rows || []).some((r) => /^OpenCode run/.test(r) && /opencode run look around/.test(r) && r.includes(`pid ${runner.pid}`)), 'its row shows OpenCode run, its command line and its pid', rows);
       const ringed = await until(async () => { const s = await ext('return api.test.snapshot(arg);', autoId); return s && s.activity === 'background' ? s : null; }, 5000);
-      check(!!ringed, 'and the conversation is in the background state while it runs', ringed);
+      check(!!ringed, 'the conversation is in the background state while the run lasts', ringed);
       if (pill) await shot('host-10b-opencode-run', { features: ['detached commands', 'opencode run'], part: '#workbench\\.parts\\.editor',
         expect: 'Above the message box, the background list is open with one row: a green dot, "OpenCode run", "opencode run look around" in monospace and "pid <number> · since <time>". The pill under the box reads "1 opencode run". The chat tab\'s OpenCode mark has a small green ring at its top right.' });
     } finally {

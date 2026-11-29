@@ -48,8 +48,8 @@ const ORPHAN_MS = 120000;
 const NO_TITLE = 'New conversation';
 
 /* The message the steward gets: Claude Code Plus's src/relay.js handoffText, naming this extension. Its steward takes a
-   message that starts "Handoff from " as not typed by the user. `kind` 'user' is a row of the conversation's plan that
-   waits on something only the user can do, told once. */
+   message that starts "Handoff from " as not typed by the user. With `kind` 'user', the conversation tells the steward
+   once about a plan row that waits on something only the user can do. */
 function handoffText(sessionId, title, text, kind = '') {
   const from = `Handoff from ${title ? `"${title}"` : 'a conversation you manage'} (${SOURCE_ID}:${sessionId}), passed on by ${brand.displayName}. `;
   if (kind === 'user') {

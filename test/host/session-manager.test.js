@@ -147,7 +147,7 @@ test("a synthetic user message (text a plugin added) sets neither the time of th
   assert.strictEqual(manager.snapshot(A).title, 'New conversation');
 });
 
-test("a supervisor's message gives the title from its first line after the one naming the supervisor", async () => {
+test("a supervisor's message takes its title from the line after the one naming the supervisor", async () => {
   const { manager, made } = setup();
   await manager.open(A);
   made[0].fire({ type: 'userMessage', text: 'Sent by the supervisor "Build lead" (3f2b6c1e-0000-4000-8000-0000000000cc) for the user:\nCheck the nightly build\nthen report', at: 50 });

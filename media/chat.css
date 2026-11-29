@@ -154,8 +154,8 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
   justify-content: center;
 }
 
-/* The user's messages: boxed, with a bar down the left edge and the time before the text, tinted with the theme's
-   blue as a supervisor's message is with its purple, and by the same share of the colour. */
+/* The user's messages: boxed, with a bar down the left edge and the time before the text, on a fill of the theme's
+   blue. */
 .msg.user {
   position: relative;
   margin: 18px 0 14px;
@@ -192,9 +192,9 @@ body.vscode-high-contrast .msg.user .user-box {
   line-height: 19.5px;
 }
 
-/* A message a supervisor conversation sent for the user: a purple bar and tint instead of the focus colour, the time
-   first as on the user's own messages, then a badge naming the supervisor and a link that opens its conversation.
-   The sentences the supervisor added of its own are a shade lighter. */
+/* A supervisor's message: a purple bar and tint instead of the focus colour, the time first as on the user's own
+   messages, then a badge naming the supervisor and a link that opens its conversation. The sentences the supervisor
+   added of its own are a shade lighter. */
 .msg.user.supervisor, .chip.chip-sup {
   --sup: #c084fc;
   --sup-bg: color-mix(in srgb, #9d6ad8 12%, var(--page-bg));
@@ -2157,8 +2157,8 @@ body.focus-view .focus-out {
     line-height: 16px;
   }
 }
-/* Narrower still, as in a side bar, a supervisor's badge keeps its compass and the supervisor's name, and a click on it
-   opens the conversation the link beside it would. */
+/* In a log 480px wide or less, as in a side bar, a supervisor's badge shrinks to its compass and name, and a click on
+   the badge opens the supervisor's conversation. */
 @container (max-width: 480px) {
   .sup-full, button.sup-open {
     display: none;
@@ -2257,7 +2257,8 @@ button.fork .codicon {
 .bg-detached {
   cursor: default;
 }
-/* An `opencode run` whose session is known shows its title in the text font; until then, its command line. */
+/* An `opencode run` row shows its session's title in the text font once the session is known, and its command line
+   before that. */
 .bg-run .bg-title.named {
   font-family: inherit;
 }

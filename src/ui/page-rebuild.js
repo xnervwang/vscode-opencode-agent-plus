@@ -12,13 +12,13 @@
  * worker under its own address and the browser installs it again. A page made while that happens is not served by any
  * worker: its requests for its scripts go out to the network and fail at once. The answer to a request already in
  * flight when the worker changes goes to the new worker, and the old one, which still holds the request, gives up on
- * it after 30 seconds. Either way the page stays without its scripts: no input box that works, no conversation.
+ * it after 30 seconds. Either way the page never gets its scripts.
  *
  * Setting the panel's HTML again makes the editor build a new page, served by whichever worker is in place by then, as
- * the editor's Developer: Reload Webviews command does. The page reports a script that did not arrive itself
+ * the editor's Developer: Reload Webviews command does. The page itself reports a script that did not arrive
  * (pageWatch, below, runs inline before the page's other scripts); a script that arrived and threw would throw again,
- * and is not reported. Twice at most for one panel, 2 and 10 seconds after the reports, so that when a file really is
- * missing the page is left as it is, with a line in the log.
+ * and is not reported. Twice at most for one panel, 2 and 10 seconds after the reports, so that a page whose file
+ * really is missing stops being rebuilt, with a line in the log.
  */
 const DELAYS_MS = [2000, 10000];
 const MARK = /\n?<!-- built again \d+ -->$/;
@@ -30,10 +30,9 @@ function marked(html, n) {
 
 /*
  * Runs in the page, inline and before the page's other scripts, as `(${pageWatch})(window, acquireVsCodeApi)`. Reports
- * the first of the page's <script src> elements that fails to load ('scriptNotDelivered' { file }); an error thrown by
- * a script that did load has the window as its target and is not reported. A page may take its VS Code API object only
- * once, so this shares it with media/chat.js as window.ChatVsCodeApi(), taken when either first needs it. Its source
- * text is what the page runs, so it uses nothing from this module.
+ * the first of the page's <script src> elements that fails to load ('scriptNotDelivered' { file }). A page may take its
+ * VS Code API object only once, so this shares it with media/chat.js as window.ChatVsCodeApi(), taken when either first
+ * needs it. Its source text is what the page runs, so it uses nothing from this module.
  */
 function pageWatch(win, acquire) {
   if (!win || typeof acquire !== 'function') return;
@@ -60,7 +59,7 @@ function watchScript(nonce) {
  *   webview     the panel's webview, whose html is set again
  *   build()     the page's HTML, made afresh (its nonce too)
  *   onBuild(n)  called just before the n-th new page is set, so that the caller waits for that page's 'ready'
- *   log(line)   a line for the extension's log
+ *   log(line)   writes a line to the extension's log
  * notDelivered(file) is called with each report and returns the delay of the build it scheduled, or 0: none while one
  * is waiting, and none after the last delay. dispose() stops a build not yet made, for a panel that was closed.
  */
@@ -92,7 +91,7 @@ function create({ webview, build, onBuild = () => {}, log = () => {}, setTimer =
           onBuild(n);
           webview.html = marked(html, n);
           built = n;
-          log(`did not get ${name(file)}; built again, time ${n}`);
+          log(`did not get ${name(file)}; built again (${n} of ${delays.length})`);
         } catch (_) { /* the panel was closed meanwhile */ }
       }, ms);
       return ms;

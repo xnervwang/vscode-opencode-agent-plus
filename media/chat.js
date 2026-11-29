@@ -42,9 +42,8 @@
  * shown as a link and never fetched, so an image URL in a reply cannot send data anywhere.
  *
  * Replies link the other conversations they mention by title or id (agentPlusKit's mentions); a click opens one.
- * A message a supervisor conversation sent for the user has a purple bar and background and, after its time, a badge
- * naming the supervisor with a link that opens its conversation; the sentences the supervisor added of its own are a
- * shade lighter. The badge's words follow supervisorBadge's setting, by default VS Code's display language.
+ * A supervisor's message has a purple bar and background, and the sentences the supervisor added of its own are a
+ * shade lighter.
  * The rail on the right edge moves between the user's messages, and its middle button opens a list of them and of the
  * compaction points; a click scrolls to one. The Subagents button hides what subagents did and folds their progress,
  * but a subagent's request that still waits for the user stays. Both choices live in the page's state.
@@ -142,13 +141,14 @@
     return next.top < (typeof height === 'function' ? height(at) : height) ? -1 : at;
   }
 
-  /* The mark a supervisor writes right after each sentence of its own in a message it sends for the user, in the
-     message's language. */
+  /* The note a supervisor puts after each sentence it adds itself, such as "(the supervisor's arrangement)", in
+     English or Chinese. */
   const OWN_MARK = /[（(][ \t]*(?:主管的安排|主管查到的|(?:the )?supervisor['’]s (?:arrangement|finding)s?|what the supervisor found|found by the supervisor)[ \t]*[）)]/gi;
-  /* Whether the text ends a sentence at index `i`: a full stop or a line break, or a space after an English one. */
+  /* Whether the text ends a sentence at index `i`: a line break, an end mark (a semicolon counts), or a space after an
+     English full stop, question mark or exclamation mark. */
   const endsAt = (t, i) => /[\n。！？；!?;]/.test(t[i]) || (/[ \t]/.test(t[i]) && i > 0 && /[.!?]/.test(t[i - 1]));
-  /* The words of a supervisor's message as [{ text, own }] in order, `own` true for a sentence the supervisor added:
-     from the end of the sentence before it, or an earlier mark, through its mark. */
+  /* Splits a supervisor's message into [{ text, own }] in order. `own` marks a sentence the supervisor added, which
+     runs from the end of the sentence before it, or an earlier mark, through its mark. */
   function supervisorParts(text) {
     const t = String(text || '');
     const out = [];
@@ -176,9 +176,9 @@
     return /^zh\b/i.test(String(ui || '')) ? 'zh' : 'en';
   }
 
-  /* The words of the badge in `lang`: the badge (`full`, and `short` for a narrow log), the link that opens the
-     supervisor's conversation, and the badge's tooltip. The badge reads as an instruction the supervisor gave this
-     conversation. The title is shown as it is. */
+  /* The badge's text in `lang`: `full`, and `short` for a narrow log; `open` for the link to the supervisor's
+     conversation. The badge reads as an instruction the supervisor gave this conversation, and the title is shown as
+     it is. */
   function badgeWords(lang, title) {
     const name = String(title || '').trim();
     if (lang === 'zh') {
@@ -193,7 +193,8 @@
 }));
 
 (function () {
-  /* The page's inline script took charge of the VS Code API, which a page may take only once (src/ui/page-rebuild.js). */
+  /* The page's inline script may already hold the VS Code API, which a page can acquire only once
+     (src/ui/page-rebuild.js). */
   const shared = typeof window === 'object' && window && typeof window.ChatVsCodeApi === 'function' ? window.ChatVsCodeApi : null;
   if (!shared && typeof acquireVsCodeApi !== 'function') return;
   const api = shared ? shared() : acquireVsCodeApi();
@@ -268,7 +269,6 @@
   const toRender = new Set();
   let head = null;
   let skew = 0;
-  /* The badge on a supervisor's message: the setting and VS Code's display language (supervisorBadge). */
   let supBadge = { mode: 'auto', ui: '' };
   const supLang = () => P.badgeLanguage(supBadge.mode, supBadge.ui);
   let ticker = null;
@@ -286,7 +286,7 @@
   let lastOptions = [];
   /* Commands of this conversation that run detached from OpenCode: [{ pid, command, startedAt }]. */
   let detached = [];
-  /* The `opencode run`s this conversation started that still run: [{ pid, command, startedAt, sessionId, title }]. */
+  /* Running `opencode run`s that this conversation started: [{ pid, command, startedAt, sessionId, title }]. */
   let runs = [];
   let sound = { shown: false, on: false };
   /* The last head's status and pending count, which the chimes compare against; null until the first reset. */
@@ -914,8 +914,7 @@
     if (!entry.row.parentElement) log.appendChild(entry.row);
   }
 
-  /* The badge after the time of a supervisor's message, and the link beside it that opens the supervisor's
-     conversation; in a narrow log the badge alone, its name and its compass, and a click on it opens the conversation. */
+  /* A narrow log shows only the badge's compass and name, and a click on the badge opens the conversation. */
   function paintSupervisor(entry) {
     const sup = entry.item && entry.item.supervisor;
     if (!sup) return;
@@ -1392,7 +1391,6 @@
     sendBtn.classList.toggle('empty', !typed);
   }
 
-  /* A message from a supervisor waits with its compass and the supervisor's name. */
   function paintQueued(h) {
     queuedEl.replaceChildren(...(h.queued || []).map((q) => {
       const row = el('div', q.supervisor ? 'chip chip-sup' : 'chip');

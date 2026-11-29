@@ -22,7 +22,7 @@
  *   src/host/window-states.js     every window's open conversations, for Agent Plus's listAllConversations()
  *   src/host/reply-file.js        each conversation's latest reply beside its plan, for a steward to read
  *   src/host/steward.js           which stewards look after each conversation, and the handoffs to them
- *   src/host/temporary.js         Agent Plus's temporary conversations: the hourglass on their tabs, and their deletion
+ *   src/host/temporary.js         Agent Plus's temporary conversations: which tabs get an hourglass, and deleting them
  *   src/host/rewind.js            rewinding a conversation to before one of the user's messages (OpenCode 2)
  *   src/host/reply-images.js      reads the local image files a reply shows
  *   src/host/conversation-links.js   links to the conversations a reply names
@@ -243,10 +243,8 @@ function start(context, log, gate, channel) {
   };
 
   const replies = createReplyFiles({ dir: () => workplan.planDir(), log });
-  /* Which conversations Agent Plus has as temporary, once this extension has registered with it. */
   const temps = temporary.createTemporary({ sourceId: ap.ID, log });
   subs.push(temps);
-  /* A title as it is stored and shown in the rename box: without the marks the tabs draw. */
   const plainTitle = (title) => marks.withoutMarks(title);
   const autoEdit = autoEditing.createAutoEdit({ memo: context.workspaceState });
   let manager = null;
@@ -339,7 +337,8 @@ function start(context, log, gate, channel) {
     if (e.affectsConfiguration(`${brand.prefix}.openCodeModels`)) for (const c of chats) c.postModels();
   }));
 
-  /* The badge on a supervisor's message (opencodeAgentPlus.supervisorBadgeLanguage), and the supervisor it opens. */
+  /* For the badge on a supervisor's message: its language setting (opencodeAgentPlus.supervisorBadgeLanguage), and
+     opening the supervisor's conversation. */
   const supervisor = {
     badge: () => ({ mode: String(vscode.workspace.getConfiguration(brand.prefix).get('supervisorBadgeLanguage') || 'auto'), ui: vscode.env.language }),
     open: (sessionId, title, from) => links.openSession(sessionId, { from }),
@@ -347,7 +346,6 @@ function start(context, log, gate, channel) {
   subs.push(vscode.workspace.onDidChangeConfiguration((e) => {
     if (e.affectsConfiguration(`${brand.prefix}.supervisorBadgeLanguage`)) for (const c of chats) c.postSupervisorBadge();
   }));
-  /* A message Agent Plus delivers goes to the conversation as one the user sends does, never through a message box. */
   const deliverHere = (id, text) => {
     const e = manager.get(id);
     if (e) for (const c of chats) if (!c.disposed && c.conversation === e.conversation) c.delivered(text);
@@ -569,7 +567,7 @@ function start(context, log, gate, channel) {
 
   /* Connect a Model Provider. OpenCode is restarted only when no turn in this window is running, since a restart would
      end the turn. */
-  /* Restarting OpenCode stops what runs in it, background commands and subagents included; a detached command lives on. */
+  /* Restarting OpenCode stops the background commands and subagents that run in it, but not a detached command. */
   const idleHere = () => manager.list().every((s) => s.activity !== 'working' && s.activity !== 'waiting' && !(s.background && s.background.length));
   const whenIdle = () => new Promise((resolve) => {
     if (idleHere()) { resolve(); return; }
@@ -723,9 +721,9 @@ function start(context, log, gate, channel) {
   const loadTimer = setTimeout(() => { loadRestored().catch((e) => log(`loading the restored chat tabs failed: ${(e && e.message) || e}`)); }, 8000);
   subs.push({ dispose: () => clearTimeout(loadTimer) });
 
-  /* Starts a conversation and opens its tab; resolves with its id, or '' when that failed. A temporary one carries its
-     hourglass from its first title, and its id is given even when its tab did not open, so that Agent Plus registers it
-     and deletes it like any closed temporary conversation. */
+  /* Starts a conversation and opens its tab; resolves with its id, or '' when either failed. A temporary one's id is
+     returned even if its tab did not open: Agent Plus registers it and later deletes it like any closed temporary
+     conversation. */
   async function newConversationId({ temporary: temp = false } = {}) {
     let s;
     const model = named();
@@ -933,7 +931,8 @@ function start(context, log, gate, channel) {
 
   /* Agent Plus's session list (src/host/session-source.js): OpenCode's own records of this window's folders, and where
      else they are open. The sessions an `opencode run` created are kept in a file every window reads. */
-  /* The conversation's detached commands and `opencode run`s, each run with the session it runs once that is known. */
+  /* The conversation's detached commands and `opencode run`s; a run gets its session's id and title once that session
+     is found. */
   const runSessions = new Map();
   async function detachedOf(id) {
     const found = detaching.scanAll({ sessionId: id, rootPid: (backend.info() || {}).pid || 0 });
@@ -1099,7 +1098,6 @@ function start(context, log, gate, channel) {
       loginProgram: (p) => { loginProgram = String(p || ''); return true; }, logins: () => ({ ...logins }),
       loadRestored: () => loadRestored(),
       chatPages: () => [...chats].map((c) => c.conversation && c.conversation.id).filter(Boolean),
-      /* How each chat page was built again after a script of it did not arrive (src/ui/page-rebuild.js). */
       pageBuilds: () => [...chats].map((c) => ({ id: (c.conversation && c.conversation.id) || '', ...c.rebuilds() })),
       /* Tells the session list's source that what it reads changed, as a DB change or another window would. */
       sessionsChanged: () => { sessionSource.changed(); return true; },

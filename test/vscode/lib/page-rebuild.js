@@ -6,10 +6,8 @@
 /*
  * A chat page whose script does not arrive (src/ui/page-rebuild.js), for test/vscode/run.js after its other steps. The
  * installed extension's media/chat.js is moved away while a new conversation opens, so the page's request for it
- * fails, as one does for a page made while the webview service worker is being installed again. With the file put
- * back as soon as the page reports it, the page built 2 s later works: it shows the model and answers a message. Kept
- * away, the page is built again twice, the log says it was left as it is, and no third build comes once the file is
- * back.
+ * fails. With the file put back as soon as the page reports it, the page built 2 s later works: it shows the model
+ * and answers a message.
  */
 const fs = require('fs');
 const path = require('path');
@@ -37,7 +35,7 @@ function logText(dir) {
 async function run(t) {
   const { page, call, ext, check, shot, until, sleep, exts, logs } = t;
   const dir = fs.readdirSync(exts).find((n) => n.startsWith(PREFIX));
-  if (!check(!!dir, "this extension's installed folder is found", fs.readdirSync(exts))) return;
+  if (!check(!!dir, "the run finds this extension's installed folder", fs.readdirSync(exts))) return;
   const file = path.join(exts, dir, 'media', 'chat.js');
   const away = `${file}.away`;
   let isAway = false;
@@ -73,14 +71,13 @@ async function run(t) {
   let id = '';
   let id2 = '';
   try {
-    // B1. With the script missing, the new page reports it; put back at once, the page built 2 s later works.
     takeAway();
     id = (await openNew()) || '';
     if (!check(!!id, 'a new conversation opens in a tab while the page script is missing', id)) return;
     const reported = await until(async () => { const b = await builds(id); return b && b.reports >= 1 ? b : null; }, 30000, 100);
     check(!!reported, 'the page tells the extension that its script did not arrive', await builds(id));
     const bare = await pageNow();
-    /* Back before the build 2 s after the report, which then finds it. */
+    /* Put back before the first build, 2 s after the report, so that build finds the file. */
     putBack();
     check(!!bare && !bare.ran, 'the page has its HTML but media/chat.js did not run in it', bare && { ran: bare.ran, model: bare.model });
     if (bare) {
@@ -89,21 +86,20 @@ async function run(t) {
         part: '#workbench\\.parts\\.editor', settle: 0 });
     }
     const up = await until(async () => { const s = await pageNow(); return s && s.ran && s.model && !/Loading models/.test(s.model) ? s : null; }, 30000, 300);
-    check(!!up, 'with the file back, the page built again runs its script and shows the model', up && { model: up.model });
+    check(!!up, 'with the file back, the new page runs its script and shows the model', up && { model: up.model });
     const once = await builds(id);
-    check(!!once && once.built === 1 && !once.gaveUp, 'it was built again once', once);
+    check(!!once && once.built === 1 && !once.gaveUp, 'the page was built again only once', once);
     if (up) {
       await up.frame.fill('#input', 'Say: built again and answering');
       await up.frame.press('#input', 'Enter');
       const answered = await until(() => up.frame.evaluate(() => (document.querySelector('#log').textContent.split('built again and answering').length > 2 ? true : null)), 30000);
-      check(!!answered, 'the page built again sends a message and shows the reply');
+      check(!!answered, 'the new page sends a message and shows the reply');
       await shot('rb2-built-again', { features: ['page built again'],
         expect: 'The same chat tab, now working: the user message "Say: built again and answering" and the reply "built again and answering" in the log, and the model pill showing the model.',
         part: '#workbench\\.parts\\.editor' });
     }
     await closeTab(id);
 
-    // B2. Kept missing, the page is built again 2 s and then 10 s after its reports, and left as it is after that.
     takeAway();
     id2 = (await openNew()) || '';
     if (!check(!!id2, 'a second new conversation opens with the page script missing', id2)) return;
@@ -115,18 +111,18 @@ async function run(t) {
       if (b && b.built >= 2 && !seen.b2) seen.b2 = Date.now();
       return b && b.gaveUp ? b : null;
     }, 40000, 100);
-    check(!!gaveUp && gaveUp.built === 2, 'kept missing, the page is built again twice and then left as it is', gaveUp || await builds(id2));
+    check(!!gaveUp && gaveUp.built === 2, 'with the file still missing, the page is built again twice', gaveUp || await builds(id2));
     const firstGap = seen.b1 - seen.r1;
     const secondGap = seen.b2 - seen.b1;
     check(firstGap >= 1500 && firstGap <= 5000 && secondGap >= 9500 && secondGap <= 14000,
-      'the first build comes about 2 s after the first report, the second about 10 s after the first build', { firstGap, secondGap });
+      'the builds come about 2 s after the first report and 10 s after the first build', { firstGap, secondGap });
     putBack();
     await sleep(12000);
     const after = await builds(id2);
     const still = await pageNow();
-    check(!!after && after.built === 2 && !!still && !still.ran, 'with the file back afterwards, no third build comes and the page stays as it was', { builds: after, ran: still && still.ran });
+    check(!!after && after.built === 2 && !!still && !still.ran, 'putting the file back later brings no third build', { builds: after, ran: still && still.ran });
     const line = await until(() => { const m = GAVE_UP.exec(logText(logs)); return m && m[1] === id2 ? m[0] : null; }, 10000);
-    check(!!line, "the extension's log has a line saying the page was left as it is", line);
+    check(!!line, "the extension's log says it stopped rebuilding the page", line);
     await shot('rb3-left-as-is', { features: ['page left as it is'],
       expect: 'A chat tab whose page never got its script, left as it is after two builds: the layout without a conversation, and the model pill reading "Loading models…".',
       part: '#workbench\\.parts\\.editor' });

@@ -28,9 +28,9 @@
  * file's change once a permission request brings it), `todos` (todowrite's list) and `file` (the file it reads or
  * writes, which the page links once the extension has found it).
  *
- * A message a supervisor conversation sent for the user starts with a line that names the supervisor (supervisorOf).
- * The model reads that line; a user item for such a message carries `supervisor: { sessionId, title }` and, as `text`,
- * the words after the line, and so does its entry in the queue.
+ * A message that a supervisor conversation sent for the user starts with a line naming the supervisor (supervisorOf).
+ * The model reads that line. A user item for such a message carries `supervisor: { sessionId, title }`, with the words
+ * after the line as its `text`; its entry in the queue carries the same.
  */
 
 const MAX_SHOWN = 20000;
@@ -42,8 +42,8 @@ const UNSOLICITED_NOTE = 'OpenCode started this turn on its own, for a backgroun
 /* The geographies of Bedrock's cross-Region model ids, with the names OpenCode's model list uses. */
 const REGIONS = { us: 'US', eu: 'EU', apac: 'APAC', jp: 'JP', au: 'AU', in: 'India', ca: 'Canada', 'us-gov': 'GovCloud', global: 'Global' };
 const REGION_PREFIX = /^(us-gov|us|eu|apac|jp|au|in|ca|global)\./;
-/* The first line of a message a supervisor sent for the user, as Claude Code Plus writes it; its builds before the
-   supervisor was renamed wrote "steward". The title is left out when the supervisor has none. */
+/* Claude Code Plus writes this line; conversations saved by its older builds say "steward" instead. The title is left
+   out when the supervisor has none. */
 const SUPERVISOR_LINE = /^Sent by the (?:supervisor|steward) (?:"(.*)" )?\(([A-Za-z0-9][A-Za-z0-9_-]{0,199})\) for the user:[ \t]*$/i;
 
 function initialState() {
@@ -72,8 +72,8 @@ function initialState() {
 
 /* ---------- a supervisor's messages ---------- */
 
-/* { sessionId, title, body } when `text` starts with the line a supervisor's message starts with, `body` being the
-   words after that line; else null. */
+/* { sessionId, title, body } when the first line of `text` matches SUPERVISOR_LINE, `body` being the words after
+   that line; else null. */
 function supervisorOf(text) {
   const t = String(text || '').replace(/^\s+/, '');
   const nl = t.indexOf('\n');
@@ -876,7 +876,7 @@ function reduce(s, ev, now) {
       if (!text.trim() && !images && !selections) return s;
       const qseq = s.qseq + 1;
       const from = supervisorOf(text);
-      /* `sent` keeps the whole text, which its userMessage brings back. */
+      /* `sent` keeps the whole text, to match the userMessage that brings it back. */
       const q = from ? { id: `q${qseq}`, text: from.body, sent: text, supervisor: { sessionId: from.sessionId, title: from.title }, at } : { id: `q${qseq}`, text, at };
       if (images) q.images = images;
       if (selections) q.selections = selections;

@@ -4,9 +4,9 @@
 
 'use strict';
 /*
- * The host's part of a supervisor's message: the source hands a delivered message to the conversation without any
- * message box and still refuses one while the conversation waits for the user, and the badge's link finds the supervisor
- * by its id alone (src/host/agentplus-source.js deliver, src/host/conversation-links.js openSession).
+ * Tests for the host side of a supervisor's message (src/host/agentplus-source.js deliver,
+ * src/host/conversation-links.js openSession): a delivered message reaches the conversation without any message box
+ * and is refused while the conversation waits for the user, and the badge's link finds the supervisor by its id alone.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -36,7 +36,7 @@ function source(rows, deliver) {
   return { ...made, sent };
 }
 
-test("a delivered message goes through the window's deliver, which shows it in the page, and through manager.send without one", async () => {
+test("a delivered message goes through the window's deliver when there is one, and through manager.send otherwise", async () => {
   const withPage = source({ [A]: { sessionId: A, activity: 'working' } }, true);
   assert.deepEqual(await withPage.source.deliverAnswer(A, TEXT, { deliveryId: 'd1' }), { outcome: 'submitted' });
   assert.deepEqual(withPage.sent, [['deliver', A, TEXT]], 'the whole text, first line and all, and nothing else');
@@ -47,7 +47,7 @@ test("a delivered message goes through the window's deliver, which shows it in t
   assert.deepEqual(without.sent, [['send', A, TEXT]]);
 });
 
-test('a conversation waiting for an approval or an answer still refuses a delivered message, which only the user can give', async () => {
+test('a conversation waiting for the user\'s approval or answer still refuses a delivered message', async () => {
   const s = source({ [A]: { sessionId: A, activity: 'waiting', waitingFor: { kind: 'permission', tool: 'bash' } } }, true);
   const r = await s.source.deliverAnswer(A, TEXT, { deliveryId: 'd3' });
   assert.equal(r.outcome, 'notReceived');
@@ -74,7 +74,7 @@ function makeLinks(c, own = []) {
   return { l, opened };
 }
 
-test("the supervisor a badge names is found through stewardsOf() for the conversation the message went to, with the links off", async () => {
+test("the badge's supervisor is found through stewardsOf() for the conversation the message went to, with the links off", async () => {
   const c = core();
   c.stewards = [{ sourceId: 'claude-code', sessionId: SUP, title: 'Fleet lead', open: true, lead: true }];
   const { l, opened } = makeLinks(c);
@@ -83,12 +83,12 @@ test("the supervisor a badge names is found through stewardsOf() for the convers
   assert.deepEqual(opened.core, [{ sourceId: 'claude-code', sessionId: SUP, title: 'Fleet lead', cwd: '' }]);
 });
 
-test("one no longer among the conversation's supervisors is waited for in Agent Plus's list of every conversation", async () => {
+test("a supervisor the conversation no longer has is found in Agent Plus's list of every conversation", async () => {
   const c = core();
   const { l, opened } = makeLinks(c);
   const opening = l.openSession(SUP, { from: A, waitMs: 2000 });
   await settle();
-  assert.equal(c.listening(), 1, 'Agent Plus is listened to while the list is built');
+  assert.equal(c.listening(), 1, 'the links listen to Agent Plus while the list is built');
   c.all = [{ sourceId: 'codex', sessionId: SUP, title: 'Fleet lead', cwd: '/w' }];
   c.fire();
   assert.equal(await opening, 'agentPlus');
@@ -96,7 +96,7 @@ test("one no longer among the conversation's supervisors is waited for in Agent 
   assert.deepEqual(opened.core, [{ sourceId: 'codex', sessionId: SUP, title: 'Fleet lead', cwd: '/w' }]);
 });
 
-test("a supervisor that is one of this extension's conversations opens here; one found nowhere is 'nowhere'", async () => {
+test("a supervisor that is one of this extension's conversations opens here, and openSession() returns 'nowhere' when nothing lists it", async () => {
   const own = [{ id: 'ses_supervisor00001', title: 'OpenCode lead', cwd: '/w', lastActiveAt: 1 }];
   const { l, opened } = makeLinks(core(), own);
   assert.equal(await l.openSession('ses_supervisor00001', { from: A, waitMs: 20 }), 'here');

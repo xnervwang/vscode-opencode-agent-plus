@@ -21,7 +21,8 @@ const SOURCE = 'opencode-plus';
 const LABEL = 'OpenCode Agent Plus';
 const MAX_LISTED = 2000;
 const MAX_TITLE = 300;
-/* How long openSession() waits for Agent Plus's list of every conversation, which it builds only while something listens. */
+/* openSession() waits this long for Agent Plus's list of every conversation. Agent Plus builds that list only while
+   something listens. */
 const OPEN_WAIT_MS = 5000;
 
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -143,10 +144,11 @@ function createConversationLinks(deps) {
       return 'nowhere';
     },
     /*
-     * A conversation named by its id alone, as the first line of a supervisor's message names the supervisor; `from` is
-     * this extension's conversation the message went to. The agent it belongs to is the one that lists it: the links'
-     * list, then the supervisors Agent Plus's stewardsOf() names for `from`, then Agent Plus's list of every
-     * conversation, listened to for up to `waitMs`, and last this extension's own sessions. Resolves as open() does.
+     * A conversation known only by its id, such as the supervisor named on the first line of a supervisor's message;
+     * `from` is this extension's conversation the message went to. It belongs to the agent whose list it is found in.
+     * The lists are tried in order: the links' list; the supervisors that Agent Plus's stewardsOf() names for `from`;
+     * Agent Plus's list of every conversation, waiting up to `waitMs` for it; this extension's own sessions. Resolves
+     * as open() does.
      */
     async openSession(sessionId, { from = '', waitMs = OPEN_WAIT_MS } = {}) {
       if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 200) return 'nowhere';

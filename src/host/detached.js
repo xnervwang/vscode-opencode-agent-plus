@@ -11,8 +11,8 @@
  * starts or ends, the background list opens); a process whose environment cannot be read (another user's) is skipped.
  * Other systems have no such list.
  *
- * An `opencode run` the conversation started, inside OpenCode's tree or out of it, is listed on its own with the session
- * it runs, and neither it nor the processes above or below it count as detached commands: a wrapper such as `nohup sh
+ * An `opencode run` the conversation started is listed on its own with the session it runs, wherever it sits in the
+ * process tree. Neither it nor the processes above or below it count as detached commands: a wrapper such as `nohup sh
  * -c 'opencode run …'` and the servers the run starts carry the same environment.
  */
 const fs = require('fs');
@@ -21,7 +21,8 @@ const { roleOf, RUN_CREATES_WITHIN_MS } = require('../opencode/elsewhere');
 
 const MAX_LISTED = 20;
 const CMDLINE_CHARS = 300;
-/* A session `opencode run` creates can be dated a little before the process: the two clocks are read apart. */
+/* OpenCode can date a session a little before the `opencode run` process that made it: the two times come from
+   different clocks. */
 const RUN_STARTS_BEFORE_MS = 2000;
 
 /* The parent pid and start time (clock ticks after boot) from /proc/<pid>/stat, or null. */
@@ -43,10 +44,11 @@ function bootTime(proc) {
 }
 
 /*
- * Processes of conversation `sessionId`: { detached, runs }. `detached` are those outside the tree of `rootPid`,
- * [{ pid, command, startedAt }]; `runs` its `opencode run` processes, [{ pid, command, startedAt, folder, session, fork }],
- * where `session` is the one named with -s, if any. Each oldest first, at most MAX_LISTED. `proc` is the /proc folder
- * (a test gives another), `ticks` the clock ticks per second (100 on Linux).
+ * Processes of conversation `sessionId`: { detached, runs }. `detached` are those outside the tree of `rootPid` that
+ * are not a run or above or below one, [{ pid, command, startedAt }]; `runs` its `opencode run` processes,
+ * [{ pid, command, startedAt, folder, session, fork }], where `session` is the one named with -s, if any. Each oldest
+ * first, at most MAX_LISTED. `proc` is the /proc folder (tests pass another) and `ticks` the clock ticks per second
+ * (100 on Linux).
  */
 function scanAll({ sessionId, rootPid = 0, proc = '/proc', ticks = 100, self = process.pid } = {}) {
   const none = { detached: [], runs: [] };
@@ -70,7 +72,6 @@ function scanAll({ sessionId, rootPid = 0, proc = '/proc', ticks = 100, self = p
     }
     return false;
   };
-  /* The pids from `pid` up to init. */
   const above = (pid) => {
     const chain = [];
     for (let p = pid, i = 0; i < 64 && p > 1; i++) { chain.push(p); const s = ofPid(p); if (!s) break; p = s.ppid; }
@@ -113,15 +114,15 @@ function scanAll({ sessionId, rootPid = 0, proc = '/proc', ticks = 100, self = p
   };
 }
 
-/* The detached commands of conversation `sessionId` alone (scanAll). */
 function scan(opts = {}) {
   return scanAll(opts).detached;
 }
 
 /*
- * The session `run` (from scanAll) runs, from `records` (the session index's, { id, cwd, createdAt, title }):
- * { sessionId, title }, or null when it is not known yet. A run with -s continues that session unless it forks it;
- * otherwise it runs the first session created in its folder from just before it started to a minute after.
+ * Which session a run from scanAll() is running, looked up in `records`, the session index's rows ({ id, cwd,
+ * createdAt, title }): { sessionId, title }, or null when it is not known yet. A run with -s continues that session
+ * unless it forks it; otherwise it runs the first session created in its folder from just before it started to a
+ * minute after.
  */
 function runSession(run, records, conversationId = '') {
   const rows = Array.isArray(records) ? records : [];
