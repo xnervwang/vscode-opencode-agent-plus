@@ -234,7 +234,7 @@
       if (it.kind === 'user') {
         n += 1;
         const words = String(it.text || '').replace(/\s+/g, ' ').trim();
-        /* In the outline, a supervisor's message starts with the compass, which the page draws before its label. */
+        /* The page draws a compass before a supervisor's message in the outline. */
         out.push({ id: it.id, kind: 'user', n, at: it.at || 0, ...(it.supervisor ? { supervisor: true } : {}),
           label: words.length > OUTLINE_CHARS ? `${words.slice(0, OUTLINE_CHARS - 1)}…` : words || '(no text)' });
       } else if (it.kind === 'compaction') {

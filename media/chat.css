@@ -269,7 +269,7 @@ body.vscode-high-contrast .msg.user.supervisor .user-box, body.vscode-high-contr
   border-radius: 11px;
   white-space: nowrap;
 }
-/* The supervisor's compass (chat.js compass()), in the colour of the words beside it. */
+/* The supervisor's compass, which chat.js compass() draws. */
 .sup-compass {
   flex: none;
   width: 1em;

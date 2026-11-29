@@ -129,12 +129,12 @@ async function run(t) {
   check(!!mine && mine.bar === after1.blue && mine.tint !== after1.pageBg && mine.tint !== s1.tint,
     "the user's own message has the theme's blue for its bar and a faint blue fill", { mine, blue: after1.blue, page: after1.pageBg, sup: s1 && s1.tint });
   check(!!s1 && !!s1.compass && s1.compass.width > 0 && s1.compass.color === s1.badgeFg && !s1.emoji,
-    "the supervisor's badge starts with a drawn compass in the badge's own colour, not an emoji", s1 && { compass: s1.compass, badgeFg: s1.badgeFg, emoji: s1.emoji });
+    "the supervisor's badge has a compass drawn in the badge's own colour, and no compass emoji", s1 && { compass: s1.compass, badgeFg: s1.badgeFg, emoji: s1.emoji });
   check(!!s1 && s1.lang === 'en' && s1.full === 'Instruction from supervisor Fleet lead' && s1.open === 'Open the supervisor ↗' && s1.fullShown && s1.openShown && !s1.shortShown,
     "with VS Code in English, the badge reads as the supervisor's instruction and the link is in English", s1);
   await toLast(chat);
   await picture('sm1-supervisor-english-dark', { features: ['supervisor message', 'supervisor badge'],
-    expect: `The chat tab with three messages: the user's "Reply with only the word one." in a box with a blue bar and a faint blue background, its reply "one", then a box with a purple bar and a faint purple background. That box starts with its time in the same column as the user's message, then a rounded purple badge "Instruction from supervisor Fleet lead" led by a small drawn compass in the badge's purple (not an emoji or an empty box), and an underlined link "Open the supervisor ↗". Below are the three lines of the message; the middle one, ending "(the supervisor's arrangement)", sits on a slightly lighter purple patch in a lighter purple. No line starting "Sent by the supervisor". The reply "two" follows. The message box holds "${DRAFT}".` });
+    expect: `The chat tab with three messages: the user's "Reply with only the word one." in a box with a blue bar and a faint blue background, its reply "one", then a box with a purple bar and a faint purple background. That box starts with its time in the same column as the user's message, then a rounded purple badge holding a small purple compass and "Instruction from supervisor Fleet lead", and an underlined link "Open the supervisor ↗". Below are the three lines of the message; the middle one, ending "(the supervisor's arrangement)", sits on a slightly lighter purple patch in a lighter purple. No line starting "Sent by the supervisor". The reply "two" follows. The message box holds "${DRAFT}".` });
 
   // S4. A supervisor's message during a turn.
   await chat.fill('#input', 'Wait 6 seconds, then reply with only the word three.');
@@ -176,7 +176,7 @@ async function run(t) {
   check(!!auto && !!en && !!zh2, `the ${KEY} setting at auto follows VS Code's display language, and english or chinese puts every badge in that language`, { auto: !!auto, en: !!en, zh: !!zh2 });
   await chat.evaluate(() => { const ms = document.querySelectorAll('#log .msg.user.supervisor'); ms[ms.length - 1].scrollIntoView({ block: 'center' }); });
   await picture('sm3-supervisor-chinese-dark', { features: ['supervisor message', 'supervisor badge', 'badge language'],
-    expect: `In the middle, the latest supervisor's message: a box with a purple bar and a faint purple background, its time first (in the same column as the user's own messages), then a rounded purple badge "主管「构建主管」的指示" led by a small drawn compass in the badge's purple, and an underlined "打开主管 ↗". Its three lines below; the middle one, "${ZH_BODY[1]}", sits on a slightly lighter purple patch in a lighter purple. Above it the user's own Chinese messages ("Say: 先别动配置。" and the like) with the blue bar; any earlier supervisor's message in sight has the Chinese badge "主管「Fleet lead」的指示", with its compass, too.` });
+    expect: `In the middle, the latest supervisor's message: a box with a purple bar and a faint purple background, its time first (in the same column as the user's own messages), then a rounded purple badge with its compass and "主管「构建主管」的指示", and an underlined "打开主管 ↗". Its three lines below; the middle one, "${ZH_BODY[1]}", sits on a slightly lighter purple patch in a lighter purple. Above it the user's own Chinese messages ("Say: 先别动配置。" and the like) with the blue bar; any earlier supervisor's message in sight has the Chinese badge "主管「Fleet lead」的指示", with its compass, too.` });
 
   // S6. The link opens the supervisor's conversation.
   await chat.evaluate(() => { const b = document.querySelectorAll('#log .sup-open'); b[b.length - 1].click(); });
