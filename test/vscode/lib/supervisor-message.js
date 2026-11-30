@@ -83,15 +83,19 @@ async function run(t) {
     const own = [...log.querySelectorAll('.msg.user:not(.supervisor)')].map((m) => ({ at: kids.indexOf(m), text: m.querySelector('.bubble').textContent,
       timeLeft: Math.round(m.querySelector('.time').getBoundingClientRect().left), bar: getComputedStyle(m.querySelector('.user-box')).borderLeftColor,
       tint: getComputedStyle(m.querySelector('.user-box')).backgroundColor }));
-    /* The theme's blue and the page's background, as the page resolves them. */
+    /* The theme's blue, focus colour, page background and input background, as the page resolves them. */
     const probe = document.createElement('div');
     probe.style.cssText = 'color: var(--vscode-charts-blue); background: var(--page-bg); position: absolute; width: 0; height: 0;';
-    log.appendChild(probe);
+    const probe2 = document.createElement('div');
+    probe2.style.cssText = 'color: var(--vscode-focusBorder, var(--vscode-textLink-foreground)); background: var(--vscode-input-background); position: absolute; width: 0; height: 0;';
+    log.append(probe, probe2);
     const blue = getComputedStyle(probe).color, pageBg = getComputedStyle(probe).backgroundColor;
+    const focus = getComputedStyle(probe2).color, inputBg = getComputedStyle(probe2).backgroundColor;
     probe.remove();
+    probe2.remove();
     const replies = [...log.querySelectorAll('.msg.reply')].map((m) => ({ at: kids.indexOf(m), text: m.textContent }));
     return {
-      sups, own, replies, blue, pageBg, users: log.querySelectorAll('.msg.user').length, input: document.getElementById('input').value, status: document.body.dataset.status,
+      sups, own, replies, blue, pageBg, focus, inputBg, users: log.querySelectorAll('.msg.user').length, input: document.getElementById('input').value, status: document.body.dataset.status,
       queued: [...document.querySelectorAll('#queued .chip')].map((c) => ({ sup: c.classList.contains('chip-sup'), from: ((c.querySelector('.chip-from') || {}).textContent || '').trim(),
         compass: !!c.querySelector('.chip-from svg.sup-compass'),
         text: (c.querySelector('.chip-text') || {}).textContent || '' })),
@@ -126,15 +130,21 @@ async function run(t) {
   "the page leaves out the supervisor's first line, keeps its words, and gives the sentence the supervisor added a lighter shade", s1);
   check(!!s1 && !!mine && s1.timeFirst && s1.badgeAfterTime && Math.abs(s1.timeLeft - mine.timeLeft) <= 1 && s1.bar === 'rgb(192, 132, 252)' && s1.bar !== mine.bar,
     "its time lines up with the user's own messages, with the badge after it and a purple bar", { s1, mine });
-  check(!!mine && mine.bar === after1.blue && mine.tint !== after1.pageBg && mine.tint !== s1.tint,
-    "the user's own message has the theme's blue for its bar and a faint blue fill", { mine, blue: after1.blue, page: after1.pageBg, sup: s1 && s1.tint });
+  /* The colours Claude Code Plus gives the user's own messages: the bar in the focus colour, the fill 18% of the theme's
+     blue over the input background in a dark theme. */
+  const rgb = (c) => (String(c).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+  const mixed = (a, b, share) => rgb(a).map((x, i) => x * share + rgb(b)[i] * (1 - share));
+  const near = (c, want) => rgb(c).length === 3 && want.length === 3 && rgb(c).every((x, i) => Math.abs(x - want[i]) <= 2);
+  check(!!mine && mine.bar === after1.focus && near(mine.tint, mixed(after1.blue, after1.inputBg, 0.18)) && mine.tint !== s1.tint,
+    "the user's own message has the theme's focus colour for its bar and a fill of 18% of the theme's blue over the input background",
+    { mine, focus: after1.focus, blue: after1.blue, input: after1.inputBg, want: mixed(after1.blue, after1.inputBg, 0.18), sup: s1 && s1.tint });
   check(!!s1 && !!s1.compass && s1.compass.width > 0 && s1.compass.color === s1.badgeFg && !s1.emoji,
     "the supervisor's badge has a compass drawn in the badge's own colour, and no compass emoji", s1 && { compass: s1.compass, badgeFg: s1.badgeFg, emoji: s1.emoji });
   check(!!s1 && s1.lang === 'en' && s1.full === 'Instruction from supervisor Fleet lead' && s1.open === 'Open the supervisor ↗' && s1.fullShown && s1.openShown && !s1.shortShown,
     "with VS Code in English, the badge reads as the supervisor's instruction and the link is in English", s1);
   await toLast(chat);
   await picture('sm1-supervisor-english-dark', { features: ['supervisor message', 'supervisor badge'],
-    expect: `The chat tab with three messages: the user's "Reply with only the word one." in a box with a blue bar and a faint blue background, its reply "one", then a box with a purple bar and a faint purple background. That box starts with its time in the same column as the user's message, then a rounded purple badge holding a small compass and "Instruction from supervisor Fleet lead", both in pale purple, and an underlined link "Open the supervisor ↗". Below are the three lines of the message; the middle one, ending "(the supervisor's arrangement)", sits on a slightly lighter purple patch in a lighter purple. No line starting "Sent by the supervisor". The reply "two" follows. The message box holds "${DRAFT}".` });
+    expect: `The chat tab with three messages: the user's "Reply with only the word one." in a box with a blue bar and a plainly blue background, its reply "one", then a box with a purple bar and a faint purple background. That box starts with its time in the same column as the user's message, then a rounded purple badge holding a small compass and "Instruction from supervisor Fleet lead", both in pale purple, and an underlined link "Open the supervisor ↗". Below are the three lines of the message; the middle one, ending "(the supervisor's arrangement)", sits on a slightly lighter purple patch in a lighter purple. No line starting "Sent by the supervisor". The reply "two" follows. The message box holds "${DRAFT}".` });
 
   // S4. A supervisor's message during a turn.
   await chat.fill('#input', 'Wait 6 seconds, then reply with only the word three.');
@@ -189,17 +199,18 @@ async function run(t) {
   // S7. The light theme.
   await theme(LIGHT);
   const light = await until(async () => { const l = await look(chat); return l.light && l.sups.length === 3 ? l : null; }, 15000);
-  check(!!light && light.own.length > 0 && light.own.every((o) => o.bar === light.blue && o.tint !== light.pageBg),
-    "in the light theme the user's own messages keep the theme's blue bar and a faint blue fill", light && { own: light.own.map((o) => [o.bar, o.tint]), blue: light.blue, page: light.pageBg });
+  check(!!light && light.own.length > 0 && light.own.every((o) => o.bar === light.focus && near(o.tint, mixed(light.blue, light.inputBg, 0.12))),
+    "in the light theme the user's own messages have the focus colour for their bar and a fill of 12% of the theme's blue over the input background",
+    light && { own: light.own.map((o) => [o.bar, o.tint]), focus: light.focus, want: mixed(light.blue, light.inputBg, 0.12) });
   check(!!light && light.sups.every((s) => s.bar === 'rgb(124, 58, 237)') && light.sups[2].ownTint !== light.sups[2].tint,
     'in the light theme the bar is a deeper purple, the tint very faint, and the supervisor\'s sentence a shade more purple', light && light.sups.map((s) => [s.bar, s.tint, s.ownTint]));
   await chat.evaluate(() => { const ms = document.querySelectorAll('#log .msg.user.supervisor'); ms[ms.length - 1].scrollIntoView({ block: 'center' }); });
   await picture('sm4-supervisor-chinese-light', { features: ['supervisor message', 'light theme'],
-    expect: 'The light theme: the supervisor\'s message has a deeper purple bar and a very faint purple background; its badge has dark purple words on a pale purple fill with a purple outline, and "打开主管 ↗" is underlined in dark purple. The sentence ending "（主管的安排）" sits on a slightly more purple patch in dark purple. The user\'s own messages keep their blue bar and a very faint blue background. Every word reads clearly.' });
+    expect: 'The light theme: the supervisor\'s message has a deeper purple bar and a very faint purple background; its badge has dark purple words on a pale purple fill with a purple outline, and "打开主管 ↗" is underlined in dark purple. The sentence ending "（主管的安排）" sits on a slightly more purple patch in dark purple. The user\'s own messages keep their blue bar and a pale blue background that is plainly bluer than the page. Every word reads clearly.' });
   await theme(CONTRAST);
   const hc = await until(async () => { const l = await look(chat); return l.contrast && !l.light && l.sups.length === 3 ? l : null; }, 15000);
-  check(!!hc && hc.own.every((o) => o.tint === hc.pageBg && o.bar === hc.blue),
-    "in a high contrast theme the user's own messages have the blue bar and no fill", hc && { own: hc.own.map((o) => [o.bar, o.tint]), page: hc.pageBg });
+  check(!!hc && hc.own.every((o) => o.tint === hc.pageBg && o.bar === hc.focus),
+    "in a high contrast theme the user's own messages have the theme's focus colour for their bar and no fill", hc && { own: hc.own.map((o) => [o.bar, o.tint]), page: hc.pageBg, focus: hc.focus });
   check(!!hc && hc.sups.every((s) => s.bar === 'rgb(192, 132, 252)' && s.badgeFg === hc.fg) && hc.sups[2].ownFg === hc.fg,
     "in a high contrast theme the bar stays purple and the badge and the supervisor's sentence take the theme's own text colour", hc && { fg: hc.fg, sups: hc.sups.map((s) => [s.bar, s.badgeFg, s.ownFg]) });
   await picture('sm4b-supervisor-high-contrast', { features: ['supervisor message', 'high contrast theme'],
