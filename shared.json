@@ -1,5 +1,5 @@
 {
-  "core": "d47342eaf9f5ab25b4c545d1455aa452536556fb",
+  "core": "84a19d7445da6a0a663cc65e391b4c2ff55aac44",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -115,6 +115,11 @@
       "path": "src/shared/window-entries.js",
       "from": "shared/host/window-entries.js",
       "sha256": "2e12b5781b4b5c233765f4f90ab7d730fdb77761d1778d1d6f6e73ba428f4fcf"
+    },
+    {
+      "path": "src/shared/text-width.js",
+      "from": "shared/host/text-width.js",
+      "sha256": "d160b9fa419e3f866c00d8960ed37786b5dc9b41ba84be78d145ba37f0007abb"
     },
     {
       "path": "media/plan-bar.js",
