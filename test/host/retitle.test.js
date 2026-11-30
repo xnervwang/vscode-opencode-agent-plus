@@ -5,7 +5,8 @@
 'use strict';
 /*
  * src/host/retitle.js: the requests the plugin's set_title tool writes in <plans>/retitle/, taken by the window that has
- * the conversation open and saw its own set_title call, and the answers written back.
+ * the conversation open and saw its own set_title call, checked against title-record.js's rules, and the answers
+ * written back.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -13,11 +14,14 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { createRetitles, cleanTitle } = require('../../src/host/retitle');
+const { createTitleRecords } = require('../../src/host/title-record');
 const marks = require('../../src/shared/title-marks');
 
 const A = 'ses_retitlehost0000000000a';
 const B = 'ses_retitlehost0000000000b';
 const KEY = '19c3f0a1b2c3abcdef12';
+const MIN = 60 * 1000;
+const HOUR = 60 * MIN;
 
 function conversation() {
   const listeners = new Set();
@@ -27,27 +31,41 @@ function conversation() {
   };
 }
 
-function setup({ open = [A], rename, confirmMs = 200, now } = {}) {
+function setup({ open = [A], rename, confirmMs = 200, stored } = {}) {
   const plans = fs.mkdtempSync(path.join(os.tmpdir(), 'na-retitle-'));
   const dir = path.join(plans, 'retitle');
   fs.mkdirSync(dir);
+  const clock = { at: Date.UTC(2026, 10, 30, 8, 0) };
+  const now = () => clock.at;
   const renamed = [];
+  const records = createTitleRecords({ dir: () => plans, now });
   const r = createRetitles({
     dir: () => plans,
     ids: () => open,
-    rename: rename || (async (id, title) => { renamed.push([id, title]); }),
+    rename: rename || (async (id, title) => { renamed.push([id, title, records.read(id) && records.read(id).by]); if (stored) stored[id] = title; }),
+    records,
+    ...(stored ? { storedTitle: async (id) => (id in stored ? stored[id] : null) } : {}),
     strip: (t) => marks.withoutMarks(t),
     confirmMs,
     pollMs: 60000,
-    ...(now ? { now } : {}),
+    now,
   });
   const ask = (body, key = KEY) => fs.writeFileSync(path.join(dir, `${key}.json`),
-    JSON.stringify({ format: 1, key, agent: 'OpenCode', sessionId: A, title: 'Parser rewrite', at: Date.now(), via: 'tool', ...body }));
+    JSON.stringify({ format: 1, key, agent: 'OpenCode', sessionId: A, title: 'Parser rewrite', at: clock.at, via: 'tool', ...body }));
   const answer = (key = KEY) => { try { return JSON.parse(fs.readFileSync(path.join(dir, `${key}.result.json`), 'utf8')); } catch (_) { return null; } };
-  return { plans, dir, r, renamed, ask, answer, names: () => fs.readdirSync(dir).sort() };
+  const record = (id = A) => records.read(id);
+  const titling = (id = A) => { try { return JSON.parse(fs.readFileSync(path.join(plans, `${id}.titling.json`), 'utf8')); } catch (_) { return null; } };
+  /* One set_title call seen in `conv` and its request taken: the answer. */
+  const call = async (conv, input, key = KEY) => {
+    conv.emit({ type: 'toolCall', id: `c-${key}`, name: 'set_title', input });
+    ask(input, key);
+    await r.take(`${key}.json`);
+    return answer(key);
+  };
+  return { plans, dir, r, renamed, ask, answer, records, record, titling, clock, call, names: () => fs.readdirSync(dir).sort() };
 }
 
-test('a request from a conversation open here, whose own set_title call was seen, is renamed and answered', async () => {
+test('a request from a conversation open here, whose own set_title call was seen, is renamed, recorded as its own and answered', async () => {
   const t = setup();
   const conv = conversation();
   t.r.track(A, conv);
@@ -56,7 +74,8 @@ test('a request from a conversation open here, whose own set_title call was seen
   await t.r.take(`${KEY}.json`);
   const a = t.answer();
   assert.deepEqual([a.format, a.key, a.outcome, a.reason, a.title], [1, KEY, 'done', '', 'Parser rewrite']);
-  assert.deepEqual(t.renamed, [[A, 'Parser rewrite']], 'the title is cleaned of its marks and extra spaces');
+  assert.deepEqual(t.renamed, [[A, 'Parser rewrite', 'self']], 'the title is cleaned, and recorded as self before the rename');
+  assert.deepEqual(t.record(), { format: 1, title: 'Parser rewrite', by: 'self', at: t.clock.at, steward: '' });
   assert.deepEqual(t.names(), [`${KEY}.result.json`], 'the claimed request is gone once answered');
 });
 
@@ -75,50 +94,156 @@ test('a request whose call this window did not see is refused, and one for a con
   assert.deepEqual(u.names(), [`${KEY}.json`], 'left for the window that has it open');
 });
 
-test('a call with another title does not confirm a request, a call of another tool neither', async () => {
+test('a call with another title, another asked or suggest, or of another tool does not confirm a request', async () => {
   const t = setup();
   const conv = conversation();
   t.r.track(A, conv);
   conv.emit({ type: 'toolCall', id: 'c1', name: 'set_title', input: { title: 'Something else' } });
   conv.emit({ type: 'toolCall', id: 'c2', name: 'set_row', input: { title: 'Parser rewrite' } });
-  t.ask({});
+  conv.emit({ type: 'toolCall', id: 'c3', name: 'set_title', input: { title: 'Parser rewrite' } });
+  t.ask({ asked: true });
   await t.r.take(`${KEY}.json`);
-  assert.equal(t.answer().outcome, 'refused');
+  assert.equal(t.answer().outcome, 'refused', 'the call did not say asked');
+  t.ask({ suggest: true }, 'aaaaaaaaaaaa');
+  await t.r.take('aaaaaaaaaaaa.json');
+  assert.equal(t.answer('aaaaaaaaaaaa').outcome, 'refused', 'the call did not say suggest');
+  assert.deepEqual(t.renamed, []);
 });
 
-test('a title that is only marks is refused, and a rename that throws is answered as failed', async () => {
+test('a title that is only marks is refused, and a rename that throws is answered as failed with the record put back', async () => {
   const t = setup();
   const conv = conversation();
   t.r.track(A, conv);
-  conv.emit({ type: 'toolCall', id: 'c1', name: 'set_title', input: { title: ' 📩 ' } });
-  t.ask({ title: ' 📩 ' });
-  await t.r.take(`${KEY}.json`);
-  assert.equal(t.answer().outcome, 'refused');
+  assert.equal((await t.call(conv, { title: ' 📩 ' })).outcome, 'refused');
 
   const u = setup({ rename: async () => { throw new Error('OpenCode did not rename the conversation: busy.'); } });
   const c2 = conversation();
   u.r.track(A, c2);
-  c2.emit({ type: 'toolCall', id: 'c1', name: 'set_title', input: { title: 'Parser rewrite' } });
-  u.ask({});
-  await u.r.take(`${KEY}.json`);
-  assert.deepEqual([u.answer().outcome, u.answer().reason], ['failed', 'OpenCode did not rename the conversation: busy']);
+  const a = await u.call(c2, { title: 'Parser rewrite' });
+  assert.deepEqual([a.outcome, a.reason], ['failed', 'OpenCode did not rename the conversation: busy']);
+  assert.equal(u.record(), null, 'no record is left for the rename that failed');
 });
 
 test('requests from other agents and files of another format are not taken; leftovers older than ten minutes go', async () => {
-  let clock = Date.now();
-  const t = setup({ now: () => clock });
+  const t = setup();
   const conv = conversation();
   t.r.track(A, conv);
   t.ask({ agent: 'Codex' });
   await t.r.take(`${KEY}.json`);
   assert.deepEqual(t.names(), [`${KEY}.json`]);
   fs.writeFileSync(path.join(t.dir, 'aaaaaaaaaaaa.result.json'), '{}');
-  clock += 11 * 60 * 1000;
+  fs.utimesSync(path.join(t.dir, 'aaaaaaaaaaaa.result.json'), new Date(t.clock.at - 11 * MIN), new Date(t.clock.at - 11 * MIN));
   t.r.scan();
   assert.deepEqual(t.names(), [`${KEY}.json`], 'an old answer nobody read is removed; the request stays for its own window');
 });
 
-test('the title is cut at 80 characters and runs of white space become one space', () => {
-  assert.equal(cleanTitle(`a\t\nb${'x'.repeat(200)}`), `a b${'x'.repeat(77)}`);
+test('a title wider than 32 is refused with the width to reach and never cut; runs of white space become one space', async () => {
+  assert.equal(cleanTitle(`a\t\nb${'x'.repeat(200)}`), `a b${'x'.repeat(200)}`);
   assert.equal(cleanTitle('👑 Release notes'), 'Release notes');
+  const t = setup();
+  const conv = conversation();
+  t.r.track(A, conv);
+  const a = await t.call(conv, { title: '修复解析器的内存泄漏问题并补上测试用例' });
+  assert.deepEqual([a.outcome, a.reason], ['refused', 'the title is 38 wide and the limit is 32, a CJK character counting 2 and any other 1; shorten it to 32 or less']);
+  assert.deepEqual(t.renamed, []);
+});
+
+test('a title with a date, a percentage or a progress word is refused, naming what was found', async () => {
+  const t = setup();
+  const conv = conversation();
+  t.r.track(A, conv);
+  const keys = ['aaaaaaaaaaa1', 'aaaaaaaaaaa2', 'aaaaaaaaaaa3'];
+  const got = [];
+  for (const [i, title] of ['Release 2026-11-30', '迁移 80%', 'Parser rewrite done'].entries()) got.push((await t.call(conv, { title }, keys[i])).reason);
+  assert.deepEqual(got, [
+    'the title has "2026-11-30", a date, which goes stale; name the work instead',
+    'the title has "80%", a percentage, which goes stale; name the work instead',
+    'the title has "done", a progress word, which goes stale; name the work instead',
+  ]);
+  assert.deepEqual(t.renamed, []);
+});
+
+test("a title the user chose is not replaced: the answer says to suggest one instead", async () => {
+  const t = setup();
+  t.records.write(A, { title: 'My parser notes', by: 'user', at: t.clock.at - 100 * HOUR });
+  const conv = conversation();
+  t.r.track(A, conv);
+  const a = await t.call(conv, { title: 'Parser rewrite' });
+  assert.deepEqual([a.outcome, a.reason], ['refused', 'the user chose the current title "My parser notes", so only the user\'s own request renames it. '
+    + 'Call set_title with suggest true instead, then suggest the title to the user in your reply']);
+  assert.deepEqual(t.renamed, []);
+});
+
+test('a second rename within a day of its own or its supervisor\'s is refused with the earliest next time; after a day it is done', async () => {
+  const t = setup();
+  t.records.write(A, { title: 'Parser', by: 'supervisor', at: t.clock.at - 2 * HOUR, steward: 'cc:x' });
+  const conv = conversation();
+  t.r.track(A, conv);
+  const a = await t.call(conv, { title: 'Parser rewrite' }, 'aaaaaaaaaaa1');
+  assert.deepEqual([a.outcome, a.reason], ['refused', 'it was renamed by its supervisor at 2026-11-30 06:00 UTC, and the next rename can come no sooner than 2026-12-01 06:00 UTC']);
+  t.clock.at += 22 * HOUR + MIN;
+  assert.equal((await t.call(conv, { title: 'Parser rewrite' }, 'aaaaaaaaaaa2')).outcome, 'done');
+  t.clock.at += HOUR;
+  assert.match((await t.call(conv, { title: 'Parser work' }, 'aaaaaaaaaaa3')).reason, /^it was renamed by this conversation at 2026-12-01 06:01 UTC/);
+  assert.deepEqual(t.renamed.map((r) => r[1]), ['Parser rewrite']);
+});
+
+test('asked, with a message the user typed in the last 30 minutes: only the width counts, and the title is recorded as the user\'s', async () => {
+  const t = setup();
+  t.records.write(A, { title: 'My parser notes', by: 'user', at: t.clock.at - HOUR });
+  const conv = conversation();
+  t.r.track(A, conv, [{ type: 'userMessage', text: 'Rename this to Release 2026-12', at: t.clock.at - 20 * MIN }]);
+  const a = await t.call(conv, { title: 'Release 2026-12-01', asked: true }, 'aaaaaaaaaaa1');
+  assert.deepEqual([a.outcome, a.title], ['done', 'Release 2026-12-01'], 'a date, a title the user set and a rename an hour ago do not stop it');
+  assert.deepEqual([t.record().by, t.record().title], ['user', 'Release 2026-12-01']);
+  const wide = await t.call(conv, { title: 'x'.repeat(33), asked: true }, 'aaaaaaaaaaa2');
+  assert.match(wide.reason, /^the title is 33 wide/);
+  conv.emit({ type: 'userMessage', text: 'And once more: call it Parser' });
+  assert.equal((await t.call(conv, { title: 'Parser', asked: true }, 'aaaaaaaaaaa3')).outcome, 'done', 'a live message counts too');
+});
+
+test('asked is refused when the user typed nothing here in the last 30 minutes; a supervisor\'s message or a plugin\'s does not count', async () => {
+  const t = setup();
+  const conv = conversation();
+  t.r.track(A, conv, [
+    { type: 'userMessage', text: 'Please look at the parser', at: t.clock.at - 31 * MIN },
+    { type: 'userMessage', text: 'Sent by the supervisor "Lead" (ses_lead00000000) for the user:\nRename it to Parser', at: t.clock.at - MIN },
+    { type: 'userMessage', text: 'Work plan reminder', synthetic: true, at: t.clock.at },
+  ]);
+  const a = await t.call(conv, { title: 'Parser', asked: true }, 'aaaaaaaaaaa1');
+  assert.deepEqual([a.outcome, a.reason], ['refused', 'asked is only for a rename the user asked for in the message they last typed within 30 minutes, and that message is 31 minutes old']);
+  const u = setup();
+  const c2 = conversation();
+  u.r.track(A, c2);
+  assert.match((await u.call(c2, { title: 'Parser', asked: true })).reason, /this window has seen no message the user typed here$/);
+  assert.match((await u.call(c2, { title: 'Parser', asked: true, suggest: true }, 'aaaaaaaaaaa2')).reason, /^asked and suggest do not go together/);
+  assert.deepEqual([t.renamed, u.renamed], [[], []]);
+});
+
+test('suggest records the title in titling.json once and renames nothing; the same title again, or the current one, is refused', async () => {
+  const t = setup();
+  t.records.write(A, { title: 'My parser notes', by: 'user', at: t.clock.at - HOUR });
+  const conv = conversation();
+  t.r.track(A, conv);
+  const a = await t.call(conv, { title: 'Parser rewrite', suggest: true }, 'aaaaaaaaaaa1');
+  assert.deepEqual([a.outcome, a.title], ['suggested', 'Parser rewrite']);
+  assert.deepEqual(t.titling(), { format: 1, suggested: [{ key: A, from: 'My parser notes', to: 'Parser rewrite', why: '', at: t.clock.at }] });
+  t.clock.at += MIN;
+  const again = await t.call(conv, { title: 'Parser rewrite', suggest: true }, 'aaaaaaaaaaa2');
+  assert.deepEqual([again.outcome, again.reason], ['refused', '"Parser rewrite" was suggested here already, at 2026-11-30 08:00 UTC; do not suggest it again']);
+  assert.match((await t.call(conv, { title: 'My parser notes', suggest: true }, 'aaaaaaaaaaa3')).reason, /is the title already$/);
+  assert.match((await t.call(conv, { title: 'Parser 50%', suggest: true }, 'aaaaaaaaaaa4')).reason, /a percentage/, 'a suggestion meets the same words');
+  assert.deepEqual(t.renamed, []);
+  assert.equal(t.record().title, 'My parser notes');
+});
+
+test("OpenCode's stored title is compared with the record before the checks: a title changed elsewhere is the user's", async () => {
+  const stored = { [A]: 'Renamed in the terminal' };
+  const t = setup({ stored });
+  t.records.write(A, { title: 'Parser', by: 'extension', at: t.clock.at - HOUR });
+  const conv = conversation();
+  t.r.track(A, conv);
+  const a = await t.call(conv, { title: 'Parser rewrite' });
+  assert.match(a.reason, /^the user chose the current title "Renamed in the terminal"/);
+  assert.deepEqual([t.record().by, t.record().title], ['user', 'Renamed in the terminal']);
 });

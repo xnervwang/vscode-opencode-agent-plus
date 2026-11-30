@@ -242,7 +242,17 @@ To start a conversation, click the agent logo on the left of the New bar at the 
 
 With OpenCode 2, hover over a conversation's row and click Rename, or right-click the row and choose Rename. To copy a whole conversation into a new tab, right-click its row and choose `Fork Conversation`, the last entry in the menu. See [Forking](#forking).
 
-The model can also rename the conversation it runs in with its `set_title` tool, when you ask it to or when the title no longer fits the work. It leaves a title you gave the conversation alone unless you ask for a new one. Only a VS Code window that has the conversation open renames it, after seeing the conversation's own call, so one conversation cannot rename another. The window strips marks and extra spaces from the title and cuts it at 80 characters.
+### Renaming by the model
+
+The model can rename its conversation with `set_title` when you ask it to or when the title no longer fits the work. Only a VS Code window with the conversation open can apply the rename. The window must see that conversation's own `set_title` call, so one conversation cannot rename another. The window removes title marks added by OpenCode Agent Plus and strips extra spaces. It does not shorten the title.
+
+If the title is wider than 32 units, the window rejects it and tells the model how much to shorten it. Each Chinese, Japanese or Korean character counts as two units; any other character counts as one. For a rename the model initiates, the window also rejects dates, percentages and progress words such as "done", "WIP" and "进行中" because they go stale. The model can rename the conversation on its own at most once a day. A rename by its supervisor counts toward that limit.
+
+The model replaces a title you set only if you ask. OpenCode Agent Plus treats a title as yours if you set it in the Conversations list, the chat tab's menu or the terminal interface. Any other title change that OpenCode Agent Plus did not make counts as yours, except when OpenCode replaces a new conversation's default title. The model can call `set_title` with `suggest` set to `true` to record a suggestion and leave your title in place. It then suggests the title in its reply. OpenCode Agent Plus records the same suggestion only once.
+
+When you ask for a rename, the model calls `set_title` with `asked` set to `true`. The window accepts the request only if the latest message you typed in that conversation is at most 30 minutes old. Messages a supervisor sent for you do not count. Only the width limit applies to the requested rename, and OpenCode Agent Plus records the title as yours. You have no width limit when you rename from the Conversations list or the chat tab's menu.
+
+OpenCode Agent Plus records who set the title in `<session id>.title.json` and the model's suggested titles in `<session id>.titling.json`. Both files are in `~/.opencode-agent-plus/plans/` on the machine where OpenCode runs. Deleting the conversation removes both files.
 
 ### Archiving and deleting conversations
 

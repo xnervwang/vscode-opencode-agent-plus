@@ -1420,6 +1420,10 @@ async function main() {
               return Object.values(out).every((v) => v === NEW_TITLE) ? out : null;
             }, 20000);
             check(r.renamed && !!renamed, "Rename in the chat tab's menu renames the conversation: the tab, the page, the Conversations list, Agent Plus's list and OpenCode's own record follow", { r, renamed });
+            let titleRecord = null;
+            try { titleRecord = JSON.parse(fs.readFileSync(path.join(plansDir, `${sessionId}.title.json`), 'utf8')); } catch (_) { /* none */ }
+            check(!!titleRecord && titleRecord.format === 1 && titleRecord.title === NEW_TITLE && titleRecord.by === 'user' && titleRecord.at > 0,
+              'the rename is recorded beside the plan as set by the user', titleRecord);
             const gapBeforePanel = await logGap();
             await call('await vscode.commands.executeCommand("agentPlus.conversations.focus"); return true;').catch(() => {});
             const apView = await until(() => page.evaluate((t) => { const e = document.getElementById('workbench.parts.panel'); return !!e && e.textContent.includes(t); }, NEW_TITLE), 30000);

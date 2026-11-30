@@ -1,0 +1,238 @@
+// BSD 3-Clause License
+// Copyright (c) 2026, Xnerv Wang
+// All rights reserved.
+
+'use strict';
+/*
+ * Who set each conversation's title, in two files beside its plan in the plans folder (Agent Plus docs/protocol.md):
+ *
+ *   <session id>.title.json    { format: 1, title, by, at, steward }: the title this extension last set or saw, without
+ *                              the marks it draws, and who set it: `user`; `self`, the conversation's own set_title;
+ *                              `supervisor`, with that supervisor's session id in `steward`; or `extension`, OpenCode's
+ *                              default title and the one OpenCode gives in its place. `at` is when that title was set or
+ *                              first seen, in epoch milliseconds. Only this extension writes it.
+ *   <session id>.titling.json  { format: 1, suggested: [{ key, from, to, why, at }] }: the titles the conversation
+ *                              recorded with set_title's `suggest` to propose to the user, `key` being its own session id.
+ *                              Other fields found there are kept.
+ *
+ * Both are rewritten whole through a temporary file. A rename made here writes title.json first and renames after,
+ * putting the file back as it was when the rename fails, so a window reading the list in between already finds the new
+ * title recorded.
+ *
+ * Reading the list (noteListed) compares OpenCode's stored title with the record. Equal: nothing to do. A placeholder
+ * replaced (OpenCode's "New session - <time>", or the record made when this extension started or forked the
+ * conversation): OpenCode named it, so `extension`. Any other change was made elsewhere, so `user`. A record younger
+ * than SETTLE_MS is left alone, since the list can lag a rename made a moment ago. A conversation seen for the first time
+ * is `extension` while its title is a placeholder, else `user`.
+ *
+ * What a new title must meet, as the shared scripts check it: at most MAX_WIDTH wide (text-width.js: a CJK character
+ * counts 2, any other 1); no date, percentage or progress word of STALE; not replacing a title the user set; and not
+ * within DAY_MS of the last rename by the conversation or its supervisor. A rename the user asked for is held to the
+ * width alone.
+ */
+const fs = require('fs');
+const path = require('path');
+const { writeAtomic } = require('../shared/files');
+const { width } = require('../shared/text-width');
+const marks = require('../shared/title-marks');
+
+const FORMAT = 1;
+const TITLE_SUFFIX = '.title.json';
+const TITLING_SUFFIX = '.titling.json';
+const BY = Object.freeze(['user', 'self', 'supervisor', 'extension']);
+const MAX_WIDTH = 32;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/* The list can be half a minute behind OpenCode's database (session-index.js HOLD_MS), plus the time a rename takes. */
+const SETTLE_MS = 2 * 60 * 1000;
+const SUGGESTED_KEPT = 50;
+const MAX_STEWARD = 200;
+const SESSION = /^ses_[0-9A-Za-z]{8,64}$/;
+/* What this extension shows for a conversation OpenCode has not named, and records for one it started or forked. */
+const PLACEHOLDER = 'New conversation';
+/* OpenCode's default title, as src/opencode/mapper.js DEFAULT_TITLE matches it; that module is not loaded here, since
+   Restricted Mode loads nothing of src/opencode/. */
+const OPENCODE_DEFAULT = /^(New session|Child session) - \d{4}-\d\d-\d\dT[\d:.]+Z$/;
+
+/* Month names, capitalised only: "may" and "march" are also words. */
+const MONTHS = 'Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?';
+/* What goes stale in a title, kept narrow so that a title naming the work is never refused for a word in it. */
+const STALE = Object.freeze([
+  { what: 'a date', re: /\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b/ },
+  { what: 'a date', re: /\d{4}\s*年\s*\d{1,2}\s*月|\d{1,2}\s*月\s*\d{1,2}\s*[日号]/ },
+  { what: 'a date', re: new RegExp(`\\b(?:${MONTHS})\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b|\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${MONTHS})\\b`) },
+  { what: 'a percentage', re: /\d+(?:\.\d+)?\s*[%％]|百分之/ },
+  { what: 'a progress word', re: /\b(?:WIP|done|finished|unfinished|completed|in progress)\b/i },
+  { what: 'a progress word', re: /已完成|未完成|完成了|进行中|处理中|已解决|已搞定|搞定了|已结束|已合入/ },
+  { what: 'a progress count', re: /[([（【]\s*\d+\s*\/\s*\d+\s*[)\]）】]|\bstep \d+ of \d+\b/i },
+  { what: 'a progress mark', re: /[✅✔☑✓]/u },
+]);
+
+const q = (t) => JSON.stringify(String(t));
+/* A time in the answers, in UTC: "2026-11-30 08:00 UTC". */
+const stamp = (ms) => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+
+/* A title without the marks the extensions draw, its runs of white space as one space, trimmed. Nothing is cut. */
+function cleanTitle(title) {
+  let t = String(title == null ? '' : title);
+  try { t = marks.withoutMarks(t); } catch (_) { /* as it is */ }
+  return t.replace(/\s+/g, ' ').trim();
+}
+
+/* Whether `title` is one OpenCode or this extension shows until the conversation is named. */
+const placeholder = (title) => { const t = String(title || '').trim(); return !t || t === PLACEHOLDER || OPENCODE_DEFAULT.test(t); };
+
+/* Why `title` is too wide, or ''. */
+function checkWidth(title) {
+  const w = width(title);
+  return w > MAX_WIDTH
+    ? `the title is ${w} wide and the limit is ${MAX_WIDTH}, a CJK character counting 2 and any other 1; shorten it to ${MAX_WIDTH} or less`
+    : '';
+}
+
+/* Why `title` holds something that goes stale, or ''. */
+function checkWords(title) {
+  for (const s of STALE) {
+    const m = s.re.exec(title);
+    if (m) return `the title has ${q(m[0].trim())}, ${s.what}, which goes stale; name the work instead`;
+  }
+  return '';
+}
+
+/* Why `title` cannot be set, or '': the width always, and the stale words unless the user asked for it. */
+function checkTitle(title, { asked = false } = {}) {
+  return checkWidth(title) || (asked ? '' : checkWords(title));
+}
+
+/*
+ * Why a rename by the conversation or its supervisor cannot replace the title `record` holds: { why, reason }, `why`
+ * being 'user' (the user set it), 'recent' (renamed by the conversation or a supervisor less than a day ago) or ''.
+ */
+function checkSource(record, now = Date.now()) {
+  if (!record) return { why: '', reason: '' };
+  if (record.by === 'user') {
+    return { why: 'user', reason: `the user chose the current title ${q(record.title)}, so only the user's own request renames it` };
+  }
+  if ((record.by === 'self' || record.by === 'supervisor') && now - record.at < DAY_MS) {
+    const who = record.by === 'self' ? 'by this conversation' : 'by its supervisor';
+    return { why: 'recent', reason: `it was renamed ${who} at ${stamp(record.at)}, and the next rename can come no sooner than ${stamp(record.at + DAY_MS)}` };
+  }
+  return { why: '', reason: '' };
+}
+
+/* A record as read from a file, or null when it is not one. */
+function recordOf(v) {
+  if (!v || typeof v !== 'object' || v.format !== FORMAT || typeof v.title !== 'string' || !BY.includes(v.by)) return null;
+  return { format: FORMAT, title: v.title, by: v.by, at: Number.isFinite(v.at) ? v.at : 0, steward: typeof v.steward === 'string' ? v.steward : '' };
+}
+
+/*
+ * deps:
+ *   dir()       the plans folder
+ *   now()       optional
+ *   log(line)   optional
+ */
+function createTitleRecords(deps) {
+  const now = deps.now || Date.now;
+  const say = (line) => { try { if (deps.log) deps.log(line); } catch (_) { /* not logged */ } };
+  const fileOf = (id, suffix) => path.join(deps.dir(), `${id}${suffix}`);
+  /* id -> the title its record holds, as this window last read or wrote it, so an unchanged list reads no file. */
+  const known = new Map();
+
+  const valid = (id) => SESSION.test(String(id || ''));
+  const raw = (id) => { try { return fs.readFileSync(fileOf(id, TITLE_SUFFIX), 'utf8'); } catch (_) { return null; } };
+
+  function read(id) {
+    if (!valid(id)) return null;
+    const text = raw(id);
+    if (text === null) return null;
+    try { return recordOf(JSON.parse(text)); } catch (_) { return null; }
+  }
+
+  function write(id, { title, by, at = now(), steward = '' }) {
+    if (!valid(id)) throw new Error(`not an OpenCode session id: ${String(id).slice(0, 80)}`);
+    if (!BY.includes(by)) throw new Error(`a title is set by user, self, supervisor or extension, not ${String(by).slice(0, 40)}`);
+    const body = { format: FORMAT, title: String(title), by, at, steward: String(steward || '').slice(0, MAX_STEWARD) };
+    fs.mkdirSync(deps.dir(), { recursive: true });
+    writeAtomic(fileOf(id, TITLE_SUFFIX), JSON.stringify(body), 0o600);
+    known.set(id, body.title);
+    return body;
+  }
+
+  /*
+   * Records `title` as set by `by` (and `steward`), then runs `rename(id, title)`; when that throws, puts the record
+   * back as it was and throws the same error. A record that cannot be written stops a rename by the conversation or a
+   * supervisor, whose limits rest on it; the user's own rename goes ahead, and the list records it as the user's.
+   */
+  async function rename(id, title, { by, steward = '' }, doRename) {
+    const before = valid(id) ? raw(id) : null;
+    let wrote = false;
+    try {
+      write(id, { title, by, steward });
+      wrote = true;
+    } catch (e) {
+      if (by !== 'user') throw new Error(`the record of who set the title could not be written (${(e && e.message) || e})`);
+      say(`recording the title of ${id} failed: ${(e && e.message) || e}`);
+    }
+    try {
+      await doRename(id, title);
+    } catch (e) {
+      if (wrote) {
+        known.delete(id);
+        try {
+          if (before === null) fs.unlinkSync(fileOf(id, TITLE_SUFFIX));
+          else writeAtomic(fileOf(id, TITLE_SUFFIX), before, 0o600);
+        } catch (err) { say(`putting back the title record of ${id} failed: ${(err && err.message) || err}`); }
+      }
+      throw e;
+    }
+  }
+
+  /* A conversation this extension just started or forked: OpenCode names it, so until then it has the placeholder. */
+  function noteCreated(id) {
+    if (!valid(id) || raw(id) !== null) return;
+    try { write(id, { title: PLACEHOLDER, by: 'extension' }); } catch (e) { say(`recording the title of ${id} failed: ${(e && e.message) || e}`); }
+  }
+
+  /* OpenCode's records [{ id, title, parentId }], as read for the list: records what changed (see the top). */
+  function noteListed(records) {
+    for (const r of Array.isArray(records) ? records : []) {
+      if (!r || !valid(r.id) || r.parentId || typeof r.title !== 'string') continue;
+      const title = cleanTitle(r.title);
+      if (!title || known.get(r.id) === title) continue;
+      try {
+        const rec = read(r.id);
+        if (rec && rec.title === title) { known.set(r.id, title); continue; }
+        if (rec && now() - rec.at < SETTLE_MS) continue;
+        const by = placeholder(title) || (rec && placeholder(rec.title)) ? 'extension' : 'user';
+        write(r.id, { title, by });
+        if (rec) say(`title of ${r.id} is now ${q(title)}, recorded as set by ${by === 'user' ? 'the user' : 'OpenCode'}`);
+      } catch (e) { say(`recording the title of ${r.id} failed: ${(e && e.message) || e}`); }
+    }
+  }
+
+  /* Adds `to` to the conversation's suggestions unless it is there already: { added, at }, `at` the earlier one's. */
+  function suggest(id, { from = '', to, why = '' }) {
+    if (!valid(id)) throw new Error(`not an OpenCode session id: ${String(id).slice(0, 80)}`);
+    const file = fileOf(id, TITLING_SUFFIX);
+    let body = {};
+    try {
+      const v = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (v && typeof v === 'object' && !Array.isArray(v) && v.format === FORMAT) body = v;
+    } catch (_) { /* none yet */ }
+    const list = (Array.isArray(body.suggested) ? body.suggested : []).filter((s) => s && typeof s === 'object' && typeof s.to === 'string');
+    const earlier = list.find((s) => s.key === id && s.to === to);
+    if (earlier) return { added: false, at: Number(earlier.at) || 0 };
+    const at = now();
+    list.push({ key: id, from: String(from), to: String(to), why: String(why), at });
+    fs.mkdirSync(deps.dir(), { recursive: true });
+    writeAtomic(file, JSON.stringify({ ...body, format: FORMAT, suggested: list.slice(-SUGGESTED_KEPT) }), 0o600);
+    return { added: true, at };
+  }
+
+  return { read, write, rename, noteCreated, noteListed, suggest };
+}
+
+module.exports = {
+  createTitleRecords, cleanTitle, checkWidth, checkWords, checkTitle, checkSource, placeholder, stamp,
+  TITLE_SUFFIX, TITLING_SUFFIX, BY, MAX_WIDTH, DAY_MS, SETTLE_MS, PLACEHOLDER, STALE,
+};

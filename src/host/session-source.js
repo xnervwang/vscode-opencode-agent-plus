@@ -28,12 +28,15 @@
  *              has it open, and then removes only that conversation's own files.
  *   seen       written back to OpenCode's own record of what was read (/api/session/:id/view), which the terminal
  *              interface reads.
+ *   rename     from the list (`by` 'user', the default) as the user typed it; from a supervisor through Agent Plus (`by`
+ *              'supervisor', with its session id in `steward`) only within the rules of src/host/title-record.js.
  *   notice     why the rows could not be read, above the list: OpenCode not found (no rows, with a button to download
  *              it where a build exists for this platform), or the error; gone once a reading succeeds.
  */
 
 const { within } = require('../opencode/session-index');
 const { descendants } = require('./temporary');
+const titles = require('./title-record');
 
 const SCAN_MS = 10000;
 const FEATURES = Object.freeze(['sessions', 'sessionImport', 'sessionSeen', 'sessionsNotice', 'accountInfo']);
@@ -83,6 +86,9 @@ const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n /
  *   create(where, { temporary })  Promise<string>: starts a conversation in a tab here and returns its id
  *   canRename()      whether OpenCode can rename (2.x)
  *   rename(id, t)    Promise
+ *   records          optional: title-record.js createTitleRecords. With it the rename action records who set the
+ *                    title (args.by, 'user' unless 'supervisor', and args.steward) before renaming, and refuses a
+ *                    supervisor's rename that title-record.js's width, user-title or once-a-day rule turns down
  *   remove(id)       Promise: deletes it and its subagents' sessions
  *   temporary        optional: src/host/temporary.js createTemporary, which conversations Agent Plus has registered as
  *                    temporary
@@ -382,10 +388,24 @@ function createSessionSource(deps) {
         return (await deps.open(id, (args && args.where) || 'tab')) ? { sessionId: id, outcome: 'done' } : { sessionId: id, outcome: 'failed', reason: 'The conversation could not be opened.' };
       }
       case 'rename': {
-        const title = String((args && args.title) || '').trim();
+        const by = args && args.by != null && args.by !== '' ? args.by : 'user';
+        if (by !== 'user' && by !== 'supervisor') return { sessionId: id, outcome: 'refused', reason: `Not renamed: by is user or supervisor, not ${JSON.stringify(String(by).slice(0, 40))}.` };
+        const steward = args && typeof args.steward === 'string' ? args.steward.trim() : '';
+        const title = deps.records ? titles.cleanTitle(args && args.title) : String((args && args.title) || '').trim();
         if (!title) return { sessionId: id, outcome: 'refused', reason: 'A title cannot be empty.' };
         if (!deps.canRename()) return { sessionId: id, outcome: 'refused', reason: 'Renaming a conversation needs OpenCode 2.' };
-        await deps.rename(id, title);
+        if (!deps.records) {
+          await deps.rename(id, title);
+        } else {
+          if (by === 'supervisor') {
+            const r = (await deps.index.all({ fresh: true })).find((x) => x.id === id);
+            if (r) deps.records.noteListed([r]);
+            const source = titles.checkSource(deps.records.read(id), now());
+            const why = titles.checkWidth(title) || (source.why === 'user' ? `${source.reason}. Suggest the new title to the user instead` : source.reason);
+            if (why) return { sessionId: id, outcome: 'refused', reason: `Not renamed: ${why}.` };
+          }
+          await deps.records.rename(id, title, { by, steward }, deps.rename);
+        }
         deps.index.invalidate();
         return { sessionId: id, outcome: 'done' };
       }
