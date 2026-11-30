@@ -98,7 +98,6 @@ function cleanTitle(title) {
   return t.replace(/\s+/g, ' ').trim();
 }
 
-/* Whether `title` only stands in until OpenCode names the conversation: OpenCode's default, or PLACEHOLDER. */
 const placeholder = (title) => { const t = String(title || '').trim(); return !t || t === PLACEHOLDER || OPENCODE_DEFAULT.test(t); };
 
 /* This refusal and the ones below are word for word the shared scripts' (plan_common.title_fault and title_rule). */
