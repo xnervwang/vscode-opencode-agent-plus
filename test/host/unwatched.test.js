@@ -229,7 +229,7 @@ test('a notice is not recorded while the lead is not open or deliver() answers n
     h.lead(A, LEAD);
     const r = await u.check(T0 + 36 * MIN);
     assert.strictEqual(r[0].outcome, 'notReceived');
-    assert.strictEqual(h.record(A), null, 'a notice not received is not recorded');
+    assert.strictEqual(h.record(A), null);
     h.core.outcome = 'uncertain';
     await u.check(T0 + 41 * MIN);
     assert.strictEqual(h.sent.length, 2);

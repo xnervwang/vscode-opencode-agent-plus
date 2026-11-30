@@ -14,8 +14,8 @@
  * Every CHECK_MS, each window checks the conversations it shows. A conversation qualifies when:
  *   - <plans>/<id>.steward.json names its lead (steward.js readLead);
  *   - its plan has such a row;
- *   - no turn runs, and its last message or reply is IDLE_MS old or more;
- *   - nothing of its own watches: no background command or subagent OpenCode reports, and, where they can be seen
+ *   - no turn runs, and its last message or reply came at least IDLE_MS ago;
+ *   - nothing of its own runs: no background command or subagent OpenCode reports, and, where they can be seen
  *     (Linux), no detached command and no `opencode run` it started (src/host/detached.js, counted by its chat page).
  *     Elsewhere those two are not checked, and the first notice says that this system does not show them.
  * The lead is told of each such row once, then again at each of the AGAIN_MS marks after that first notice. A reminder

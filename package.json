@@ -455,7 +455,7 @@
           "default": 8,
           "minimum": 2,
           "maximum": 50,
-          "markdownDescription": "For messages you send or a supervisor sends for you, the chat page shows up to this many lines and folds the rest behind Show more. The same limit applies to the copy pinned at the top of the chat. Changes apply live."
+          "markdownDescription": "For messages you send or a supervisor sends for you, the chat page shows up to this many lines and folds the rest behind Show more. The same limit applies to the copy pinned at the top of the chat. Changes take effect at once."
         },
         "opencodeAgentPlus.focusView": {
           "type": "boolean",

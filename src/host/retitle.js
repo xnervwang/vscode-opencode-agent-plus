@@ -48,8 +48,7 @@ const CONFIRM_MS = 5000;
 const CONFIRM_POLL_MS = 250;
 const LEFTOVER_MS = 10 * 60 * 1000;
 const CALLS_KEPT = 8;
-/* A rename with `asked` needs a message the user typed in the last ASKED_MS. NOT_ASKED is worded as the shared scripts
-   and the other extensions word it. */
+/* NOT_ASKED is worded as the shared scripts and the other extensions word it. */
 const ASKED_MS = 30 * 60 * 1000;
 const NOT_ASKED = 'the user typed nothing in this conversation in the 30 minutes before this rename, so it is not one the user asked for; '
   + 'rename it without asked, or suggest the title in your reply';

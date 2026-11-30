@@ -98,7 +98,7 @@ async function run(t) {
     'an hour after the first notice the lead gets a reminder', { got: got2.map((g) => g.text) });
 
     // U4. While a background command runs, the next check sends nothing and the round ends. Once the command's turn is
-    // over and the conversation has been idle half an hour again, the lead gets a first notice again.
+    // over and the conversation has been idle half an hour, the lead gets a new first notice.
     const bgSaid = await say('Use the shell tool to start the command "sleep 8; echo bg-done" in the background, without waiting for it to finish. Then reply with only the word started and end your response at once.');
     const running = await until(async () => { const s = await snapshot(id); return s && s.activity === 'background' ? s : null; }, 10000, 200);
     const during = running ? await look(since + 3 * 60 * MIN) : null;

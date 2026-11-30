@@ -157,7 +157,7 @@ function createTitleRecords(deps) {
   const now = deps.now || Date.now;
   const say = (line) => { try { if (deps.log) deps.log(line); } catch (_) { /* not logged */ } };
   const fileOf = (id, suffix) => path.join(deps.dir(), `${id}${suffix}`);
-  /* id -> the title its record holds, as this window last read or wrote it, so an unchanged list reads no file. */
+  /* id -> the title last read or written here, so that a list with no changes reads no file. */
   const known = new Map();
 
   const valid = (id) => SESSION.test(String(id || ''));

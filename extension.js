@@ -754,7 +754,6 @@ function start(context, log, gate, channel) {
     const tab = activeTab();
     return ap.isChatTab(tab) ? ap.sessionOfUri(tab.input.uri) : '';
   };
-  /* Who set each conversation's title, beside its plan (src/host/title-record.js). */
   const titleRecords = createTitleRecords({ dir: () => workplan.planDir(), log });
   /* Titles of conversations that are not open here: from OpenCode's session list, or the last one each had while open here. */
   const titles = new Map();

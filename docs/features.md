@@ -246,7 +246,7 @@ With OpenCode 2, hover over a conversation's row and click Rename, or right-clic
 
 ### Renaming by the model
 
-The model can rename its conversation with `set_title` when you ask it to or when the title no longer fits the work. Only a VS Code window where the conversation is open can change its title, and only after seeing a `set_title` call from that same conversation. OpenCode Agent Plus adds an envelope after the title of a conversation with an unread reply and an hourglass before the title of a temporary conversation. The window removes these marks and strips extra spaces. It does not shorten the title.
+The model can rename its conversation with `set_title` when you ask it to or when the title no longer fits the work. Only a VS Code window where the conversation is open can change its title, and only after seeing a `set_title` call from that same conversation. OpenCode Agent Plus adds an envelope after the title of a conversation with an unread reply and an hourglass before the title of a [temporary conversation](#temporary-conversations). The window removes these marks and extra spaces from the proposed title. It does not shorten the title.
 
 The window rejects a title change in any of these cases if the model acts on its own:
 
@@ -335,8 +335,9 @@ Click the pen at the end of any row in the Work plan view to bring the plan's co
 To assign a supervisor, bring its Claude Code conversation to the front in Claude Code Plus. In the Supervisor panel at the bottom of the VS Code window, beside Problems, Output and Terminal, tick the conversations you want it to supervise. You can tick an OpenCode Agent Plus conversation there.
 
 A conversation has at most one lead supervisor: the supervisor that opened it, otherwise the first one that ticked it.
-Other supervisors that tick the conversation are observers. They only read the conversation and report to you. An
-observer can act on the conversation only after you agree to let it take over from the lead. Claude Code Plus makes
+Other supervisors that tick the conversation are observers. They only read the conversation and report to you.
+
+An observer can act on the conversation only after you agree to let it take over from the lead. Claude Code Plus makes
 another supervisor that ticked the conversation its lead if the current lead's own conversation stays closed or if the
 current lead unticks the supervised conversation or is archived. For an OpenCode Agent Plus conversation, only the lead
 can send messages, and no supervisor can open or close the conversation's tab.
@@ -344,8 +345,8 @@ can send messages, and no supervisor can open or close the conversation's tab.
 A supervisor can rename the conversation from Claude Code Plus. The request goes through Agent Plus to OpenCode Agent
 Plus, which refuses it if the new title exceeds the width limit, if you set the current title, or if the model or a
 supervisor renamed the conversation less than a day ago. It tells the supervisor which rule applies. See [Renaming by
-the model](#renaming-by-the-model). When a supervisor passes on a rename you asked for, OpenCode Agent Plus records the
-new title as one you set.
+the model](#renaming-by-the-model). If you ask a supervisor to rename the conversation and it does, OpenCode Agent Plus
+records the new title as one you set.
 
 ### The Model and Its Lead
 
@@ -373,8 +374,8 @@ no turn is running and its last message or reply was at least 30 minutes ago.
 
 OpenCode Agent Plus checks that your conversation has no background command or subagent running. On Linux, it also
 checks that no detached command or `opencode run` started by your conversation is still running. On macOS and Windows,
-it checks for background commands and subagents but cannot see detached commands or `opencode run`. The first message
-says it cannot see detached commands on that system.
+it checks for background commands and subagents but cannot see detached commands or `opencode run`. The first notice
+about the row says it cannot see detached commands on that system.
 
 The message starts with "Supervisor notice from OpenCode Agent Plus", says it is not from you, and names your
 conversation, the row number and title, and what the row is waiting for. If a command can tell when the wait is over,
