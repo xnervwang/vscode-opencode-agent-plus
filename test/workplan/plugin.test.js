@@ -885,10 +885,16 @@ test('set_title writes a retitle request for its own session, answers with what 
     assert.equal((await host2).suggest, true);
     assert.equal(suggested.content, 'Not renamed: "Parser work" is recorded as a suggestion. Suggest it to the user in your reply, saying why; '
       + 'if the user agrees, call set_title again with asked true.');
-    host2 = answering('refused', 'the title is 40 wide and the limit is 32, a CJK character counting 2 and any other 1; shorten it to 32 or less', '');
+    const WIDE = 'the title is 40 wide and the limit is 32, where a Chinese, Japanese or Korean character counts 2; shorten it to 32 or less';
+    host2 = answering('refused', WIDE, '');
     const wide = await tool.execute({ title: 'x'.repeat(40), asked: true }, { sessionID: SID });
     assert.equal((await host2).asked, true);
-    assert.equal(wide.content, 'Not renamed: the title is 40 wide and the limit is 32, a CJK character counting 2 and any other 1; shorten it to 32 or less.');
+    assert.equal(wide.content, `Not renamed: ${WIDE}.`);
+    host2 = answering('refused', '"Parser work" was suggested here already, at 2026-11-30 08:00 UTC; do not suggest it again', '');
+    const again = await tool.execute({ title: 'Parser work', suggest: true }, { sessionID: SID });
+    await host2;
+    assert.equal(again.content, 'Not noted: "Parser work" was suggested here already, at 2026-11-30 08:00 UTC; do not suggest it again.',
+      'a suggestion not recorded is "Not noted", as retitle.py says it');
     const none = await tool.execute({ title: 'Nobody takes this' }, { sessionID: SID });
     assert.match(none.content, /^Not renamed: no VS Code window took the request/);
     assert.deepEqual(fs.readdirSync(dir), [], 'no file is left behind');

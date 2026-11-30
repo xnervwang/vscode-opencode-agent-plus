@@ -21,8 +21,9 @@
  *             as the user's.
  *   suggest   nothing is renamed: the title, once it meets the width and the stale words, goes into the conversation's
  *             suggestions (outcome `suggested`), or is refused when it is there already.
- *   neither   the width and the stale words, then the record of who set the current title: not the user's, and not
- *             renamed by the conversation or a supervisor in the last day. The rename is recorded as `self`.
+ *   neither   the record of who set the current title (not the user's, and not renamed by the conversation or a
+ *             supervisor in the last day), then the width and the stale words, in the order plan_common.check_title
+ *             checks them. The rename is recorded as `self`.
  *
  * Before the record is read, OpenCode's stored title is compared with it, as reading the list does. The folder, which
  * the plugin makes, is read every second while a conversation is open here; files older than ten minutes are removed.
@@ -47,8 +48,11 @@ const CONFIRM_MS = 5000;
 const CONFIRM_POLL_MS = 250;
 const LEFTOVER_MS = 10 * 60 * 1000;
 const CALLS_KEPT = 8;
-/* How recent the user's own message must be for a rename it asked for. */
+/* How recent the user's own message must be for a rename it asked for, and the refusal when it is not, in the words
+   the shared scripts and the other extensions use. */
 const ASKED_MS = 30 * 60 * 1000;
+const NOT_ASKED = 'the user typed nothing in this conversation in the 30 minutes before this rename, so it is not one the user asked for; '
+  + 'rename it without asked, or suggest the title in your reply';
 
 function writeJson(file, body) {
   const tmp = `${file}.${process.pid}.tmp`;
@@ -160,33 +164,27 @@ function createRetitles(deps) {
     const title = cleanTitle(want.title, deps.strip);
     if (!title) return refused('the title is empty once its marks are taken off');
     if (want.asked && want.suggest) return refused('asked and suggest do not go together: a title the user asked for is set, a suggestion is only recorded');
-    const tooWide = titles.checkWidth(title);
-    if (tooWide) return refused(tooWide);
 
     if (want.asked) {
+      const tooWide = titles.checkWidth(title);
+      if (tooWide) return refused(tooWide);
       const at = lastTyped.get(id) || 0;
-      if (!at) return refused('asked is only for a rename the user asked for in the message they last typed, and this window has seen no message the user typed here');
-      const ago = now() - at;
-      if (ago > ASKED_MS) {
-        return refused(`asked is only for a rename the user asked for in the message they last typed within ${ASKED_MS / 60000} minutes, `
-          + `and that message is ${Math.floor(ago / 60000)} minutes old`);
-      }
-      const current = await stored(id);
-      if (current === title) return { outcome: 'done', reason: '', title };
+      if (!at || now() - at > ASKED_MS) return refused(NOT_ASKED);
+      if ((await stored(id)) === title) return { outcome: 'done', reason: '', title };
       return renamed(id, title, 'user');
     }
 
-    const stale = titles.checkWords(title);
-    if (stale) return refused(stale);
     const current = await stored(id);
     const record = deps.records.read(id);
     const existing = current || (record ? record.title : '');
 
     if (want.suggest) {
+      const fault = titles.checkTitle(title);
+      if (fault) return refused(fault);
       if (existing === title) return refused(`${JSON.stringify(title)} is the title already`);
       let r;
       try { r = deps.records.suggest(id, { from: existing, to: title }); } catch (e) {
-        return { outcome: 'failed', reason: `the suggestion could not be recorded (${String((e && e.message) || e).replace(/\.$/, '')})`, title: '' };
+        return { outcome: 'failed', reason: `the titling record could not be written (${String((e && e.message) || e).replace(/\.$/, '')})`, title: '' };
       }
       if (!r.added) return refused(`${JSON.stringify(title)} was suggested here already, at ${titles.stamp(r.at)}; do not suggest it again`);
       return { outcome: 'suggested', reason: '', title };
@@ -194,8 +192,10 @@ function createRetitles(deps) {
 
     if (existing === title) return { outcome: 'done', reason: '', title };
     const source = titles.checkSource(record, now());
-    if (source.why === 'user') return refused(`${source.reason}. Call set_title with suggest true instead, then suggest the title to the user in your reply`);
+    if (source.why === 'user') return refused(`${source.reason}. Record the suggestion first with set_title and suggest set to true`);
     if (source.why) return refused(source.reason);
+    const fault = titles.checkTitle(title);
+    if (fault) return refused(fault);
     return renamed(id, title, 'self');
   }
 
