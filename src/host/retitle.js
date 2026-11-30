@@ -111,8 +111,8 @@ function createRetitles(deps) {
   const noteTyped = (id, at) => { if (at > (lastTyped.get(id) || 0)) lastTyped.set(id, at); };
 
   /* Watches `conversation` for set_title calls and the user's messages, until the returned function is called.
-     `history`, its stored events, gives the user's last message; a call in it belongs to an earlier request, which has
-     had its answer. */
+     `history`, the stored events, gives the time of the user's last message; set_title calls in it belong to earlier
+     requests, which have had their answers. */
   function track(id, conversation, history) {
     for (const ev of Array.isArray(history) ? history : []) if (typed(ev)) noteTyped(id, Number(ev.at) || 0);
     const take = (ev) => {

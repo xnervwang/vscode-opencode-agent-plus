@@ -124,7 +124,7 @@ function checkTitle(title, { asked = false } = {}) {
 
 /*
  * Why a rename by the conversation or its supervisor cannot replace the title `record` holds: { why, reason }, `why`
- * being 'user' (the user set it), 'recent' (renamed by the conversation or a supervisor less than a day ago) or ''.
+ * being 'user', 'recent' (renamed by the conversation or a supervisor less than a day ago) or ''.
  */
 function checkSource(record, now = Date.now()) {
   if (!record) return { why: '', reason: '' };
@@ -185,7 +185,7 @@ function createTitleRecords(deps) {
   /*
    * Writes the record of who set `title` first, then calls doRename(id, title); when that throws, puts the record back
    * as it was and throws the same error. A record that cannot be written stops a rename by the conversation or a
-   * supervisor, whose limits rest on it; the user's own rename goes ahead, and the list records it as the user's.
+   * supervisor, whose limits rest on it; the user's own rename goes ahead, and the next list read records it.
    */
   async function rename(id, title, { by, steward = '' }, doRename) {
     const before = valid(id) ? raw(id) : null;

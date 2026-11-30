@@ -87,7 +87,7 @@ const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n /
  *   canRename()      whether OpenCode can rename (2.x)
  *   rename(id, t)    Promise
  *   records          optional: title-record.js createTitleRecords. With it the rename action writes who set the
- *                    title, from args.by and args.steward, before renaming, and refuses a
+ *                    title before renaming, and refuses a
  *                    supervisor's rename when the title is too wide, the user set the current one, or the last rename
  *                    by the conversation or a supervisor was less than a day ago (title-record.js)
  *   remove(id)       Promise: deletes it and its subagents' sessions

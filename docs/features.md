@@ -345,8 +345,8 @@ can send messages, and no supervisor can open or close the conversation's tab.
 A supervisor can rename the conversation from Claude Code Plus. The request goes through Agent Plus to OpenCode Agent
 Plus, which refuses it if the new title exceeds the width limit, if you set the current title, or if the model or a
 supervisor renamed the conversation less than a day ago. It tells the supervisor which rule applies. See [Renaming by
-the model](#renaming-by-the-model). If you ask a supervisor to rename the conversation and it does, OpenCode Agent Plus
-records the new title as one you set.
+the model](#renaming-by-the-model). If you ask a supervisor to rename the conversation, OpenCode Agent Plus records the
+new title as one you set.
 
 ### The Model and Its Lead
 

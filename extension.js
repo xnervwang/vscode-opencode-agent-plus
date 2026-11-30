@@ -1052,7 +1052,7 @@ function start(context, log, gate, channel) {
     log,
   });
   subs.push(stewards, manager.onDidChange(() => stewards.opened()));
-  /* Its record of what each lead was told survives a reload in this extension's global storage. */
+  /* The notices already sent are kept in this extension's global storage, so a reload does not send them again. */
   const unwatched = createUnwatched({
     dir: () => workplan.planDir(),
     store: () => path.join(context.globalStorageUri.fsPath, 'unwatched-waits'),

@@ -4,7 +4,7 @@
 
 'use strict';
 /* src/host/unwatched.js: the notices to a conversation's lead while a plan row waits on something outside the
-   conversation and nothing of its own watches, and the record of them that outlasts a reload. */
+   conversation and nothing of its own watches. */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
