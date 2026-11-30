@@ -676,6 +676,225 @@ def peer_turn(plan, payload):
     return bool(turn and turn.get("peer") is True)
 
 
+"""Who set a conversation's title, and what a conversation did as the one choosing titles. docs/protocol.md, "Title
+records", is the format; times in both files are epoch milliseconds, as the extensions write them.
+
+<session id>.title.json beside the plan is written only by the extension that shows the conversation:
+
+  {"format": 1, "title": TEXT, "by": "user" | "self" | "supervisor" | "extension", "at": TIME, "steward": ID}
+
+<session id>.titling.json beside it is written only by the scripts here (retitle.py, steward-relay.py), each time whole:
+
+  {"format": 1, "last": {"at": TIME, "kind": "rename" | "suggest", "key": KEY},
+   "suggested": [{"key": KEY, "from": TEXT, "to": TEXT, "why": TEXT, "at": TIME}]}
+
+A supervisor's record keeps its latest rename or title suggestion in `last`, and every suggestion it made. A
+conversation no supervisor manages records only the suggestions it made for itself, with its own session id as the key.
+"""
+TITLE_SUFFIX = ".title.json"
+TITLING_SUFFIX = ".titling.json"
+TITLING_FORMAT = 1
+TITLE_BY = ("user", "self", "supervisor", "extension")
+# The widest title a conversation or a supervisor may set, as width() counts it. The extensions apply the same limit to
+# the requests they get, counted by shared/host/text-width.js; a rename typed in a list is not limited.
+TITLE_WIDTH = 32
+# A title the conversation or a supervisor set stands this long before either of them renames it again.
+TITLE_EVERY = 24 * 3600
+# A supervisor that renames or suggests a title again within this long is told to ask the user first.
+TITLE_SOON = 30 * 60
+MAX_SUGGESTED = 50
+
+# What goes stale in a title, kept narrow: a title is refused only for what cannot be part of the work's name. OpenCode
+# Agent Plus keeps the same list for its set_title (src/host/title-record.js).
+#   a date: 2026-11-30 or 2026/11/30, 2026年11月, 11月30日, or a month's name, capitalised, with a day (Nov 30, 3 March);
+#     not a year and month alone, a weekday, or "today";
+#   a percentage: a number before % or ％, or 百分之;
+#   a progress word: WIP anywhere, and the others in PROGRESS_WORDS only in brackets or set off at the start or end by a
+#     colon, a dash or a bar, since a title such as "Show done rows" names work about progress;
+#   a progress count: a fraction in brackets, (3/5), or "step 3 of 5";
+#   a progress mark: a check mark.
+# Left out on purpose: blocked, waiting, pending, TODO, fixed and resolved, which name the work in titles such as
+# "Unblocked queue" and "Pending requests".
+_MONTH = (r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?"
+          r"|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)")
+_DAY = r"\d{1,2}(?:st|nd|rd|th)?"
+PROGRESS_WORDS = ("done", "finished", "unfinished", "completed", "in progress", "in-progress",
+                  u"已完成", u"未完成", u"完成了", u"进行中", u"处理中", u"已解决", u"已搞定", u"搞定了", u"已结束", u"已合入")
+_WORD = "(?:%s)" % "|".join(re.escape(w) for w in sorted(PROGRESS_WORDS, key=len, reverse=True))
+_SEP_AFTER = u"(?:-\\s|[–—:：|｜·])"
+_SEP_BEFORE = u"(?:\\s-|[–—:：|｜·])"
+STALE = (
+    ("a date", re.compile(r"(?<!\d)(?:19|20)\d\d[-/]\d{1,2}[-/]\d{1,2}(?!\d)")),
+    ("a date", re.compile(u"(?<!\\d)\\d{4}\\s*年\\s*\\d{1,2}\\s*月|(?<!\\d)\\d{1,2}\\s*月\\s*\\d{1,2}\\s*[日号]")),
+    ("a date", re.compile(r"(?<![A-Za-z])%s\.? %s(?![0-9A-Za-z])|(?<![0-9A-Za-z])%s %s(?![A-Za-z])" % (_MONTH, _DAY, _DAY, _MONTH))),
+    ("a percentage", re.compile(u"\\d\\s*[%％]|百分之")),
+    ("a progress word", re.compile(r"(?<![a-z])wip(?![a-z])", re.I)),
+    ("a progress word", re.compile(u"[\\[(（【]\\s*%s\\s*[\\])）】]" % _WORD, re.I)),
+    ("a progress word", re.compile(u"^\\s*%s\\s*%s|%s\\s*%s\\s*[.!。！]?\\s*$" % (_WORD, _SEP_AFTER, _SEP_BEFORE, _WORD), re.I)),
+    ("a progress count", re.compile(u"[\\[(（【]\\s*\\d+\\s*/\\s*\\d+\\s*[\\])）】]|(?<![a-z])step \\d+ of \\d+(?![0-9a-z])", re.I)),
+    ("a progress mark", re.compile(u"[✅✔☑✓]")),
+)
+
+
+def stale_in(title):
+    """(what it is, the text) for the first part of `title` that goes stale, or None."""
+    text = " ".join(str(title or "").split())
+    for kind, rx in STALE:
+        m = rx.search(text)
+        if m:
+            return kind, m.group(0).strip()
+    return None
+
+
+def _ms(value):
+    """`value` when it is a time in milliseconds above 0, else 0."""
+    ok = isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf")
+    return value if ok and value > 0 else 0
+
+
+def _read_object(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            got = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    return got if isinstance(got, dict) else None
+
+
+def utc_minute(ms):
+    """A time in milliseconds as the scripts print it: 2026-01-15 09:30 UTC."""
+    return time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(ms / 1000))
+
+
+def read_title(plan):
+    """The title record beside `plan` as {title, by, at, steward}, or None when there is none or it does not parse. A
+    `by` that is none of TITLE_BY reads as "user", the value the extensions give a change they cannot place."""
+    got = _read_object(side_file(plan, TITLE_SUFFIX)) if plan else None
+    fmt = got.get("format") if got else None
+    if not isinstance(fmt, int) or isinstance(fmt, bool) or fmt < 1:
+        return None
+    text = lambda k: got[k] if isinstance(got.get(k), str) else ""
+    return {"title": text("title"), "by": got["by"] if got.get("by") in TITLE_BY else "user", "at": _ms(got.get("at")),
+            "steward": text("steward").lower()}
+
+
+def read_titling(plan):
+    """The titling record beside `plan`, with an empty one in place of a file that is missing or does not parse."""
+    got = _read_object(side_file(plan, TITLING_SUFFIX)) or {}
+    last = got.get("last") if isinstance(got.get("last"), dict) else {}
+    out = {"format": TITLING_FORMAT, "last": None, "suggested": []}
+    if _ms(last.get("at")):
+        out["last"] = {"at": _ms(last["at"]), "kind": str(last.get("kind") or ""), "key": str(last.get("key") or "")}
+    for s in listed(got.get("suggested")):
+        if isinstance(s, dict) and isinstance(s.get("key"), str) and isinstance(s.get("to"), str):
+            out["suggested"].append({"key": s["key"], "from": str(s.get("from") or ""), "to": s["to"],
+                                     "why": str(s.get("why") or ""), "at": _ms(s.get("at"))})
+    return out
+
+
+def _change_titling(plan, change):
+    """Reads the titling record beside `plan`, lets `change` alter it, and writes it back whole when `change` returns
+    True. Returns what `change` returned. Raises OSError when it cannot be written."""
+    path = side_file(plan, TITLING_SUFFIX)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with plan_lock(path):
+        record = read_titling(plan)
+        done = change(record)
+        if done:
+            record["suggested"] = record["suggested"][-MAX_SUGGESTED:]
+            write_atomic(path, json.dumps(record, ensure_ascii=False))
+    return done
+
+
+def note_suggestion(plan, key, was, to, why, now_ms=None, latest=True):
+    """Adds a title suggestion for conversation `key` to the titling record beside `plan` and returns None; when the
+    same `to` is already suggested for `key`, writes nothing and returns that earlier suggestion. With `latest` the new
+    one also becomes the record's `last`."""
+    at = int(now_ms if now_ms is not None else time.time() * 1000)
+    to = " ".join(str(to).split())
+    earlier = []
+
+    def change(record):
+        earlier.extend(s for s in record["suggested"] if s["key"] == key and " ".join(s["to"].split()) == to)
+        if earlier:
+            return False
+        record["suggested"].append({"key": key, "from": str(was or ""), "to": to, "why": str(why or "").strip(), "at": at})
+        if latest:
+            record["last"] = {"at": at, "kind": "suggest", "key": key}
+        return True
+    _change_titling(plan, change)
+    return earlier[0] if earlier else None
+
+
+def note_renamed(plan, key, now_ms=None):
+    """Records in the titling record beside `plan` that conversation `key` was just renamed, as its `last`."""
+    at = int(now_ms if now_ms is not None else time.time() * 1000)
+
+    def change(record):
+        record["last"] = {"at": at, "kind": "rename", "key": key}
+        return True
+    return _change_titling(plan, change)
+
+
+def recent_titling(plan, now_ms=None):
+    """Minutes since the latest rename or suggestion in the titling record beside `plan` when that is less than
+    TITLE_SOON ago, else None."""
+    last = read_titling(plan)["last"]
+    now = now_ms if now_ms is not None else time.time() * 1000
+    if not last or not 0 <= now - last["at"] < TITLE_SOON * 1000:
+        return None
+    return int((now - last["at"]) // 60000)
+
+
+def title_fault(title, asked=False):
+    """What is wrong with the words of a new title, as a sentence, or "". The width counts for every rename; a date, a
+    percentage or a word about progress only for one the user did not ask for, since then the words are the user's."""
+    text = " ".join(str(title or "").split())
+    if not text:
+        return "the title is empty"
+    wide = width(text)
+    if wide > TITLE_WIDTH:
+        return ("the title is %d wide and the limit is %d, where a Chinese, Japanese or Korean character counts 2; "
+                "shorten it to %d or less" % (wide, TITLE_WIDTH, TITLE_WIDTH))
+    stale = None if asked else stale_in(text)
+    if stale:
+        return 'the title has "%s", %s, which goes stale; name the work instead' % (stale[1], stale[0])
+    return ""
+
+
+def title_rule(record, now_ms=None):
+    """("user" or "daily", the reason as a sentence) when `record`, a title record, rules out a rename the user did not
+    ask for; None otherwise."""
+    if not record:
+        return None
+    if record["by"] == "user":
+        return "user", ("the user named this conversation, so it is renamed only when the user asks for it; suggest the "
+                        "new title in your reply instead")
+    now = now_ms if now_ms is not None else time.time() * 1000
+    at = record["at"]
+    if record["by"] in ("self", "supervisor") and at and now - at < TITLE_EVERY * 1000:
+        who = "itself" if record["by"] == "self" else "a supervisor"
+        return "daily", ("it was renamed by %s at %s, and is renamed at most once a day; the next rename can come after %s"
+                         % (who, utc_minute(at), utc_minute(at + TITLE_EVERY * 1000)))
+    return None
+
+
+def title_plan(session_id, directory=None):
+    """The plan file of conversation `session_id` in `directory`, beside which its title records are kept."""
+    return os.path.join(directory or data_dir(), str(session_id) + ".json")
+
+
+def check_title(session_id, title, directory=None, asked=False, now_ms=None):
+    """Why `title` may not be set on conversation `session_id`, whose plan is in `directory`, as a sentence to give the
+    model; None when it may. A rename the user asked for (`asked`) is held only to TITLE_WIDTH. Any other is also
+    refused while the user's title stands or within a day of the last rename by the conversation or a supervisor
+    (title_rule), and for a date, a percentage or a word about progress (STALE)."""
+    rule = None if asked else title_rule(read_title(title_plan(session_id, directory)), now_ms)
+    if rule:
+        return rule[1]
+    return title_fault(title, asked) or None
+
+
 """Renaming a conversation at its own request: request_retitle here, and retitle.py, which calls it.
 
 The agents give the model no way to rename its own conversation, and a model writing the title into the agent's own
@@ -685,8 +904,6 @@ request in <data directory>/retitle/<key>.json, the answer in <key>.result.json 
 """
 RETITLE_DIR = "retitle"
 RETITLE_KEY = re.compile(r"^[0-9a-z]{12,40}$")
-# The title goes into the request as given; the host cleans it and shortens it. This only keeps a runaway string out.
-RETITLE_MAX_CHARS = 500
 # How long a request waits for a window to answer, and how much longer once a window has taken it: the hosts check the
 # conversation's own record of the call, which the agent writes a moment after the call starts.
 RETITLE_WAIT = 15.0
@@ -709,12 +926,18 @@ def _retitle_answer(path):
             "title": str(got.get("title") or "")}
 
 
-def request_retitle(session_id, title, directory=None, via="command", wait=RETITLE_WAIT, claimed_wait=RETITLE_CLAIMED_WAIT):
+def request_retitle(session_id, title, directory=None, via="command", wait=RETITLE_WAIT, claimed_wait=RETITLE_CLAIMED_WAIT,
+                    asked=False):
     """Asks the extension to rename the conversation `session_id` to `title`, and waits for its answer.
 
+    The title goes into the request as given, once check_title has passed it; the host cleans it of runs of white space
+    and of its own marks. `asked` says the user asked for this rename: the request then carries "asked": true, and the
+    window renames only when the user's own latest message there came shortly before.
+
     Returns {"outcome", "reason", "title"}. The outcome is the host's: "done" with the title it set, "refused" or
-    "failed". It is "untaken" when no window took the request within `wait` seconds, and the request is then withdrawn;
-    "unclear" when a window took it but gave no answer within `claimed_wait` seconds more.
+    "failed". It is "refused" without a request when check_title refuses the title. It is "untaken" when no window took
+    the request within `wait` seconds, and the request is then withdrawn; "unclear" when a window took it but gave no
+    answer within `claimed_wait` seconds more.
     """
     def refused(why):
         return {"outcome": "refused", "reason": why, "title": ""}
@@ -723,16 +946,21 @@ def request_retitle(session_id, title, directory=None, via="command", wait=RETIT
     text = title if isinstance(title, str) else ""
     if not text.strip():
         return refused("the title is empty")
-    if len(text) > RETITLE_MAX_CHARS:
-        return refused("the title is longer than %d characters" % RETITLE_MAX_CHARS)
-    folder = os.path.join(directory or data_dir(), RETITLE_DIR)
+    base = directory or data_dir()
+    fault = check_title(session_id, text, base, asked)
+    if fault:
+        return refused(fault)
+    folder = os.path.join(base, RETITLE_DIR)
     key = "%x%s" % (int(time.time() * 1000), os.urandom(6).hex())
     request = os.path.join(folder, key + ".json")
     answer = os.path.join(folder, key + ".result.json")
+    asking = {"format": 1, "key": key, "agent": A.AGENT, "sessionId": session_id, "title": text,
+              "at": int(time.time() * 1000), "via": via}
+    if asked:
+        asking["asked"] = True
     try:
         os.makedirs(folder, exist_ok=True)
-        write_atomic(request, json.dumps({"format": 1, "key": key, "agent": A.AGENT, "sessionId": session_id, "title": text,
-                                          "at": int(time.time() * 1000), "via": via}, ensure_ascii=False))
+        write_atomic(request, json.dumps(asking, ensure_ascii=False))
     except OSError as e:
         return {"outcome": "failed", "reason": "the request could not be written (%s)" % e, "title": ""}
     end = time.time() + wait
