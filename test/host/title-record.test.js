@@ -54,7 +54,7 @@ test('dates, percentages and progress words are refused, naming what was found; 
     assert.ok(why.startsWith(`the title has ${JSON.stringify(found)}, `), `${title}: ${why}`);
     assert.match(why, /which goes stale; name the work instead$/);
   }
-  for (const title of ['Parser rewrite', 'Unblocked vacuum', 'May I rename', 'Release v1.13.0', 'Fix 3 bugs in 2 files', '日期解析器', 'Doneness probe', 'march of tests']) {
+  for (const title of ['Parser rewrite', 'Unblocked queue', 'May I rename', 'Release v1.13.0', 'Fix 3 bugs in 2 files', '日期解析器', 'Doneness probe', 'march of tests']) {
     assert.equal(titles.checkWords(title), '', title);
   }
   assert.equal(titles.checkTitle('Release 2026-11-30', { asked: true }), '', 'a title the user asked for is held to the width alone');
