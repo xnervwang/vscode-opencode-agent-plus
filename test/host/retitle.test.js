@@ -144,7 +144,7 @@ test('a title wider than 32 is refused with the width to reach and never cut; ru
   const conv = conversation();
   t.r.track(A, conv);
   const a = await t.call(conv, { title: '修复解析器的内存泄漏问题并补上测试用例' });
-  assert.deepEqual([a.outcome, a.reason], ['refused', 'the title is 38 wide and the limit is 32, a CJK character counting 2 and any other 1; shorten it to 32 or less']);
+  assert.deepEqual([a.outcome, a.reason], ['refused', 'the title is 38 wide and the limit is 32, where a Chinese, Japanese or Korean character counts 2; shorten it to 32 or less']);
   assert.deepEqual(t.renamed, []);
 });
 
@@ -154,23 +154,25 @@ test('a title with a date, a percentage or a progress word is refused, naming wh
   t.r.track(A, conv);
   const keys = ['aaaaaaaaaaa1', 'aaaaaaaaaaa2', 'aaaaaaaaaaa3'];
   const got = [];
-  for (const [i, title] of ['Release 2026-11-30', '迁移 80%', 'Parser rewrite done'].entries()) got.push((await t.call(conv, { title }, keys[i])).reason);
+  for (const [i, title] of ['Release 2026-11-30', '迁移 80%', 'Parser rewrite - done'].entries()) got.push((await t.call(conv, { title }, keys[i])).reason);
   assert.deepEqual(got, [
     'the title has "2026-11-30", a date, which goes stale; name the work instead',
-    'the title has "80%", a percentage, which goes stale; name the work instead',
-    'the title has "done", a progress word, which goes stale; name the work instead',
-  ]);
-  assert.deepEqual(t.renamed, []);
+    'the title has "0%", a percentage, which goes stale; name the work instead',
+    'the title has "- done", a progress word, which goes stale; name the work instead',
+  ], 'the found part as plan_common.stale_in names it');
+  assert.equal((await t.call(conv, { title: 'Show done rows' }, 'aaaaaaaaaaa4')).outcome, 'done', 'a progress word inside the title names the work');
+  assert.deepEqual(t.renamed.map((r) => r[1]), ['Show done rows']);
 });
 
-test("a title the user chose is not replaced: the answer says to suggest one instead", async () => {
+test("a title the user chose is not replaced: the answer says to record a suggestion instead, before any other check", async () => {
   const t = setup();
   t.records.write(A, { title: 'My parser notes', by: 'user', at: t.clock.at - 100 * HOUR });
   const conv = conversation();
   t.r.track(A, conv);
-  const a = await t.call(conv, { title: 'Parser rewrite' });
-  assert.deepEqual([a.outcome, a.reason], ['refused', 'the user chose the current title "My parser notes", so only the user\'s own request renames it. '
-    + 'Call set_title with suggest true instead, then suggest the title to the user in your reply']);
+  const USER = 'the user named this conversation, so it is renamed only when the user asks for it; suggest the new title in your reply instead. '
+    + 'Record the suggestion first with set_title and suggest set to true';
+  assert.deepEqual([(await t.call(conv, { title: 'Parser rewrite' }, 'aaaaaaaaaaa1')).reason, (await t.call(conv, { title: 'Release 2026-11-30' }, 'aaaaaaaaaaa2')).reason],
+    [USER, USER], 'the record is checked before the words, as plan_common.check_title does');
   assert.deepEqual(t.renamed, []);
 });
 
@@ -180,11 +182,12 @@ test('a second rename within a day of its own or its supervisor\'s is refused wi
   const conv = conversation();
   t.r.track(A, conv);
   const a = await t.call(conv, { title: 'Parser rewrite' }, 'aaaaaaaaaaa1');
-  assert.deepEqual([a.outcome, a.reason], ['refused', 'it was renamed by its supervisor at 2026-11-30 06:00 UTC, and the next rename can come no sooner than 2026-12-01 06:00 UTC']);
+  assert.deepEqual([a.outcome, a.reason], ['refused', 'it was renamed by a supervisor at 2026-11-30 06:00 UTC, and is renamed at most once a day; the next rename can come after 2026-12-01 06:00 UTC']);
   t.clock.at += 22 * HOUR + MIN;
   assert.equal((await t.call(conv, { title: 'Parser rewrite' }, 'aaaaaaaaaaa2')).outcome, 'done');
   t.clock.at += HOUR;
-  assert.match((await t.call(conv, { title: 'Parser work' }, 'aaaaaaaaaaa3')).reason, /^it was renamed by this conversation at 2026-12-01 06:01 UTC/);
+  assert.equal((await t.call(conv, { title: 'Parser work' }, 'aaaaaaaaaaa3')).reason,
+    'it was renamed by itself at 2026-12-01 06:01 UTC, and is renamed at most once a day; the next rename can come after 2026-12-02 06:01 UTC');
   assert.deepEqual(t.renamed.map((r) => r[1]), ['Parser rewrite']);
 });
 
@@ -211,11 +214,13 @@ test('asked is refused when the user typed nothing here in the last 30 minutes; 
     { type: 'userMessage', text: 'Work plan reminder', synthetic: true, at: t.clock.at },
   ]);
   const a = await t.call(conv, { title: 'Parser', asked: true }, 'aaaaaaaaaaa1');
-  assert.deepEqual([a.outcome, a.reason], ['refused', 'asked is only for a rename the user asked for in the message they last typed within 30 minutes, and that message is 31 minutes old']);
+  const NOT_ASKED = 'the user typed nothing in this conversation in the 30 minutes before this rename, so it is not one the user asked for; '
+    + 'rename it without asked, or suggest the title in your reply';
+  assert.deepEqual([a.outcome, a.reason], ['refused', NOT_ASKED], 'the last message the user typed is 31 minutes old');
   const u = setup();
   const c2 = conversation();
   u.r.track(A, c2);
-  assert.match((await u.call(c2, { title: 'Parser', asked: true })).reason, /this window has seen no message the user typed here$/);
+  assert.equal((await u.call(c2, { title: 'Parser', asked: true })).reason, NOT_ASKED, 'no message the user typed');
   assert.match((await u.call(c2, { title: 'Parser', asked: true, suggest: true }, 'aaaaaaaaaaa2')).reason, /^asked and suggest do not go together/);
   assert.deepEqual([t.renamed, u.renamed], [[], []]);
 });
@@ -244,6 +249,6 @@ test("OpenCode's stored title is compared with the record before the checks: a t
   const conv = conversation();
   t.r.track(A, conv);
   const a = await t.call(conv, { title: 'Parser rewrite' });
-  assert.match(a.reason, /^the user chose the current title "Renamed in the terminal"/);
+  assert.match(a.reason, /^the user named this conversation/);
   assert.deepEqual([t.record().by, t.record().title], ['user', 'Renamed in the terminal']);
 });

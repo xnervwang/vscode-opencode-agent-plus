@@ -53,17 +53,33 @@ const PLACEHOLDER = 'New conversation';
    Restricted Mode loads nothing of src/opencode/. */
 const OPENCODE_DEFAULT = /^(New session|Child session) - \d{4}-\d\d-\d\dT[\d:.]+Z$/;
 
-/* Month names, capitalised only: "may" and "march" are also words. */
-const MONTHS = 'Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?';
-/* What goes stale in a title, kept narrow so that a title naming the work is never refused for a word in it. */
+/*
+ * What goes stale in a title: Agent Plus's plan_common.STALE, pattern for pattern, so this extension refuses what the
+ * shared scripts refuse. `D` is any decimal digit, as \d is in Python's patterns.
+ *   a date: 2026-11-30 or 2026/11/30, 2026年11月, 11月30日, or a month's name, capitalised, with a day (Nov 30, 3 March);
+ *   a percentage: a digit before % or ％, or 百分之;
+ *   a progress word: WIP anywhere, and the other PROGRESS_WORDS only in brackets or set off at the start or end by a
+ *     colon, a dash or a bar, since a title such as "Show done rows" names work about progress;
+ *   a progress count: a fraction in brackets, (3/5), or "step 3 of 5";
+ *   a progress mark: a check mark.
+ */
+const D = '\\p{Nd}';
+const MONTH = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
+const DAY = `${D}{1,2}(?:st|nd|rd|th)?`;
+const PROGRESS_WORDS = Object.freeze(['done', 'finished', 'unfinished', 'completed', 'in progress', 'in-progress',
+  '已完成', '未完成', '完成了', '进行中', '处理中', '已解决', '已搞定', '搞定了', '已结束', '已合入']);
+const WORD = `(?:${[...PROGRESS_WORDS].sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`;
+const SEP_AFTER = '(?:-\\s|[–—:：|｜·])';
+const SEP_BEFORE = '(?:\\s-|[–—:：|｜·])';
 const STALE = Object.freeze([
-  { what: 'a date', re: /\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b/ },
-  { what: 'a date', re: /\d{4}\s*年\s*\d{1,2}\s*月|\d{1,2}\s*月\s*\d{1,2}\s*[日号]/ },
-  { what: 'a date', re: new RegExp(`\\b(?:${MONTHS})\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b|\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${MONTHS})\\b`) },
-  { what: 'a percentage', re: /\d+(?:\.\d+)?\s*[%％]|百分之/ },
-  { what: 'a progress word', re: /\b(?:WIP|done|finished|unfinished|completed|in progress)\b/i },
-  { what: 'a progress word', re: /已完成|未完成|完成了|进行中|处理中|已解决|已搞定|搞定了|已结束|已合入/ },
-  { what: 'a progress count', re: /[([（【]\s*\d+\s*\/\s*\d+\s*[)\]）】]|\bstep \d+ of \d+\b/i },
+  { what: 'a date', re: new RegExp(`(?<!${D})(?:19|20)${D}${D}[-/]${D}{1,2}[-/]${D}{1,2}(?!${D})`, 'u') },
+  { what: 'a date', re: new RegExp(`(?<!${D})${D}{4}\\s*年\\s*${D}{1,2}\\s*月|(?<!${D})${D}{1,2}\\s*月\\s*${D}{1,2}\\s*[日号]`, 'u') },
+  { what: 'a date', re: new RegExp(`(?<![A-Za-z])${MONTH}\\.? ${DAY}(?![0-9A-Za-z])|(?<![0-9A-Za-z])${DAY} ${MONTH}(?![A-Za-z])`, 'u') },
+  { what: 'a percentage', re: new RegExp(`${D}\\s*[%％]|百分之`, 'u') },
+  { what: 'a progress word', re: /(?<![a-z])wip(?![a-z])/iu },
+  { what: 'a progress word', re: new RegExp(`[\\[(（【]\\s*${WORD}\\s*[\\])）】]`, 'iu') },
+  { what: 'a progress word', re: new RegExp(`^\\s*${WORD}\\s*${SEP_AFTER}|${SEP_BEFORE}\\s*${WORD}\\s*[.!。！]?\\s*$`, 'iu') },
+  { what: 'a progress count', re: new RegExp(`[\\[(（【]\\s*${D}+\\s*/\\s*${D}+\\s*[\\])）】]|(?<![a-z])step ${D}+ of ${D}+(?![0-9a-z])`, 'iu') },
   { what: 'a progress mark', re: /[✅✔☑✓]/u },
 ]);
 
@@ -81,18 +97,20 @@ function cleanTitle(title) {
 /* Whether `title` is one OpenCode or this extension shows until the conversation is named. */
 const placeholder = (title) => { const t = String(title || '').trim(); return !t || t === PLACEHOLDER || OPENCODE_DEFAULT.test(t); };
 
-/* Why `title` is too wide, or ''. */
+/* Why `title` is too wide, or ''. The reasons here are word for word the shared scripts' (plan_common.title_fault and
+   title_rule). */
 function checkWidth(title) {
   const w = width(title);
   return w > MAX_WIDTH
-    ? `the title is ${w} wide and the limit is ${MAX_WIDTH}, a CJK character counting 2 and any other 1; shorten it to ${MAX_WIDTH} or less`
+    ? `the title is ${w} wide and the limit is ${MAX_WIDTH}, where a Chinese, Japanese or Korean character counts 2; shorten it to ${MAX_WIDTH} or less`
     : '';
 }
 
 /* Why `title` holds something that goes stale, or ''. */
 function checkWords(title) {
+  const text = String(title == null ? '' : title).replace(/\s+/g, ' ').trim();
   for (const s of STALE) {
-    const m = s.re.exec(title);
+    const m = s.re.exec(text);
     if (m) return `the title has ${q(m[0].trim())}, ${s.what}, which goes stale; name the work instead`;
   }
   return '';
@@ -110,19 +128,22 @@ function checkTitle(title, { asked = false } = {}) {
 function checkSource(record, now = Date.now()) {
   if (!record) return { why: '', reason: '' };
   if (record.by === 'user') {
-    return { why: 'user', reason: `the user chose the current title ${q(record.title)}, so only the user's own request renames it` };
+    return { why: 'user', reason: 'the user named this conversation, so it is renamed only when the user asks for it; suggest the new title in your reply instead' };
   }
-  if ((record.by === 'self' || record.by === 'supervisor') && now - record.at < DAY_MS) {
-    const who = record.by === 'self' ? 'by this conversation' : 'by its supervisor';
-    return { why: 'recent', reason: `it was renamed ${who} at ${stamp(record.at)}, and the next rename can come no sooner than ${stamp(record.at + DAY_MS)}` };
+  if ((record.by === 'self' || record.by === 'supervisor') && record.at && now - record.at < DAY_MS) {
+    const who = record.by === 'self' ? 'itself' : 'a supervisor';
+    return { why: 'recent', reason: `it was renamed by ${who} at ${stamp(record.at)}, and is renamed at most once a day; the next rename can come after ${stamp(record.at + DAY_MS)}` };
   }
   return { why: '', reason: '' };
 }
 
-/* A record as read from a file, or null when it is not one. */
+/* A record as read from a file, as plan_common.read_title reads it: a `by` that is none of BY reads as the user's, the
+   source of a change nobody can place. null when the file is not a record. */
 function recordOf(v) {
-  if (!v || typeof v !== 'object' || v.format !== FORMAT || typeof v.title !== 'string' || !BY.includes(v.by)) return null;
-  return { format: FORMAT, title: v.title, by: v.by, at: Number.isFinite(v.at) ? v.at : 0, steward: typeof v.steward === 'string' ? v.steward : '' };
+  if (!v || typeof v !== 'object' || Array.isArray(v) || !Number.isInteger(v.format) || v.format < 1) return null;
+  const at = typeof v.at === 'number' && Number.isFinite(v.at) && v.at > 0 ? v.at : 0;
+  return { format: v.format, title: typeof v.title === 'string' ? v.title : '', by: BY.includes(v.by) ? v.by : 'user', at,
+    steward: typeof v.steward === 'string' ? v.steward.toLowerCase() : '' };
 }
 
 /*
@@ -151,7 +172,8 @@ function createTitleRecords(deps) {
   function write(id, { title, by, at = now(), steward = '' }) {
     if (!valid(id)) throw new Error(`not an OpenCode session id: ${String(id).slice(0, 80)}`);
     if (!BY.includes(by)) throw new Error(`a title is set by user, self, supervisor or extension, not ${String(by).slice(0, 40)}`);
-    const body = { format: FORMAT, title: String(title), by, at, steward: String(steward || '').slice(0, MAX_STEWARD) };
+    /* A supervisor's id is kept only for its own rename; one it passed on for the user is the user's. */
+    const body = { format: FORMAT, title: String(title), by, at, steward: by === 'supervisor' ? String(steward || '').slice(0, MAX_STEWARD) : '' };
     fs.mkdirSync(deps.dir(), { recursive: true });
     writeAtomic(fileOf(id, TITLE_SUFFIX), JSON.stringify(body), 0o600);
     known.set(id, body.title);

@@ -400,8 +400,7 @@ function createSessionSource(deps) {
           if (by === 'supervisor') {
             const r = (await deps.index.all({ fresh: true })).find((x) => x.id === id);
             if (r) deps.records.noteListed([r]);
-            const source = titles.checkSource(deps.records.read(id), now());
-            const why = titles.checkWidth(title) || (source.why === 'user' ? `${source.reason}. Suggest the new title to the user instead` : source.reason);
+            const why = titles.checkSource(deps.records.read(id), now()).reason || titles.checkWidth(title);
             if (why) return { sessionId: id, outcome: 'refused', reason: `Not renamed: ${why}.` };
           }
           await deps.records.rename(id, title, { by, steward }, deps.rename);

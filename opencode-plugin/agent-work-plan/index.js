@@ -351,7 +351,9 @@ async function retitle(sessionID, input, context) {
       return `Not renamed: ${JSON.stringify(String(r.title || ''))} is recorded as a suggestion. Suggest it to the user in your reply, `
         + 'saying why; if the user agrees, call set_title again with asked true.';
     }
-    return `Not renamed: ${String(r.reason || r.outcome || 'no reason was given')}.`;
+    /* As retitle.py says it: a suggestion that was not recorded is "Not noted". */
+    const not = flags.suggest && !flags.asked ? 'Not noted' : 'Not renamed';
+    return `${not}: ${String(r.reason || r.outcome || 'no reason was given')}.`;
   };
   const [wait, claimedWait] = retitleWaits();
   const until = async (ms) => {

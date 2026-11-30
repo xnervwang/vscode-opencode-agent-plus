@@ -9,6 +9,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const cp = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -32,45 +33,70 @@ function setup(start = T0) {
   return { dir, clock, logs, records, file, json };
 }
 
+const WIDE = (w) => `the title is ${w} wide and the limit is 32, where a Chinese, Japanese or Korean character counts 2; shorten it to 32 or less`;
+/* Agent Plus's own examples for the shared word list (its test/parts/89h-shared-title-rules.js). */
+const STALE = ['Release 2026-11-30', '修复构建 2026/1/5', '修复2026-11-30', '11月30日发布', '2026年11月计划', 'Notes for Nov 30', 'Plan 3rd March',
+  'Parser rewrite 50%', 'Indexer ９０％', 'WIP parser', 'Parser (done)', '【进行中】修复构建', '修复构建（已完成）', 'Fix the build - done',
+  'Done: fix build', 'Fix build — finished', '修复构建：已完成', 'Parser rewrite | in progress', '[completed] Parser', 'Parser (3/5)',
+  'Step 2 of 5: parser', '✅ Parser', '百分之五十的测试'];
+const KEPT = ['Show done rows', '隐藏已完成', '已完成的行归档', 'Rows in progress get a timer', 'Get it done', 'Make it work in May',
+  'Parser v2.1.3', 'PG 18-19 upgrade', 'JetBrains 2024.1 plugin', 'Mark as done/undone', 'Follow-up done right', 'Sign-off flow',
+  'Complete rewrite of the parser', 'Done button styling', 'Q4 roadmap', '进行中的行显示计时', 'Fix 3/4 layout', 'Top 10 tasks',
+  'May 2x speed', 'TODO: cache', 'Unblocked queue', 'Pending requests', 'Fix build — blocked', 'may 5 retries', 'Plan for 2026-11',
+  'Parser 3/5 split'];
+const HOOKS = path.join(__dirname, '..', '..', 'opencode-plugin', 'agent-work-plan', 'hooks');
+const python = ['python3', 'python'].find((p) => cp.spawnSync(p, ['-c', 'import sys; assert sys.version_info >= (3, 7)']).status === 0);
+
 test('a title wider than 32 is refused with the width to reach, a CJK character counting 2; nothing is cut', () => {
   assert.equal(titles.checkWidth('x'.repeat(32)), '');
-  assert.equal(titles.checkWidth('解析器重写'.repeat(3) + 'ab'), '', '15 CJK characters and 2 others are 32 wide');
-  const why = titles.checkWidth('修复解析器的内存泄漏问题并补上测试用例');
-  assert.equal(why, 'the title is 38 wide and the limit is 32, a CJK character counting 2 and any other 1; shorten it to 32 or less');
+  assert.equal(titles.checkWidth('中'.repeat(16)), '', '16 CJK characters are 32 wide');
+  assert.equal(titles.checkWidth('x'.repeat(33)), WIDE(33));
+  assert.equal(titles.checkWidth('修复解析器的内存泄漏问题并补上测试用例'), WIDE(38));
   const long = `a\t\nb${'x'.repeat(200)}`;
   assert.equal(titles.cleanTitle(long), `a b${'x'.repeat(200)}`, 'white space is folded and nothing is cut');
   assert.equal(titles.cleanTitle(' \u{1F451} Release notes \u{1F4E9} '), 'Release notes', 'the marks the extensions draw go');
 });
 
-test('dates, percentages and progress words are refused, naming what was found; titles naming the work pass', () => {
-  const refused = {
-    'Release 2026-11-30': '2026-11-30', 'Sync 2026/12/1': '2026/12/1', '重写 11月30日': '11月30日', '2026年11月 规划': '2026年11月',
-    'Nov 30 sync': 'Nov 30', 'Notes 3 March': '3 March', '进度 50%': '50%', 'Coverage 12.5 ％': '12.5 ％', '百分之八十': '百分之',
-    'WIP parser': 'WIP', 'Parser rewrite done': 'done', 'Migration in progress': 'in progress', 'Tests completed': 'completed',
-    '解析器重写（已完成）': '已完成', '迁移进行中': '进行中', 'Fix (3/5)': '(3/5)', 'Port step 2 of 4': 'step 2 of 4', 'Parser ✅': '✅',
-  };
-  for (const [title, found] of Object.entries(refused)) {
-    const why = titles.checkWords(title);
-    assert.ok(why.startsWith(`the title has ${JSON.stringify(found)}, `), `${title}: ${why}`);
-    assert.match(why, /which goes stale; name the work instead$/);
-  }
-  for (const title of ['Parser rewrite', 'Unblocked queue', 'May I rename', 'Release v1.13.0', 'Fix 3 bugs in 2 files', '日期解析器', 'Doneness probe', 'march of tests']) {
-    assert.equal(titles.checkWords(title), '', title);
-  }
+test('dates, percentages and words about progress are refused, naming what was found; the same words naming the work pass', () => {
+  assert.deepEqual(STALE.filter((t) => !titles.checkWords(t)), [], 'each of these goes stale');
+  assert.deepEqual(KEPT.filter((t) => titles.checkWords(t)).map((t) => [t, titles.checkWords(t)]), [], 'none of these is refused');
+  assert.equal(titles.checkWords('Release 2026-11-30'), 'the title has "2026-11-30", a date, which goes stale; name the work instead');
+  assert.equal(titles.checkWords('Parser (done)'), 'the title has "(done)", a progress word, which goes stale; name the work instead');
+  assert.equal(titles.checkWords('Fix   the build -   done'), 'the title has "- done", a progress word, which goes stale; name the work instead', 'runs of white space count once');
   assert.equal(titles.checkTitle('Release 2026-11-30', { asked: true }), '', 'a title the user asked for is held to the width alone');
-  assert.match(titles.checkTitle('x'.repeat(40), { asked: true }), /40 wide/);
+  assert.equal(titles.checkTitle('x'.repeat(40), { asked: true }), WIDE(40));
+});
+
+test("the word list finds what the shared scripts' stale_in finds in every example, as this extension ships them", { skip: !python && 'no Python 3.7 or later here' }, () => {
+  const all = [...STALE, ...KEPT];
+  const r = cp.spawnSync(python, ['-B', '-c', 'import json, sys; sys.path.insert(0, sys.argv[1]); import plan_common as C; '
+    + 'print(json.dumps([C.stale_in(t) for t in json.loads(sys.argv[2])], ensure_ascii=False))', HOOKS, JSON.stringify(all)],
+  { encoding: 'utf8', env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
+  assert.equal(r.status, 0, r.stderr);
+  const want = JSON.parse(r.stdout).map((s) => (s ? `the title has ${JSON.stringify(s[1])}, ${s[0]}, which goes stale; name the work instead` : ''));
+  assert.deepEqual(all.map((t) => titles.checkWords(t)), want);
 });
 
 test('the source: a user title is refused, a rename by the conversation or its supervisor is refused for a day, then allowed', () => {
   assert.deepEqual(titles.checkSource(null, T0), { why: '', reason: '' });
   const user = titles.checkSource({ title: 'Mine', by: 'user', at: T0 - 100 * HOUR }, T0);
-  assert.equal(user.why, 'user');
-  assert.equal(user.reason, 'the user chose the current title "Mine", so only the user\'s own request renames it');
+  assert.deepEqual(user, { why: 'user', reason: 'the user named this conversation, so it is renamed only when the user asks for it; suggest the new title in your reply instead' });
   const self = titles.checkSource({ title: 'Parser', by: 'self', at: T0 - HOUR }, T0);
-  assert.deepEqual(self, { why: 'recent', reason: 'it was renamed by this conversation at 2026-11-30 07:00 UTC, and the next rename can come no sooner than 2026-12-01 07:00 UTC' });
-  assert.match(titles.checkSource({ title: 'Parser', by: 'supervisor', at: T0 - 23 * HOUR }, T0).reason, /by its supervisor at 2026-11-29 09:00 UTC.*2026-11-30 09:00 UTC$/);
+  assert.deepEqual(self, { why: 'recent', reason: 'it was renamed by itself at 2026-11-30 07:00 UTC, and is renamed at most once a day; the next rename can come after 2026-12-01 07:00 UTC' });
+  assert.equal(titles.checkSource({ title: 'Parser', by: 'supervisor', at: T0 - 23 * HOUR }, T0).reason,
+    'it was renamed by a supervisor at 2026-11-29 09:00 UTC, and is renamed at most once a day; the next rename can come after 2026-11-30 09:00 UTC');
   assert.equal(titles.checkSource({ title: 'Parser', by: 'self', at: T0 - 25 * HOUR }, T0).why, '');
   assert.equal(titles.checkSource({ title: 'Parser', by: 'extension', at: T0 }, T0).why, '', "OpenCode's own title can be replaced at once");
+});
+
+test('a record is read as the shared scripts read it: an unknown by is the user\'s, one that does not parse is none', () => {
+  const t = setup();
+  fs.writeFileSync(t.file(A), JSON.stringify({ format: 1, title: 'X', by: 'someone', at: T0, steward: 'CC:ABC' }));
+  assert.deepEqual(t.records.read(A), { format: 1, title: 'X', by: 'user', at: T0, steward: 'cc:abc' });
+  fs.writeFileSync(t.file(A), '{"format": 1, "title": "half');
+  assert.equal(t.records.read(A), null);
+  fs.writeFileSync(t.file(A), JSON.stringify({ format: 0, title: 'X', by: 'self', at: T0 }));
+  assert.equal(t.records.read(A), null);
 });
 
 test('a rename writes title.json first and renames after; a failed rename puts the file back, or removes one that was not there', async () => {
@@ -91,7 +117,7 @@ test('a rename writes title.json first and renames after; a failed rename puts t
   assert.equal(fs.existsSync(t.file(B)), false, 'no record is left for a rename that failed');
 
   await t.records.rename(B, 'Named by hand', { by: 'user', steward: 'cc:abc' }, async () => {});
-  assert.deepEqual(t.json(B), { format: 1, title: 'Named by hand', by: 'user', at: T0 + HOUR, steward: 'cc:abc' });
+  assert.deepEqual(t.json(B), { format: 1, title: 'Named by hand', by: 'user', at: T0 + HOUR, steward: '' }, 'a steward is kept only for its own rename');
 });
 
 test('a record that cannot be written stops a rename by the conversation, not the user\'s own', async () => {
@@ -201,15 +227,16 @@ test("a supervisor's rename through the list: refused when too wide, over a user
   t.records.write(A, { title: 'Placeholder work', by: 'extension' });
   t.records.write(B, { title: 'Mine', by: 'user' });
   const wide = await t.rename(A, { title: 'x'.repeat(33), by: 'supervisor', steward: 'cc:ses1' });
-  assert.deepEqual([wide.outcome, wide.reason], ['refused', 'Not renamed: the title is 33 wide and the limit is 32, a CJK character counting 2 and any other 1; shorten it to 32 or less.']);
-  const mine = await t.rename(B, { title: 'Better', by: 'supervisor', steward: 'cc:ses1' });
-  assert.deepEqual([mine.outcome, mine.reason], ['refused', 'Not renamed: the user chose the current title "Mine", so only the user\'s own request renames it. Suggest the new title to the user instead.']);
+  assert.deepEqual([wide.outcome, wide.reason], ['refused', `Not renamed: ${WIDE(33)}.`]);
+  const mine = await t.rename(B, { title: 'x'.repeat(33), by: 'supervisor', steward: 'cc:ses1' });
+  assert.deepEqual([mine.outcome, mine.reason], ['refused', 'Not renamed: the user named this conversation, so it is renamed only when the user asks for it; suggest the new title in your reply instead.'],
+    "the user's title is checked before the width, as plan_common.check_title checks them");
   assert.deepEqual(await t.rename(A, { title: 'Parser rewrite', by: 'supervisor', steward: 'cc:ses1' }), { sessionId: A, outcome: 'done' });
   assert.deepEqual(t.json(A), { format: 1, title: 'Parser rewrite', by: 'supervisor', at: T0, steward: 'cc:ses1' });
   t.clock.at += HOUR;
   const again = await t.rename(A, { title: 'Parser work', by: 'supervisor', steward: 'cc:ses1' });
-  assert.match(again.reason, /^Not renamed: it was renamed by its supervisor at 2026-11-30 08:00 UTC, and the next rename can come no sooner than 2026-12-01 08:00 UTC\.$/);
+  assert.equal(again.reason, 'Not renamed: it was renamed by a supervisor at 2026-11-30 08:00 UTC, and is renamed at most once a day; the next rename can come after 2026-12-01 08:00 UTC.');
   assert.deepEqual(t.renamed.map((r) => r[1]), ['Parser rewrite']);
   assert.deepEqual(await t.rename(B, { title: 'Better', by: 'user', steward: 'cc:ses1' }), { sessionId: B, outcome: 'done' }, "the user's request relayed by a supervisor");
-  assert.deepEqual([t.json(B).by, t.json(B).steward], ['user', 'cc:ses1']);
+  assert.deepEqual([t.json(B).by, t.json(B).steward], ['user', ''], "recorded as the user's, with no steward");
 });
