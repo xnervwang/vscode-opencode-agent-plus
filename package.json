@@ -450,6 +450,13 @@
           "default": "auto",
           "markdownDescription": "The language of the badge on a supervisor's message. The supervisor's title is never translated."
         },
+        "opencodeAgentPlus.foldedMessageLines": {
+          "type": "integer",
+          "default": 8,
+          "minimum": 2,
+          "maximum": 50,
+          "markdownDescription": "How many lines of **your own message**, or of a message a supervisor sent for you, the chat page shows before it folds the rest behind Show more. A message no longer than this is shown whole, with no Show more; a longer one is folded to this height, and so is its copy pinned at the top of the chat while you scroll through the replies. Show more, Show less and the pinned copy otherwise behave as before. Changes apply live."
+        },
         "opencodeAgentPlus.focusView": {
           "type": "boolean",
           "default": false,

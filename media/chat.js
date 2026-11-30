@@ -215,7 +215,21 @@
     return !String(result || '').includes(last.replace(/…$/, ''));
   }
 
-  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, requestLines, childLastShown, HIGHLIGHT_MAX };
+  /* How many lines of a message of the user's, or of one a supervisor sent, show before the rest folds behind Show
+     more: the opencodeAgentPlus.foldedMessageLines setting as a whole number from FOLD_MIN to FOLD_MAX, FOLD_LINES when
+     it is not a number. */
+  const FOLD_LINES = 8, FOLD_MIN = 2, FOLD_MAX = 50;
+  function foldLines(n) {
+    const v = typeof n === 'number' || (typeof n === 'string' && n.trim()) ? Math.round(Number(n)) : NaN;
+    return Number.isFinite(v) ? Math.min(FOLD_MAX, Math.max(FOLD_MIN, v)) : FOLD_LINES;
+  }
+  /* Whether a message `height` pixels tall folds at `lines` lines of `lineHeight` pixels: only when it is taller, by
+     more than a pixel, so that one exactly that long is shown whole. */
+  function folds(height, lineHeight, lines) {
+    return height > lines * lineHeight + 1;
+  }
+
+  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, requestLines, childLastShown, foldLines, folds, HIGHLIGHT_MAX };
 }));
 
 (function () {
@@ -338,6 +352,8 @@
   let sideFrame = 0;
   /* Focus view and the pinned prompt, as the extension's settings have them; `toggle` shows the Focus button. */
   let view = { focus: false, pin: true, toggle: false };
+  /* The lines a long message of the user's or a supervisor's shows while folded ('fold' { lines }). */
+  let foldAt = P.foldLines(null);
 
   const DECISION_WORDS = {
     allowOnce: 'Allowed once',
@@ -794,6 +810,41 @@
     return { row, pre };
   }
 
+  /* A long message of the user's, or one a supervisor sent, shows its first `foldAt` lines with the last of them fading
+     out, as Claude Code's panel folds the user's; Show more over its bottom right opens it, and Show less below it folds
+     it again. One no longer than that is shown whole, with neither button. */
+  const foldOf = new WeakMap();
+  const foldWatch = new ResizeObserver((list) => { for (const r of list) { const e = foldOf.get(r.target); if (e) paintFold(e); } });
+  function foldButton(entry, cls, text) {
+    const b = el('button', cls, text);
+    b.type = 'button';
+    b.hidden = true;
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      entry.unfolded = cls === 'fold-more';
+      paintFold(entry);
+      (entry.unfolded ? entry.less : entry.more).focus({ preventScroll: true });
+    });
+    return b;
+  }
+  function paintFold(entry) {
+    if (!entry.clip) return;
+    const line = parseFloat(getComputedStyle(entry.body).lineHeight) || 19.5;
+    const long = P.folds(entry.clip.scrollHeight, line, foldAt);
+    const folded = long && !entry.unfolded;
+    entry.clip.classList.toggle('folded', folded);
+    const max = folded ? `${foldAt * line}px` : '';
+    if (entry.clip.style.maxHeight !== max) entry.clip.style.maxHeight = max;
+    entry.more.hidden = !folded;
+    entry.less.hidden = !(long && entry.unfolded);
+  }
+  function setFold(lines) {
+    foldAt = P.foldLines(lines);
+    document.body.style.setProperty('--fold-lines', String(foldAt));
+    for (const entry of nodes.values()) if (entry.clip) paintFold(entry);
+    schedulePin();
+  }
+
   function create(item) {
     const entry = { item: null, text: null, rendered: null };
     switch (item.kind) {
@@ -818,8 +869,17 @@
         const box = el('div', 'user-box');
         entry.body = el('div', 'bubble');
         entry.att = el('div', 'user-att');
-        box.append(meta, entry.body, entry.att);
+        /* The time folds with the words, so that they still wrap under it. */
+        entry.clip = el('div', 'fold-clip');
+        entry.clip.append(meta, entry.body);
+        entry.more = foldButton(entry, 'fold-more', 'Show more');
+        entry.less = foldButton(entry, 'fold-less', 'Show less');
+        const fold = el('div', 'fold');
+        fold.append(entry.clip, entry.more);
+        box.append(fold, entry.less, entry.att);
         entry.el.append(box, actions);
+        foldOf.set(entry.body, entry);
+        foldWatch.observe(entry.body);
         break;
       }
       case 'text': {
@@ -1027,6 +1087,7 @@
         }
         entry.att.replaceChildren(...(item.attachments || []).map((a) => el('span', `att att-${a.kind}`, a.kind === 'image' ? 'Image' : a.kind === 'selection' ? `Selection ${a.name}` : a.name)));
         entry.att.hidden = !(item.attachments && item.attachments.length);
+        paintFold(entry);
         break;
       case 'text':
       case 'reasoning':
@@ -2401,6 +2462,7 @@
     if (typeof m.now === 'number') skew = m.now - Date.now();
     if (m.type === 'reset') {
       heard = null;
+      foldWatch.disconnect();
       nodes.clear();
       turnSent.clear();
       toRender.clear();
@@ -2521,6 +2583,8 @@
       if (!at) { closeMenu(); return; }
       menu = { kind: 'at', items: Array.isArray(m.items) ? m.items : [], index: 0, token: at, loading: false };
       renderMenu();
+    } else if (m.type === 'fold') {
+      setFold(m.lines);
     } else if (m.type === 'view') {
       view = { focus: m.focus === true, pin: m.pin !== false, toggle: m.toggle === true };
       paintFocus();

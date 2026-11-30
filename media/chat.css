@@ -189,10 +189,57 @@ body.vscode-high-contrast .msg.user .user-box, body.vscode-high-contrast #pinned
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* A long message folded to opencodeAgentPlus.foldedMessageLines lines (chat.js paintFold), its last lines fading out
+   whatever the fill behind them. Show more and Show less take the colours of Claude Code's own buttons for this. */
+.msg.user .fold {
+  position: relative;
+}
+.msg.user .fold-clip {
+  display: flow-root;
+}
+.msg.user .fold-clip.folded {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3em), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 3em), transparent);
+}
+.msg.user .fold-more, .msg.user .fold-less {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  margin: 4px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.85em;
+  color: var(--vscode-menu-background, var(--vscode-editor-background));
+  background: var(--vscode-menu-foreground, var(--vscode-foreground));
+  cursor: pointer;
+}
+.msg.user .fold-more {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  opacity: 0;
+}
+.msg.user:hover .fold-more, .msg.user .fold-more:focus-visible {
+  opacity: 1;
+}
+.msg.user .fold-less {
+  margin-left: auto;
+}
+.msg.user .fold-more[hidden], .msg.user .fold-less[hidden] {
+  display: none;
+}
 .msg.user .meta {
   float: left;
   margin-right: 6px;
   line-height: 19.5px;
+}
+/* The time's smaller font, set on a line of its own height, made the time's line a pixel and a half taller than the
+   words' lines, which kept the second line of a message beside the time instead of under it. */
+.msg.user .meta .time {
+  line-height: 1;
 }
 
 /* A supervisor's message: a purple bar and tint instead of the focus colour, the time first as on the user's own
@@ -2203,9 +2250,11 @@ body.focus-view .focus-out {
 }
 .pinned-text {
   min-width: 0;
+  /* As many lines as a folded message shows, and never more than this share of the window. */
+  max-height: 40vh;
   overflow: hidden;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: var(--fold-lines, 8);
   -webkit-box-orient: vertical;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

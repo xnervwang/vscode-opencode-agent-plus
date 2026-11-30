@@ -262,6 +262,56 @@ async function run(t) {
   check(!unpinned.shown, 'with opencodeAgentPlus.pinPrompt off, nothing is pinned', unpinned);
   await setting('pinPrompt', true);
 
+  // G7c. A message longer than opencodeAgentPlus.foldedMessageLines lines (8 by default) folds behind Show more; one no
+  //      longer is shown whole. The pinned copy shows as many lines.
+  const LONG = [real ? 'Reply with a paragraph of about 200 words on any subject. Do not use any tools.' : 'Demo: page-long', ...Array.from({ length: 13 }, (_, i) => `Line ${i + 2} of a long message.`)].join('\n');
+  const longDone = await turn(LONG);
+  check(longDone, 'a fourteen-line message is sent and answered');
+  const folds = () => chat.evaluate(() => [...document.querySelectorAll('#log .msg.user')].map((u) => {
+    const c = u.querySelector('.fold-clip'), b = u.querySelector('.bubble'), more = u.querySelector('.fold-more'), less = u.querySelector('.fold-less');
+    return { lines: b.textContent.split('\n').length, line: parseFloat(getComputedStyle(b).lineHeight), height: Math.round(c.getBoundingClientRect().height * 10) / 10,
+      meta: u.querySelector('.meta').getBoundingClientRect().height,
+      full: c.scrollHeight, folded: c.classList.contains('folded'), more: !more.hidden, moreShown: more.hidden ? 0 : Number(getComputedStyle(more).opacity), less: !less.hidden };
+  }));
+  const lastUser = () => chat.locator('#log .msg.user').last();
+  let f = await folds();
+  let long = f[f.length - 1];
+  check(!!long && long.lines === 14 && long.folded && long.more && !long.less && Math.abs(long.height - 8 * long.line) <= 1 && long.full > long.height,
+    'a fourteen-line message folds to eight lines with Show more and no Show less', long);
+  check(!!long && Math.abs(long.meta - long.line) <= 0.5, 'the time beside a message is one line high, so its second line wraps under the time', long);
+  check(f.slice(0, -1).every((u) => u.lines <= 8 && !u.folded && !u.more && !u.less && u.height >= u.full - 1),
+    'a message of eight lines or fewer is shown whole, with neither Show more nor Show less', f.slice(0, -1));
+  await lastUser().scrollIntoViewIfNeeded();
+  await page.mouse.move(2, 450);
+  await sleep(200);
+  check(((await folds()).pop() || {}).moreShown === 0, 'Show more stays out of sight until the pointer is on the message');
+  await lastUser().locator('.user-box').hover();
+  await sleep(300);
+  check(((await folds()).pop() || {}).moreShown === 1, 'with the pointer on the message, Show more shows at its bottom right');
+  await shot('g06c-folded-dark', { features: ['long messages'], part: EDITOR,
+    expect: 'Your last message, a box with a blue bar and fill, shows its first eight lines (its first line, then "Line 2 of a long message." to "Line 8 of a long message."), the last of them fading out at the bottom of the box, and a small rounded "Show more" button at its bottom right in light text on a dark grey, or dark text on a light grey. No line after "Line 8" is visible in it.' });
+  await lastUser().locator('.fold-more').click();
+  await sleep(300);
+  long = (await folds()).pop();
+  check(!!long && !long.folded && !long.more && long.less && long.height >= long.full - 1, 'Show more opens the whole message and Show less shows below it', long);
+  await lastUser().locator('.fold-less').click();
+  await sleep(300);
+  long = (await folds()).pop();
+  check(!!long && long.folded && !long.less && Math.abs(long.height - 8 * long.line) <= 1, 'Show less folds it to eight lines again', long);
+  await setting('foldedMessageLines', 3);
+  const at3 = await until(async () => { const l = (await folds()).pop(); return l && Math.abs(l.height - 3 * l.line) <= 1 ? l : null; }, 5000);
+  check(!!at3 && at3.folded && at3.more, 'with opencodeAgentPlus.foldedMessageLines 3 the message folds to three lines at once', at3 || (await folds()).pop());
+  await setting('foldedMessageLines', 20);
+  const at20 = await until(async () => { const l = (await folds()).pop(); return l && !l.folded ? l : null; }, 5000);
+  check(!!at20 && !at20.more && at20.height >= at20.full - 1, 'and at 20, longer than the message, it is shown whole with no Show more', at20 || (await folds()).pop());
+  await setting('foldedMessageLines', undefined);
+  await until(async () => { const l = (await folds()).pop(); return l && l.folded ? l : null; }, 5000);
+  await pastLast();
+  await sleep(400);
+  const pinLong = await chat.evaluate(() => { const p = document.getElementById('pinned'), t = p.querySelector('.pinned-text');
+    return { shown: !p.hidden, lines: t.textContent.split('\n').length, height: t.getBoundingClientRect().height, line: parseFloat(getComputedStyle(t).lineHeight) }; });
+  check(pinLong.shown && pinLong.lines === 14 && Math.abs(pinLong.height - 8 * pinLong.line) <= 1, 'the pinned copy of the long message shows eight lines of it', pinLong);
+
   // G8. Focus view: Ctrl+Alt+F in the chat tab, and the button under the message box, show only your messages and the
   //     last reply of each turn.
   const focusOf = () => chat.evaluate(() => {

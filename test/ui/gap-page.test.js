@@ -37,7 +37,8 @@ function setup(opts = {}) {
   const panel = createFakePanel();
   const conversation = createFakeConversation({ turns: [] });
   if (opts.cwd) conversation.cwd = opts.cwd;
-  const chat = new ChatPanel({ vscode, panel, extensionUri: Uri.file(ROOT), conversation, listModels: async () => [], respond: () => {}, view: opts.view });
+  const chat = new ChatPanel({ vscode, panel, extensionUri: Uri.file(ROOT), conversation, listModels: async () => [], respond: () => {}, view: opts.view,
+    foldLines: opts.foldLines });
   return { vscode, panel, chat, conversation };
 }
 
@@ -292,6 +293,41 @@ test('the pinned prompt is the last of your messages scrolled out above, until t
     "a two-line pin for that message would cover the next one");
   assert.deepEqual(asked, [0], 'pinIndex() asks for the height of the message the pin would show');
   assert.equal(P.pinIndex([{ top: -100, bottom: -60 }, { top: 70, bottom: 100 }], tall), 0);
+});
+
+test('a long message of yours or a supervisor\'s folds at opencodeAgentPlus.foldedMessageLines lines, sent to the page as it changes', async () => {
+  const props = PKG.contributes.configuration.properties;
+  const prop = props['opencodeAgentPlus.foldedMessageLines'];
+  assert.deepEqual([prop.type, prop.default, prop.minimum, prop.maximum], ['integer', 8, 2, 50]);
+  assert.equal(Object.keys(props).some((k) => /longSupervisorMessages/.test(k)), false, 'no setting folds a supervisor\'s message apart from the user\'s');
+  assert.deepEqual([8, 3.4, 1, 0, 99, null, undefined, '', '12', 'x'].map((n) => P.foldLines(n)), [8, 3, 2, 2, 50, 8, 8, 8, 12, 8]);
+  assert.equal(P.folds(156, 19.5, 8), false, 'eight lines of 19.5 px are shown whole');
+  assert.equal(P.folds(157, 19.5, 8), false, 'and a pixel more, for rounding');
+  assert.equal(P.folds(175.5, 19.5, 8), true, 'nine lines fold');
+  assert.equal(P.folds(58.5, 19.5, 2), true, 'three lines fold at two');
+  assert.match(CSS, /\.pinned-text \{[^}]*-webkit-line-clamp: var\(--fold-lines, 8\)/, 'the pinned copy shows as many lines as a folded message');
+  assert.match(PAGE, /m\.type === 'fold'\) \{\s*setFold\(m\.lines\)/);
+  const ext = fs.readFileSync(path.join(ROOT, 'extension.js'), 'utf8');
+  assert.match(ext, /affectsConfiguration\(`\$\{brand\.prefix\}\.foldedMessageLines`\)\) for \(const c of chats\) c\.postFold\(\)/);
+  let n = 12;
+  const { panel, chat } = setup({ foldLines: () => n });
+  try {
+    panel.fromPage({ type: 'ready' });
+    await settle(5);
+    n = 1;
+    chat.postFold();
+    n = '30';
+    chat.postFold();
+    n = undefined;
+    chat.postFold();
+    assert.deepEqual(panel.posted.filter((m) => m.type === 'fold').map((m) => m.lines), [12, 2, 30, 8]);
+  } finally { chat.dispose(); }
+  const bare = setup();
+  try {
+    bare.panel.fromPage({ type: 'ready' });
+    await settle(5);
+    assert.deepEqual(bare.panel.posted.filter((m) => m.type === 'fold').map((m) => m.lines), [8], 'without the setting the page folds at 8 lines');
+  } finally { bare.chat.dispose(); }
 });
 
 test('the page: thinking starts folded, a todo list starts open, an edit row opens to its change, Submit looks idle until answered', () => {

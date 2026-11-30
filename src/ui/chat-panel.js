@@ -49,6 +49,9 @@
  *              every DETACHED_RECHECK_MS while any of them runs
  *   onDetached (count) => void: the number of detached commands and runs found the last time
  *   readRange  (path, startLine, endLine) => text or null: lines of a file named with @<path>#L.. in a message
+ *   foldLines  () => the opencodeAgentPlus.foldedMessageLines setting, how many lines of a long message of the user's or a
+ *              supervisor's the page shows before it folds the rest; postFold() sends it to the page as 'fold' { lines },
+ *              a whole number from 2 to 50, when the page loads and when the setting changes
  *   supervisor { badge(): { mode, ui }, open(sessionId, title, conversationId) }: badge() gives the language setting of
  *              the badge on a supervisor's message (auto, chinese or english) and VS Code's display language, sent to
  *              the page as 'supervisorBadge' by postSupervisorBadge() when it loads and when the setting changes;
@@ -255,6 +258,7 @@ class ChatPanel {
     this.onDetached = typeof opts.onDetached === 'function' ? opts.onDetached : null;
     this.readRange = typeof opts.readRange === 'function' ? opts.readRange : null;
     this.supervisor = opts.supervisor && typeof opts.supervisor.badge === 'function' ? opts.supervisor : null;
+    this.foldLines = typeof opts.foldLines === 'function' ? opts.foldLines : null;
     /* Messages for the page held until it has loaded: compose, prefill and focus. */
     this.waiting = [];
     this.prefills = new Map();
@@ -491,6 +495,7 @@ ${hl}<script src="${media('kit.js')}"></script>
     this.postComposer();
     this.postPermissionMode();
     this.postSupervisorBadge();
+    this.postFold();
     if (this.models || this.modelsError) this.postModels();
     else this.loadModels();
     this.lookForDetached(0);
@@ -508,6 +513,14 @@ ${hl}<script src="${media('kit.js')}"></script>
     if (!this.ready || this.disposed) return;
     this.postComposer();
     this.postSelection();
+  }
+
+  postFold() {
+    if (!this.ready || this.disposed) return;
+    let n = null;
+    try { n = this.foldLines ? this.foldLines() : null; } catch (_) { n = null; }
+    const v = typeof n === 'number' || (typeof n === 'string' && n.trim()) ? Math.round(Number(n)) : NaN;
+    this.post({ type: 'fold', lines: Number.isFinite(v) ? Math.min(50, Math.max(2, v)) : 8 });
   }
 
   postSupervisorBadge() {

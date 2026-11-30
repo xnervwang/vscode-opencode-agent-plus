@@ -132,12 +132,23 @@ async function run(t) {
     "its time lines up with the user's own messages, with the badge after it and a purple bar", { s1, mine });
   /* The colours Claude Code Plus gives the user's own messages: the bar in the focus colour, the fill 18% of the theme's
      blue over the input background in a dark theme. */
-  const rgb = (c) => (String(c).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+  /* rgb(r, g, b) from 0 to 255, or color(srgb r g b) from 0 to 1 as a color-mix() resolves to. */
+  const rgb = (c) => { const n = (String(c).match(/[\d.]+/g) || []).slice(0, 3).map(Number); return /^color\(srgb/.test(String(c)) ? n.map((x) => x * 255) : n; };
   const mixed = (a, b, share) => rgb(a).map((x, i) => x * share + rgb(b)[i] * (1 - share));
   const near = (c, want) => rgb(c).length === 3 && want.length === 3 && rgb(c).every((x, i) => Math.abs(x - want[i]) <= 2);
   check(!!mine && mine.bar === after1.focus && near(mine.tint, mixed(after1.blue, after1.inputBg, 0.18)) && mine.tint !== s1.tint,
     "the user's own message has the theme's focus colour for its bar and a fill of 18% of the theme's blue over the input background",
     { mine, focus: after1.focus, blue: after1.blue, input: after1.inputBg, want: mixed(after1.blue, after1.inputBg, 0.18), sup: s1 && s1.tint });
+  /* A supervisor's message folds as the user's do: at two lines, the three lines of this one fold behind Show more. */
+  const foldTo = (n) => call('await vscode.workspace.getConfiguration("opencodeAgentPlus").update("foldedMessageLines", arg.n, vscode.ConfigurationTarget.Global); return true;', { n });
+  const supFold = () => chat.evaluate(() => { const m = [...document.querySelectorAll('#log .msg.user.supervisor')].pop(); const c = m && m.querySelector('.fold-clip');
+    return m ? { folded: c.classList.contains('folded'), more: !m.querySelector('.fold-more').hidden, height: c.getBoundingClientRect().height, full: c.scrollHeight } : null; });
+  check(!!(await supFold()) && !(await supFold()).folded, "at the default eight lines the supervisor's three-line message is shown whole", await supFold());
+  await foldTo(2);
+  const sf = await until(async () => { const x = await supFold(); return x && x.folded ? x : null; }, 5000);
+  check(!!sf && sf.more && sf.full > sf.height, "with opencodeAgentPlus.foldedMessageLines 2 the supervisor's three-line message folds behind Show more", sf || await supFold());
+  await foldTo(undefined);
+  await until(async () => { const x = await supFold(); return x && !x.folded ? x : null; }, 5000);
   check(!!s1 && !!s1.compass && s1.compass.width > 0 && s1.compass.color === s1.badgeFg && !s1.emoji,
     "the supervisor's badge has a compass drawn in the badge's own colour, and no compass emoji", s1 && { compass: s1.compass, badgeFg: s1.badgeFg, emoji: s1.emoji });
   check(!!s1 && s1.lang === 'en' && s1.full === 'Instruction from supervisor Fleet lead' && s1.open === 'Open the supervisor ↗' && s1.fullShown && s1.openShown && !s1.shortShown,

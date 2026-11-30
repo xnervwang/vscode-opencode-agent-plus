@@ -133,6 +133,10 @@ Focus view shows only your messages and the last reply of each turn, plus permis
 
 When you scroll down through a reply, the message you sent to start it stays pinned at the top of the conversation until your next message reaches the top. Click the pinned message to scroll back to it. Pinning is on by default. If you want your messages to scroll away, turn off `opencodeAgentPlus.pinPrompt`.
 
+### Long Messages
+
+When a message you sent, or one a supervisor sent for you, is longer than 8 lines, you see only the first 8 lines, with the last of those lines fading out. The pinned copy at the top of the conversation shows the same number of lines. Messages within the line limit appear in full without a Show more button. Hover over a folded message to see the Show more button at its bottom right. Click Show more to read the whole message, then click Show less below it to fold it again. You can set `opencodeAgentPlus.foldedMessageLines` to a whole number from 2 to 50. The default is 8. Changes apply immediately, including to messages already shown.
+
 ### Session Information
 
 Click the "i" button under the input box to see the conversation's session ID and the folder it works in. The box also shows the OpenCode version, the process ID of `opencode acp`, the location of OpenCode's session database and Agent Plus's [token mode](#token-mode). Click a row to copy it, or choose Copy all.

@@ -345,7 +345,9 @@ function start(context, log, gate, channel) {
   };
   subs.push(vscode.workspace.onDidChangeConfiguration((e) => {
     if (e.affectsConfiguration(`${brand.prefix}.supervisorBadgeLanguage`)) for (const c of chats) c.postSupervisorBadge();
+    if (e.affectsConfiguration(`${brand.prefix}.foldedMessageLines`)) for (const c of chats) c.postFold();
   }));
+  const foldLines = () => vscode.workspace.getConfiguration(brand.prefix).get('foldedMessageLines');
   const deliverHere = (id, text) => {
     const e = manager.get(id);
     if (e) for (const c of chats) if (!c.disposed && c.conversation === e.conversation) c.delivered(text);
@@ -402,6 +404,7 @@ function start(context, log, gate, channel) {
       },
       links,
       supervisor,
+      foldLines,
       planBar: {
         summary: () => planBar.summaryOf(entry.id),
         onDidChange: (fn) => planBar.follow(entry.id, fn),
