@@ -22,6 +22,7 @@
  *   src/host/window-states.js     every window's open conversations, for Agent Plus's listAllConversations()
  *   src/host/reply-file.js        each conversation's latest reply beside its plan, for a steward to read
  *   src/host/steward.js           which stewards look after each conversation, and the handoffs to them
+ *   src/host/unwatched.js         telling a conversation's lead when it stopped waiting on something with nothing watching
  *   src/host/temporary.js         Agent Plus's temporary conversations: which tabs get an hourglass, and deleting them
  *   src/host/rewind.js            rewinding a conversation to before one of the user's messages (OpenCode 2)
  *   src/host/reply-images.js      reads the local image files a reply shows
@@ -63,6 +64,7 @@ const { createPlanBar } = require('./src/host/plan-bar');
 const { createWindowStates } = require('./src/host/window-states');
 const { createReplyFiles } = require('./src/host/reply-file');
 const { createStewards } = require('./src/host/steward');
+const { createUnwatched } = require('./src/host/unwatched');
 const { createRetitles } = require('./src/host/retitle');
 const { createTitleRecords, cleanTitle } = require('./src/host/title-record');
 const workplan = require('./src/workplan');
@@ -796,6 +798,7 @@ function start(context, log, gate, channel) {
   const removeConversation = (id) => backend.deleteSession(id).then(() => {
     const gone = workplan.removePlan(id);
     if (gone.length) log(`deleted the plan files of ${id}: ${gone.join(', ')}`);
+    unwatched.forget(id);
     try {
       if (workplan.removeScratch(id)) log(`deleted the scratch folder of ${id}`);
     } catch (e) { log(`could not delete the scratch folder of ${id}: ${e.message}`); }
@@ -987,7 +990,7 @@ function start(context, log, gate, channel) {
       removeScratch: (id) => workplan.removeScratch(id),
       lockFile: (id) => locks.file(id),
       held: (id) => !!locks.holder(id) || locks.held().includes(id),
-      forget: (id) => { drafts.delete(id); made.delete(id); titles.delete(id); folders.delete(id); autoEdit.set(id, false); nudge(); },
+      forget: (id) => { drafts.delete(id); made.delete(id); titles.delete(id); folders.delete(id); autoEdit.set(id, false); unwatched.forget(id); nudge(); },
       log,
     }),
     tabbed: (id) => chatTabs(id).length > 0,
@@ -1050,6 +1053,17 @@ function start(context, log, gate, channel) {
     log,
   });
   subs.push(stewards, manager.onDidChange(() => stewards.opened()));
+  /* Its record of what each lead was told survives a reload in this extension's global storage. */
+  const unwatched = createUnwatched({
+    dir: () => workplan.planDir(),
+    store: () => path.join(context.globalStorageUri.fsPath, 'unwatched-waits'),
+    ids: () => manager.ids().filter((id) => manager.panelOf(id)),
+    snapshot: (id) => manager.snapshot(id),
+    title: (id) => { const s = manager.snapshot(id); return s ? plainTitle(s.title) : ''; },
+    seesDetached: () => detaching.supported(),
+    log,
+  });
+  subs.push(unwatched);
   /* set_title requests from conversations open here (src/host/retitle.js). */
   const retitles = createRetitles({
     dir: () => workplan.planDir(),
@@ -1088,6 +1102,7 @@ function start(context, log, gate, channel) {
       planBar.attach(r.core);
       links.attach(r.core);
       stewards.attach(r.core);
+      unwatched.attach(r.core);
       /* Agent Plus reads the features again with the next list it builds. */
       if (temps.attach(r.core)) sessionSource.changed();
     }
@@ -1101,6 +1116,8 @@ function start(context, log, gate, channel) {
       source: link.source, locks: () => locks.held(), settings: () => settings.options(), ready: settings.ready, windowFile: windows.file,
       send: (id, text) => manager.send(id, text), snapshot: (id) => manager.snapshot(id), replyFile: (id) => replies.fileOf(id),
       stewardFile: (id) => stewards.fileOf(id), stewardsWatching: () => stewards.watching(),
+      /* One look for unwatched waits as if it were `at`, the record of `id`, and whether the timer runs. */
+      unwatched: { check: (at) => unwatched.check(at), file: (id) => unwatched.recordFile(id), timing: () => unwatched.timing() },
       temporary: (id) => ({ supported: temps.supported(), marked: temps.is(id), registered: temps.registered(id) }),
       told: () => told.slice(), sound: () => soundOn, links: () => links.list(), infoRows: (id) => infoRows(id), mcp: () => showMcp(), chats: () => chats.size,
       zoneFile: () => path.join(workplan.planDir(), 'client-time-zone.json'), plan: () => ({ values: plan.values(), python: plan.python, notice: plan.planNotice(), dir: workplan.planDir(), launch: plan.launch(settings.options()).env }),
