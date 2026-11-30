@@ -7,18 +7,30 @@
  * A conversation open in this window asks for a title of its own with the plugin's set_title tool, which writes a
  * request in <plans>/retitle/ and waits for the answer beside it (Agent Plus docs/protocol.md "Retitle requests"):
  *
- *   <key>.json          { format: 1, key, agent, sessionId, title, at, via }, written by the plugin
+ *   <key>.json          { format: 1, key, agent, sessionId, title, at, via, asked?, suggest? }, written by the plugin
  *   <key>.claimed       the request once a window has taken it, by renaming it
  *   <key>.result.json   { format: 1, key, outcome, reason, title, at }, what came of it
  *
- * The window that has the conversation open takes its request. It follows the conversation's events and renames only
- * when it saw the conversation's own set_title call carrying the same title, so a request any other process wrote is
- * refused. The title loses the marks this extension draws and extra white space, is cut to 80
- * characters, and is set with the window's own rename. The folder, which the plugin makes, is read every second while a conversation is
- * open here; files older than ten minutes are removed.
+ * The window that has the conversation open takes its request. It follows the conversation's events and acts only when
+ * it saw the conversation's own set_title call with the same title, `asked` and `suggest`, so a request any other
+ * process wrote is refused. The title loses the marks this extension draws and extra white space, and is never cut;
+ * then title-record.js's rules apply:
+ *
+ *   asked     the user asked for this rename: the user's latest message typed here (not a supervisor's, not one a plugin
+ *             added) is at most ASKED_MS old, else it is refused. Only the width is checked, and the rename is recorded
+ *             as the user's.
+ *   suggest   nothing is renamed: the title, once it meets the width and the stale words, goes into the conversation's
+ *             suggestions (outcome `suggested`), or is refused when it is there already.
+ *   neither   the width and the stale words, then the record of who set the current title: not the user's, and not
+ *             renamed by the conversation or a supervisor in the last day. The rename is recorded as `self`.
+ *
+ * Before the record is read, OpenCode's stored title is compared with it, as reading the list does. The folder, which
+ * the plugin makes, is read every second while a conversation is open here; files older than ten minutes are removed.
  */
 const fs = require('fs');
 const path = require('path');
+const { supervisorOf } = require('../ui/view-model');
+const titles = require('./title-record');
 
 const FORMAT = 1;
 const DIR = 'retitle';
@@ -27,7 +39,6 @@ const LEFTOVER = /^[0-9a-z]{12,40}\.(?:result\.json|claimed|withdrawn|json\.\d+\
 const SESSION = /^ses_[0-9A-Za-z]{8,64}$/;
 /* The tool's name as the conversation reports the call; OpenCode may put a prefix before a plugin's tool. */
 const TOOL = /(?:^|[_.:/-])set_title$/;
-const MAX_TITLE = 80;
 const POLL_MS = 1000;
 /* A call seen confirms a request for SEEN_MS; a request waits up to CONFIRM_MS for its call. OpenCode reports the call
    to this window at about the time the tool starts. */
@@ -36,6 +47,8 @@ const CONFIRM_MS = 5000;
 const CONFIRM_POLL_MS = 250;
 const LEFTOVER_MS = 10 * 60 * 1000;
 const CALLS_KEPT = 8;
+/* How recent the user's own message must be for a rename it asked for. */
+const ASKED_MS = 30 * 60 * 1000;
 
 function writeJson(file, body) {
   const tmp = `${file}.${process.pid}.tmp`;
@@ -48,19 +61,23 @@ function writeJson(file, body) {
   }
 }
 
-/* Runs of white space as one space, trimmed, cut to MAX_TITLE characters, with `strip` taking the marks off. */
+/* Runs of white space as one space, trimmed, with `strip` and title-record.js taking the marks off. Nothing is cut. */
 function cleanTitle(title, strip) {
   let t = String(title == null ? '' : title);
   try { t = String(strip ? strip(t) : t); } catch (_) { /* as it is */ }
-  t = t.replace(/[\u{1F451}\u{1F4E9}✉️]/gu, '').replace(/\s+/g, ' ').trim();
-  return Array.from(t).slice(0, MAX_TITLE).join('').trim();
+  return titles.cleanTitle(t);
 }
+
+/* Whether `ev` is a message the user typed: not one a plugin added, and not a supervisor's for the user. */
+const typed = (ev) => !!ev && ev.type === 'userMessage' && ev.synthetic !== true && !supervisorOf(ev.text);
 
 /*
  * deps:
  *   dir()               the plans folder; requests are in its retitle/ folder
  *   ids()               the conversations open in this window
  *   rename(id, title)   Promise: renames the conversation, in OpenCode and in this window
+ *   records             title-record.js createTitleRecords over the same plans folder
+ *   storedTitle(id)     optional: Promise of OpenCode's stored title of the conversation, or null
  *   strip(title)        optional: takes the extension's marks off a title
  *   log(line)           optional
  *   now(), pollMs, confirmMs   optional, for tests
@@ -71,51 +88,115 @@ function createRetitles(deps) {
   const pollMs = deps.pollMs || POLL_MS;
   const confirmMs = deps.confirmMs == null ? CONFIRM_MS : deps.confirmMs;
   const folder = () => path.join(deps.dir(), DIR);
-  /* id -> the set_title calls seen in it lately: [{ title, at }], newest last. */
+  /* id -> the set_title calls seen in it lately: [{ title, asked, suggest, at }], newest last. */
   const calls = new Map();
+  /* id -> when the user last typed a message in it, from its history and its events. */
+  const lastTyped = new Map();
   const busy = new Set();
   let timer = null;
   let gone = false;
 
   const openIds = () => { try { return new Set(deps.ids()); } catch (_) { return new Set(); } };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const same = (c, w) => c.title === w.title && c.asked === w.asked && c.suggest === w.suggest;
 
-  function saw(id, title) {
+  function saw(id, call) {
     const list = (calls.get(id) || []).filter((c) => now() - c.at < SEEN_MS);
-    list.push({ title, at: now() });
+    list.push({ ...call, at: now() });
     calls.set(id, list.slice(-CALLS_KEPT));
   }
-  const called = (id, title) => (calls.get(id) || []).some((c) => c.title === title && now() - c.at < SEEN_MS);
+  const called = (id, want) => (calls.get(id) || []).some((c) => same(c, want) && now() - c.at < SEEN_MS);
+  const noteTyped = (id, at) => { if (at > (lastTyped.get(id) || 0)) lastTyped.set(id, at); };
 
-  /* Follows `conversation` for its set_title calls; returns a function that stops following. The history is not read:
-     a call in it belongs to an earlier request, which has had its answer. */
-  function track(id, conversation) {
+  /* Follows `conversation` for its set_title calls and the user's messages; returns a function that stops following.
+     `history`, its stored events, gives the user's last message; a call in it belongs to an earlier request, which has
+     had its answer. */
+  function track(id, conversation, history) {
+    for (const ev of Array.isArray(history) ? history : []) if (typed(ev)) noteTyped(id, Number(ev.at) || 0);
     const take = (ev) => {
-      if (!ev || typeof ev !== 'object' || ev.type !== 'toolCall' || !TOOL.test(String(ev.name || ''))) return;
+      if (!ev || typeof ev !== 'object') return;
+      if (typed(ev)) { noteTyped(id, Number(ev.at) || now()); return; }
+      if (ev.type !== 'toolCall' || !TOOL.test(String(ev.name || ''))) return;
       const input = ev.input && typeof ev.input === 'object' ? ev.input : {};
-      if (typeof input.title === 'string') saw(id, input.title);
+      if (typeof input.title === 'string') saw(id, { title: input.title, asked: input.asked === true, suggest: input.suggest === true });
     };
     let off = null;
     try { off = conversation && typeof conversation.on === 'function' ? conversation.on(take) : null; } catch (_) { /* nothing to follow */ }
     return () => { try { if (typeof off === 'function') off(); else if (off && off.dispose) off.dispose(); } catch (_) { /* gone */ } };
   }
 
-  async function answer(body) {
-    const id = body && typeof body.sessionId === 'string' ? body.sessionId : '';
-    const asked = body && typeof body.title === 'string' ? body.title : '';
-    if (!SESSION.test(id)) return { outcome: 'refused', reason: 'the request names no OpenCode conversation', title: '' };
-    const end = now() + confirmMs;
-    while (!called(id, asked) && now() < end && !gone) await sleep(CONFIRM_POLL_MS);
-    if (!called(id, asked)) return { outcome: 'refused', reason: 'this window did not see the conversation ask for that title itself', title: '' };
-    const title = cleanTitle(asked, deps.strip);
-    if (!title) return { outcome: 'refused', reason: 'the title is empty once its marks are taken off', title: '' };
+  const refused = (reason) => ({ outcome: 'refused', reason, title: '' });
+
+  /* OpenCode's stored title, once compared with the record; '' when it could not be read. */
+  async function stored(id) {
+    if (typeof deps.storedTitle !== 'function') return '';
+    let t = null;
+    try { t = await deps.storedTitle(id); } catch (e) { log(`reading the title of ${id} failed: ${(e && e.message) || e}`); }
+    if (typeof t !== 'string') return '';
+    deps.records.noteListed([{ id, title: t }]);
+    return titles.cleanTitle(t);
+  }
+
+  async function renamed(id, title, by) {
     try {
-      await deps.rename(id, title);
+      await deps.records.rename(id, title, { by }, deps.rename);
     } catch (e) {
       return { outcome: 'failed', reason: String((e && e.message) || e).replace(/\.$/, ''), title: '' };
     }
-    calls.set(id, (calls.get(id) || []).filter((c) => c.title !== asked));
     return { outcome: 'done', reason: '', title };
+  }
+
+  async function answer(body) {
+    const id = body && typeof body.sessionId === 'string' ? body.sessionId : '';
+    const want = {
+      title: body && typeof body.title === 'string' ? body.title : '',
+      asked: !!body && body.asked === true,
+      suggest: !!body && body.suggest === true,
+    };
+    if (!SESSION.test(id)) return refused('the request names no OpenCode conversation');
+    for (let waited = 0; !called(id, want) && waited < confirmMs && !gone; waited += CONFIRM_POLL_MS) await sleep(CONFIRM_POLL_MS);
+    if (!called(id, want)) return refused('this window did not see the conversation ask for that title itself');
+    calls.set(id, (calls.get(id) || []).filter((c) => !same(c, want)));
+    const title = cleanTitle(want.title, deps.strip);
+    if (!title) return refused('the title is empty once its marks are taken off');
+    if (want.asked && want.suggest) return refused('asked and suggest do not go together: a title the user asked for is set, a suggestion is only recorded');
+    const tooWide = titles.checkWidth(title);
+    if (tooWide) return refused(tooWide);
+
+    if (want.asked) {
+      const at = lastTyped.get(id) || 0;
+      if (!at) return refused('asked is only for a rename the user asked for in the message they last typed, and this window has seen no message the user typed here');
+      const ago = now() - at;
+      if (ago > ASKED_MS) {
+        return refused(`asked is only for a rename the user asked for in the message they last typed within ${ASKED_MS / 60000} minutes, `
+          + `and that message is ${Math.floor(ago / 60000)} minutes old`);
+      }
+      const current = await stored(id);
+      if (current === title) return { outcome: 'done', reason: '', title };
+      return renamed(id, title, 'user');
+    }
+
+    const stale = titles.checkWords(title);
+    if (stale) return refused(stale);
+    const current = await stored(id);
+    const record = deps.records.read(id);
+    const existing = current || (record ? record.title : '');
+
+    if (want.suggest) {
+      if (existing === title) return refused(`${JSON.stringify(title)} is the title already`);
+      let r;
+      try { r = deps.records.suggest(id, { from: existing, to: title }); } catch (e) {
+        return { outcome: 'failed', reason: `the suggestion could not be recorded (${String((e && e.message) || e).replace(/\.$/, '')})`, title: '' };
+      }
+      if (!r.added) return refused(`${JSON.stringify(title)} was suggested here already, at ${titles.stamp(r.at)}; do not suggest it again`);
+      return { outcome: 'suggested', reason: '', title };
+    }
+
+    if (existing === title) return { outcome: 'done', reason: '', title };
+    const source = titles.checkSource(record, now());
+    if (source.why === 'user') return refused(`${source.reason}. Call set_title with suggest true instead, then suggest the title to the user in your reply`);
+    if (source.why) return refused(source.reason);
+    return renamed(id, title, 'self');
   }
 
   async function take(name) {
@@ -164,6 +245,7 @@ function createRetitles(deps) {
     }
     const open = openIds();
     for (const id of [...calls.keys()]) if (!open.has(id)) calls.delete(id);
+    for (const id of [...lastTyped.keys()]) if (!open.has(id)) lastTyped.delete(id);
   }
 
   return {
@@ -179,4 +261,4 @@ function createRetitles(deps) {
   };
 }
 
-module.exports = { createRetitles, cleanTitle, DIR, MAX_TITLE };
+module.exports = { createRetitles, cleanTitle, DIR, ASKED_MS };

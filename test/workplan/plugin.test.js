@@ -839,7 +839,9 @@ test('set_title writes a retitle request for its own session, answers with what 
     const tool = f.tool('set_title');
     assert.match(tool.description, /\n## When to rename\n/, "the shared retitle skill is the tool's description");
     assert.doesNotMatch(tool.description, /## How to rename|^---|Source: vscode-agent-plus/m, 'without its frontmatter, source line and calling section');
-    assert.deepEqual([tool.input.required, Object.keys(tool.input.properties), tool.options], [['title'], ['title'], { codemode: false }]);
+    assert.deepEqual([tool.input.required, Object.keys(tool.input.properties), tool.options], [['title'], ['title', 'asked', 'suggest'], { codemode: false }]);
+    assert.deepEqual([tool.input.properties.asked.type, tool.input.properties.suggest.type], ['boolean', 'boolean']);
+    assert.match(tool.input.properties.title.description, /at most 32 wide, a CJK character counting 2/);
     const dir = path.join(env.plans, 'retitle');
     const host = (async () => {
       for (let i = 0; i < 200; i++) {
@@ -861,7 +863,32 @@ test('set_title writes a retitle request for its own session, answers with what 
     assert.equal(out.content, 'Renamed: the conversation is now titled "Parser rewrite".');
     assert.deepEqual([body.format, body.agent, body.sessionId, body.title, body.via, /^[0-9a-z]{12,40}$/.test(body.key)],
       [1, 'OpenCode', SID, ' Parser rewrite ', 'tool', true], 'the request names this session and carries the title as given');
+    assert.equal('asked' in body || 'suggest' in body, false, 'neither flag unless the call gave it');
     assert.deepEqual(fs.readdirSync(dir), [], 'the answer is removed once read');
+
+    const answering = (outcome, reason, title) => (async () => {
+      for (let i = 0; i < 200; i++) {
+        const n = fs.existsSync(dir) ? fs.readdirSync(dir).find((x) => /^[0-9a-z]{12,40}\.json$/.test(x)) : null;
+        if (n) {
+          const key = n.slice(0, -5);
+          const b = JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8'));
+          fs.unlinkSync(path.join(dir, n));
+          fs.writeFileSync(path.join(dir, `${key}.result.json`), JSON.stringify({ format: 1, key, outcome, reason, title, at: 1 }));
+          return b;
+        }
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      return null;
+    })();
+    let host2 = answering('suggested', '', 'Parser work');
+    const suggested = await tool.execute({ title: 'Parser work', suggest: true }, { sessionID: SID });
+    assert.equal((await host2).suggest, true);
+    assert.equal(suggested.content, 'Not renamed: "Parser work" is recorded as a suggestion. Suggest it to the user in your reply, saying why; '
+      + 'if the user agrees, call set_title again with asked true.');
+    host2 = answering('refused', 'the title is 40 wide and the limit is 32, a CJK character counting 2 and any other 1; shorten it to 32 or less', '');
+    const wide = await tool.execute({ title: 'x'.repeat(40), asked: true }, { sessionID: SID });
+    assert.equal((await host2).asked, true);
+    assert.equal(wide.content, 'Not renamed: the title is 40 wide and the limit is 32, a CJK character counting 2 and any other 1; shorten it to 32 or less.');
     const none = await tool.execute({ title: 'Nobody takes this' }, { sessionID: SID });
     assert.match(none.content, /^Not renamed: no VS Code window took the request/);
     assert.deepEqual(fs.readdirSync(dir), [], 'no file is left behind');

@@ -26,9 +26,9 @@ const NEEDS_V2 = 'The work plan needs OpenCode 2';
    files of plan_common.py. */
 const SIDE_SUFFIXES = Object.freeze(['.json', '.turn', '.nudged', '.settled', '.offered', '.watermark', '.tz', '.images-told',
   '.compacted', '.briefed', '.injected']);
-/* Beside a plan this extension also keeps the latest reply (src/host/reply-file.js) and the conversation's lead
-   supervisor (src/host/steward.js). */
-const OWN_SUFFIXES = Object.freeze(['.reply.json', '.steward.json']);
+/* Beside a plan this extension also keeps the latest reply (src/host/reply-file.js), the conversation's lead
+   supervisor (src/host/steward.js), and who set its title and the titles it suggested (src/host/title-record.js). */
+const OWN_SUFFIXES = Object.freeze(['.reply.json', '.steward.json', '.title.json', '.titling.json']);
 /* The plugin's record of the lead supervisor it last named to the conversation, as Claude Code Plus's steward.py keeps
    its own: stewards-told/<session id>.json. */
 const TOLD_DIR = 'stewards-told';

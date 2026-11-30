@@ -286,9 +286,11 @@ const ASK_USER = ' Ask the user in your reply instead.';
 const NO_STEWARD = 'Not done: no supervisor leads this conversation now.';
 
 /* set_title: the conversation's request to be renamed, sent to the window hosting it in the request and answer files of
-   Agent Plus's docs/protocol.md "Retitle requests" (plan_common.request_retitle on the Python side). The extension
-   (src/host/retitle.js) renames only a conversation open in its window, and only after seeing that conversation's own
-   set_title call with the same title. */
+   Agent Plus's docs/protocol.md "Retitle requests" (plan_common.request_retitle on the Python side), with `asked` or
+   `suggest` when the call gave them. The extension (src/host/retitle.js) acts only for a conversation open in its
+   window, and only after seeing that conversation's own set_title call with the same input; it checks the title against
+   the rules of src/host/title-record.js and answers `done`, `suggested` (recorded, nothing renamed), `refused` or
+   `failed`. */
 /* The tool's description is the shared retitle skill, ../skills/retitle/SKILL.md beside the plugin. OpenCode sends a
    tool's description with every request, which a skill of this plugin's could not be counted on to reach. */
 function titleGuide() {
@@ -300,9 +302,13 @@ function titleGuide() {
 const TITLE_TOOL = {
   name: 'set_title',
   description: ("Rename this conversation: the title shown on its tab and in Agent Plus's conversation list. "
-    + 'It returns whether the title was changed; do not call it again for the same title.\n\n' + titleGuide()).trim(),
+    + 'It returns whether the title was changed, and why not; do not call it again for the same title. '
+    + 'It refuses a title wider than 32, one with a date, a percentage or a progress word, one replacing a title the user '
+    + "chose, and a rename within a day of this conversation's or its supervisor's last one.\n\n" + titleGuide()).trim(),
   input: { type: 'object', required: ['title'], additionalProperties: false, properties: {
-    title: { type: 'string', description: "The new title, in the conversation's language; keep it under 40 characters when you can." } } },
+    title: { type: 'string', description: "The new title, in the conversation's language: at most 32 wide, a CJK character counting 2 and any other 1." },
+    asked: { type: 'boolean', description: 'True only when the user asked for this rename in the message they last typed, within the last 30 minutes. Only the width is then checked.' },
+    suggest: { type: 'boolean', description: 'True to record the title as a suggestion without renaming; then suggest it to the user in your reply.' } } },
 };
 const RETITLE_DIR = 'retitle';
 const RETITLE_MAX_CHARS = 500;
@@ -319,12 +325,13 @@ async function retitle(sessionID, input, context) {
   const title = input && typeof input.title === 'string' ? input.title : '';
   if (!title.trim()) return 'Not renamed: the title is empty.';
   if (title.length > RETITLE_MAX_CHARS) return `Not renamed: the title is longer than ${RETITLE_MAX_CHARS} characters.`;
+  const flags = { ...(input.asked === true ? { asked: true } : {}), ...(input.suggest === true ? { suggest: true } : {}) };
   const dir = path.join(plansDir(), RETITLE_DIR);
   const key = `${Date.now().toString(16)}${Math.random().toString(36).slice(2, 10)}`.replace(/[^0-9a-z]/g, '').slice(0, 40);
   const request = path.join(dir, `${key}.json`), answer = path.join(dir, `${key}.result.json`);
   try {
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(`${request}.${process.pid}.tmp`, JSON.stringify({ format: 1, key, agent: 'OpenCode', sessionId: sessionID, title, at: Date.now(), via: 'tool' }), { mode: 0o600 });
+    fs.writeFileSync(`${request}.${process.pid}.tmp`, JSON.stringify({ format: 1, key, agent: 'OpenCode', sessionId: sessionID, title, at: Date.now(), via: 'tool', ...flags }), { mode: 0o600 });
     fs.renameSync(`${request}.${process.pid}.tmp`, request);
   } catch (e) {
     try { fs.unlinkSync(`${request}.${process.pid}.tmp`); } catch (_) { /* never written */ }
@@ -340,6 +347,10 @@ async function retitle(sessionID, input, context) {
   const said = (r) => {
     log('retitle', { sessionID, outcome: r.outcome, reason: r.reason });
     if (r.outcome === 'done') return `Renamed: the conversation is now titled ${JSON.stringify(String(r.title || ''))}.`;
+    if (r.outcome === 'suggested') {
+      return `Not renamed: ${JSON.stringify(String(r.title || ''))} is recorded as a suggestion. Suggest it to the user in your reply, `
+        + 'saying why; if the user agrees, call set_title again with asked true.';
+    }
     return `Not renamed: ${String(r.reason || r.outcome || 'no reason was given')}.`;
   };
   const [wait, claimedWait] = retitleWaits();

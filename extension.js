@@ -64,6 +64,7 @@ const { createWindowStates } = require('./src/host/window-states');
 const { createReplyFiles } = require('./src/host/reply-file');
 const { createStewards } = require('./src/host/steward');
 const { createRetitles } = require('./src/host/retitle');
+const { createTitleRecords, cleanTitle } = require('./src/host/title-record');
 const workplan = require('./src/workplan');
 const rewinding = require('./src/host/rewind');
 const { loadImage } = require('./src/host/reply-images');
@@ -268,7 +269,7 @@ function start(context, log, gate, channel) {
       conv.saved = historyFor(events);
       conv.on(onAuth);
       replies.track(id, conv, events);
-      retitles.track(id, conv);
+      retitles.track(id, conv, events);
       return conv;
     },
     isLooking: (id) => {
@@ -733,6 +734,7 @@ function start(context, log, gate, channel) {
     try { s = await backend.createSession(folder(), model ? { model } : {}); } catch (e) { fail('A new conversation could not be started', e); return ''; }
     if (!s || !s.id) { fail('A new conversation could not be started', 'OpenCode returned no session'); return ''; }
     noteVersion();
+    titleRecords.noteCreated(s.id);
     made.set(s.id, s);
     if (temp) temps.starting(s.id);
     return (await openSession(s.id)) || temp ? s.id : '';
@@ -750,6 +752,8 @@ function start(context, log, gate, channel) {
     const tab = activeTab();
     return ap.isChatTab(tab) ? ap.sessionOfUri(tab.input.uri) : '';
   };
+  /* Who set each conversation's title, beside its plan (src/host/title-record.js). */
+  const titleRecords = createTitleRecords({ dir: () => workplan.planDir(), log });
   /* Titles of conversations that are not open here: from OpenCode's session list, or the last one each had while open here. */
   const titles = new Map();
   subs.push(manager.onDidChange((e) => { const s = e && manager.snapshot(e.sessionId); if (s && s.named) titles.set(s.sessionId, s.title); }));
@@ -827,7 +831,7 @@ function start(context, log, gate, channel) {
       const title = await vscode.window.showInputBox({ prompt: 'New title for the conversation', value: plainTitle((s && s.named && s.title) || titleOf(id)),
         validateInput: (v) => (plainTitle(v).trim() ? null : 'Enter a title.') });
       if (title === undefined || !plainTitle(title).trim()) return false;
-      try { await renameConversation(id, plainTitle(title.trim())); } catch (e) { fail("Couldn't rename the conversation", e); return false; }
+      try { await titleRecords.rename(id, cleanTitle(title), { by: 'user' }, renameConversation); } catch (e) { fail("Couldn't rename the conversation", e); return false; }
       return true;
     }),
     vscode.commands.registerCommand(`${brand.prefix}.forkConversation`, async (arg) => {
@@ -835,6 +839,7 @@ function start(context, log, gate, channel) {
       if (!id) return false;
       let f;
       try { f = await backend.forkSession(id); } catch (e) { fail('The conversation could not be forked', e); return false; }
+      titleRecords.noteCreated(f.id);
       folders.set(f.id, f.cwd);
       log(`forked ${id} as ${f.id}`);
       return openSession(f.id);
@@ -973,6 +978,7 @@ function start(context, log, gate, channel) {
     create: (where, opts) => newConversationId(opts),
     canRename: () => backend.canRename(),
     rename: (id, title) => renameConversation(id, title),
+    records: titleRecords,
     remove: (id) => removeConversation(id),
     temporary: temps,
     removeTemporary: temporary.remover({
@@ -986,7 +992,7 @@ function start(context, log, gate, channel) {
     }),
     tabbed: (id) => chatTabs(id).length > 0,
     canFork: () => backend.canFork(),
-    fork: async (id) => { const f = await backend.forkSession(id); folders.set(f.id, f.cwd); log(`forked ${id} as ${f.id}`); return openSession(f.id); },
+    fork: async (id) => { const f = await backend.forkSession(id); titleRecords.noteCreated(f.id); folders.set(f.id, f.cwd); log(`forked ${id} as ${f.id}`); return openSession(f.id); },
     markViewed: (id, idle) => sessionIndex.view(id, idle),
     stats: (from, to, zone) => sessionIndex.stats(from, to, zone),
     models: () => models.state(),
@@ -998,6 +1004,7 @@ function start(context, log, gate, channel) {
        title, which names its tab after a reload, and for one open here a newer title or time. */
     noted: (records) => {
       noteRename();
+      titleRecords.noteListed(records);
       for (const r of records) {
         if (r.cwd) folders.set(r.id, r.cwd);
         if (r.title) titles.set(r.id, r.title);
@@ -1048,6 +1055,8 @@ function start(context, log, gate, channel) {
     dir: () => workplan.planDir(),
     ids: () => manager.ids(),
     rename: (id, title) => renameConversation(id, title),
+    records: titleRecords,
+    storedTitle: async (id) => { const r = (await sessionIndex.all({ fresh: true })).find((x) => x.id === id); return r ? r.title : null; },
     strip: (title) => plainTitle(title),
     log,
   });
