@@ -6,23 +6,25 @@
 /*
  * A conversation open in this window whose plan has a row waiting on something outside it (WAITING_OUTSIDE: a build,
  * someone, other) can stop with nothing of its own watching for that. OpenCode starts a turn by itself when a background
- * command or a subagent of the conversation ends, so its lead supervisor is told: the lead can have it start one
- * background command that exits when the wait is over, and the command's end wakes it, with no timer of the
- * conversation's own and no polling by the lead. This follows Claude Code Plus's notice of the same kind.
+ * command or a subagent of the conversation ends, so the conversation's lead supervisor is told: if the lead has the
+ * conversation start one background command that exits when the wait is over, the command's end wakes the
+ * conversation, with no timer of its own and no polling by the lead. This follows Claude Code Plus's notice of the same
+ * kind.
  *
- * Each window looks at the conversations it shows, every CHECK_MS. A conversation qualifies when:
+ * Every CHECK_MS, each window checks the conversations it shows. A conversation qualifies when:
  *   - <plans>/<id>.steward.json names its lead (steward.js readLead);
  *   - its plan has such a row;
  *   - no turn runs, and its last message or reply is IDLE_MS old or more;
  *   - nothing of its own watches: no background command or subagent OpenCode reports, and, where they can be seen
  *     (Linux), no detached command and no `opencode run` it started (src/host/detached.js, counted by its chat page).
  *     Elsewhere it is judged without them, and the notice says that this system does not show them.
- * The lead is told of each such row once, then AGAIN_MS after that first notice at each mark, only while the
- * conversation still qualifies; a mark passed while it does not waits for the next look that finds it does. The fourth
- * notice is the last. The record of a row goes, and with it its turn to be told, once something watches, once the row
- * stops waiting on something outside, or once it is no longer the same row (number and title). The conversation's own
- * turns in between start nothing again. A notice counts as told only when deliver() did not answer notReceived; the
- * next look tries again otherwise, and while the lead is not open in a window.
+ * The lead is told of each such row once, then again at each of the AGAIN_MS marks after that first notice. A reminder
+ * that comes due while a turn runs, or before the conversation has been idle IDLE_MS, waits for the first later check
+ * that finds it idle that long. The fourth notice is the last. A row's record, and its schedule with it, is dropped once
+ * something watches, once the row stops waiting on something outside, or once it is no longer the same row (number and
+ * title). The conversation's own turns in between do not restart the schedule. A notice that deliver() answers with
+ * notReceived is not recorded, and neither is one held back because the lead is not open in a window; the next check
+ * tries again.
  *
  *   <store>/<id>.json   { format: 1, lead: '<sourceId>:<sessionId>', rows: { '<num>\n<title>': { first, sent } } }
  *
@@ -69,7 +71,7 @@ function waitingOutside(nodes, prefix = '', out = []) {
 
 /*
  * One line of the notice for `c`: { id, title, row, since, now, told, last }, where `told` is when the lead was first
- * told of the row (0 for this first notice) and `last` whether this is its last. `seesDetached` false adds, to a first
+ * told of the row (0 for this first notice) and `last` marks the fourth and last notice. `seesDetached` false adds, to a first
  * notice, that `platform` does not show detached commands.
  */
 function noticeLine(c, { seesDetached = true, platform = process.platform } = {}) {
@@ -150,7 +152,7 @@ function createUnwatched(deps) {
   };
 
   /*
-   * One look at every conversation shown here, at time `at`. Resolves with the notices delivered, as
+   * One check of every conversation shown here, as if the time were `at`. Resolves with the notices delivered, as
    * [{ lead, text, outcome, rows: [{ id, key, sent }] }], including those deliver() did not take.
    */
   async function pass(at) {
@@ -223,7 +225,7 @@ function createUnwatched(deps) {
     return out;
   }
 
-  /* A look already under way is not started again; its result is returned. */
+  /* While a check runs, another call returns that check's promise. */
   function check(at) {
     if (gone) return Promise.resolve([]);
     if (!running) running = pass(at).catch((e) => { log(`looking for unwatched waits failed: ${(e && e.stack) || e}`); return []; }).finally(() => { running = null; });

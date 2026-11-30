@@ -31,7 +31,7 @@
  * time it was sent. A supervisor's message delivered through the source goes into the conversation past the draft in the
  * message box, waits in the queue during a turn, and shows its badge in both languages, both themes and a narrow log
  * (lib/supervisor-message.js). On the fake backend, a conversation led by a stand-in supervisor with a plan row waiting
- * on the build is looked at with a clock set ahead: its lead is told after half an hour idle and an hour later, not
+ * on the build is checked with the clock set ahead: its lead is told after half an hour idle and an hour later, not
  * while a background command runs, and not for a row waiting on the user (lib/unwatched.js). The icons are shot in the
  * Extensions view, and on Agent Plus's rows once a second source is registered (Agent Plus draws a source's logo only
  * then). The fake run goes through Agent Plus's session list with this extension's conversations (lib/session-list.js):

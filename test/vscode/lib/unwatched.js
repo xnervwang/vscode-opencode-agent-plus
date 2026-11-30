@@ -5,11 +5,11 @@
 'use strict';
 /*
  * The unwatched-wait step, on the fake backend: a conversation led by the stand-in supervisor of lib/steward.js, whose
- * plan has a row waiting on the build, is looked at through api.test.unwatched.check() with a clock set ahead. Its lead
+ * plan has a row waiting on the build, is checked through api.test.unwatched.check() with the clock set ahead. Its lead
  * is told after half an hour idle and again an hour after that, through Agent Plus's deliver(), and the record of it is
- * kept in this extension's global storage. A background command running makes the next look silent and ends that
- * round; once the conversation is idle half an hour after the command's own turn, the lead is told again from the
- * first notice. A row waiting on the user is not told. The stand-in is taken away at the end.
+ * kept in this extension's global storage. While a background command runs, the next check sends nothing and ends
+ * that round; once the conversation is idle half an hour after the command's own turn, the lead is told again from the
+ * first notice. No notice is sent for a row waiting on the user. The stand-in is taken away at the end.
  */
 const fs = require('fs');
 const path = require('path');
@@ -95,15 +95,15 @@ async function run(t) {
     check(got2.length === 1 && got2[0].text === `${HEAD}- ${name} is still idle, since ${new Date(since).toISOString().slice(11, 16)} UTC, and row 2 `
       + '"Wait for the nightly build" still waits on the build, with nothing of its own watching for it; you were told 1 hour ago. If no command '
       + `can tell when this has happened, ask it to check once now whether it has.${TAIL}`,
-    'an hour after the first notice the lead gets a reminder that it was told 1 hour ago', { got: got2.map((g) => g.text) });
+    'an hour after the first notice the lead gets a reminder saying it was told 1 hour ago', { got: got2.map((g) => g.text) });
 
-    // U4. A background command running: the next look is silent and the round ends. Once the command's own turn is
+    // U4. While a background command runs, the next check sends nothing and the round ends. Once the command's turn is
     // over and the conversation has been idle half an hour again, the lead gets a first notice again.
     const bgSaid = await say('Use the shell tool to start the command "sleep 8; echo bg-done" in the background, without waiting for it to finish. Then reply with only the word started and end your response at once.');
     const running = await until(async () => { const s = await snapshot(id); return s && s.activity === 'background' ? s : null; }, 10000, 200);
     const during = running ? await look(since + 3 * 60 * MIN) : null;
     const gone = !fs.existsSync(recordFile);
-    /* OpenCode goes on by itself once the command ends; its reply names the command's end. */
+    /* OpenCode starts a turn by itself when the command ends, and that turn's reply says so. */
     const ended = await until(() => chat.evaluate(() => (document.body.dataset.status === 'idle'
       && document.getElementById('log').textContent.includes('The background command has ended') ? true : null)), 60000, 500);
     await until(async () => { const s = await snapshot(id); return s && s.activity === 'stopped' ? s : null; }, 10000, 200);
@@ -122,7 +122,7 @@ async function run(t) {
     const before2 = (await gotNow()).length;
     const userRow = await look(since2 + 3 * 60 * MIN);
     check(Array.isArray(userRow) && userRow.length === 0 && (await gotNow()).length === before2 && !fs.existsSync(recordFile),
-      'a row waiting on the user is not told, and the record of the row goes', { userRow });
+      'no notice is sent for a row waiting on the user, and the row\'s record goes', { userRow });
 
     await call(SET_LIST, []);
     await until(() => !fs.existsSync(stewardFile), 15000);

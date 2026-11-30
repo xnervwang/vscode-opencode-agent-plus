@@ -22,7 +22,7 @@
  *   src/host/window-states.js     every window's open conversations, for Agent Plus's listAllConversations()
  *   src/host/reply-file.js        each conversation's latest reply beside its plan, for a steward to read
  *   src/host/steward.js           which stewards look after each conversation, and the handoffs to them
- *   src/host/unwatched.js         telling a conversation's lead when it stopped waiting on something with nothing watching
+ *   src/host/unwatched.js         notices to a conversation's lead when it has stopped while a plan row waits on something outside it
  *   src/host/temporary.js         Agent Plus's temporary conversations: which tabs get an hourglass, and deleting them
  *   src/host/rewind.js            rewinding a conversation to before one of the user's messages (OpenCode 2)
  *   src/host/reply-images.js      reads the local image files a reply shows
@@ -1116,7 +1116,7 @@ function start(context, log, gate, channel) {
       source: link.source, locks: () => locks.held(), settings: () => settings.options(), ready: settings.ready, windowFile: windows.file,
       send: (id, text) => manager.send(id, text), snapshot: (id) => manager.snapshot(id), replyFile: (id) => replies.fileOf(id),
       stewardFile: (id) => stewards.fileOf(id), stewardsWatching: () => stewards.watching(),
-      /* One look for unwatched waits as if it were `at`, the record of `id`, and whether the timer runs. */
+      /* check(at): one check as if the time were `at`; file(id): the record for `id`; timing(): whether the timer runs. */
       unwatched: { check: (at) => unwatched.check(at), file: (id) => unwatched.recordFile(id), timing: () => unwatched.timing() },
       temporary: (id) => ({ supported: temps.supported(), marked: temps.is(id), registered: temps.registered(id) }),
       told: () => told.slice(), sound: () => soundOn, links: () => links.list(), infoRows: (id) => infoRows(id), mcp: () => showMcp(), chats: () => chats.size,

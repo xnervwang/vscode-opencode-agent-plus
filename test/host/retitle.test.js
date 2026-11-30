@@ -55,7 +55,6 @@ function setup({ open = [A], rename, confirmMs = 200, stored } = {}) {
   const answer = (key = KEY) => { try { return JSON.parse(fs.readFileSync(path.join(dir, `${key}.result.json`), 'utf8')); } catch (_) { return null; } };
   const record = (id = A) => records.read(id);
   const titling = (id = A) => { try { return JSON.parse(fs.readFileSync(path.join(plans, `${id}.titling.json`), 'utf8')); } catch (_) { return null; } };
-  /* One set_title call seen in `conv` and its request taken: the answer. */
   const call = async (conv, input, key = KEY) => {
     conv.emit({ type: 'toolCall', id: `c-${key}`, name: 'set_title', input });
     ask(input, key);
@@ -65,7 +64,7 @@ function setup({ open = [A], rename, confirmMs = 200, stored } = {}) {
   return { plans, dir, r, renamed, ask, answer, records, record, titling, clock, call, names: () => fs.readdirSync(dir).sort() };
 }
 
-test('a request from a conversation open here, whose own set_title call was seen, is renamed, recorded as its own and answered', async () => {
+test('a request whose set_title call this window saw in the conversation is renamed, recorded as the conversation\'s own and answered', async () => {
   const t = setup();
   const conv = conversation();
   t.r.track(A, conv);
@@ -94,7 +93,7 @@ test('a request whose call this window did not see is refused, and one for a con
   assert.deepEqual(u.names(), [`${KEY}.json`], 'left for the window that has it open');
 });
 
-test('a call with another title, another asked or suggest, or of another tool does not confirm a request', async () => {
+test('a call of another tool, or with another title, asked or suggest, does not confirm a request', async () => {
   const t = setup();
   const conv = conversation();
   t.r.track(A, conv);
@@ -103,10 +102,10 @@ test('a call with another title, another asked or suggest, or of another tool do
   conv.emit({ type: 'toolCall', id: 'c3', name: 'set_title', input: { title: 'Parser rewrite' } });
   t.ask({ asked: true });
   await t.r.take(`${KEY}.json`);
-  assert.equal(t.answer().outcome, 'refused', 'the call did not say asked');
+  assert.equal(t.answer().outcome, 'refused', 'the call had no asked');
   t.ask({ suggest: true }, 'aaaaaaaaaaaa');
   await t.r.take('aaaaaaaaaaaa.json');
-  assert.equal(t.answer('aaaaaaaaaaaa').outcome, 'refused', 'the call did not say suggest');
+  assert.equal(t.answer('aaaaaaaaaaaa').outcome, 'refused', 'the call had no suggest');
   assert.deepEqual(t.renamed, []);
 });
 
@@ -137,7 +136,7 @@ test('requests from other agents and files of another format are not taken; left
   assert.deepEqual(t.names(), [`${KEY}.json`], 'an old answer nobody read is removed; the request stays for its own window');
 });
 
-test('a title wider than 32 is refused with the width to reach and never cut; runs of white space become one space', async () => {
+test('a title wider than 32 is refused, not cut, and the refusal gives the width to get under; white space is collapsed', async () => {
   assert.equal(cleanTitle(`a\t\nb${'x'.repeat(200)}`), `a b${'x'.repeat(200)}`);
   assert.equal(cleanTitle('👑 Release notes'), 'Release notes');
   const t = setup();
@@ -159,7 +158,7 @@ test('a title with a date, a percentage or a progress word is refused, naming wh
     'the title has "2026-11-30", a date, which goes stale; name the work instead',
     'the title has "80%", a percentage, which goes stale; name the work instead',
     'the title has "- done", a progress word, which goes stale; name the work instead',
-  ], 'the found part as plan_common.stale_in names it');
+  ], 'the part found, quoted as plan_common.stale_in quotes it');
   assert.equal((await t.call(conv, { title: 'Show done rows' }, 'aaaaaaaaaaa4')).outcome, 'done', 'a progress word inside the title names the work');
   assert.deepEqual(t.renamed.map((r) => r[1]), ['Show done rows']);
 });
@@ -225,7 +224,7 @@ test('asked is refused when the user typed nothing here in the last 30 minutes; 
   assert.deepEqual([t.renamed, u.renamed], [[], []]);
 });
 
-test('suggest records the title in titling.json once and renames nothing; the same title again, or the current one, is refused', async () => {
+test('suggest records a title in titling.json without renaming, and refuses a title suggested before or the current one', async () => {
   const t = setup();
   t.records.write(A, { title: 'My parser notes', by: 'user', at: t.clock.at - HOUR });
   const conv = conversation();

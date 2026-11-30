@@ -15,17 +15,21 @@
  *                              recorded with set_title's `suggest` to propose to the user, `key` being its own session id.
  *                              Other fields found there are kept.
  *
- * Both are rewritten whole through a temporary file. A rename made here writes title.json first and renames after,
- * putting the file back as it was when the rename fails, so a window reading the list in between already finds the new
- * title recorded.
+ * Both are rewritten whole through a temporary file. For a rename here, title.json is written before OpenCode renames
+ * the conversation, so a window that reads the list in between already finds the new title recorded; when the rename
+ * fails, the file is put back as it was.
  *
- * Reading the list (noteListed) compares OpenCode's stored title with the record. Equal: nothing to do. A placeholder
- * replaced (OpenCode's "New session - <time>", or the record made when this extension started or forked the
- * conversation): OpenCode named it, so `extension`. Any other change was made elsewhere, so `user`. A record younger
- * than SETTLE_MS is left alone, since the list can lag a rename made a moment ago. A conversation seen for the first time
- * is `extension` while its title is a placeholder, else `user`.
+ * Reading the list (noteListed) compares OpenCode's stored title with the record:
  *
- * What a new title must meet, as the shared scripts check it: at most MAX_WIDTH wide (text-width.js: a CJK character
+ *   the same title          nothing to do
+ *   a placeholder replaced  `extension`: OpenCode named the conversation. A placeholder is OpenCode's
+ *                           "New session - <time>", or the one this extension records when it starts or forks one.
+ *   any other change        `user`: made outside this extension
+ *   no record yet           `extension` while the title is a placeholder, else `user`
+ *
+ * A record younger than SETTLE_MS is left alone, since the list can lag a rename made a moment ago.
+ *
+ * A new title must meet the rules the shared scripts check: at most MAX_WIDTH wide (text-width.js: a CJK character
  * counts 2, any other 1); no date, percentage or progress word of STALE; not replacing a title the user set; and not
  * within DAY_MS of the last rename by the conversation or its supervisor. A rename the user asked for is held to the
  * width alone.
@@ -47,21 +51,21 @@ const SETTLE_MS = 2 * 60 * 1000;
 const SUGGESTED_KEPT = 50;
 const MAX_STEWARD = 200;
 const SESSION = /^ses_[0-9A-Za-z]{8,64}$/;
-/* What this extension shows for a conversation OpenCode has not named, and records for one it started or forked. */
+/* Shown for a conversation OpenCode has not named yet, and recorded for one this extension started or forked. */
 const PLACEHOLDER = 'New conversation';
 /* OpenCode's default title, as src/opencode/mapper.js DEFAULT_TITLE matches it; that module is not loaded here, since
    Restricted Mode loads nothing of src/opencode/. */
 const OPENCODE_DEFAULT = /^(New session|Child session) - \d{4}-\d\d-\d\dT[\d:.]+Z$/;
 
 /*
- * What goes stale in a title: Agent Plus's plan_common.STALE, pattern for pattern, so this extension refuses what the
- * shared scripts refuse. `D` is any decimal digit, as \d is in Python's patterns.
+ * The parts of a title that go stale: Agent Plus's plan_common.STALE, pattern for pattern, so this extension refuses
+ * what the shared scripts refuse. `D` is any decimal digit, as \d is in Python's patterns.
  *   a date: 2026-11-30 or 2026/11/30, 2026年11月, 11月30日, or a month's name, capitalised, with a day (Nov 30, 3 March);
  *   a percentage: a number before % or ％, or 百分之;
  *   a progress word: WIP anywhere, and the other PROGRESS_WORDS only in brackets or set off at the start or end by a
  *     colon, a dash or a bar, since a title such as "Show done rows" names work about progress;
  *   a progress count: a fraction in brackets, (3/5), or "step 3 of 5";
- *   a progress mark: a check mark.
+ *   a check mark.
  */
 const D = '\\p{Nd}';
 const MONTH = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
@@ -87,18 +91,18 @@ const q = (t) => JSON.stringify(String(t));
 /* A time in the answers, in UTC: "2026-11-30 08:00 UTC". */
 const stamp = (ms) => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 
-/* A title without the marks the extensions draw, its runs of white space as one space, trimmed. Nothing is cut. */
+/* `title` without the marks the extensions draw, its white space collapsed. Width is checked, never cut to fit. */
 function cleanTitle(title) {
   let t = String(title == null ? '' : title);
   try { t = marks.withoutMarks(t); } catch (_) { /* as it is */ }
   return t.replace(/\s+/g, ' ').trim();
 }
 
-/* Whether `title` is one OpenCode or this extension shows until the conversation is named. */
+/* Whether `title` only stands in until OpenCode names the conversation: OpenCode's default, or PLACEHOLDER. */
 const placeholder = (title) => { const t = String(title || '').trim(); return !t || t === PLACEHOLDER || OPENCODE_DEFAULT.test(t); };
 
-/* Why `title` is too wide, or ''. The reasons here are word for word the shared scripts' (plan_common.title_fault and
-   title_rule). */
+/* The refusal of a title wider than MAX_WIDTH, or ''. This and the other refusals below are word for word the shared
+   scripts' (plan_common.title_fault and title_rule). */
 function checkWidth(title) {
   const w = width(title);
   return w > MAX_WIDTH
@@ -106,7 +110,7 @@ function checkWidth(title) {
     : '';
 }
 
-/* Why `title` holds something that goes stale, or ''. */
+/* The refusal quoting the first part of `title` that goes stale, or ''. */
 function checkWords(title) {
   const text = String(title == null ? '' : title).replace(/\s+/g, ' ').trim();
   for (const s of STALE) {
@@ -116,7 +120,7 @@ function checkWords(title) {
   return '';
 }
 
-/* Why `title` cannot be set, or '': the width always, and the stale words unless the user asked for it. */
+/* checkWidth, then checkWords unless the user asked for this title. */
 function checkTitle(title, { asked = false } = {}) {
   return checkWidth(title) || (asked ? '' : checkWords(title));
 }
@@ -137,8 +141,8 @@ function checkSource(record, now = Date.now()) {
   return { why: '', reason: '' };
 }
 
-/* A record as read from a file, as plan_common.read_title reads it: a `by` that is none of BY reads as the user's, the
-   source of a change nobody can place. null when the file is not a record. */
+/* A title.json body parsed as plan_common.read_title parses it: a `by` outside BY counts as the user's, since nobody can
+   place that change. null when it is not a record. */
 function recordOf(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v) || !Number.isInteger(v.format) || v.format < 1) return null;
   const at = typeof v.at === 'number' && Number.isFinite(v.at) && v.at > 0 ? v.at : 0;
@@ -232,7 +236,8 @@ function createTitleRecords(deps) {
     }
   }
 
-  /* Adds `to` to the conversation's suggestions unless it is there already: { added, at }, `at` the earlier one's. */
+  /* Adds `to` to the conversation's suggestions unless it is there already. Returns { added, at }, where `at` is when
+     `to` was first suggested. */
   function suggest(id, { from = '', to, why = '' }) {
     if (!valid(id)) throw new Error(`not an OpenCode session id: ${String(id).slice(0, 80)}`);
     const file = fileOf(id, TITLING_SUFFIX);

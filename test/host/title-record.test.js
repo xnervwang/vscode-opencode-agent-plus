@@ -47,17 +47,17 @@ const KEPT = ['Show done rows', '隐藏已完成', '已完成的行归档', 'Row
 const HOOKS = path.join(__dirname, '..', '..', 'opencode-plugin', 'agent-work-plan', 'hooks');
 const python = ['python3', 'python'].find((p) => cp.spawnSync(p, ['-c', 'import sys; assert sys.version_info >= (3, 7)']).status === 0);
 
-test('a title wider than 32 is refused with the width to reach, a CJK character counting 2; nothing is cut', () => {
+test('a title wider than 32 is refused, not cut, with the width to get under, a CJK character counting 2', () => {
   assert.equal(titles.checkWidth('x'.repeat(32)), '');
   assert.equal(titles.checkWidth('中'.repeat(16)), '', '16 CJK characters are 32 wide');
   assert.equal(titles.checkWidth('x'.repeat(33)), WIDE(33));
   assert.equal(titles.checkWidth('修复解析器的内存泄漏问题并补上测试用例'), WIDE(38));
   const long = `a\t\nb${'x'.repeat(200)}`;
   assert.equal(titles.cleanTitle(long), `a b${'x'.repeat(200)}`, 'white space is folded and nothing is cut');
-  assert.equal(titles.cleanTitle(' \u{1F451} Release notes \u{1F4E9} '), 'Release notes', 'the marks the extensions draw go');
+  assert.equal(titles.cleanTitle(' \u{1F451} Release notes \u{1F4E9} '), 'Release notes', 'the extensions\' marks are removed');
 });
 
-test('dates, percentages and words about progress are refused, naming what was found; the same words naming the work pass', () => {
+test('dates, percentages and progress words are refused, quoting the part found; the same words as part of the work\'s name pass', () => {
   assert.deepEqual(STALE.filter((t) => !titles.checkWords(t)), [], 'each of these goes stale');
   assert.deepEqual(KEPT.filter((t) => titles.checkWords(t)).map((t) => [t, titles.checkWords(t)]), [], 'none of these is refused');
   assert.equal(titles.checkWords('Release 2026-11-30'), 'the title has "2026-11-30", a date, which goes stale; name the work instead');
@@ -67,7 +67,7 @@ test('dates, percentages and words about progress are refused, naming what was f
   assert.equal(titles.checkTitle('x'.repeat(40), { asked: true }), WIDE(40));
 });
 
-test("the word list finds what the shared scripts' stale_in finds in every example, as this extension ships them", { skip: !python && 'no Python 3.7 or later here' }, () => {
+test("on every example, the word list agrees with stale_in in the shared scripts as this extension ships them", { skip: !python && 'no Python 3.7 or later here' }, () => {
   const all = [...STALE, ...KEPT];
   const r = cp.spawnSync(python, ['-B', '-c', 'import json, sys; sys.path.insert(0, sys.argv[1]); import plan_common as C; '
     + 'print(json.dumps([C.stale_in(t) for t in json.loads(sys.argv[2])], ensure_ascii=False))', HOOKS, JSON.stringify(all)],
@@ -77,7 +77,7 @@ test("the word list finds what the shared scripts' stale_in finds in every examp
   assert.deepEqual(all.map((t) => titles.checkWords(t)), want);
 });
 
-test('the source: a user title is refused, a rename by the conversation or its supervisor is refused for a day, then allowed', () => {
+test('the source: the user\'s title stands, and a rename by the conversation or its supervisor waits a day', () => {
   assert.deepEqual(titles.checkSource(null, T0), { why: '', reason: '' });
   const user = titles.checkSource({ title: 'Mine', by: 'user', at: T0 - 100 * HOUR }, T0);
   assert.deepEqual(user, { why: 'user', reason: 'the user named this conversation, so it is renamed only when the user asks for it; suggest the new title in your reply instead' });
@@ -99,7 +99,7 @@ test('a record is read as the shared scripts read it: an unknown by is the user\
   assert.equal(t.records.read(A), null);
 });
 
-test('a rename writes title.json first and renames after; a failed rename puts the file back, or removes one that was not there', async () => {
+test('title.json is written before the rename, and put back, or removed if it was new, when the rename fails', async () => {
   const t = setup();
   let seen = null;
   await t.records.rename(A, 'Parser rewrite', { by: 'self' }, async () => { seen = t.json(A); });
@@ -212,7 +212,7 @@ function listSetup(stored = {}) {
   return { ...t, renamed, rename };
 }
 
-test("the list's rename from the user is recorded as the user's, with no limit on width; an unknown by is refused", async () => {
+test("a rename the user makes in the list is recorded as theirs, with no width limit; an unknown by is refused", async () => {
   const t = listSetup();
   const long = '一个很长很长的标题，用户在列表里自己改的，不受三十二的限制';
   assert.deepEqual(await t.rename(A, { title: ` ${long} ` }), { sessionId: A, outcome: 'done' });
@@ -222,7 +222,7 @@ test("the list's rename from the user is recorded as the user's, with no limit o
   assert.deepEqual([odd.outcome, odd.reason], ['refused', 'Not renamed: by is user or supervisor, not "self".']);
 });
 
-test("a supervisor's rename through the list: refused when too wide, over a user's title or within a day, else recorded with its steward", async () => {
+test("a supervisor's rename through the list is refused when too wide, over a user's title or within a day, and otherwise recorded with its steward", async () => {
   const t = listSetup({ [A]: 'Placeholder work', [B]: 'Mine' });
   t.records.write(A, { title: 'Placeholder work', by: 'extension' });
   t.records.write(B, { title: 'Mine', by: 'user' });

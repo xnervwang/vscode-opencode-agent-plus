@@ -303,12 +303,13 @@ const TITLE_TOOL = {
   name: 'set_title',
   description: ("Rename this conversation: the title shown on its tab and in Agent Plus's conversation list. "
     + 'It returns whether the title was changed, and why not; do not call it again for the same title. '
-    + 'It refuses a title wider than 32, one with a date, a percentage or a progress word, one replacing a title the user '
-    + "chose, and a rename within a day of this conversation's or its supervisor's last one.\n\n" + titleGuide()).trim(),
+    + 'It refuses a title wider than 32 or with a date, a percentage or a progress word. It also refuses to replace a title '
+    + 'the user chose, and to rename again within a day of the last rename by this conversation or its supervisor.\n\n'
+    + titleGuide()).trim(),
   input: { type: 'object', required: ['title'], additionalProperties: false, properties: {
     title: { type: 'string', description: "The new title, in the conversation's language: at most 32 wide, a CJK character counting 2 and any other 1." },
     asked: { type: 'boolean', description: 'True only when the user asked for this rename in the message they last typed, within the last 30 minutes. Only the width is then checked.' },
-    suggest: { type: 'boolean', description: 'True to record the title as a suggestion without renaming; then suggest it to the user in your reply.' } } },
+    suggest: { type: 'boolean', description: 'True to record the title as a suggestion for the user instead of renaming.' } } },
 };
 const RETITLE_DIR = 'retitle';
 const RETITLE_MAX_CHARS = 500;

@@ -3,8 +3,8 @@
 // All rights reserved.
 
 'use strict';
-/* The lead of a conversation that waits on something outside it with nothing of its own watching is told after half an
-   hour idle, again 1, 2 and 4 hours after that, and no more; the record survives a new instance (a reload). */
+/* src/host/unwatched.js: the notices to a conversation's lead while a plan row waits on something outside the
+   conversation and nothing of its own watches, and the record of them that outlasts a reload. */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -82,7 +82,7 @@ test('the rows a plan waits on outside the conversation, depth first, and when i
   assert.strictEqual(idleSince({ lastReplyAt: 0, lastUserAt: 0, lastActiveAt: 100 }), 100);
 });
 
-test('told after 30 minutes idle, not before, in one message with the notice heading and closing line', async () => {
+test('the first notice comes after 30 minutes idle, not before, as one message with its heading and closing line', async () => {
   const h = harness();
   try {
     standard(h);
@@ -99,7 +99,7 @@ test('told after 30 minutes idle, not before, in one message with the notice hea
   } finally { h.done(); }
 });
 
-test('then 1, 2 and 4 hours after the first, the last one saying so, and no more', async () => {
+test('reminders come 1, 2 and 4 hours after the first notice, and the 4-hour one says it is the last', async () => {
   const h = harness();
   try {
     standard(h);
@@ -146,7 +146,7 @@ test('nothing while something of its own watches: a background command, a subage
   }
 });
 
-test('a running turn, a question to the user and no lead are not told; the hour notice waits for the next look that finds it idle 30 minutes', async () => {
+test('no notice while a turn runs, while the conversation asks the user, or without a lead; a reminder due meanwhile waits for a check that finds it idle 30 minutes', async () => {
   const h = harness();
   try {
     standard(h);
@@ -202,7 +202,7 @@ test('a row given another title is another row: it gets a first notice of its ow
   } finally { h.done(); }
 });
 
-test('a new instance with the same store, as after a reload, carries on from the record', async () => {
+test('after a reload, a new instance on the same store carries on from the record', async () => {
   const h = harness();
   try {
     standard(h);
@@ -217,14 +217,14 @@ test('a new instance with the same store, as after a reload, carries on from the
   } finally { h.done(); }
 });
 
-test('not counted as told while the lead is not open or deliver() answers notReceived, so the next look tries again', async () => {
+test('not counted as told while the lead is not open or deliver() answers notReceived, so the next check tries again', async () => {
   const h = harness({ outcome: 'notReceived' });
   try {
     standard(h);
     const u = h.make();
     h.lead(A, { ...LEAD, open: false });
     await u.check(T0 + 31 * MIN);
-    assert.strictEqual(h.sent.length, 0, 'a lead not open is not sent to');
+    assert.strictEqual(h.sent.length, 0, 'nothing is sent to a lead that is not open');
     assert.strictEqual(h.record(A), null);
     h.lead(A, LEAD);
     const r = await u.check(T0 + 36 * MIN);
@@ -294,7 +294,7 @@ test('on macOS and Windows the first notice says detached commands cannot be see
     .includes('cannot see detached commands on this system'));
 });
 
-test('a look under way is not started twice, and a store that cannot be written is logged and tried again', async () => {
+test('a second check while one runs gets the same result, and a store that cannot be written is logged and tried again', async () => {
   const h = harness();
   try {
     standard(h);

@@ -42,7 +42,7 @@ function setup() {
   return { plans, add, inject, side };
 }
 
-test('with no supervisor, the title reminder comes after a compaction and with a new top-level row, not on an unchanged plan', { skip: !python && 'no Python 3.7 or later here' }, () => {
+test('with no supervisor, a compaction or a new top-level row brings the title reminder', { skip: !python && 'no Python 3.7 or later here' }, () => {
   const t = setup();
   t.add('First');
   assert.doesNotMatch(t.inject(), HINT, 'the first injection only shows the plan');
@@ -66,8 +66,8 @@ test('a new top-level row reminds only once the title record is a day old', { sk
   assert.match(t.inject(), HINT, 'renamed more than a day ago');
 });
 
-/* The plugin's prompt hook, running the shared scripts copied as the extension copies them: what it keeps in the
-   message's metadata for the model. */
+/* The plugin's prompt hook, with the shared scripts in a hooks folder as the extension sets one up: what it keeps in
+   the message's metadata for the model. */
 async function pluginTurns() {
   const plugin = require('../../opencode-plugin/agent-work-plan/index.js');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'na-title-hint-plugin-'));
@@ -111,7 +111,7 @@ async function pluginTurns() {
   };
 }
 
-test('through the plugin, a turn of an OpenCode conversation carries the title reminder after a compaction, unless a lead supervisor leads it', { skip: !python && 'no Python 3.7 or later here' }, async () => {
+test('through the plugin, a turn of an OpenCode conversation carries the title reminder after a compaction, unless the conversation has a lead supervisor', { skip: !python && 'no Python 3.7 or later here' }, async () => {
   const p = await pluginTurns();
   try {
     assert.equal(p.add('First'), 0);

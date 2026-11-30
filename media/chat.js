@@ -215,16 +215,15 @@
     return !String(result || '').includes(last.replace(/…$/, ''));
   }
 
-  /* How many lines of a message of the user's, or of one a supervisor sent, show before the rest folds behind Show
-     more: the opencodeAgentPlus.foldedMessageLines setting as a whole number from FOLD_MIN to FOLD_MAX, FOLD_LINES when
-     it is not a number. */
+  /* The opencodeAgentPlus.foldedMessageLines setting as a number of lines: a whole number from FOLD_MIN to FOLD_MAX,
+     FOLD_LINES when it is not a number. */
   const FOLD_LINES = 8, FOLD_MIN = 2, FOLD_MAX = 50;
   function foldLines(n) {
     const v = typeof n === 'number' || (typeof n === 'string' && n.trim()) ? Math.round(Number(n)) : NaN;
     return Number.isFinite(v) ? Math.min(FOLD_MAX, Math.max(FOLD_MIN, v)) : FOLD_LINES;
   }
-  /* Whether a message `height` pixels tall folds at `lines` lines of `lineHeight` pixels: only when it is taller, by
-     more than a pixel, so that one exactly that long is shown whole. */
+  /* A message folds only when it is more than a pixel taller than `lines` lines, so that rounding never folds one of
+     exactly that many lines. */
   function folds(height, lineHeight, lines) {
     return height > lines * lineHeight + 1;
   }
@@ -352,7 +351,7 @@
   let sideFrame = 0;
   /* Focus view and the pinned prompt, as the extension's settings have them; `toggle` shows the Focus button. */
   let view = { focus: false, pin: true, toggle: false };
-  /* The lines a long message of the user's or a supervisor's shows while folded ('fold' { lines }). */
+  /* How many lines a folded message shows ('fold' { lines }). */
   let foldAt = P.foldLines(null);
 
   const DECISION_WORDS = {
@@ -810,9 +809,9 @@
     return { row, pre };
   }
 
-  /* A long message of the user's, or one a supervisor sent, shows its first `foldAt` lines with the last of them fading
-     out, as Claude Code's panel folds the user's; Show more over its bottom right opens it, and Show less below it folds
-     it again. One no longer than that is shown whole, with neither button. */
+  /* A long message from the user or a supervisor shows its first `foldAt` lines, the last of them fading out, as Claude
+     Code's panel folds the user's messages. Show more over its bottom right opens it; Show less below it folds it
+     again. */
   const foldOf = new WeakMap();
   const foldWatch = new ResizeObserver((list) => { for (const r of list) { const e = foldOf.get(r.target); if (e) paintFold(e); } });
   function foldButton(entry, cls, text) {

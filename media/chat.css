@@ -236,8 +236,8 @@ body.vscode-high-contrast .msg.user .user-box, body.vscode-high-contrast #pinned
   margin-right: 6px;
   line-height: 19.5px;
 }
-/* The time's smaller font, set on a line of its own height, made the time's line a pixel and a half taller than the
-   words' lines, which kept the second line of a message beside the time instead of under it. */
+/* On a line of its own height, the time's smaller font makes its line a pixel and a half taller than the words' lines,
+   and the second line of a message then sits beside the time instead of under it. */
 .msg.user .meta .time {
   line-height: 1;
 }

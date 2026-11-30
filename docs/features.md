@@ -135,7 +135,9 @@ When you scroll down through a reply, the message you sent to start it stays pin
 
 ### Long Messages
 
-When a message you sent, or one a supervisor sent for you, is longer than 8 lines, you see only the first 8 lines, with the last of those lines fading out. The pinned copy at the top of the conversation shows the same number of lines. Messages within the line limit appear in full without a Show more button. Hover over a folded message to see the Show more button at its bottom right. Click Show more to read the whole message, then click Show less below it to fold it again. You can set `opencodeAgentPlus.foldedMessageLines` to a whole number from 2 to 50. The default is 8. Changes apply immediately, including to messages already shown.
+When a message you sent, or one a supervisor sent for you, is longer than 8 lines, you see only the first 8 lines, with the last of those lines fading out. The pinned copy at the top of the conversation shows the same number of lines. Messages within the line limit appear in full without a Show more button.
+
+Hover over a folded message to see the Show more button at its bottom right. Click Show more to read the whole message, then click Show less below it to fold it again. You can set `opencodeAgentPlus.foldedMessageLines` to a whole number from 2 to 50. The default is 8. Changes apply immediately, including to messages already shown.
 
 ### Session Information
 
@@ -345,6 +347,8 @@ width limit, you set the current title, or the rename would exceed the limit of 
 [Renaming by the model](#renaming-by-the-model). When a supervisor passes on a rename you asked for, OpenCode Agent Plus
 records the new title as one you set. Supervisors cannot open or close the conversation's tab.
 
+### The Model and Its Lead
+
 If your OpenCode Agent Plus conversation has a lead and you have work plans on in [Token Mode](#token-mode), Agent Plus
 1.6.0 or later lets the model use `steward_handoff` to send the lead a request that belongs in another conversation.
 When a plan row is waiting on something only you can do, the model can also call `steward_handoff` once to tell the lead
@@ -358,6 +362,8 @@ time, after a lead change and after the conversation is compacted. Otherwise it 
 a switch says who took over and from whom. If no VS Code window shows the lead's conversation, the note says so and
 tells the model to put questions for you in its work plan. No handoff is sent. If supervisors observe the conversation
 but none leads it, the note says no supervisor watches it, and the model has no `steward_handoff` tool.
+
+### Waiting with Nothing Watching
 
 If a work plan row is `waiting` and its `waitingOn` is `build`, `someone` or `other`, OpenCode Agent Plus sends the lead
 a message through Agent Plus when your conversation has stopped and nothing is watching for the wait to end. Your
@@ -375,6 +381,8 @@ conversation without a separate timer or a check by the lead.
 
 If no command can tell when the wait is over, the message asks the lead to have your conversation check once now. If the
 row is waiting for a person to act, it asks the lead to leave the row alone.
+
+### How Often the Lead Is Told
 
 Each VS Code window checks the conversations it shows every 5 minutes. The first notice is due after 30 minutes with no
 message or reply. Reminders are due 1, 2 and 4 hours after the first notice. OpenCode Agent Plus sends each notice only
