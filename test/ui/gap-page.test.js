@@ -295,7 +295,7 @@ test('the pinned prompt is the last of your messages scrolled out above, until t
   assert.equal(P.pinIndex([{ top: -100, bottom: -60 }, { top: 70, bottom: 100 }], tall), 0);
 });
 
-test('a long message of yours or a supervisor\'s folds at opencodeAgentPlus.foldedMessageLines lines, sent to the page as it changes', async () => {
+test('a long message of yours or a supervisor\'s folds at opencodeAgentPlus.foldedMessageLines lines, and the page gets the setting again whenever it changes', async () => {
   const props = PKG.contributes.configuration.properties;
   const prop = props['opencodeAgentPlus.foldedMessageLines'];
   assert.deepEqual([prop.type, prop.default, prop.minimum, prop.maximum], ['integer', 8, 2, 50]);

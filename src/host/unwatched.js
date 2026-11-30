@@ -17,7 +17,7 @@
  *   - no turn runs, and its last message or reply is IDLE_MS old or more;
  *   - nothing of its own watches: no background command or subagent OpenCode reports, and, where they can be seen
  *     (Linux), no detached command and no `opencode run` it started (src/host/detached.js, counted by its chat page).
- *     Elsewhere it is judged without them, and the notice says that this system does not show them.
+ *     Elsewhere those two are not checked, and the first notice says that this system does not show them.
  * The lead is told of each such row once, then again at each of the AGAIN_MS marks after that first notice. A reminder
  * that comes due while a turn runs, or before the conversation has been idle IDLE_MS, waits for the first later check
  * that finds it idle that long. The fourth notice is the last. A row's record, and its schedule with it, is dropped once
@@ -47,7 +47,7 @@ const MAX_WAIT_ROWS = 5;
 const MAX_NOTE = 300;
 const ROW_TITLE = 120;
 const NO_TITLE = 'New conversation';
-/* What a row waits on, as its notice says it. */
+/* The words a notice uses for each waitingOn value. */
 const WAITS_ON = Object.freeze({ build: 'the build', someone: 'someone else', other: 'something outside the conversation' });
 const SYSTEMS = Object.freeze({ darwin: 'macOS', win32: 'Windows' });
 
@@ -71,7 +71,7 @@ function waitingOutside(nodes, prefix = '', out = []) {
 
 /*
  * One line of the notice for `c`: { id, title, row, since, now, told, last }, where `told` is when the lead was first
- * told of the row (0 for this first notice) and `last` marks the fourth and last notice. `seesDetached` false adds, to a first
+ * told of the row (0 for this first notice). `seesDetached` false adds, to a first
  * notice, that `platform` does not show detached commands.
  */
 function noticeLine(c, { seesDetached = true, platform = process.platform } = {}) {
@@ -99,7 +99,6 @@ const noticeText = (lines) => HEAD + lines.join('\n') + TAIL;
 /* When the conversation of snapshot `s` last had a message or a reply. The window's own lastActiveAt starts when the
    conversation opens here, so it stands in only when neither is known. */
 const idleSince = (s) => Math.max(Number(s.lastReplyAt) || 0, Number(s.lastUserAt) || 0) || Number(s.lastActiveAt) || 0;
-/* Background work OpenCode reports, or, where they are looked for, a detached command or an `opencode run`. */
 const watchedOf = (s) => s.activity === 'background' || (Array.isArray(s.background) && s.background.length > 0) || Number(s.detached) > 0;
 
 /*

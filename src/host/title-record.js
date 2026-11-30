@@ -12,8 +12,8 @@
  *                              default title and the one OpenCode gives in its place. `at` is when that title was set or
  *                              first seen, in epoch milliseconds. Only this extension writes it.
  *   <session id>.titling.json  { format: 1, suggested: [{ key, from, to, why, at }] }: the titles the conversation
- *                              recorded with set_title's `suggest` to propose to the user, `key` being its own session id.
- *                              Other fields found there are kept.
+ *                              suggested with set_title's `suggest`; `key` is its session id. Other fields found there
+ *                              are kept.
  *
  * Both are rewritten whole through a temporary file. For a rename here, title.json is written before OpenCode renames
  * the conversation, so a window that reads the list in between already finds the new title recorded; when the rename
@@ -51,7 +51,7 @@ const SETTLE_MS = 2 * 60 * 1000;
 const SUGGESTED_KEPT = 50;
 const MAX_STEWARD = 200;
 const SESSION = /^ses_[0-9A-Za-z]{8,64}$/;
-/* Shown for a conversation OpenCode has not named yet, and recorded for one this extension started or forked. */
+/* Shown for a conversation OpenCode has not named yet. */
 const PLACEHOLDER = 'New conversation';
 /* OpenCode's default title, as src/opencode/mapper.js DEFAULT_TITLE matches it; that module is not loaded here, since
    Restricted Mode loads nothing of src/opencode/. */
@@ -110,7 +110,6 @@ function checkWidth(title) {
     : '';
 }
 
-/* The refusal quoting the first part of `title` that goes stale, or ''. */
 function checkWords(title) {
   const text = String(title == null ? '' : title).replace(/\s+/g, ' ').trim();
   for (const s of STALE) {
@@ -120,7 +119,6 @@ function checkWords(title) {
   return '';
 }
 
-/* checkWidth, then checkWords unless the user asked for this title. */
 function checkTitle(title, { asked = false } = {}) {
   return checkWidth(title) || (asked ? '' : checkWords(title));
 }
@@ -176,7 +174,8 @@ function createTitleRecords(deps) {
   function write(id, { title, by, at = now(), steward = '' }) {
     if (!valid(id)) throw new Error(`not an OpenCode session id: ${String(id).slice(0, 80)}`);
     if (!BY.includes(by)) throw new Error(`a title is set by user, self, supervisor or extension, not ${String(by).slice(0, 40)}`);
-    /* A supervisor's id is kept only for its own rename; one it passed on for the user is the user's. */
+    /* `steward` is kept only when a supervisor renamed on its own behalf; a rename it passed on for the user is the
+       user's and has none. */
     const body = { format: FORMAT, title: String(title), by, at, steward: by === 'supervisor' ? String(steward || '').slice(0, MAX_STEWARD) : '' };
     fs.mkdirSync(deps.dir(), { recursive: true });
     writeAtomic(fileOf(id, TITLE_SUFFIX), JSON.stringify(body), 0o600);

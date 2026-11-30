@@ -135,9 +135,9 @@ When you scroll down through a reply, the message you sent to start it stays pin
 
 ### Long Messages
 
-When a message you sent, or one a supervisor sent for you, is longer than 8 lines, you see only the first 8 lines, with the last of those lines fading out. The pinned copy at the top of the conversation shows the same number of lines. Messages within the line limit appear in full without a Show more button.
+Messages you send and those a supervisor sends for you fold when they exceed the line limit. By default, you see the first 8 lines, and the eighth fades out. The pinned copy at the top of the conversation shows the same number of lines.
 
-Hover over a folded message to see the Show more button at its bottom right. Click Show more to read the whole message, then click Show less below it to fold it again. You can set `opencodeAgentPlus.foldedMessageLines` to a whole number from 2 to 50. The default is 8. Changes apply immediately, including to messages already shown.
+Hover over a folded message to see the Show more button at its bottom right. Click Show more to read the whole message. You can fold it again with the Show less button that appears below the message. To change the line limit, set `opencodeAgentPlus.foldedMessageLines` to a whole number from 2 to 50. Changes apply immediately, including to messages already shown.
 
 ### Session Information
 
@@ -246,23 +246,23 @@ With OpenCode 2, hover over a conversation's row and click Rename, or right-clic
 
 ### Renaming by the model
 
-The model can rename its conversation with `set_title` when you ask it to or when the title no longer fits the work. Only a VS Code window with the conversation open can apply the rename. The window must see that conversation's own `set_title` call, so one conversation cannot rename another. The window removes title marks added by OpenCode Agent Plus and strips extra spaces. It does not shorten the title.
+The model can rename its conversation with `set_title` when you ask it to or when the title no longer fits the work. Only a VS Code window where the conversation is open can change its title, and only after seeing a `set_title` call from that same conversation, so one conversation cannot rename another. The window removes title marks added by OpenCode Agent Plus and strips extra spaces. It does not shorten the title.
 
-When the model tries to rename a conversation on its own, the window refuses the rename in these cases:
+The window rejects a title change in any of these cases if the model acts on its own:
 
 - The proposed title is wider than 32 units. Each Chinese, Japanese or Korean character counts as two units and each other character counts as one; the window tells the model how much to shorten the title.
-- The proposed title contains a date such as "2026-11-30", "11月30日" or "Nov 30", a percentage, or "WIP". These can go stale.
+- The proposed title contains a date such as "2026-11-30", "11月30日" or "Nov 30", a percentage, "WIP", a step count in brackets such as "(3/5)" or written as "step 2 of 5", or a check mark such as "✅". These can go stale.
 - Another progress word, such as "done", "finished" or "进行中", appears in brackets or is set off by a colon, a dash or a bar at the start or end of the proposed title. The window accepts "Show done rows".
 - You set the current title.
 - Less than a day has passed since the model or its supervisor last renamed the conversation.
 
-The model can replace a title you set only if you ask. OpenCode Agent Plus treats a title as yours if you set it in the Conversations list, the chat tab's menu or the terminal interface. Any other title change that OpenCode Agent Plus did not make counts as yours, except when OpenCode replaces a new conversation's default title.
+OpenCode Agent Plus treats a title as yours if you set it in the Conversations list, the chat tab's menu or the terminal interface. Changes made outside OpenCode Agent Plus also count as yours, except for the title OpenCode gives a new conversation in place of its default title.
 
-The model can call `set_title` with `suggest` set to `true` to record a suggestion and leave your title in place. It then suggests the title in its reply. OpenCode Agent Plus records the same suggestion only once.
+The model can call `set_title` with `suggest` set to `true` and then propose the title in its reply without changing yours. OpenCode Agent Plus records each suggestion only once.
 
 When you ask for a rename, the model calls `set_title` with `asked` set to `true`. The window accepts the request only if the latest message you typed in that conversation is at most 30 minutes old. Messages a supervisor sent for you do not count. Only the width limit applies to the requested title, and OpenCode Agent Plus records it as yours. You have no width limit when you rename the conversation from the Conversations list or the chat tab's menu.
 
-OpenCode Agent Plus records who set the title in `<session id>.title.json` and the model's suggested titles in `<session id>.titling.json`. Both files are in `~/.opencode-agent-plus/plans/` on the machine where OpenCode runs. Deleting the conversation removes both files.
+OpenCode Agent Plus records who set the title in `<session id>.title.json` and the model's suggested titles in `<session id>.titling.json`. Both files are in `~/.opencode-agent-plus/plans/` on the machine where OpenCode runs. Deleting the conversation removes both files. To find the session ID, click the "i" button under the input box to open [Session Information](#session-information).
 
 ### Archiving and deleting conversations
 
@@ -339,13 +339,13 @@ Other supervisors that tick the conversation are observers. They only read the c
 observer can act on the conversation only after you agree to let it take over from the lead. Claude Code Plus makes
 another supervisor that ticked the conversation its lead if the current lead's own conversation stays closed or if the
 current lead unticks the supervised conversation or is archived. For an OpenCode Agent Plus conversation, only the lead
-can send messages.
+can send messages, and no supervisor can open or close the conversation's tab.
 
 A supervisor can rename the conversation through Claude Code Plus, which passes the request through Agent Plus to
-OpenCode Agent Plus. OpenCode Agent Plus refuses the rename and tells the supervisor why if the new title exceeds the
-width limit, you set the current title, or the rename would exceed the limit of one rename a day described in
-[Renaming by the model](#renaming-by-the-model). When a supervisor passes on a rename you asked for, OpenCode Agent Plus
-records the new title as one you set. Supervisors cannot open or close the conversation's tab.
+OpenCode Agent Plus. It refuses the request if the new title exceeds the width limit, if you set the current title, or
+if the model or a supervisor renamed the conversation less than a day ago. It tells the supervisor which rule applies.
+See [Renaming by the model](#renaming-by-the-model). When a supervisor passes on a rename you asked for, OpenCode Agent
+Plus records the new title as one you set.
 
 ### The Model and Its Lead
 
@@ -365,9 +365,10 @@ but none leads it, the note says no supervisor watches it, and the model has no 
 
 ### Waiting with Nothing Watching
 
-If a work plan row is `waiting` and its `waitingOn` is `build`, `someone` or `other`, OpenCode Agent Plus sends the lead
-a message through Agent Plus when your conversation has stopped and nothing is watching for the wait to end. Your
-conversation has stopped when no turn is running and its last message or reply was at least 30 minutes ago.
+A work plan row marked `waiting` shows what it is waiting on in the `waitingOn` field. If it is waiting on a build
+(`build`), another person (`someone`) or something else outside your conversation (`other`), OpenCode Agent Plus sends
+the lead a message through Agent Plus when your conversation has stopped and nothing is watching for the wait to end.
+Your conversation has stopped when no turn is running and its last message or reply was at least 30 minutes ago.
 
 OpenCode Agent Plus checks that your conversation has no background command or subagent running. On Linux, it also
 checks that no detached command or `opencode run` started by your conversation is still running. On macOS and Windows,
@@ -375,26 +376,26 @@ it checks the other conditions and says in the message that it cannot see detach
 
 The message starts with "Supervisor notice from OpenCode Agent Plus", says it is not from you, and names your
 conversation, the row number and title, and what the row is waiting for. If a command can tell when the wait is over,
-the message asks the lead to have your conversation start one such command in the background and have it exit when the
-wait ends. A background command or subagent can start a new turn when it finishes, so the command can wake your
-conversation without a separate timer or a check by the lead.
+the message asks the lead to have your conversation run, in the background, one such command that exits when the wait
+ends. A background command or subagent can start a new turn when it finishes, so the command can wake your conversation
+without a separate timer or a check by the lead.
 
-If no command can tell when the wait is over, the message asks the lead to have your conversation check once now. If the
-row is waiting for a person to act, it asks the lead to leave the row alone.
+When no command can tell when the wait is over, the lead is asked to request a single check from your conversation right
+away. If the row is waiting for a person to act, the message asks the lead to leave the row alone instead.
 
 ### How Often the Lead Is Told
 
-Each VS Code window checks the conversations it shows every 5 minutes. The first notice is due after 30 minutes with no
-message or reply. Reminders are due 1, 2 and 4 hours after the first notice. OpenCode Agent Plus sends each notice only
-when your conversation has stopped and nothing is watching. If a reminder comes due while your conversation is working,
-it waits for a later check when those conditions hold. Turns between notices do not restart the count. The 4-hour
-reminder says it is the last one for that row, and no more follow.
+Every 5 minutes, each VS Code window checks the conversations it shows for waiting rows with nothing watching for the
+wait to end. The first notice is due after 30 minutes with no message or reply. Reminders are due 1, 2 and 4 hours after
+the first notice. If a notice is due but your conversation has not stopped, OpenCode Agent Plus waits for a later check
+that finds it stopped. Turns between notices do not restart the count. The 4-hour reminder says it is the last one for
+this wait.
 
-If something starts watching, the row leaves `waiting` or `waitingOn` changes to `user`, the count ends without another
-notice. If the row later waits on something outside your conversation again, the count starts again with a first notice.
-OpenCode Agent Plus keeps the count in its global storage, so it continues when you reload the window. If no VS Code
-window shows the lead's conversation or the notice does not arrive, OpenCode Agent Plus does not count it as sent and
-tries again at the next check.
+The count ends without another notice if something starts watching, if the row leaves the `waiting` state, or if the row
+starts waiting on you (`waitingOn` changes to `user`). If the row later waits on something outside your conversation
+again, the count starts again with a first notice. OpenCode Agent Plus keeps the count in its global storage, so it
+continues when you reload the window. If no VS Code window shows the lead's conversation or the notice does not arrive,
+OpenCode Agent Plus does not count it as sent and tries again at the next check.
 
 ### Messages from a Supervisor
 

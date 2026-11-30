@@ -215,8 +215,6 @@
     return !String(result || '').includes(last.replace(/…$/, ''));
   }
 
-  /* The opencodeAgentPlus.foldedMessageLines setting as a number of lines: a whole number from FOLD_MIN to FOLD_MAX,
-     FOLD_LINES when it is not a number. */
   const FOLD_LINES = 8, FOLD_MIN = 2, FOLD_MAX = 50;
   function foldLines(n) {
     const v = typeof n === 'number' || (typeof n === 'string' && n.trim()) ? Math.round(Number(n)) : NaN;
@@ -810,8 +808,7 @@
   }
 
   /* A long message from the user or a supervisor shows its first `foldAt` lines, the last of them fading out, as Claude
-     Code's panel folds the user's messages. Show more over its bottom right opens it; Show less below it folds it
-     again. */
+     Code's panel folds the user's messages. */
   const foldOf = new WeakMap();
   const foldWatch = new ResizeObserver((list) => { for (const r of list) { const e = foldOf.get(r.target); if (e) paintFold(e); } });
   function foldButton(entry, cls, text) {

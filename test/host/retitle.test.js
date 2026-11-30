@@ -136,7 +136,7 @@ test('requests from other agents and files of another format are not taken; left
   assert.deepEqual(t.names(), [`${KEY}.json`], 'an old answer nobody read is removed; the request stays for its own window');
 });
 
-test('a title wider than 32 is refused, not cut, and the refusal gives the width to get under; white space is collapsed', async () => {
+test('a title wider than 32 is refused, not cut, and the refusal gives the width to get under', async () => {
   assert.equal(cleanTitle(`a\t\nb${'x'.repeat(200)}`), `a b${'x'.repeat(200)}`);
   assert.equal(cleanTitle('👑 Release notes'), 'Release notes');
   const t = setup();
@@ -158,7 +158,7 @@ test('a title with a date, a percentage or a progress word is refused, naming wh
     'the title has "2026-11-30", a date, which goes stale; name the work instead',
     'the title has "80%", a percentage, which goes stale; name the work instead',
     'the title has "- done", a progress word, which goes stale; name the work instead',
-  ], 'the part found, quoted as plan_common.stale_in quotes it');
+  ], 'the part found, as plan_common.stale_in quotes it');
   assert.equal((await t.call(conv, { title: 'Show done rows' }, 'aaaaaaaaaaa4')).outcome, 'done', 'a progress word inside the title names the work');
   assert.deepEqual(t.renamed.map((r) => r[1]), ['Show done rows']);
 });

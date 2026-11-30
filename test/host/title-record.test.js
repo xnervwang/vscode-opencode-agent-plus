@@ -47,7 +47,7 @@ const KEPT = ['Show done rows', '隐藏已完成', '已完成的行归档', 'Row
 const HOOKS = path.join(__dirname, '..', '..', 'opencode-plugin', 'agent-work-plan', 'hooks');
 const python = ['python3', 'python'].find((p) => cp.spawnSync(p, ['-c', 'import sys; assert sys.version_info >= (3, 7)']).status === 0);
 
-test('a title wider than 32 is refused, not cut, with the width to get under, a CJK character counting 2', () => {
+test('a title wider than 32 is refused, not cut, a CJK character counting 2', () => {
   assert.equal(titles.checkWidth('x'.repeat(32)), '');
   assert.equal(titles.checkWidth('中'.repeat(16)), '', '16 CJK characters are 32 wide');
   assert.equal(titles.checkWidth('x'.repeat(33)), WIDE(33));
@@ -103,7 +103,7 @@ test('title.json is written before the rename, and put back, or removed if it wa
   const t = setup();
   let seen = null;
   await t.records.rename(A, 'Parser rewrite', { by: 'self' }, async () => { seen = t.json(A); });
-  assert.deepEqual(seen, { format: 1, title: 'Parser rewrite', by: 'self', at: T0, steward: '' }, 'the record is there when the rename runs');
+  assert.deepEqual(seen, { format: 1, title: 'Parser rewrite', by: 'self', at: T0, steward: '' });
 
   const before = fs.readFileSync(t.file(A), 'utf8');
   t.clock.at += HOUR;

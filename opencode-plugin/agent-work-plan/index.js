@@ -287,10 +287,8 @@ const NO_STEWARD = 'Not done: no supervisor leads this conversation now.';
 
 /* set_title: the conversation's request to be renamed, sent to the window hosting it in the request and answer files of
    Agent Plus's docs/protocol.md "Retitle requests" (plan_common.request_retitle on the Python side), with `asked` or
-   `suggest` when the call gave them. The extension (src/host/retitle.js) acts only for a conversation open in its
-   window, and only after seeing that conversation's own set_title call with the same input; it checks the title against
-   the rules of src/host/title-record.js and answers `done`, `suggested` (recorded, nothing renamed), `refused` or
-   `failed`. */
+   `suggest` when the call gave them. The extension (src/host/retitle.js) answers `done`, `suggested` (recorded,
+   nothing renamed), `refused` or `failed`. */
 /* The tool's description is the shared retitle skill, ../skills/retitle/SKILL.md beside the plugin. OpenCode sends a
    tool's description with every request, which a skill of this plugin's could not be counted on to reach. */
 function titleGuide() {

@@ -2250,7 +2250,7 @@ body.focus-view .focus-out {
 }
 .pinned-text {
   min-width: 0;
-  /* As many lines as a folded message shows, and never more than this share of the window. */
+  /* The fold's line count, capped at this share of the window. */
   max-height: 40vh;
   overflow: hidden;
   display: -webkit-box;

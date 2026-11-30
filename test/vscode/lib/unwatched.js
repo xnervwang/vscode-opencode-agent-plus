@@ -9,7 +9,7 @@
  * is told after half an hour idle and again an hour after that, through Agent Plus's deliver(), and the record of it is
  * kept in this extension's global storage. While a background command runs, the next check sends nothing and ends
  * that round; once the conversation is idle half an hour after the command's own turn, the lead is told again from the
- * first notice. No notice is sent for a row waiting on the user. The stand-in is taken away at the end.
+ * first notice. No notice is sent for a row waiting on the user.
  */
 const fs = require('fs');
 const path = require('path');
@@ -95,7 +95,7 @@ async function run(t) {
     check(got2.length === 1 && got2[0].text === `${HEAD}- ${name} is still idle, since ${new Date(since).toISOString().slice(11, 16)} UTC, and row 2 `
       + '"Wait for the nightly build" still waits on the build, with nothing of its own watching for it; you were told 1 hour ago. If no command '
       + `can tell when this has happened, ask it to check once now whether it has.${TAIL}`,
-    'an hour after the first notice the lead gets a reminder saying it was told 1 hour ago', { got: got2.map((g) => g.text) });
+    'an hour after the first notice the lead gets a reminder', { got: got2.map((g) => g.text) });
 
     // U4. While a background command runs, the next check sends nothing and the round ends. Once the command's turn is
     // over and the conversation has been idle half an hour again, the lead gets a first notice again.
@@ -114,7 +114,7 @@ async function run(t) {
     const got3 = (await gotNow()).slice(before);
     check(!!bgSaid && !!running && Array.isArray(during) && during.length === 0 && gone && !!ended && Array.isArray(again) && again.length === 1
       && got3.length === 1 && got3[0].text.startsWith(opening) && got3[0].text.includes(middle),
-    'while a background command runs nothing is sent and the record goes; idle half an hour after its turn, the lead gets a first notice again',
+    'while a background command runs, no notice is sent and the record is deleted; idle half an hour after its turn, the lead gets a first notice again',
     { bgSaid, running: !!running, during, gone, ended: !!ended, again: (again || []).map((d) => d.outcome), got: got3.map((g) => g.text.slice(0, 200)) });
 
     // U5. The row waits on the user now: nothing is sent and the record goes.

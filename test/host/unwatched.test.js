@@ -63,7 +63,7 @@ function harness({ platform = 'linux', sees = true, outcome = 'submitted' } = {}
   return h;
 }
 
-/* A led conversation idle since T0 whose second row waits on the build. */
+/* A conversation with a lead, idle since T0, whose second plan row waits on the build. */
 function standard(h, id = A, title = 'Two') {
   h.lead(id, LEAD);
   h.plan(id, [{ title: 'Port the reader', state: 'done' }, BUILD]);
@@ -82,7 +82,7 @@ test('the rows a plan waits on outside the conversation, depth first, and when i
   assert.strictEqual(idleSince({ lastReplyAt: 0, lastUserAt: 0, lastActiveAt: 100 }), 100);
 });
 
-test('the first notice comes after 30 minutes idle, not before, as one message with its heading and closing line', async () => {
+test('the first notice comes after 30 minutes idle', async () => {
   const h = harness();
   try {
     standard(h);
@@ -123,7 +123,7 @@ test('reminders come 1, 2 and 4 hours after the first notice, and the 4-hour one
   } finally { h.done(); }
 });
 
-test('nothing while something of its own watches: a background command, a subagent, a detached command or run; its record goes', async () => {
+test('no notice while a background command, subagent, detached command or run of its own is running, and its record goes', async () => {
   for (const extra of [
     { activity: 'background', background: [{ kind: 'command', title: 'gh run watch', pid: 9, since: T0 }] },
     { activity: 'background', background: [{ kind: 'subagent', title: 'Wait for CI', pid: 0, since: T0 }] },
@@ -141,7 +141,7 @@ test('nothing while something of its own watches: a background command, a subage
       assert.strictEqual(h.record(A), null, 'the round ends');
       h.snap(A, { lastReplyAt: T0 + 2 * H });
       await u.check(T0 + 2 * H + 31 * MIN);
-      assert.deepStrictEqual(h.lines(1), [HEAD + FIRST_A.replace('since 09:00 UTC', 'since 11:00 UTC') + TAIL], 'from the first again once nothing watches');
+      assert.deepStrictEqual(h.lines(1), [HEAD + FIRST_A.replace('since 09:00 UTC', 'since 11:00 UTC') + TAIL], 'a first notice again once nothing watches');
     } finally { h.done(); }
   }
 });
@@ -217,7 +217,7 @@ test('after a reload, a new instance on the same store carries on from the recor
   } finally { h.done(); }
 });
 
-test('not counted as told while the lead is not open or deliver() answers notReceived, so the next check tries again', async () => {
+test('a notice is not recorded while the lead is not open or deliver() answers notReceived, so the next check tries again', async () => {
   const h = harness({ outcome: 'notReceived' });
   try {
     standard(h);
@@ -260,7 +260,7 @@ test('another lead starts from the first notice; rows of several conversations o
   } finally { h.done(); }
 });
 
-test('only conversations shown here are looked at, and a title not yet given names "a conversation"', async () => {
+test('only conversations shown here are checked, and one without a title is named "a conversation"', async () => {
   const h = harness();
   try {
     standard(h);

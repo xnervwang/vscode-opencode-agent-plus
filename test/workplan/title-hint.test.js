@@ -5,7 +5,7 @@
 'use strict';
 /*
  * The shared inject-work-plan.py as this extension ships it, run on an OpenCode conversation's plan: it reminds a
- * conversation no supervisor leads to keep its title up to date after a compaction and when a new top-level row comes a
+ * conversation without a lead supervisor to keep its title up to date after a compaction and when a new top-level row comes a
  * day after the title record, and says nothing of it while the steward file this extension keeps beside the plan names
  * a lead.
  */
@@ -66,8 +66,7 @@ test('a new top-level row reminds only once the title record is a day old', { sk
   assert.match(t.inject(), HINT, 'renamed more than a day ago');
 });
 
-/* The plugin's prompt hook, with the shared scripts in a hooks folder as the extension sets one up: what it keeps in
-   the message's metadata for the model. */
+/* The plugin's prompt hook: what it keeps in the message's metadata for the model. */
 async function pluginTurns() {
   const plugin = require('../../opencode-plugin/agent-work-plan/index.js');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'na-title-hint-plugin-'));
@@ -111,7 +110,7 @@ async function pluginTurns() {
   };
 }
 
-test('through the plugin, a turn of an OpenCode conversation carries the title reminder after a compaction, unless the conversation has a lead supervisor', { skip: !python && 'no Python 3.7 or later here' }, async () => {
+test('through the plugin, a turn carries the title reminder after a compaction, unless the conversation has a lead supervisor', { skip: !python && 'no Python 3.7 or later here' }, async () => {
   const p = await pluginTurns();
   try {
     assert.equal(p.add('First'), 0);

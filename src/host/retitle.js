@@ -13,8 +13,8 @@
  *
  * The window that has the conversation open takes its request, and acts on it only after seeing, among the
  * conversation's events, its own set_title call with the same title, `asked` and `suggest`; a request any other process
- * wrote is refused. The title loses the marks this extension draws and extra white space, and is never cut; then
- * title-record.js's rules apply:
+ * wrote is refused. The title is cleaned of the marks this extension draws and of extra white space, but never
+ * shortened; then title-record.js's rules apply:
  *
  *   asked     the user asked for this rename: the user's latest message typed here (not a supervisor's, not one a plugin
  *             added) is at most ASKED_MS old, else it is refused. Only the width is checked, and the rename is recorded
@@ -48,8 +48,8 @@ const CONFIRM_MS = 5000;
 const CONFIRM_POLL_MS = 250;
 const LEFTOVER_MS = 10 * 60 * 1000;
 const CALLS_KEPT = 8;
-/* A rename with `asked` needs a message the user typed in the last ASKED_MS. NOT_ASKED, the refusal otherwise, is worded
-   as the shared scripts and the other extensions word it. */
+/* A rename with `asked` needs a message the user typed in the last ASKED_MS. NOT_ASKED is worded as the shared scripts
+   and the other extensions word it. */
 const ASKED_MS = 30 * 60 * 1000;
 const NOT_ASKED = 'the user typed nothing in this conversation in the 30 minutes before this rename, so it is not one the user asked for; '
   + 'rename it without asked, or suggest the title in your reply';
@@ -65,7 +65,6 @@ function writeJson(file, body) {
   }
 }
 
-/* `title` with `strip` and title-record.js taking the marks off, and its white space collapsed. */
 function cleanTitle(title, strip) {
   let t = String(title == null ? '' : title);
   try { t = String(strip ? strip(t) : t); } catch (_) { /* as it is */ }
