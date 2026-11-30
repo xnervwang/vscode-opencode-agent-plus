@@ -37,6 +37,12 @@ which for a long plan is a few of its rows.
 Silence is the normal case. A conversation that keeps no plan gets nothing, so installing this plugin costs nothing
 until something starts writing one.
 
+A conversation no supervisor manages is also reminded to keep its title up to date (TITLE_HINT), at two moments: the
+first injection after a compaction, and the first that finds a new top-level row (the count kept beside the plan with
+what was last shown) when the title record (plan_common.read_title) is a day old or there is none. A managed
+conversation is renamed by its supervisor, so it is not reminded. Whether one is managed comes from the supervisors'
+table where the plugin ships steward_table.py beside this file; without it, no conversation counts as managed.
+
 It also leaves a mark beside the plan saying which turn this is and when it began, for the hooks that watch the turn:
 remind-work-plan.py after tool calls, and nudge-work-plan.py at its end, which takes the turn's start from
 it. The mark is written as soon as the plan has been read, before the check that may skip injecting: a plan whose rows
@@ -56,10 +62,10 @@ sys.dont_write_bytecode = True
 # the import path, and plan_path is in it.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from plan_path import (COMPACTED_SUFFIX, INJECTED_SUFFIX, OPEN_STATES, QUESTION_WORD, STATUS_PARTS, TURN_FIELD,
-                       WAITING_ON, WAITING_ON_WORD, any_in, brief_of, children, epoch, launcher_quoted, listed, plan_file,
-                       peer_message, read_payload, row_command, row_gist, row_help, settings, side_file, status_ahead,
-                       steward_notice, write_quietly, write_turn)
+from plan_path import (COMPACTED_SUFFIX, INJECTED_SUFFIX, OPEN_STATES, QUESTION_WORD, STATUS_PARTS, TITLE_EVERY,
+                       TURN_FIELD, WAITING_ON, WAITING_ON_WORD, any_in, brief_of, children, epoch, launcher_quoted, listed,
+                       plan_file, peer_message, read_payload, read_title, row_command, row_gist, row_help, settings,
+                       side_file, status_ahead, steward_notice, write_quietly, write_turn)
 
 GLYPH = {"discussing": "?", "todo": "o", "doing": ">", "waiting": "~", "parked": "=", "done": "+", "dropped": "x"}
 LEGEND = "> doing, ? discussing, o todo, ~ waiting, = parked"
@@ -72,6 +78,41 @@ NOTED_CHARS = 200
 # The two states a row is meant to leave soon, so how long one has been in either is worth saying: a row `doing` for
 # three days is not being done, and nothing else on the row shows that.
 TIMED = ("doing", "waiting")
+TITLE_HINT = ("If this conversation's title no longer names its work, the retitle skill renames it. Rename only for a "
+              "clear reason: the title is still a placeholder and the work is clear now, or the work has clearly moved "
+              "on. A title sums up the whole work, not the latest step. A title the user set is not renamed; suggest a "
+              "new one in your reply instead.")
+
+
+def managed(path, payload):
+    """Whether a lead supervisor manages this conversation: by the supervisors' table in the plan's folder where the
+    plugin has steward_table.py, otherwise by the <session id>.steward.json an extension keeps beside the plan (OpenCode
+    Agent Plus writes one naming the lead). False when neither names one or neither can be read."""
+    try:
+        import steward_table
+        key = steward_table.managed_id(str(payload.get("session_id") or ""))
+        return bool(key) and bool(steward_table.stewards_of(steward_table.read(os.path.dirname(path)), key))
+    except ImportError:
+        pass
+    except Exception:
+        return False
+    try:
+        with open(path[:-len(".json")] + ".steward.json", encoding="utf-8") as f:
+            lead = json.load(f).get("lead")
+        return isinstance(lead, dict) and all(isinstance(lead.get(k), str) and lead.get(k) for k in ("sourceId", "sessionId"))
+    except Exception:
+        return False
+
+
+def title_due(path, payload, nodes, last, compacted, now):
+    """Whether this injection reminds the conversation of its title (TITLE_HINT)."""
+    after_compaction = bool(compacted) and last.get("compacted") != compacted
+    tops = last.get("tops")
+    grew = isinstance(tops, int) and not isinstance(tops, bool) and len(nodes) > tops
+    if grew and not after_compaction:
+        record = read_title(path)
+        grew = not record or not record["at"] or now * 1000 - record["at"] >= TITLE_EVERY * 1000
+    return (after_compaction or grew) and not managed(path, payload)
 
 
 def age(seconds):
@@ -238,8 +279,9 @@ def read_side_json(path, suffix):
     return value if isinstance(value, dict) else {}
 
 
-def block(plan, nodes, path, head, missing, out, left, now, whole, with_brief):
-    """The injected text when rows are shown: the whole explanation when `whole`, else a short head."""
+def block(plan, nodes, path, head, missing, out, left, now, whole, with_brief, hint=""):
+    """The injected text when rows are shown: the whole explanation when `whole`, else a short head. `hint` goes at the
+    end, within MAX_CHARS like the rest."""
     command = row_command(path)
     doing = any_in(nodes, "doing")
     # What is said about `doing` is here rather than only in the skill because here is the one moment that comes BEFORE
@@ -278,7 +320,7 @@ def block(plan, nodes, path, head, missing, out, left, now, whole, with_brief):
             "%d waiting row%s" % (len(missing), "" if len(missing) == 1 else "s"), "does" if len(missing) == 1 else "do",
             "it waits" if len(missing) == 1 else "they wait", "" if len(missing) == 1 else "s", ", ".join(missing[:12]),
             WAITING_ON_WORD))
-    tail = brief_lines(plan, now) if with_brief else []
+    tail = (brief_lines(plan, now) if with_brief else []) + (["", hint] if hint else [])
     return fit(lines + [""], out, left, tail)
 
 
@@ -335,16 +377,19 @@ def main():
     last = read_side_json(path, INJECTED_SUFFIX)
     compacted = read_side_text(path, COMPACTED_SUFFIX)
     whole = not last or (bool(compacted) and last.get("compacted") != compacted)
+    hint = TITLE_HINT if title_due(path, payload, nodes, last, compacted, now) else ""
     if not whole and last.get("digest") == digest:
         text = ("This conversation's work plan has not changed since it was last shown: %d doing, %d waiting, %d open in "
                 "all; the file is %s. Set a row to `doing` as you start on it." % (
                     n.get("doing", 0), n.get("waiting", 0), sum(n.get(s, 0) for s in OPEN_STATES), path))
         if limits["brief"]:
             text += " " + status_ahead(path, False)
+        if hint:
+            text += " " + hint
     else:
-        text = block(plan, nodes, path, head, missing, out, left, now, whole, limits["brief"])
+        text = block(plan, nodes, path, head, missing, out, left, now, whole, limits["brief"], hint)
     write_quietly(side_file(path, INJECTED_SUFFIX), json.dumps(
-        {"digest": digest, "compacted": compacted if whole else last.get("compacted", "")}))
+        {"digest": digest, "compacted": compacted if whole else last.get("compacted", ""), "tops": len(nodes)}))
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": payload.get("hook_event_name", "UserPromptSubmit"),
         "additionalContext": text,

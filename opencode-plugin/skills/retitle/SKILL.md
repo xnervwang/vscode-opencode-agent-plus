@@ -8,38 +8,56 @@ tags: [conversation, title, agent-plus]
 
 # Rename this conversation
 
-The title appears in the editor's tab and in the Agent Plus conversation list. Rename only the conversation making the request.
+The title appears in the editor tab and in the Agent Plus conversation list. You can rename only the conversation you are in.
 
 ## When to rename
 
-- The user asks for a rename in this turn.
-- The title is still a placeholder such as "New conversation" or the first words of the first message, and the work is now clear.
-- The conversation has moved on, and the title still names the old work.
+If a supervisor manages this conversation, the supervisor looks after its title. Rename it yourself only if the user asks in this turn.
 
-The agent or its extension may set or regenerate the title; that alone is no reason to rename it back.
+Otherwise, rename only for one of these reasons:
+
+- The user asks for a rename in this turn.
+- The title is still generic or a placeholder, such as "New conversation" or the first words of the first message, and you can now name the work.
+- The discussion has clearly turned to different work.
 
 ## When not to rename
 
-Keep a title the user set by hand or told this conversation to use, unless they now ask for a new one. Do not rename more than once for the same reason.
+Do not rename more than once for the same reason. The agent or its extension may set or regenerate the title. That alone is no reason to change it back.
 
-Do not rename to report progress or state. Skip words such as "done", "waiting", or "blocked", and dates or percentages that will go stale. Leave out marks such as a crown or an envelope: the extensions draw them and strip them from requested titles.
+If the user set the title by hand or asked for it, the window refuses to change it unless the user asks again. If a new title would help, record it as a suggestion first. Then suggest it once in your reply and say why. If the user agrees, mark the rename as one the user asked for.
+
+Without a request from the user, you can change a title that this conversation or its supervisor set at most once a day. If the window refuses for this reason, its reply gives the earliest time you can rename again.
 
 ## What makes a good title
 
-Name the work, in the conversation's language and in words the user would look for in a list. Fewer than 40 characters read best in a narrow list; the extension cuts the title at 80 characters. Leave out session IDs, and a file path unless the file is the subject.
+Sum up the work as a whole. Write in the conversation's language and use words the user would look for in a list. Leave out session IDs. Include a file path only if the file is the subject.
+
+Keep the width at or below 32. A CJK character counts as 2 and any other character as 1. That allows about 32 English letters or 16 Chinese characters. The window refuses a wider title without cutting it.
+
+Leave out dates, percentages, progress words such as "done", "WIP" or "进行中", progress counts such as (3/5), and check marks. They go stale, and the window refuses titles that contain them. Leave out marks such as a crown or an envelope. The extensions draw those marks and strip them from requested titles.
 
 ## How to rename
 
-Call the `set_title` tool with `title`, the new title. The tool knows which conversation it runs in, so it takes no
-id. Where the tool is not offered, the conversation cannot rename itself.
+Call `set_title` with the new title in `title`. The tool knows which conversation it runs in and takes no ID. If the
+tool is unavailable, this conversation cannot rename itself.
 
-The tool or command writes a request. The VS Code window hosting this conversation checks that it came from this conversation, renames it the agent's own way and answers within about 15 seconds, at most about 25.
+Set `asked` to `true` only if the latest message the user typed asked for the rename and is no more than 30 minutes old.
+Messages a supervisor sent for the user and messages the plugin added do not count. Without a qualifying message, the
+tool refuses the `asked` request.
+
+Set `suggest` to `true` to record the title without renaming. The answer confirms that the suggestion was recorded. If
+the user agrees, call `set_title` again with `asked` set to `true`. Do not set `asked` and `suggest` together.
+
+Mark a rename the user asked for in this turn as such. The window honors that mark only if the user's latest message that they typed in this conversation came before the request and was no more than 30 minutes old. A message a supervisor sent for the user does not count. For a rename that meets these conditions, only the width limit applies.
+
+The VS Code window hosting this conversation checks that the request came from this conversation and uses the rename method for your agent. It usually answers within about 15 seconds and takes at most about 25 seconds. A suggestion is only recorded; nothing is renamed.
 
 ## What the answer means
 
-- Renamed: the reply gives the title as set. It may be shorter or have marks removed. If the user asked for the rename, tell them the new title in one short sentence; if not, say nothing about it.
-- Not renamed: the reply gives the reason. If you can fix the cause, such as an empty title, fix it and try once more; otherwise tell the user and stop. The window may have been unable to confirm that this conversation sent the request.
-- Not renamed because no window took the request.
-- Unclear: a window took the request but did not answer in time.
+"Renamed" gives the title as set, with extra spaces and marks removed. If the user asked for the rename, tell them the new title in one short sentence. Otherwise, say nothing about it.
 
-In these last two cases, do not retry; report the result if the user asked for the rename.
+"Recorded as a suggestion" means you should suggest the title once in your reply and give the reason.
+
+"Not renamed" gives the reason. If you can fix the title, for example because it is empty, too wide or contains a date, fix it and try once more. If the user set the current title, record a suggestion instead and explain it in your reply. If the title was renamed in the last day, leave it. For other refusals from the window, tell the user the reason and stop.
+
+If no window took the request, the conversation was not renamed. If a window took the request but did not answer in time, the result is unclear. In either case, do not retry. Report the result if the user asked for the rename.
