@@ -38,7 +38,7 @@ async function run(t) {
   const showing = setInterval(show, 20000);
   let planFile = '';
   try {
-    // U1. A conversation led by the stand-in, idle after one turn, with a plan row waiting on the build.
+    // U1. The conversation, its lead and its plan.
     const reg = await until(() => ext('return api.test.agentPlus.accepted ? api.test.agentPlus : null;'), 60000);
     const stand = await call(STAND_IN, { list: [{ ...DOCS, lead: true }], dir: standDir, folder: t.folder });
     await call('await vscode.commands.executeCommand("workbench.action.editorLayoutSingle"); await vscode.commands.executeCommand("opencodeAgentPlus.newConversation"); return true;');
@@ -89,7 +89,7 @@ async function run(t) {
     check(!!record && record.format === 1 && record.lead === `claude-code:${DOCS.sessionId}` && !!row && row.sent === 1 && row.first === since + 31 * MIN
       && !recordFile.startsWith(t.plans), 'the record of the notice is kept in the global storage, not beside the plan', { recordFile, record });
 
-    // U3. An hour after the first notice the lead is reminded, saying when it was first told.
+    // U3. An hour after the first notice the lead gets a reminder, which says when it was first told.
     await look(since + 92 * MIN);
     const got2 = (await gotNow()).slice(1);
     check(got2.length === 1 && got2[0].text === `${HEAD}- ${name} is still idle, since ${new Date(since).toISOString().slice(11, 16)} UTC, and row 2 `
@@ -114,7 +114,7 @@ async function run(t) {
     const got3 = (await gotNow()).slice(before);
     check(!!bgSaid && !!running && Array.isArray(during) && during.length === 0 && gone && !!ended && Array.isArray(again) && again.length === 1
       && got3.length === 1 && got3[0].text.startsWith(opening) && got3[0].text.includes(middle),
-    'while a background command runs, no notice is sent and the record is deleted; idle half an hour after its turn, the lead gets a first notice again',
+    'while a background command runs, no notice is sent and the record is deleted; idle half an hour after its turn, the notices start over',
     { bgSaid, running: !!running, during, gone, ended: !!ended, again: (again || []).map((d) => d.outcome), got: got3.map((g) => g.text.slice(0, 200)) });
 
     // U5. The row waits on the user now: nothing is sent and the record goes.

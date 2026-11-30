@@ -50,8 +50,8 @@
  *   onDetached (count) => void: the number of detached commands and runs found the last time
  *   readRange  (path, startLine, endLine) => text or null: lines of a file named with @<path>#L.. in a message
  *   foldLines  () => the opencodeAgentPlus.foldedMessageLines setting, how many lines of a long message of the user's or a
- *              supervisor's the page shows before it folds the rest; postFold() sends it to the page as 'fold' { lines },
- *              a whole number from 2 to 50, when the page loads and when the setting changes
+ *              supervisor's the page shows before it folds the rest; postFold() sends it to the page as 'fold' { lines }
+ *              when the page loads and when the setting changes
  *   supervisor { badge(): { mode, ui }, open(sessionId, title, conversationId) }: badge() gives the language setting of
  *              the badge on a supervisor's message (auto, chinese or english) and VS Code's display language, sent to
  *              the page as 'supervisorBadge' by postSupervisorBadge() when it loads and when the setting changes;

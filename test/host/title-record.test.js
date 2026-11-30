@@ -111,7 +111,7 @@ test('title.json is written before the rename, and put back, or removed if it wa
     assert.equal(t.json(A).title, 'Other');
     throw new Error('OpenCode did not rename the conversation: busy');
   }), /busy/);
-  assert.equal(fs.readFileSync(t.file(A), 'utf8'), before, 'the record is as it was');
+  assert.equal(fs.readFileSync(t.file(A), 'utf8'), before);
 
   await assert.rejects(t.records.rename(B, 'New one', { by: 'user' }, async () => { throw new Error('gone'); }), /gone/);
   assert.equal(fs.existsSync(t.file(B)), false, 'no record is left for a rename that failed');
@@ -147,7 +147,7 @@ test('reading the list: the same title leaves the record; a placeholder replaced
   assert.ok(t.logs.some((l) => /recorded as set by the user/.test(l)));
 });
 
-test('reading the list leaves a record younger than two minutes, which a rename in progress may have just written', () => {
+test('reading the list leaves alone a record younger than two minutes', () => {
   const t = setup();
   t.records.write(A, { title: 'Requested title', by: 'self' });
   t.clock.at += 30 * 1000;

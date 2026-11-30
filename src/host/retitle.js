@@ -25,7 +25,7 @@
  *             supervisor in the last day), then the width and stale-word checks, in plan_common.check_title's order.
  *             The rename is recorded as `self`.
  *
- * Before the record is read, OpenCode's stored title is compared with it, as reading the list does. The folder, which
+ * The record is first brought up to date from OpenCode's stored title, as reading the list does. The folder, which
  * the plugin makes, is read every second while a conversation is open here; files older than ten minutes are removed.
  */
 const fs = require('fs');
@@ -111,7 +111,7 @@ function createRetitles(deps) {
   const called = (id, want) => (calls.get(id) || []).some((c) => same(c, want) && now() - c.at < SEEN_MS);
   const noteTyped = (id, at) => { if (at > (lastTyped.get(id) || 0)) lastTyped.set(id, at); };
 
-  /* Follows `conversation` for its set_title calls and the user's messages; returns a function that stops following.
+  /* Watches `conversation` for set_title calls and the user's messages, until the returned function is called.
      `history`, its stored events, gives the user's last message; a call in it belongs to an earlier request, which has
      had its answer. */
   function track(id, conversation, history) {

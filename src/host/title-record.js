@@ -15,7 +15,7 @@
  *                              suggested with set_title's `suggest`; `key` is its session id. Other fields found there
  *                              are kept.
  *
- * Both are rewritten whole through a temporary file. For a rename here, title.json is written before OpenCode renames
+ * Both are written whole to a temporary file, then renamed into place. For a rename here, title.json is written before OpenCode renames
  * the conversation, so a window that reads the list in between already finds the new title recorded; when the rename
  * fails, the file is put back as it was.
  *
@@ -29,9 +29,9 @@
  *
  * A record younger than SETTLE_MS is left alone, since the list can lag a rename made a moment ago.
  *
- * A new title must meet the rules the shared scripts check: at most MAX_WIDTH wide (text-width.js: a CJK character
- * counts 2, any other 1); no date, percentage or progress word of STALE; not replacing a title the user set; and not
- * within DAY_MS of the last rename by the conversation or its supervisor. A rename the user asked for is held to the
+ * A new title must meet the rules the shared scripts check: it is at most MAX_WIDTH wide (text-width.js: a CJK
+ * character counts 2, any other 1), has no date, percentage or progress word of STALE, does not replace a title the user
+ * set, and does not come within DAY_MS of the last rename by the conversation or its supervisor. A rename the user asked for is held to the
  * width alone.
  */
 const fs = require('fs');
@@ -101,8 +101,7 @@ function cleanTitle(title) {
 /* Whether `title` only stands in until OpenCode names the conversation: OpenCode's default, or PLACEHOLDER. */
 const placeholder = (title) => { const t = String(title || '').trim(); return !t || t === PLACEHOLDER || OPENCODE_DEFAULT.test(t); };
 
-/* The refusal of a title wider than MAX_WIDTH, or ''. This and the other refusals below are word for word the shared
-   scripts' (plan_common.title_fault and title_rule). */
+/* This refusal and the ones below are word for word the shared scripts' (plan_common.title_fault and title_rule). */
 function checkWidth(title) {
   const w = width(title);
   return w > MAX_WIDTH
@@ -184,8 +183,8 @@ function createTitleRecords(deps) {
   }
 
   /*
-   * Records `title` as set by `by` (and `steward`), then runs `rename(id, title)`; when that throws, puts the record
-   * back as it was and throws the same error. A record that cannot be written stops a rename by the conversation or a
+   * Writes the record of who set `title` first, then calls doRename(id, title); when that throws, puts the record back
+   * as it was and throws the same error. A record that cannot be written stops a rename by the conversation or a
    * supervisor, whose limits rest on it; the user's own rename goes ahead, and the list records it as the user's.
    */
   async function rename(id, title, { by, steward = '' }, doRename) {
@@ -218,7 +217,8 @@ function createTitleRecords(deps) {
     try { write(id, { title: PLACEHOLDER, by: 'extension' }); } catch (e) { say(`recording the title of ${id} failed: ${(e && e.message) || e}`); }
   }
 
-  /* OpenCode's records [{ id, title, parentId }], as read for the list: records what changed (see the top). */
+  /* Notes each title change in OpenCode's records [{ id, title, parentId }] from a list read, as the top of this file
+     describes. */
   function noteListed(records) {
     for (const r of Array.isArray(records) ? records : []) {
       if (!r || !valid(r.id) || r.parentId || typeof r.title !== 'string') continue;

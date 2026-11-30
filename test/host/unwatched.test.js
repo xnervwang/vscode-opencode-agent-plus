@@ -71,7 +71,7 @@ function standard(h, id = A, title = 'Two') {
   h.titles.set(id, title);
 }
 
-test('the rows a plan waits on outside the conversation, depth first, and when it last had a message or reply', () => {
+test('waitingOutside lists a plan\'s rows waiting outside the conversation, depth first; idleSince gives its last message or reply', () => {
   const rows = waitingOutside([
     { title: 'a', state: 'waiting', waitingOn: 'user' },
     { title: 'b', state: 'doing', children: [{ title: 'c', state: 'waiting', waitingOn: 'someone', note: ' two\n lines ' }, { title: 'd', state: 'waiting', waitingOn: 'session' }] },
@@ -141,7 +141,7 @@ test('no notice while a background command, subagent, detached command or run of
       assert.strictEqual(h.record(A), null, 'the round ends');
       h.snap(A, { lastReplyAt: T0 + 2 * H });
       await u.check(T0 + 2 * H + 31 * MIN);
-      assert.deepStrictEqual(h.lines(1), [HEAD + FIRST_A.replace('since 09:00 UTC', 'since 11:00 UTC') + TAIL], 'a first notice again once nothing watches');
+      assert.deepStrictEqual(h.lines(1), [HEAD + FIRST_A.replace('since 09:00 UTC', 'since 11:00 UTC') + TAIL]);
     } finally { h.done(); }
   }
 });
@@ -229,7 +229,7 @@ test('a notice is not recorded while the lead is not open or deliver() answers n
     h.lead(A, LEAD);
     const r = await u.check(T0 + 36 * MIN);
     assert.strictEqual(r[0].outcome, 'notReceived');
-    assert.strictEqual(h.record(A), null, 'not received, not recorded');
+    assert.strictEqual(h.record(A), null, 'a notice not received is not recorded');
     h.core.outcome = 'uncertain';
     await u.check(T0 + 41 * MIN);
     assert.strictEqual(h.sent.length, 2);

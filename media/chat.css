@@ -189,8 +189,8 @@ body.vscode-high-contrast .msg.user .user-box, body.vscode-high-contrast #pinned
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* A long message folded to opencodeAgentPlus.foldedMessageLines lines (chat.js paintFold), its last lines fading out
-   whatever the fill behind them. Show more and Show less take the colours of Claude Code's own buttons for this. */
+/* A folded message's last lines fade out through a mask, which works whatever the fill behind them (chat.js
+   paintFold). Show more and Show less take the colours of Claude Code's own buttons for this. */
 .msg.user .fold {
   position: relative;
 }

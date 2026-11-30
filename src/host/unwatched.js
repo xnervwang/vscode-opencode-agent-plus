@@ -4,8 +4,8 @@
 
 'use strict';
 /*
- * A conversation open in this window whose plan has a row waiting on something outside it (WAITING_OUTSIDE: a build,
- * someone, other) can stop with nothing of its own watching for that. OpenCode starts a turn by itself when a background
+ * A conversation open in this window can stop while its plan has a row waiting on something outside it
+ * (WAITING_OUTSIDE: a build, someone, other) and nothing of its own is watching for that. OpenCode starts a turn by itself when a background
  * command or a subagent of the conversation ends, so the conversation's lead supervisor is told: if the lead has the
  * conversation start one background command that exits when the wait is over, the command's end wakes the
  * conversation, with no timer of its own and no polling by the lead. This follows Claude Code Plus's notice of the same
@@ -47,7 +47,6 @@ const MAX_WAIT_ROWS = 5;
 const MAX_NOTE = 300;
 const ROW_TITLE = 120;
 const NO_TITLE = 'New conversation';
-/* The words a notice uses for each waitingOn value. */
 const WAITS_ON = Object.freeze({ build: 'the build', someone: 'someone else', other: 'something outside the conversation' });
 const SYSTEMS = Object.freeze({ darwin: 'macOS', win32: 'Windows' });
 
@@ -96,7 +95,7 @@ const TAIL = '\nRead one with the supervisor skill\'s steward-peek.py only if yo
   + ' user, reply with exactly [[quiet]] or a single dash.';
 const noticeText = (lines) => HEAD + lines.join('\n') + TAIL;
 
-/* When the conversation of snapshot `s` last had a message or a reply. The window's own lastActiveAt starts when the
+/* When the conversation last had a message or a reply, from its snapshot `s`. The window's own lastActiveAt starts when the
    conversation opens here, so it stands in only when neither is known. */
 const idleSince = (s) => Math.max(Number(s.lastReplyAt) || 0, Number(s.lastUserAt) || 0) || Number(s.lastActiveAt) || 0;
 const watchedOf = (s) => s.activity === 'background' || (Array.isArray(s.background) && s.background.length > 0) || Number(s.detached) > 0;
