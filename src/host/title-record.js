@@ -211,7 +211,7 @@ function createTitleRecords(deps) {
     }
   }
 
-  /* A conversation this extension just started or forked: OpenCode names it, so until then it has the placeholder. */
+  /* A conversation started or forked here keeps the placeholder record until OpenCode names it. */
   function noteCreated(id) {
     if (!valid(id) || raw(id) !== null) return;
     try { write(id, { title: PLACEHOLDER, by: 'extension' }); } catch (e) { say(`recording the title of ${id} failed: ${(e && e.message) || e}`); }

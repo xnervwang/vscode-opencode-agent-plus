@@ -28,8 +28,8 @@
  *              has it open, and then removes only that conversation's own files.
  *   seen       written back to OpenCode's own record of what was read (/api/session/:id/view), which the terminal
  *              interface reads.
- *   rename     from the list (`by` 'user', the default) as the user typed it; from a supervisor through Agent Plus (`by`
- *              'supervisor', with its session id in `steward`) only within the rules of src/host/title-record.js.
+ *   rename     the user's from the list (`by` 'user', the default) is taken as typed; a supervisor's through Agent Plus
+ *              (`by` 'supervisor', its session id in `steward`) must meet the rules of src/host/title-record.js.
  *   notice     why the rows could not be read, above the list: OpenCode not found (no rows, with a button to download
  *              it where a build exists for this platform), or the error; gone once a reading succeeds.
  */
@@ -89,7 +89,7 @@ const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n /
  *   records          optional: title-record.js createTitleRecords. With it the rename action writes who set the
  *                    title before renaming, and refuses a
  *                    supervisor's rename when the title is too wide, the user set the current one, or the last rename
- *                    by the conversation or a supervisor was less than a day ago (title-record.js)
+ *                    by the conversation or a supervisor was less than a day ago
  *   remove(id)       Promise: deletes it and its subagents' sessions
  *   temporary        optional: src/host/temporary.js createTemporary, which conversations Agent Plus has registered as
  *                    temporary

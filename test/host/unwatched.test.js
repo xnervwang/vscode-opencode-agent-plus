@@ -31,7 +31,6 @@ const again = (h, since = '09:00', last = false) => `- "Two" (opencode-plus:${A}
   + `on the build, with nothing of its own watching for it; you were told ${h} ago. If no command can tell when this has happened, ask it to `
   + `check once now whether it has.${last ? ' This is the last notice about this row.' : ''}`;
 
-/* A plans folder and a store, conversations shown here with their snapshots, and a core whose deliver() is recorded. */
 function harness({ platform = 'linux', sees = true, outcome = 'submitted' } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-unwatched-'));
   const dir = path.join(root, 'plans');
@@ -188,7 +187,7 @@ test('the round ends when the row is done or waits on the user; waiting outside 
   }
 });
 
-test('a row given another title is another row: it gets a first notice of its own and the old record goes', async () => {
+test('a row whose title changes counts as a new row: it gets its own first notice and the old record goes', async () => {
   const h = harness();
   try {
     standard(h);
