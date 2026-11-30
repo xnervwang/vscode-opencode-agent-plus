@@ -732,7 +732,7 @@ STALE = (
     ("a date", re.compile(r"(?<!\d)(?:19|20)\d\d[-/]\d{1,2}[-/]\d{1,2}(?!\d)")),
     ("a date", re.compile(u"(?<!\\d)\\d{4}\\s*\u5e74\\s*\\d{1,2}\\s*\u6708|(?<!\\d)\\d{1,2}\\s*\u6708\\s*\\d{1,2}\\s*[\u65e5\u53f7]")),
     ("a date", re.compile(r"(?<![A-Za-z])%s\.? %s(?![0-9A-Za-z])|(?<![0-9A-Za-z])%s %s(?![A-Za-z])" % (_MONTH, _DAY, _DAY, _MONTH))),
-    ("a percentage", re.compile(u"\\d\\s*[%\uff05]|\u767e\u5206\u4e4b")),
+    ("a percentage", re.compile(u"\\d+(?:\\.\\d+)?\\s*[%\uff05]|\u767e\u5206\u4e4b")),
     ("a progress word", re.compile(r"(?<![a-z])wip(?![a-z])", re.I)),
     ("a progress word", re.compile(u"[\\[(\uff08\u3010]\\s*%s\\s*[\\])\uff09\u3011]" % _WORD, re.I)),
     ("a progress word", re.compile(u"^\\s*%s\\s*%s|%s\\s*%s\\s*[.!\u3002\uff01]?\\s*$" % (_WORD, _SEP_AFTER, _SEP_BEFORE, _WORD), re.I)),

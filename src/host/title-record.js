@@ -57,7 +57,7 @@ const OPENCODE_DEFAULT = /^(New session|Child session) - \d{4}-\d\d-\d\dT[\d:.]+
  * What goes stale in a title: Agent Plus's plan_common.STALE, pattern for pattern, so this extension refuses what the
  * shared scripts refuse. `D` is any decimal digit, as \d is in Python's patterns.
  *   a date: 2026-11-30 or 2026/11/30, 2026年11月, 11月30日, or a month's name, capitalised, with a day (Nov 30, 3 March);
- *   a percentage: a digit before % or ％, or 百分之;
+ *   a percentage: a number before % or ％, or 百分之;
  *   a progress word: WIP anywhere, and the other PROGRESS_WORDS only in brackets or set off at the start or end by a
  *     colon, a dash or a bar, since a title such as "Show done rows" names work about progress;
  *   a progress count: a fraction in brackets, (3/5), or "step 3 of 5";
@@ -75,7 +75,7 @@ const STALE = Object.freeze([
   { what: 'a date', re: new RegExp(`(?<!${D})(?:19|20)${D}${D}[-/]${D}{1,2}[-/]${D}{1,2}(?!${D})`, 'u') },
   { what: 'a date', re: new RegExp(`(?<!${D})${D}{4}\\s*年\\s*${D}{1,2}\\s*月|(?<!${D})${D}{1,2}\\s*月\\s*${D}{1,2}\\s*[日号]`, 'u') },
   { what: 'a date', re: new RegExp(`(?<![A-Za-z])${MONTH}\\.? ${DAY}(?![0-9A-Za-z])|(?<![0-9A-Za-z])${DAY} ${MONTH}(?![A-Za-z])`, 'u') },
-  { what: 'a percentage', re: new RegExp(`${D}\\s*[%％]|百分之`, 'u') },
+  { what: 'a percentage', re: new RegExp(`${D}+(?:\\.${D}+)?\\s*[%％]|百分之`, 'u') },
   { what: 'a progress word', re: /(?<![a-z])wip(?![a-z])/iu },
   { what: 'a progress word', re: new RegExp(`[\\[(（【]\\s*${WORD}\\s*[\\])）】]`, 'iu') },
   { what: 'a progress word', re: new RegExp(`^\\s*${WORD}\\s*${SEP_AFTER}|${SEP_BEFORE}\\s*${WORD}\\s*[.!。！]?\\s*$`, 'iu') },

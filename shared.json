@@ -1,5 +1,5 @@
 {
-  "core": "d8f8734c34281af02f169854b98a43e4ed6d83de",
+  "core": "dce37588a2dd0db4b5886c06ab991c57b2588360",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -54,7 +54,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_common.py",
       "from": "shared/plugin/hooks/plan_common.py",
-      "sha256": "8248ea2da19ba74361abbe37024ec46e19fa8e1869e1298a66b85fd9fb99c902"
+      "sha256": "24cb2ad2236559fea7de5d35adb33b69460daee8a68bdf5e6611411e89f70b81"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan-row.py",

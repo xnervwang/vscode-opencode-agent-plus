@@ -157,7 +157,7 @@ test('a title with a date, a percentage or a progress word is refused, naming wh
   for (const [i, title] of ['Release 2026-11-30', '迁移 80%', 'Parser rewrite - done'].entries()) got.push((await t.call(conv, { title }, keys[i])).reason);
   assert.deepEqual(got, [
     'the title has "2026-11-30", a date, which goes stale; name the work instead',
-    'the title has "0%", a percentage, which goes stale; name the work instead',
+    'the title has "80%", a percentage, which goes stale; name the work instead',
     'the title has "- done", a progress word, which goes stale; name the work instead',
   ], 'the found part as plan_common.stale_in names it');
   assert.equal((await t.call(conv, { title: 'Show done rows' }, 'aaaaaaaaaaa4')).outcome, 'done', 'a progress word inside the title names the work');
