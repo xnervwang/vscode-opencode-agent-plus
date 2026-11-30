@@ -706,9 +706,10 @@ MAX_SUGGESTED = 50
 
 # What goes stale in a title, kept narrow: a title is refused only for what cannot be part of the work's name. OpenCode
 # Agent Plus keeps the same list for its set_title (src/host/title-record.js).
-#   a date: 2026-11-30 or 2026/11/30, 2026年11月, 11月30日, or a month's name, capitalised, with a day (Nov 30, 3 March);
-#     not a year and month alone, a weekday, or "today";
-#   a percentage: a number before % or ％, or 百分之;
+#   a date: 2026-11-30 or 2026/11/30; a year and month, or a month and day, written with the Chinese characters for year,
+#     month and day; or a month's name, capitalised, with a day (Nov 30, 3 March); not a year and month in digits alone,
+#     a weekday, or "today";
+#   a percentage: a number before a percent sign, ASCII or full-width, or the Chinese word for percent;
 #   a progress word: WIP anywhere, and the others in PROGRESS_WORDS only in brackets or set off at the start or end by a
 #     colon, a dash or a bar, since a title such as "Show done rows" names work about progress;
 #   a progress count: a fraction in brackets, (3/5), or "step 3 of 5";
@@ -718,21 +719,25 @@ MAX_SUGGESTED = 50
 _MONTH = (r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?"
           r"|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)")
 _DAY = r"\d{1,2}(?:st|nd|rd|th)?"
+# The Chinese ones mean done, not done, finished, in progress, being handled, resolved, sorted out (two forms), ended
+# and merged.
 PROGRESS_WORDS = ("done", "finished", "unfinished", "completed", "in progress", "in-progress",
-                  u"已完成", u"未完成", u"完成了", u"进行中", u"处理中", u"已解决", u"已搞定", u"搞定了", u"已结束", u"已合入")
+                  u"\u5df2\u5b8c\u6210", u"\u672a\u5b8c\u6210", u"\u5b8c\u6210\u4e86", u"\u8fdb\u884c\u4e2d",
+                  u"\u5904\u7406\u4e2d", u"\u5df2\u89e3\u51b3", u"\u5df2\u641e\u5b9a", u"\u641e\u5b9a\u4e86",
+                  u"\u5df2\u7ed3\u675f", u"\u5df2\u5408\u5165")
 _WORD = "(?:%s)" % "|".join(re.escape(w) for w in sorted(PROGRESS_WORDS, key=len, reverse=True))
-_SEP_AFTER = u"(?:-\\s|[–—:：|｜·])"
-_SEP_BEFORE = u"(?:\\s-|[–—:：|｜·])"
+_SEP_AFTER = u"(?:-\\s|[\u2013\u2014:\uff1a|\uff5c\u00b7])"
+_SEP_BEFORE = u"(?:\\s-|[\u2013\u2014:\uff1a|\uff5c\u00b7])"
 STALE = (
     ("a date", re.compile(r"(?<!\d)(?:19|20)\d\d[-/]\d{1,2}[-/]\d{1,2}(?!\d)")),
-    ("a date", re.compile(u"(?<!\\d)\\d{4}\\s*年\\s*\\d{1,2}\\s*月|(?<!\\d)\\d{1,2}\\s*月\\s*\\d{1,2}\\s*[日号]")),
+    ("a date", re.compile(u"(?<!\\d)\\d{4}\\s*\u5e74\\s*\\d{1,2}\\s*\u6708|(?<!\\d)\\d{1,2}\\s*\u6708\\s*\\d{1,2}\\s*[\u65e5\u53f7]")),
     ("a date", re.compile(r"(?<![A-Za-z])%s\.? %s(?![0-9A-Za-z])|(?<![0-9A-Za-z])%s %s(?![A-Za-z])" % (_MONTH, _DAY, _DAY, _MONTH))),
-    ("a percentage", re.compile(u"\\d\\s*[%％]|百分之")),
+    ("a percentage", re.compile(u"\\d\\s*[%\uff05]|\u767e\u5206\u4e4b")),
     ("a progress word", re.compile(r"(?<![a-z])wip(?![a-z])", re.I)),
-    ("a progress word", re.compile(u"[\\[(（【]\\s*%s\\s*[\\])）】]" % _WORD, re.I)),
-    ("a progress word", re.compile(u"^\\s*%s\\s*%s|%s\\s*%s\\s*[.!。！]?\\s*$" % (_WORD, _SEP_AFTER, _SEP_BEFORE, _WORD), re.I)),
-    ("a progress count", re.compile(u"[\\[(（【]\\s*\\d+\\s*/\\s*\\d+\\s*[\\])）】]|(?<![a-z])step \\d+ of \\d+(?![0-9a-z])", re.I)),
-    ("a progress mark", re.compile(u"[✅✔☑✓]")),
+    ("a progress word", re.compile(u"[\\[(\uff08\u3010]\\s*%s\\s*[\\])\uff09\u3011]" % _WORD, re.I)),
+    ("a progress word", re.compile(u"^\\s*%s\\s*%s|%s\\s*%s\\s*[.!\u3002\uff01]?\\s*$" % (_WORD, _SEP_AFTER, _SEP_BEFORE, _WORD), re.I)),
+    ("a progress count", re.compile(u"[\\[(\uff08\u3010]\\s*\\d+\\s*/\\s*\\d+\\s*[\\])\uff09\u3011]|(?<![a-z])step \\d+ of \\d+(?![0-9a-z])", re.I)),
+    ("a progress mark", re.compile(u"[\u2705\u2714\u2611\u2713]")),
 )
 
 
