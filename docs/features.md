@@ -246,11 +246,19 @@ With OpenCode 2, hover over a conversation's row and click Rename, or right-clic
 
 The model can rename its conversation with `set_title` when you ask it to or when the title no longer fits the work. Only a VS Code window with the conversation open can apply the rename. The window must see that conversation's own `set_title` call, so one conversation cannot rename another. The window removes title marks added by OpenCode Agent Plus and strips extra spaces. It does not shorten the title.
 
-If the title is wider than 32 units, the window rejects it and tells the model how much to shorten it. Each Chinese, Japanese or Korean character counts as two units; any other character counts as one. For a rename the model initiates, the window also rejects dates, percentages and progress words such as "done", "WIP" and "进行中" because they go stale. The model can rename the conversation on its own at most once a day. A rename by its supervisor counts toward that limit.
+When the model tries to rename a conversation on its own, the window refuses the rename in these cases:
 
-The model replaces a title you set only if you ask. OpenCode Agent Plus treats a title as yours if you set it in the Conversations list, the chat tab's menu or the terminal interface. Any other title change that OpenCode Agent Plus did not make counts as yours, except when OpenCode replaces a new conversation's default title. The model can call `set_title` with `suggest` set to `true` to record a suggestion and leave your title in place. It then suggests the title in its reply. OpenCode Agent Plus records the same suggestion only once.
+- The proposed title is wider than 32 units. Each Chinese, Japanese or Korean character counts as two units and each other character counts as one; the window tells the model how much to shorten the title.
+- The proposed title contains a date such as "2026-11-30", "11月30日" or "Nov 30", a percentage, or "WIP". These can go stale.
+- Another progress word, such as "done", "finished" or "进行中", appears in brackets or is set off by a colon, a dash or a bar at the start or end of the proposed title. The window accepts "Show done rows".
+- You set the current title.
+- Less than a day has passed since the model or its supervisor last renamed the conversation.
 
-When you ask for a rename, the model calls `set_title` with `asked` set to `true`. The window accepts the request only if the latest message you typed in that conversation is at most 30 minutes old. Messages a supervisor sent for you do not count. Only the width limit applies to the requested rename, and OpenCode Agent Plus records the title as yours. You have no width limit when you rename from the Conversations list or the chat tab's menu.
+The model can replace a title you set only if you ask. OpenCode Agent Plus treats a title as yours if you set it in the Conversations list, the chat tab's menu or the terminal interface. Any other title change that OpenCode Agent Plus did not make counts as yours, except when OpenCode replaces a new conversation's default title.
+
+The model can call `set_title` with `suggest` set to `true` to record a suggestion and leave your title in place. It then suggests the title in its reply. OpenCode Agent Plus records the same suggestion only once.
+
+When you ask for a rename, the model calls `set_title` with `asked` set to `true`. The window accepts the request only if the latest message you typed in that conversation is at most 30 minutes old. Messages a supervisor sent for you do not count. Only the width limit applies to the requested title, and OpenCode Agent Plus records it as yours. You have no width limit when you rename the conversation from the Conversations list or the chat tab's menu.
 
 OpenCode Agent Plus records who set the title in `<session id>.title.json` and the model's suggested titles in `<session id>.titling.json`. Both files are in `~/.opencode-agent-plus/plans/` on the machine where OpenCode runs. Deleting the conversation removes both files.
 
@@ -329,7 +337,13 @@ Other supervisors that tick the conversation are observers. They only read the c
 observer can act on the conversation only after you agree to let it take over from the lead. Claude Code Plus makes
 another supervisor that ticked the conversation its lead if the current lead's own conversation stays closed or if the
 current lead unticks the supervised conversation or is archived. For an OpenCode Agent Plus conversation, only the lead
-can send messages. Supervisors cannot rename it or open or close its tab.
+can send messages.
+
+A supervisor can rename the conversation through Claude Code Plus, which passes the request through Agent Plus to
+OpenCode Agent Plus. OpenCode Agent Plus refuses the rename and tells the supervisor why if the new title exceeds the
+width limit, you set the current title, or the rename would exceed the limit of one rename a day described in
+[Renaming by the model](#renaming-by-the-model). When a supervisor passes on a rename you asked for, OpenCode Agent Plus
+records the new title as one you set. Supervisors cannot open or close the conversation's tab.
 
 If your OpenCode Agent Plus conversation has a lead and you have work plans on in [Token Mode](#token-mode), Agent Plus
 1.6.0 or later lets the model use `steward_handoff` to send the lead a request that belongs in another conversation.
