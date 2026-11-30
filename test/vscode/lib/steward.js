@@ -242,4 +242,4 @@ async function run(t) {
   }
 }
 
-module.exports = { run, STEWARD, MIDDLE, LEAD };
+module.exports = { run, STEWARD, MIDDLE, LEAD, DOCS, STAND_IN, SET_LIST };

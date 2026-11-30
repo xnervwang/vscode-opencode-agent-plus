@@ -44,6 +44,7 @@ const NEEDS = {
   'model-groups': [],
   prefill: [],
   'supervisor-message': [],
+  'unwatched-wait': [],
   'temp-conversation': [],
   'page-rebuild': [],
 };
