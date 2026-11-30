@@ -359,6 +359,35 @@ a switch says who took over and from whom. If no VS Code window shows the lead's
 tells the model to put questions for you in its work plan. No handoff is sent. If supervisors observe the conversation
 but none leads it, the note says no supervisor watches it, and the model has no `steward_handoff` tool.
 
+If a work plan row is `waiting` and its `waitingOn` is `build`, `someone` or `other`, OpenCode Agent Plus sends the lead
+a message through Agent Plus when your conversation has stopped and nothing is watching for the wait to end. Your
+conversation has stopped when no turn is running and its last message or reply was at least 30 minutes ago.
+
+OpenCode Agent Plus checks that your conversation has no background command or subagent running. On Linux, it also
+checks that no detached command or `opencode run` started by your conversation is still running. On macOS and Windows,
+it checks the other conditions and says in the message that it cannot see detached commands on that system.
+
+The message starts with "Supervisor notice from OpenCode Agent Plus", says it is not from you, and names your
+conversation, the row number and title, and what the row is waiting for. If a command can tell when the wait is over,
+the message asks the lead to have your conversation start one such command in the background and have it exit when the
+wait ends. A background command or subagent can start a new turn when it finishes, so the command can wake your
+conversation without a separate timer or a check by the lead.
+
+If no command can tell when the wait is over, the message asks the lead to have your conversation check once now. If the
+row is waiting for a person to act, it asks the lead to leave the row alone.
+
+Each VS Code window checks the conversations it shows every 5 minutes. The first notice is due after 30 minutes with no
+message or reply. Reminders are due 1, 2 and 4 hours after the first notice. OpenCode Agent Plus sends each notice only
+when your conversation has stopped and nothing is watching. If a reminder comes due while your conversation is working,
+it waits for a later check when those conditions hold. Turns between notices do not restart the count. The 4-hour
+reminder says it is the last one for that row, and no more follow.
+
+If something starts watching, the row leaves `waiting` or `waitingOn` changes to `user`, the count ends without another
+notice. If the row later waits on something outside your conversation again, the count starts again with a first notice.
+OpenCode Agent Plus keeps the count in its global storage, so it continues when you reload the window. If no VS Code
+window shows the lead's conversation or the notice does not arrive, OpenCode Agent Plus does not count it as sent and
+tries again at the next check.
+
 ### Messages from a Supervisor
 
 When your lead supervisor sends a message through Agent Plus, it goes straight into your OpenCode Agent Plus conversation as a user message. It skips the message box, so anything you have typed there stays as you left it. If a turn is running, the message waits in the queue like one you send during a turn. The queued row shows a compass and the supervisor's name, and the message goes to the model when the turn ends.
