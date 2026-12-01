@@ -77,6 +77,8 @@ const toolOfInfo = (info) => {
  *                                 lastUserAt, lastReplyAt }, or null for none; the conversation's own fields otherwise
  *   isLooking(id)                 whether the user sees its panel in a focused window now
  *   locks                         optional, src/host/locks.js
+ *   keepInterrupted(id)           optional: a window reload is about to abort this conversation's running turn, so
+ *                                 record that the turn was interrupted; called only on the disposeAll path
  *   now(), log(line)              optional
  */
 function createSessionManager(deps) {
@@ -212,12 +214,15 @@ function createSessionManager(deps) {
   }
 
   /* Lets go of a conversation here. The backend keeps it; a turn still running is stopped only with `abort`. */
-  function close(id, { abort = false } = {}) {
+  function close(id, { abort = false, keepInterrupted = false } = {}) {
     const e = entries.get(id);
     if (!e) return;
     entries.delete(id);
     e.unsub();
-    if (abort && e.state !== 'stopped') { try { if (typeof e.conversation.abort === 'function') e.conversation.abort(); } catch (_) { /* already stopped */ } }
+    if (abort && e.state !== 'stopped') {
+      if (keepInterrupted && typeof deps.keepInterrupted === 'function') { try { deps.keepInterrupted(id); } catch (_) { /* best effort */ } }
+      try { if (typeof e.conversation.abort === 'function') e.conversation.abort(); } catch (_) { /* already stopped */ }
+    }
     try { if (typeof e.conversation.dispose === 'function') e.conversation.dispose(); } catch (_) { /* already disposed */ }
     if (locks) locks.release(id);
     fire(id);
@@ -271,7 +276,7 @@ function createSessionManager(deps) {
       if (r && typeof r.catch === 'function') r.catch((err) => log(`send to ${id} failed: ${(err && err.message) || err}`));
     },
     /* For the window's shutdown: closes every conversation, aborting running turns when `abort` is set. */
-    disposeAll({ abort = false } = {}) { for (const id of [...entries.keys()]) close(id, { abort }); if (locks) locks.releaseAll(); },
+    disposeAll({ abort = false } = {}) { for (const id of [...entries.keys()]) close(id, { abort, keepInterrupted: abort }); if (locks) locks.releaseAll(); },
     onDidChange: changed.event,
     dispose() { changed.dispose(); },
   };

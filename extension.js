@@ -52,6 +52,7 @@ const { withModelChoice } = require('./src/host/model-choice');
 const { createProviderConfig } = require('./src/host/provider-config');
 const { historyFor } = require('./src/host/history');
 const { ChatEditorProvider } = require('./src/host/chat-editor');
+const { createInterrupted } = require('./src/host/interrupted');
 const { logoFiles, tabIcons } = require('./src/host/logo');
 const marks = require('./src/shared/title-marks');
 const envelope = require('./src/shared/envelope');
@@ -250,9 +251,13 @@ function start(context, log, gate, channel) {
   subs.push(temps);
   const plainTitle = (title) => marks.withoutMarks(title);
   const autoEdit = autoEditing.createAutoEdit({ memo: context.workspaceState });
+  /* A window reload aborts any turn still running here. This keeps a mark so the window that reopens the conversation
+     can tell the user the turn was stopped. */
+  const interrupted = createInterrupted({ store: () => path.join(context.globalStorageUri.fsPath, 'interrupted-turns'), log });
   let manager = null;
   manager = createSessionManager({
     locks,
+    keepInterrupted: (id) => interrupted.save(id),
     makeConversation: async ({ id }) => {
       const inner = made.get(id) || await backend.session(id, folders.has(id) ? { cwd: folders.get(id) } : {});
       made.delete(id);
@@ -775,9 +780,11 @@ function start(context, log, gate, channel) {
     return icons[['working', 'waiting', 'background'].includes(activity) ? activity : 'stopped'];
   };
   let link = null;
+  const interruptedNotice = 'A turn was running in this conversation when the window reloaded, so it was stopped. Send your message again to continue it.';
   const editor = new ChatEditorProvider({
     manager,
     show,
+    reopened: (id) => { if (interrupted.take(id)) noticeTime.info(interruptedNotice); },
     focus: (id) => { if (link) link.focus(id); },
     busy: (id) => takeOver(id),
     ownWindow: (id) => locks.ownWindow(id),
@@ -798,6 +805,7 @@ function start(context, log, gate, channel) {
     const gone = workplan.removePlan(id);
     if (gone.length) log(`deleted the plan files of ${id}: ${gone.join(', ')}`);
     unwatched.forget(id);
+    interrupted.forget(id);
     try {
       if (workplan.removeScratch(id)) log(`deleted the scratch folder of ${id}`);
     } catch (e) { log(`could not delete the scratch folder of ${id}: ${e.message}`); }

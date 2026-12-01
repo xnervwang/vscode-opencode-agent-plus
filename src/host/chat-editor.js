@@ -31,6 +31,8 @@ const page = (text) => `<!DOCTYPE html><html><head><meta charset="utf-8">
  *                            back without asking
  *   label(snapshot)          optional: the tab's title for the conversation's snapshot (its title with an envelope
  *                            while a reply is unread); the title alone otherwise
+ *   reopened(sessionId)      optional: the conversation is now open in this window; called after a reload reopens the
+ *                            tab, so a turn a reload stopped can be told to the user
  *   titleOf(sessionId)       optional: the conversation's title before it is open, or ''
  *   iconFor(activity)        optional: the tab's icon for 'working', 'waiting' or 'stopped' ({ light, dark } Uris),
  *                            or undefined to leave it
@@ -73,6 +75,7 @@ class ChatEditorProvider {
       return;
     }
     manager.attach(id, panel);
+    try { if (this.deps.reopened) this.deps.reopened(id); } catch (_) { /* best effort */ }
     let view = null;
     try { view = this.deps.show(panel, r.entry) || null; } catch (e) {
       this.log(`showing ${id} failed: ${(e && e.stack) || e}`);

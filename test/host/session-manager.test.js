@@ -32,16 +32,18 @@ function setup({ infos = {}, looking = false, alive = () => true, pid = 1000, wi
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'na-sm-'));
   const locks = createLocks({ dir, pid, alive });
   const made = [];
+  const interrupted = [];
   const manager = createSessionManager({
     locks: withLocks ? locks : undefined,
     info: async (id, conv) => { conv.askedFor = id; return id in infos ? infos[id] : { id, cwd: '/work/folder', status: 'idle' }; },
     makeConversation: async ({ id }) => { const c = fakeConversation(); c.id = id; made.push(c); return c; },
     isLooking: () => looking,
+    keepInterrupted: (id) => interrupted.push(id),
     now: () => 5000,
   });
   const changes = [];
   manager.onDidChange((e) => changes.push(e.sessionId));
-  return { manager, locks, made, changes, dir };
+  return { manager, locks, made, changes, interrupted, dir };
 }
 
 test("opens a conversation with the backend's folder and state", async () => {
@@ -240,6 +242,35 @@ test('send goes to the conversation; disposeAll stops running turns when asked',
   assert.deepStrictEqual(locks.held(), []);
   assert.strictEqual(made[0].aborted, 0, 'it was not running');
   assert.strictEqual(made[1].aborted, 1);
+});
+
+test('a window reload records the interrupted turn of a running conversation only', async () => {
+  const { manager, made, interrupted } = setup();
+  await manager.open(A);
+  await manager.open(B);
+  made[1].fire({ type: 'turnStart', at: 1 });
+  manager.disposeAll({ abort: true });
+  assert.deepStrictEqual(interrupted, [B], 'only the conversation with a running turn is recorded');
+});
+
+test('closing a tab with a running turn aborts it but does not record a reload interruption', async () => {
+  const { manager, made, interrupted } = setup();
+  await manager.open(A);
+  made[0].fire({ type: 'turnStart', at: 1 });
+  const p = {};
+  manager.attach(A, p);
+  manager.detach(A, p);
+  assert.strictEqual(made[0].aborted, 1, 'the turn is still stopped');
+  assert.deepStrictEqual(interrupted, [], 'the user closed the tab, so it is not a reload interruption');
+});
+
+test('a disposeAll that does not abort records no interruption', async () => {
+  const { manager, made, interrupted } = setup();
+  await manager.open(A);
+  made[0].fire({ type: 'turnStart', at: 1 });
+  manager.disposeAll();
+  assert.strictEqual(made[0].aborted, 0);
+  assert.deepStrictEqual(interrupted, []);
 });
 
 test('a conversation that fails to start gives its lock back', async () => {
