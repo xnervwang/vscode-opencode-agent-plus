@@ -780,7 +780,7 @@ function start(context, log, gate, channel) {
     return icons[['working', 'waiting', 'background'].includes(activity) ? activity : 'stopped'];
   };
   let link = null;
-  const interruptedNotice = 'A turn was running in this conversation when the window reloaded, so it was stopped. Send your message again to continue it.';
+  const interruptedNotice = 'Reloading the window stopped a turn that was running in this conversation. Send your message again to continue.';
   const editor = new ChatEditorProvider({
     manager,
     show,
