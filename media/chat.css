@@ -16,10 +16,11 @@
   --pill-hover: color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
   --ok: var(--vscode-testing-iconPassed, var(--vscode-charts-green));
   --dock: 680px;
+  --time: var(--muted);
 }
-/* Light themes' descriptionForeground is nearly the text's own colour; grey text is lighter, as in Claude Code. */
+/* Light themes' descriptionForeground is nearly the text's own colour; Claude Code draws only the times lighter. */
 body.vscode-light {
-  --muted: color-mix(in srgb, var(--vscode-descriptionForeground) 70%, var(--page-bg));
+  --time: color-mix(in srgb, var(--vscode-descriptionForeground) 70%, var(--page-bg));
 }
 
 html, body {
@@ -376,7 +377,7 @@ body.vscode-high-contrast .msg.user.supervisor .sup-own {
 .time, .figures {
   font-family: var(--mono);
   font-size: var(--small);
-  color: var(--muted);
+  color: var(--time);
   white-space: nowrap;
 }
 .figures::before {
@@ -387,7 +388,7 @@ body.vscode-high-contrast .msg.user.supervisor .sup-own {
   margin-left: 0.5em;
   font-family: var(--mono);
   font-size: var(--small);
-  color: var(--muted);
+  color: var(--time);
   white-space: nowrap;
 }
 .with-figures .elapsed {
@@ -683,11 +684,12 @@ details.reasoning .md {
 .tool-out pre {
   background: var(--vscode-textCodeBlock-background);
 }
+/* A failed call's output is not set on a fill, as in Claude Code. */
+.tool.state-error .tool-out pre {
+  background: transparent;
+}
 .tool.state-running .tool-state {
   color: var(--vscode-foreground);
-}
-.tool.state-error .tool-state {
-  color: var(--vscode-errorForeground);
 }
 .tool.state-aborted .tool-name, .tool.state-aborted .tool-summary {
   opacity: 0.7;
@@ -790,6 +792,13 @@ details.reasoning .md {
   flex-direction: column;
   gap: 4px;
   margin-top: 8px;
+}
+/* An open permission request's title is a size larger and its answers stand 8px apart, as in Claude Code. */
+.permission:not(.settled) .perm-title {
+  font-size: 1.15em;
+}
+.permission:not(.settled) .perm-actions {
+  gap: 8px;
 }
 .perm-actions button, .q-option {
   display: flex;
@@ -1738,16 +1747,19 @@ body.vscode-high-contrast .ring:not(.high) .fill {
 
 /* ---------- popups over the message box: the / and @ lists, the info box, background work ---------- */
 
+/* The / and @ lists as Claude Code draws its own: no shadow, 7px above the box, rows 28px high. */
 #menu {
   max-height: 260px;
   overflow-y: auto;
-  margin-bottom: 4px;
+  margin-bottom: 7px;
   padding: 4px 0;
   border: 1px solid var(--rule);
   border-radius: 6px;
   background: var(--vscode-editorWidget-background, var(--vscode-input-background));
   color: var(--vscode-editorWidget-foreground, var(--vscode-foreground));
-  box-shadow: 0 4px 16px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.3));
+}
+#menu .menu-item {
+  line-height: 18px;
 }
 #modelMenu {
   margin-bottom: 4px;

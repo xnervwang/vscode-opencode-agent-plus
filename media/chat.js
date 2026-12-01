@@ -359,7 +359,7 @@
     answered: 'Answered',
     dismissed: 'Dismissed',
   };
-  const TOOL_STATE_WORDS = { running: 'Running…', done: '', error: 'Error', aborted: 'Stopped' };
+  const TOOL_STATE_WORDS = { running: 'Running…', done: '', error: '', aborted: 'Stopped' };
   const CHILD_STATE_WORDS = { running: 'Running…', done: 'Done', stopped: 'Stopped', failed: 'Failed' };
   const KEYS = { allowOnce: '1', allowSession: '2', deny: '3' };
 
@@ -1108,7 +1108,9 @@
         const label = item.display && typeof item.display.summary === 'string' ? item.display.summary : '';
         const change = item.change || null;
         const todos = Array.isArray(item.todos) ? item.todos : null;
-        if (TOOL_STATE_WORDS[item.state] || !change) entry.state.textContent = TOOL_STATE_WORDS[item.state] || (result && !todos ? label || `${lines} line${lines === 1 ? '' : 's'}` : '');
+        /* A failed call shows it by its red dot and its output, as in Claude Code: no word, count or change after it. */
+        if (item.state === 'error') entry.state.textContent = '';
+        else if (TOOL_STATE_WORDS[item.state] || !change) entry.state.textContent = TOOL_STATE_WORDS[item.state] || (result && !todos ? label || `${lines} line${lines === 1 ? '' : 's'}` : '');
         else changeLabel(entry.state, change);
         if (entry.change !== change) { entry.change = change; drawChange(entry.diffBox, change); }
         entry.diffBox.hidden = !change;
