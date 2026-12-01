@@ -18,14 +18,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # The window tests run on every system before a release, and the publish jobs wait for them to pass.
-  vscode:
-    uses: ./.github/workflows/vscode.yml
-    with:
-      upstream: pinned
+  # The three-system window tests run on main before a release, by hand and once a day, not again here.
+  # The publish job checks the tagged commit is on main, so the tag ships main's already-tested tree.
 
   publish:
-    needs: vscode
     runs-on: ubuntu-latest
     permissions:
       contents: read

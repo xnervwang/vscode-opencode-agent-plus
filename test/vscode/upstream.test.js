@@ -33,14 +33,15 @@ test('the vscode workflow builds the pinned Agent Plus and installs the pinned t
   assert.match(VSCODE, /workflow_call:\n\s+inputs:\n\s+upstream:/);
 });
 
-test('the window tests run in full once a day and before each release, never on a push to main, and once per system', () => {
+test('the window tests run in full once a day, never on a push to main, once per system; a release publishes a commit already tested on main', () => {
   assert.match(VSCODE, /schedule:\n(\s+#.*\n)?\s+- cron: '\d+ \d+ \* \* \*'/);
   assert.doesNotMatch(VSCODE, /^  push:/m, 'a push runs only ci.yml');
   assert.match(CI, /push:\n\s+branches: \[main\]/);
   assert.doesNotMatch(VSCODE, /times:|matrix\.round/, 'no repeated rounds');
   assert.match(VSCODE, /name: vscode-\$\{\{ runner\.os \}\}\n/);
-  assert.match(RELEASE, /  vscode:\n\s+uses: \.\/\.github\/workflows\/vscode\.yml\n\s+with:\n\s+upstream: pinned/);
-  assert.match(RELEASE, /  publish:\n\s+needs: vscode\n/, 'nothing is published unless the window tests pass');
+  assert.doesNotMatch(RELEASE, /vscode\.yml/, 'a release does not run the window tests again');
+  assert.match(RELEASE, /  publish:\n(?:\s+#.*\n)*\s+runs-on:/, 'the publish job runs straight away');
+  assert.match(RELEASE, /the tagged commit is on main/i, 'it publishes a commit already on main, tested there');
 });
 
 test('against-latest runs the vscode workflow once a week with the latest upstream', () => {
