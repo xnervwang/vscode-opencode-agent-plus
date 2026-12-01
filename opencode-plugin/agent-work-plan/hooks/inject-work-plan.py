@@ -87,7 +87,7 @@ TITLE_HINT = ("If this conversation's title no longer names its work, the retitl
 def managed(path, payload):
     """Whether a lead supervisor manages this conversation: by the supervisors' table in the plan's folder where the
     plugin has steward_table.py, otherwise by the <session id>.steward.json an extension keeps beside the plan (OpenCode
-    Agent Plus writes one naming the lead). False when neither names one or neither can be read."""
+    Agent Plus writes one naming the lead). False when neither names a lead or neither can be read."""
     try:
         import steward_table
         key = steward_table.managed_id(str(payload.get("session_id") or ""))

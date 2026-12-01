@@ -5,9 +5,9 @@
 
 'use strict';
 /*
- * The width of a conversation title, counted the way plan_common.width counts it in the shared Python: a character
- * whose East Asian Width is W or F counts 2, every other one 1, one count per code point. The limit on titles is in
- * this unit, so an extension refuses exactly the titles the shared scripts refuse.
+ * The width of a conversation title, as plan_common.width in the shared Python counts it: a character whose East Asian
+ * Width is W or F counts 2, every other one 1, one count per code point. The limit on titles is in this unit, so that
+ * an extension refuses the titles the shared scripts refuse.
  *
  * build/width-table.py in Agent Plus writes the table below from a Python's unicodedata, and UNICODE is that Python's
  * version. A Python on an older Unicode counts the wide characters assigned since then as 1, so the two counts can
@@ -55,7 +55,6 @@ function wide(cp) {
   return false;
 }
 
-/** The width of `text`: 2 for each wide character, 1 for every other one. */
 function width(text) {
   let n = 0;
   for (const ch of String(text)) n += wide(ch.codePointAt(0)) ? 2 : 1;

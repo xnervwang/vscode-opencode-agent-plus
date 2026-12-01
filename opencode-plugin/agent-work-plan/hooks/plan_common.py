@@ -676,20 +676,20 @@ def peer_turn(plan, payload):
     return bool(turn and turn.get("peer") is True)
 
 
-"""Who set a conversation's title, and what a conversation did as the one choosing titles. docs/protocol.md, "Title
-records", is the format; times in both files are epoch milliseconds, as the extensions write them.
+"""Who set a conversation's title, and the renames and title suggestions a conversation made. docs/protocol.md,
+"Title records", is the format; times in both files are epoch milliseconds, as the extensions write them.
 
 <session id>.title.json beside the plan is written only by the extension that shows the conversation:
 
   {"format": 1, "title": TEXT, "by": "user" | "self" | "supervisor" | "extension", "at": TIME, "steward": ID}
 
-<session id>.titling.json beside it is written only by the scripts here (retitle.py, steward-relay.py), each time whole:
+<session id>.titling.json beside it is written only by the scripts here (retitle.py, steward-relay.py), whole each time:
 
   {"format": 1, "last": {"at": TIME, "kind": "rename" | "suggest", "key": KEY},
    "suggested": [{"key": KEY, "from": TEXT, "to": TEXT, "why": TEXT, "at": TIME}]}
 
-A supervisor's record keeps its latest rename or title suggestion in `last`, and every suggestion it made. A
-conversation no supervisor manages records only the suggestions it made for itself, with its own session id as the key.
+A supervisor's record keeps its latest rename or title suggestion in `last`, and the newest MAX_SUGGESTED suggestions it
+made. A conversation no supervisor manages records only the suggestions it made for itself, with its own session id as the key.
 """
 TITLE_SUFFIX = ".title.json"
 TITLING_SUFFIX = ".titling.json"
@@ -698,9 +698,9 @@ TITLE_BY = ("user", "self", "supervisor", "extension")
 # The widest title a conversation or a supervisor may set, as width() counts it. The extensions apply the same limit to
 # the requests they get, counted by shared/host/text-width.js; a rename typed in a list is not limited.
 TITLE_WIDTH = 32
-# A title the conversation or a supervisor set stands this long before either of them renames it again.
+# After the conversation or a supervisor sets a title, neither renames it again for this long.
 TITLE_EVERY = 24 * 3600
-# A supervisor that renames or suggests a title again within this long is told to ask the user first.
+# A supervisor that renames or suggests a title less than this long after its last one is told to ask the user first.
 TITLE_SOON = 30 * 60
 MAX_SUGGESTED = 50
 
@@ -713,7 +713,7 @@ MAX_SUGGESTED = 50
 #   a progress word: WIP anywhere, and the others in PROGRESS_WORDS only in brackets or set off at the start or end by a
 #     colon, a dash or a bar, since a title such as "Show done rows" names work about progress;
 #   a progress count: a fraction in brackets, (3/5), or "step 3 of 5";
-#   a progress mark: a check mark.
+#   a progress mark: any of four check mark characters.
 # Left out on purpose: blocked, waiting, pending, TODO, fixed and resolved, which name the work in titles such as
 # "Unblocked queue" and "Pending requests".
 _MONTH = (r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?"
@@ -772,8 +772,8 @@ def utc_minute(ms):
 
 
 def read_title(plan):
-    """The title record beside `plan` as {title, by, at, steward}, or None when there is none or it does not parse. A
-    `by` that is none of TITLE_BY reads as "user", the value the extensions give a change they cannot place."""
+    """The title record beside `plan` as {title, by, at, steward}, or None when the file is missing or does not
+    parse. A `by` that is none of TITLE_BY reads as "user", the value the extensions give a change they cannot place."""
     got = _read_object(side_file(plan, TITLE_SUFFIX)) if plan else None
     fmt = got.get("format") if got else None
     if not isinstance(fmt, int) or isinstance(fmt, bool) or fmt < 1:
@@ -784,7 +784,7 @@ def read_title(plan):
 
 
 def read_titling(plan):
-    """The titling record beside `plan`, with an empty one in place of a file that is missing or does not parse."""
+    """Like read_title, for the titling record beside `plan`, with an empty record in place of none."""
     got = _read_object(side_file(plan, TITLING_SUFFIX)) or {}
     last = got.get("last") if isinstance(got.get("last"), dict) else {}
     out = {"format": TITLING_FORMAT, "last": None, "suggested": []}
@@ -798,8 +798,8 @@ def read_titling(plan):
 
 
 def _change_titling(plan, change):
-    """Reads the titling record beside `plan`, lets `change` alter it, and writes it back whole when `change` returns
-    True. Returns what `change` returned. Raises OSError when it cannot be written."""
+    """Reads the titling record, lets `change` alter it, and writes it back whole when `change` returns True. Returns
+    what `change` returned. Raises OSError when it cannot be written."""
     path = side_file(plan, TITLING_SUFFIX)
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with plan_lock(path):
@@ -812,9 +812,9 @@ def _change_titling(plan, change):
 
 
 def note_suggestion(plan, key, was, to, why, now_ms=None, latest=True):
-    """Adds a title suggestion for conversation `key` to the titling record beside `plan` and returns None; when the
-    same `to` is already suggested for `key`, writes nothing and returns that earlier suggestion. With `latest` the new
-    one also becomes the record's `last`."""
+    """Adds a title suggestion for conversation `key` and returns None; when the same `to` is already suggested for
+    `key`, writes nothing and returns that earlier suggestion. With `latest` the new one also becomes the record's
+    `last`."""
     at = int(now_ms if now_ms is not None else time.time() * 1000)
     to = " ".join(str(to).split())
     earlier = []
@@ -832,7 +832,7 @@ def note_suggestion(plan, key, was, to, why, now_ms=None, latest=True):
 
 
 def note_renamed(plan, key, now_ms=None):
-    """Records in the titling record beside `plan` that conversation `key` was just renamed, as its `last`."""
+    """Sets the titling record's `last` to a rename of conversation `key`, at `now_ms` or now."""
     at = int(now_ms if now_ms is not None else time.time() * 1000)
 
     def change(record):
@@ -842,8 +842,7 @@ def note_renamed(plan, key, now_ms=None):
 
 
 def recent_titling(plan, now_ms=None):
-    """Minutes since the latest rename or suggestion in the titling record beside `plan` when that is less than
-    TITLE_SOON ago, else None."""
+    """Minutes since the titling record's `last` when that is less than TITLE_SOON ago, else None."""
     last = read_titling(plan)["last"]
     now = now_ms if now_ms is not None else time.time() * 1000
     if not last or not 0 <= now - last["at"] < TITLE_SOON * 1000:
@@ -890,10 +889,10 @@ def title_plan(session_id, directory=None):
 
 
 def check_title(session_id, title, directory=None, asked=False, now_ms=None):
-    """Why `title` may not be set on conversation `session_id`, whose plan is in `directory`, as a sentence to give the
-    model; None when it may. A rename the user asked for (`asked`) is held only to TITLE_WIDTH. Any other is also
-    refused while the user's title stands or within a day of the last rename by the conversation or a supervisor
-    (title_rule), and for a date, a percentage or a word about progress (STALE)."""
+    """Why `title` may not be set on conversation `session_id`, as a sentence to give the model; None when it may. A
+    rename the user asked for (`asked`) is held only to TITLE_WIDTH. Any other is also refused while the user's title
+    stands or within a day of the last rename by the conversation or a supervisor (title_rule), and for a date, a
+    percentage or a word about progress (STALE). The conversation's plan is in `directory`."""
     rule = None if asked else title_rule(read_title(title_plan(session_id, directory)), now_ms)
     if rule:
         return rule[1]
@@ -936,13 +935,13 @@ def request_retitle(session_id, title, directory=None, via="command", wait=RETIT
     """Asks the extension to rename the conversation `session_id` to `title`, and waits for its answer.
 
     The title goes into the request as given, once check_title has passed it; the host cleans it of runs of white space
-    and of its own marks. `asked` says the user asked for this rename: the request then carries "asked": true, and the
-    window renames only when the user's own latest message there came shortly before.
+    and of its own marks. `asked` marks a rename the user asked for: the request then carries "asked": true, and the
+    window renames only if the user typed a message there shortly before.
 
-    Returns {"outcome", "reason", "title"}. The outcome is the host's: "done" with the title it set, "refused" or
-    "failed". It is "refused" without a request when check_title refuses the title. It is "untaken" when no window took
-    the request within `wait` seconds, and the request is then withdrawn; "unclear" when a window took it but gave no
-    answer within `claimed_wait` seconds more.
+    Returns {"outcome", "reason", "title"}. When a window answers, the outcome is the host's: "done" with the title it
+    set, "refused" or "failed". A title check_title refuses comes back "refused", with no request written. The outcome
+    is "untaken" when no window took the request within `wait` seconds, and the request is then withdrawn; "unclear"
+    when a window took it but gave no answer within `claimed_wait` seconds more.
     """
     def refused(why):
         return {"outcome": "refused", "reason": why, "title": ""}

@@ -1,5 +1,5 @@
 {
-  "core": "dce37588a2dd0db4b5886c06ab991c57b2588360",
+  "core": "1c182641f6c580631c68ff86aaad4a47c4ce9788",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -54,7 +54,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_common.py",
       "from": "shared/plugin/hooks/plan_common.py",
-      "sha256": "24cb2ad2236559fea7de5d35adb33b69460daee8a68bdf5e6611411e89f70b81"
+      "sha256": "7ee4dc35802a4364a38ba5b7d0c1c7ee8b9d5ef01f3b597b22d74379397e0c99"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan-row.py",
@@ -69,7 +69,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/inject-work-plan.py",
       "from": "shared/plugin/hooks/inject-work-plan.py",
-      "sha256": "9e9bcdc39d3aadfeb4507703c9dd984e13be47bd067b845c1114186bd5ce7c26"
+      "sha256": "c76c97b9f2b85adefbdb74621c999159983f1be9cb1257fbf131d12cb8803294"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/resume-work-plan.py",
@@ -119,7 +119,7 @@
     {
       "path": "src/shared/text-width.js",
       "from": "shared/host/text-width.js",
-      "sha256": "d160b9fa419e3f866c00d8960ed37786b5dc9b41ba84be78d145ba37f0007abb"
+      "sha256": "ebe48e7328bfdedefd2e53c8a73a1138177a06f20e6ef2a75ba79f2cca3d4680"
     },
     {
       "path": "media/plan-bar.js",
@@ -135,7 +135,7 @@
       "path": "opencode-plugin/skills/retitle/SKILL.md",
       "from": "shared/plugin/skills/retitle/SKILL.md",
       "fill": "shared/plugin/opencode/retitle-skill.txt",
-      "sha256": "dc4086ee14ca61017d535a5ed8c3f173fb821df90690174e242fc1b6223ed8f9"
+      "sha256": "517bed46f89dfef6504b762e0c6da60097f73c0167b2c7aa141656d937ea9ddf"
     }
   ]
 }
