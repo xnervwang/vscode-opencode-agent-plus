@@ -254,8 +254,8 @@ function start(context, log, gate, channel) {
   subs.push(temps);
   const plainTitle = (title) => marks.withoutMarks(title);
   const autoEdit = autoEditing.createAutoEdit({ memo: context.workspaceState });
-  /* A window reload aborts any turn still running here. This keeps a mark so the window that reopens the conversation
-     can tell the user the turn was stopped. */
+  /* Closing or reloading the window aborts any turn still running here. This keeps a mark so the window that reopens
+     the conversation can tell the user the turn was stopped. */
   const interrupted = createInterrupted({ store: () => path.join(context.globalStorageUri.fsPath, 'interrupted-turns'), log });
   let manager = null;
   manager = createSessionManager({
@@ -785,7 +785,7 @@ function start(context, log, gate, channel) {
     return icons[['working', 'waiting', 'background'].includes(activity) ? activity : 'stopped'];
   };
   let link = null;
-  const interruptedNotice = 'Reloading the window stopped a turn that was running in this conversation. Send your message again to continue.';
+  const interruptedNotice = 'Closing or reloading the window stopped a turn that was running in this conversation. Send your message again to continue.';
   const editor = new ChatEditorProvider({
     manager,
     show,

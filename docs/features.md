@@ -193,7 +193,7 @@ A subagent or background command finishing can trigger a new turn. The page show
 
 ### Detached Commands
 
-On Linux, the pill also counts detached commands: commands the conversation started that keep running after they leave OpenCode, such as a command started with `nohup … &`. The pill lists detached commands separately, before commands running inside OpenCode. For example, `1 detached · 1 command` means one command is still running after leaving OpenCode and one is running inside it. In the `Agent map`, each detached command has a card under `Work left running`. Its title is the command line, and its second line reads `detached · pid <number> · started <time>, <age> ago`. Hover over the card for the full command line.
+On Linux, the pill also counts detached commands: commands the conversation started that keep running after they leave OpenCode, such as a command started with `nohup … &`. The pill lists detached commands separately, before commands running inside OpenCode. For example, `1 detached · 1 command` means one command is still running after leaving OpenCode and one is running inside it. In the `Agent map`, each detached command has a card under `Work left running`. Its title is the command line, and its second line reads `detached · pid <number> · started <time>, <age> ago`. Hover over the card for the command line, up to its first 300 characters.
 
 On Linux, the map also shows each `opencode run` that the conversation started and that is still running, whether it runs inside a command or was detached with `nohup … &`. The pill counts these runs separately, for example `1 opencode run`. Each card shows the session title, or the command line until the session is known. Its second line reads `opencode run · pid <number> · started <time>, <age> ago`. Hover over the card for the session ID and command line. If the run names a session with `-s`, the card uses that session. Otherwise, it uses the first session created in the run's folder between just before the run started and one minute after it started. You can click the card to open the session only after the run finishes. The detached count excludes the `opencode run` process, any command that wraps it (such as `nohup sh -c 'opencode run …'`), and any processes the run starts.
 
@@ -306,7 +306,7 @@ Each chat tab shows the OpenCode mark as its icon. The icon has a green dot whil
 
 On OpenCode 2, you can choose `OpenCode Agent Plus: Rename Conversation` from the tab's context menu or the `...` menu in the editor title bar. For `OpenCode Agent Plus: Fork Conversation`, see [Forking](#forking).
 
-When you close a conversation's last tab, any running turn stops. Tabs you leave open return when you reload the window.
+When you close a conversation's last tab, any running turn stops. Tabs you leave open return when you reload the window. If closing or reloading the window stopped a running turn, a notice says so when the conversation opens again within 10 minutes.
 
 A conversation can be open in only one VS Code window at a time. If you open it in a second window, choose "Take over here" in the notification. The first window stops any running turn and closes the conversation. If it hasn't released the conversation within 10 seconds, you can choose "Take over anyway". Reloading the first window takes the conversation back without asking.
 

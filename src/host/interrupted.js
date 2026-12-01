@@ -4,12 +4,12 @@
 
 'use strict';
 /*
- * Reloading the window closes every conversation open here, and a turn still running is aborted, which cancels it on
- * the OpenCode backend. Nothing then tells the user their turn was stopped. This records which conversations had a
- * running turn when the window closed, so the window that reopens one can tell the user. The record is kept in
- * <store>/<id>.json in this extension's global storage, so a reload or another window carries it over. One older than
- * KEEP_MS is ignored: a reload reopens a conversation within seconds, so a stale record no longer matches what the
- * user sees.
+ * Closing or reloading the window closes every conversation open here, and a turn still running is aborted, which
+ * cancels it on the OpenCode backend. Nothing then tells the user their turn was stopped. This records which
+ * conversations had a running turn when the window closed, so the window that reopens one can tell the user. The record
+ * is kept in <store>/<id>.json in this extension's global storage, so a reload or another window carries it over. One
+ * older than KEEP_MS is ignored: a reload reopens a conversation within seconds, so a stale record no longer matches
+ * what the user sees.
  *
  *   <store>/<id>.json   { format: 1, at }
  */

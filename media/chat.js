@@ -1626,7 +1626,7 @@
     working: 'Work this conversation started is still running · Click to open the agent map' };
   const SUBS_NOTE = 'The subagents this conversation runs. Click one to show it in the conversation.';
   const WORK_NOTE = 'Work this conversation started that is still running after its turn: commands OpenCode moved to the '
-    + 'background, commands that left OpenCode, and opencode runs. A card\'s hover text is its whole command line.';
+    + 'background, commands that left OpenCode, and opencode runs. A card\'s hover text is its command line, up to its first 300 characters.';
   const STOP_TIP = 'Stop it and what it started: SIGTERM, then SIGKILL for what is still running 3 seconds later.';
   const NO_STOP = {
     subagent: 'OpenCode cannot stop one subagent on its own; stopping the turn stops its subagents.',

@@ -77,8 +77,9 @@ const toolOfInfo = (info) => {
  *                                 lastUserAt, lastReplyAt }, or null for none; the conversation's own fields otherwise
  *   isLooking(id)                 whether the user sees its panel in a focused window now
  *   locks                         optional, src/host/locks.js
- *   keepInterrupted(id)           optional: a window reload is about to abort this conversation's running turn, so
- *                                 record that the turn was interrupted; called only on the disposeAll path
+ *   keepInterrupted(id)           optional: the window is closing or reloading and is about to abort this
+ *                                 conversation's running turn, so record that the turn was interrupted; called only on
+ *                                 the disposeAll path
  *   now(), log(line)              optional
  */
 function createSessionManager(deps) {
