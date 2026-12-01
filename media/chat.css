@@ -399,18 +399,18 @@ body.vscode-high-contrast .msg.user.supervisor .sup-own {
 }
 
 
-/* The rows of a reply: a dot on a line down the left side, the time first. */
+/* The rows of a reply: a dot on a line down the left side, the time first. They stand as far apart as Claude Code's. */
 .tl {
   position: relative;
   display: flow-root;
-  padding: 8px 0 8px 30px;
+  padding: 13px 0 13px 30px;
 }
 .tl::before {
   content: '';
   position: absolute;
   z-index: 1;
   left: 9px;
-  top: 14px;
+  top: 19px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -444,10 +444,10 @@ body.vscode-high-contrast .msg.user.supervisor .sup-own {
   50% { opacity: 0.35; }
 }
 .msg.reply.tl {
-  padding-top: 16px;
+  padding-top: 21px;
 }
 .msg.reply.tl::before {
-  top: 22px;
+  top: 27px;
 }
 
 .md > :first-child {
