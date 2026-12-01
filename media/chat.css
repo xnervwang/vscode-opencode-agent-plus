@@ -367,7 +367,9 @@ body.vscode-high-contrast .sup-badge:hover {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+/* Without a fill there is nothing to pad, and the padding would set the sentences off from the lines around them. */
 body.vscode-high-contrast .msg.user.supervisor .sup-own {
+  padding: 0;
   text-decoration: underline dashed var(--sup);
   text-underline-offset: 3px;
 }
@@ -1716,6 +1718,14 @@ body.vscode-high-contrast .send-btn {
 .ring.high .fill {
   stroke: var(--vscode-editorWarning-foreground);
 }
+/* High contrast themes draw the widget border in their bright contrast colour, which would make the track brighter
+   than the arc; there the track is a faint mix of the text colour and the arc is the text colour. */
+body.vscode-high-contrast .ring .track {
+  stroke: color-mix(in srgb, var(--vscode-foreground) 25%, var(--page-bg));
+}
+body.vscode-high-contrast .ring:not(.high) .fill {
+  stroke: var(--vscode-foreground);
+}
 .ring-label {
   display: none;
 }
@@ -2526,16 +2536,30 @@ button.fork .codicon {
 
 
 /* In a narrow box the context pill and the mode pill give way before the row of buttons wraps:
-   their flex basis is 0, and they take nearly all the room that is left, up to their own width. */
+   their flex basis is 0, and they take nearly all the room that is left, up to their own width. The mode pill gives
+   way inside the group it shares with the send and stop buttons; the group keeps them together at the right end, on
+   the second row too when the row wraps. Its 94px are the mode pill's 64px and the send button. */
 #tools .ctx-pill {
   flex: 100 1 0;
   min-width: 64px;
   max-width: max-content;
 }
-#tools .mode-pick {
+#tools .send-group {
   flex: 100 1 0;
-  min-width: 64px;
+  min-width: 94px;
   max-width: max-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+#tools .send-group:has(#mode[hidden]) {
+  flex: none;
+  min-width: 0;
+}
+#tools .mode-pick {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
 }
 #tools .mode-pick select {

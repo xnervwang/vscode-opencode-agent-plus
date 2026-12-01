@@ -340,7 +340,8 @@ class ChatPanel {
     const tri = (d) => `<path d="${d}" fill="currentColor"/>`;
     const chevron = (d) => `<path d="${d}" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
     /* Each svg carries its own size and fill: drawn before chat.css applies, one without them fills the page's
-       width with a black disc. */
+       width with a black disc. The send button starts dimmed; the page script lights it once there is something to
+       send. */
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -386,9 +387,9 @@ ${icons}<link rel="stylesheet" href="${media('chat.css')}">
         <button id="infoBtn" class="tool-btn" type="button" title="About this conversation" hidden>&#8505;</button>
         <button id="subBtn" class="pill toggle" type="button" aria-pressed="false" hidden>Subagents</button>
         <button id="sound" class="tool-btn" type="button" hidden></button>
-        <label class="mode-pick">${icon('robot')}<select id="mode" class="option" hidden></select></label>
+        <span class="send-group"><label class="mode-pick">${icon('robot')}<select id="mode" class="option" hidden></select></label>
         <button id="stop" class="send-btn" type="button" title="Stop (Esc)" aria-label="Stop" hidden><span class="stop-mark" aria-hidden="true"></span></button>
-        <button id="send" class="send-btn" type="submit" title="Send (Enter)" aria-label="Send">${icon('arrow-up')}</button>
+        <button id="send" class="send-btn empty" type="submit" title="Send (Enter)" aria-label="Send">${icon('arrow-up')}</button></span>
       </div>
     </form>
   </div>

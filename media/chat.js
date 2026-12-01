@@ -298,6 +298,8 @@
   const ringLabel = el('span', 'ring-label');
   ring.appendChild(ringLabel);
   const RING = 2 * Math.PI * 6;
+  /* The fill's round caps reach half its 2.5px stroke past each end of the dash. */
+  const RING_CAPS = 2.5;
   const MAX_IMAGES = 8;
   const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
   const BASE_PLACEHOLDER = 'Ask OpenCode…';
@@ -1546,7 +1548,10 @@
     placeholder();
 
     const pct = typeof h.contextPct === 'number' ? Math.max(0, Math.min(100, h.contextPct)) : null;
-    ringFill.setAttribute('stroke-dasharray', `${pct == null ? 0 : (pct / 100) * RING} ${RING}`);
+    /* The dash is shorter than the share by the caps, so a nearly full window still leaves its gap. A dash of length 0
+       would still draw its caps as a dot, so with nothing used the fill is hidden. */
+    ringFill.setAttribute('stroke-dasharray', `${pct ? Math.max(0, (pct / 100) * RING - RING_CAPS) : 0} ${RING}`);
+    ringFill.style.visibility = pct ? '' : 'hidden';
     ring.classList.toggle('high', pct != null && pct >= 85);
     /* An outline once 15% of the window or less is left, as Claude Code Plus draws its meter. */
     ring.classList.toggle('low', C.ringLow(pct));

@@ -1369,6 +1369,27 @@ async function main() {
             await shot('11c-selection', { features: ['selection button'],
               expect: 'The editor is split: colours.txt on the right with line 2 selected; in the chat, in the row of buttons under the message box, a pill "colours.txt:2" with a selection icon, and inside the box a chip "Selection colours.txt:2" with a × button.',
               part: '#workbench\\.parts\\.editor' });
+            /* In a message box 400, 500 and 600px wide, with the selection pill in the row of buttons, the send button stays
+               at the right end of the row, right after the mode pill, also when the row wraps. The side bar is closed
+               meanwhile, so that the chat beside the editor is wide enough for the widest box. */
+            const sideShown = await page.evaluate(() => { const s = document.getElementById('workbench.parts.sidebar'); return !!s && s.offsetWidth > 0; });
+            if (sideShown) await call('await vscode.commands.executeCommand("workbench.action.closeSidebar"); return true;').catch(() => {});
+            const sendEnds = [];
+            for (const width of [400, 500, 600]) {
+              await chat.evaluate((px) => document.documentElement.style.setProperty('--dock', `${px}px`), width);
+              await sleep(400);
+              sendEnds.push(await chat.evaluate((px) => {
+                const at = (el) => el.getBoundingClientRect();
+                const box = at(document.getElementById('composer')), tools = at(document.getElementById('tools'));
+                const send = at(document.getElementById('send')), mode = at(document.querySelector('.mode-pick'));
+                return { width: px, box: Math.round(box.width), fromRight: Math.round(box.right - send.right), fromBottom: Math.round(tools.bottom - send.bottom),
+                  afterMode: Math.round(send.left - mode.right), rowHeight: Math.round(tools.height) };
+              }, width));
+            }
+            await chat.evaluate(() => document.documentElement.style.removeProperty('--dock'));
+            if (sideShown) await call('await vscode.commands.executeCommand("workbench.action.toggleSidebarVisibility"); return true;').catch(() => {});
+            check(sendEnds.every((e) => Math.abs(e.box - e.width) <= 4 && e.fromRight <= 8 && e.fromBottom <= 8 && e.afterMode >= 0 && e.afterMode <= 8),
+              'in a message box 400, 500 and 600px wide the send button is at the right end of the row of buttons, after the mode pill', sendEnds);
             await turn('What colour of the day does the attached selection name? One word, no tools.', '11d');
             const dayColour = await lastReply();
             check(/magenta/i.test(dayColour) && (await lastUserChips()).some((c) => /colours\.txt:2/.test(c)), 'the model answers from the selection sent with the message', { dayColour });
