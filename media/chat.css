@@ -16,11 +16,13 @@
   --pill-hover: color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
   --ok: var(--vscode-testing-iconPassed, var(--vscode-charts-green));
   --dock: 680px;
-  --time: var(--muted);
+  --faint: var(--muted);
 }
-/* Light themes' descriptionForeground is nearly the text's own colour; Claude Code draws only the times lighter. */
+/* In a light theme grey text keeps descriptionForeground, which can be the text's own colour, as Claude Code draws a
+   tool's arguments and a choice's description; the times, the effort, a thinking row and how a subagent ended are a
+   step lighter. */
 body.vscode-light {
-  --time: color-mix(in srgb, var(--vscode-descriptionForeground) 70%, var(--page-bg));
+  --faint: color-mix(in srgb, var(--vscode-descriptionForeground) 70%, var(--page-bg));
 }
 
 html, body {
@@ -377,7 +379,7 @@ body.vscode-high-contrast .msg.user.supervisor .sup-own {
 .time, .figures {
   font-family: var(--mono);
   font-size: var(--small);
-  color: var(--time);
+  color: var(--faint);
   white-space: nowrap;
 }
 .figures::before {
@@ -388,7 +390,7 @@ body.vscode-high-contrast .msg.user.supervisor .sup-own {
   margin-left: 0.5em;
   font-family: var(--mono);
   font-size: var(--small);
-  color: var(--time);
+  color: var(--faint);
   white-space: nowrap;
 }
 .with-figures .elapsed {
@@ -557,7 +559,7 @@ body.vscode-high-contrast .msg.user.supervisor .sup-own {
 
 /* Thinking: one grey row that opens to the reasoning. */
 details.reasoning {
-  color: var(--muted);
+  color: var(--faint);
 }
 details.reasoning > summary {
   display: block;
@@ -1144,7 +1146,7 @@ body.hide-subagents .sub-fold .child {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--muted);
+  background: var(--faint);
 }
 .child.state-running .child-head::before {
   background: var(--ok);
@@ -1168,10 +1170,11 @@ body.hide-subagents .sub-fold .child {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* How a subagent ended, small and a step lighter, as Claude Code writes it under its Agent row. */
 .child-state {
   flex: none;
   font-size: var(--small);
-  color: var(--muted);
+  color: var(--faint);
 }
 .child-state::before {
   content: '· ';
@@ -1650,8 +1653,9 @@ button.pill:hover, .pill:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The effort a step lighter than the model, or in a light theme the two words would read as one name. */
 .model-pill #effort {
-  color: var(--muted);
+  color: var(--faint);
   max-width: 80px;
 }
 .mode-pick {
