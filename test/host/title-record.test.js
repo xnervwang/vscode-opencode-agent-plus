@@ -71,7 +71,7 @@ test("on every example, the word list agrees with stale_in in the shared scripts
   const all = [...STALE, ...KEPT];
   const r = cp.spawnSync(python, ['-B', '-c', 'import json, sys; sys.path.insert(0, sys.argv[1]); import plan_common as C; '
     + 'print(json.dumps([C.stale_in(t) for t in json.loads(sys.argv[2])], ensure_ascii=False))', HOOKS, JSON.stringify(all)],
-  { encoding: 'utf8', env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
+  { encoding: 'utf8', env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' } });
   assert.equal(r.status, 0, r.stderr);
   const want = JSON.parse(r.stdout).map((s) => (s ? `the title has ${JSON.stringify(s[1])}, ${s[0]}, which goes stale; name the work instead` : ''));
   assert.deepEqual(all.map((t) => titles.checkWords(t)), want);
