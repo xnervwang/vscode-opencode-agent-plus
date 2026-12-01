@@ -353,7 +353,8 @@ async function run(ctx) {
   const both = await until(() => f.evaluate(() => { const v = document.getElementById('input').value; return /@notes\.txt\b/.test(v) && /@codeword\.txt\b/.test(v) ? v : null; }), 10000);
   const folderSaid = (await told()).some((w) => /A folder cannot be added/.test(w));
   check(!!both && folderSaid, 'several files picked in the Explorer go in together; a folder is refused with a message saying why', { both, folderSaid });
-  await call('await vscode.commands.executeCommand("workbench.action.closeSidebar"); return true;').catch(() => {});
+  /* The refusal's notification would stay over the window in the pictures of the steps that follow. */
+  await call('await vscode.commands.executeCommand("notifications.clearAll"); await vscode.commands.executeCommand("workbench.action.closeSidebar"); return true;').catch(() => {});
   await clearBox(f);
 
   // 11h. Fix with OpenCode Agent Plus among the quick fixes of a JSON error: a draft after the text already in the box.
@@ -394,6 +395,10 @@ async function run(ctx) {
     await conf('showFixActions', undefined);
   }
   if (f) await clearBox(f);
+  /* broken.json's error would stay in the status bar's count of problems for the rest of the run. */
+  await call(`const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => t.input instanceof vscode.TabInputText && t.input.uri.fsPath === arg);
+    await vscode.window.tabGroups.close(tabs); return true;`, broken).catch(() => {});
+  fs.rmSync(broken, { force: true });
 
   // 11i. A process with the conversation's OPENCODE_SESSION_ID outside OpenCode shows as detached in the agent map, and
   // its Stop button ends it (Linux).

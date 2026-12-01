@@ -39,7 +39,7 @@ const THEMES = { dark: 'Default Dark Modern', light: 'Default Light Modern' };
  */
 const STATES = [
   { name: 'slash', themes: ['dark'], lower: true,
-    expect: 'The message box holds "/" and right above it a list of commands as wide as the box, the first row highlighted.' },
+    expect: 'The message box holds "/" and right above it a list of commands as wide as the box; on the right the row Enter picks is highlighted.' },
   { name: 'at', themes: ['dark'], lower: true,
     expect: 'The message box holds "@" and right above it a list of files as wide as the box, each with a file icon, the first row highlighted.' },
   { name: 'permission', themes: ['dark', 'light'],
@@ -47,15 +47,15 @@ const STATES = [
   { name: 'reply', themes: ['dark', 'light'],
     expect: 'Your messages as full-width boxes with a coloured bar down the left edge and a small grey time before the text; every row of a reply hangs on a thin line down the left with a dot and starts with its small grey time; on the last row of each reply the turn\'s figures (a duration, ctx, cost, model) follow that time.' },
   { name: 'conversation', themes: ['dark', 'light'],
-    expect: 'A turn with a thinking row, rows of text, and tool rows: each tool row has its time on a line of its own, then the tool\'s name in bold and what it was called with in grey; one tool is opened to a framed box with an IN row and an OUT row in a monospaced font.' },
+    expect: 'A turn with a thinking row, rows of text, and tool rows: each tool row has its time on a line of its own, then the tool\'s name in bold and what it was called with; one tool is opened to a framed box with an IN row and an OUT row in a monospaced font. On the right the last thinking row is opened to its text.' },
   { name: 'question', themes: ['dark', 'light'],
-    expect: 'A question from the model, framed in the focus colour, right above (or in place of) the message box: the question, each choice a row with a round button, its label and a grey description, a box for typing your own answer, and a Submit button.' },
+    expect: 'A question from the model, framed in the focus colour, right above (or in place of) the message box: the question, each choice a row with a round button, its label and a description, and a Submit button; on the right also a box for typing your own answer.' },
   { name: 'subagent', themes: ['dark', 'light'],
     expect: 'A subagent\'s call as a tool row. Its framed box shows what the subagent was asked after IN; how the subagent ended is below the box, with a small dot, and the reply follows.' },
   { name: 'error', themes: ['dark'],
     expect: 'A tool call that failed: a red dot on its row, and its framed box with the command after IN and the error after OUT.' },
   { name: 'running', themes: ['dark', 'light'],
-    expect: 'A turn still running: the last tool row has no end time, a line with a spinning mark shows the turn is still working, the message box\'s placeholder offers to queue another message, and the button at the right end of its row is a filled square to stop.' },
+    expect: 'A turn still running: a line with a spinning mark shows the turn is still working, the message box\'s placeholder offers to queue another message, and the button at the right end of its row is a filled square to stop. On the right the turn has a tool row with no end time yet.' },
 ];
 
 module.exports = { STATES, TABS, LOWER, THEMES };
@@ -75,6 +75,7 @@ const OFFICIAL = path.resolve(flag('--official', path.join(HERE, 'look-alike')))
 const ONLY = args.filter((a) => STATES.some((s) => s.name === a));
 const need = (name) => require(DEPS ? path.join(DEPS, 'node_modules', name) : name);
 const { open, until, sleep, frameWith } = require('./lib/window');
+const { stepLog } = require('./lib/step-log');
 
 function cleanEnv(home, extra) {
   const env = { ...process.env };
@@ -144,6 +145,7 @@ async function main() {
 
   const w = await open({ exe: EXE, profile: p, env, playwright, log: path.join(OUT, 'vscode.log') });
   const { page, call } = w;
+  const logSince = stepLog({ page, call, logs: path.join(p.user, 'logs'), id: ID });
   const steps = [];
   let previous = null;
   let failed = 0;
@@ -197,6 +199,8 @@ async function main() {
         let note = '';
         try { await acts[s.name](); } catch (e) { note = `the state could not be reached: ${e.message.split('\n')[0]}`; }
         if (!wanted.includes(s)) continue;
+        /* Read before the notifications are cleared, so that look.json still names them. */
+        const log = await logSince();
         await call('await vscode.commands.executeCommand("notifications.clearAll"); return true;').catch(() => {});
         await page.mouse.move(2, 450);
         await sleep(500);
@@ -215,7 +219,7 @@ async function main() {
         steps.push({ name: `${theme}-${s.name}`, features: ['look alike Claude Code', s.name],
           expect: `${THEMES[theme]} theme. The left half is Claude Code's panel, the right half this extension's chat page, in the same state. Judge by LOOK-ALIKE.md how alike they look. Both halves should show: ${s.expect}`,
           unchanged: null, image: path.basename(image), full: path.basename(full), previous: previous ? path.basename(previous) : null,
-          width: made.width, height: made.height, log: [], official: { file: `${theme}/${s.name}.jpg`, claudeCode: official.claudeCode, claudeCodePlus: official.claudeCodePlus },
+          width: made.width, height: made.height, log, official: { file: `${theme}/${s.name}.jpg`, claudeCode: official.claudeCode, claudeCodePlus: official.claudeCodePlus },
           ...(note ? { note } : {}) });
         if (note) { failed++; console.log(`  FAIL  ${theme}-${s.name}: ${note}`); } else console.log(`  ok    ${theme}-${s.name}`);
         previous = full;

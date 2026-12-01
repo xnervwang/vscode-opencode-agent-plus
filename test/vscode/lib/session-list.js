@@ -68,14 +68,24 @@ function create({ page, call, until, sleep }) {
   h.notice = () => h.sl.evaluate(() => [...document.querySelectorAll('.sl-notice')].filter((n) => n.offsetParent).map((n) => ({ text: n.querySelector('.sl-note-text').textContent,
     buttons: [...n.querySelectorAll('.sl-note-btn')].map((b) => b.textContent) })));
   h.box = () => page.locator(SIDEBAR);
-  /* A row's hover box stays up until the pointer leaves the row inside the list, so the pointer goes to the empty
-     bottom of the list first, then out of the window's way. */
+  /* A row's hover box stays up until the pointer leaves the row inside the list, so the pointer goes first to a spot
+     of the list's page with no row, heading, button or chip under it, found from the bottom up, since a full list
+     reaches the bottom, then out of the window's way. */
   h.away = async () => {
-    const b = await h.box().boundingBox().catch(() => null);
-    if (b) { await page.mouse.move(b.x + b.width / 2, b.y + b.height - 12); await sleep(400); }
+    const frame = h.sl ? await h.sl.frameElement().then((e) => e.boundingBox()).catch(() => null) : null;
+    const spot = frame ? await h.sl.evaluate(() => {
+      const busy = (e) => !e || !!e.closest('.sl-row, .sl-hover, .sl-head, .sl-chip, .sl-new, .sl-notice, button, input, a');
+      const x = Math.round(document.documentElement.clientWidth / 2);
+      for (let y = document.documentElement.clientHeight - 4; y > 0; y -= 4) if (!busy(document.elementFromPoint(x, y))) return { x, y };
+      return null;
+    }).catch(() => null) : null;
+    if (spot) { await page.mouse.move(frame.x + spot.x, frame.y + spot.y); await sleep(400); }
     await page.mouse.move(5, 5);
     await sleep(200);
   };
+  /* Agent Plus tells about a conversation waiting for a permission in a notification, which would cover part of the
+     window in the pictures. */
+  h.quiet = () => call('await vscode.commands.executeCommand("notifications.clearAll"); return true;').catch(() => {});
   /* Whether the list's page has been drawn in the light or dark theme. */
   h.themed = (light) => until(() => h.sl.evaluate((l) => document.body.classList.contains(l ? 'vscode-light' : 'vscode-dark'), light), 15000);
   h.frontId = () => call('const t = vscode.window.tabGroups.activeTabGroup.activeTab; return t && t.input instanceof vscode.TabInputCustom ? t.input.uri.path.split("/")[1] : "";');
@@ -109,7 +119,7 @@ async function empty(ctx) {
   check(!!rows, 'with no conversation yet, it has no OpenCode rows', rows);
   await h.away();
   await shot('01-sessions-empty', { features: ['session list', 'empty list'],
-    expect: 'The side bar shows Agent Plus\'s session list with nothing in it yet: at the top a New bar (an agent logo with a caret, then New in tab and New in sidebar), a row of chips All, Open, Running and Needs you, and no conversation rows; no error and no notice.',
+    expect: 'The side bar shows Agent Plus\'s session list with nothing in it yet: at the top a New bar (an agent logo with a caret, then New in tab and New in sidebar, and at its right end an hourglass button for a temporary conversation), the chips All, Open, Running, Needs you and Pinned, which may wrap to a second line, and no conversation rows; no error and no notice.',
     part: SIDEBAR });
 }
 
@@ -182,6 +192,7 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     check(!!dots && [green, ring, permission, redRing].every((id) => h.find(dots, id, 'ungrouped').stripe === 'elsewhere') && !h.find(dots, red, 'ungrouped').dim,
       'the four open in the other VS Code window are dimmed with the outlined stripe, their dots kept; the one not open anywhere is not dimmed');
     await h.collapse('Recently closed').catch(() => {});
+    await h.quiet();
     await h.away();
     await shot('06-sessions-dark', { features: ['session list', 'state dots', 'row stripes'],
       expect: `Agent Plus's session list in the dark theme with OpenCode conversations in UNGROUPED, each row starting with the OpenCode mark (an upright rectangular frame whose lower inner half is fainter): "${T.green}" with a filled green dot at the logo's top right, "${T.ring}" with a hollow green ring, "${T.permission}" with a filled red dot, "${T.red}" with a filled red dot, "${T.redRing}" with a hollow red ring. The conversation open here has a solid dark blue stripe at its start and a blue tint behind it; the four open in another window have an outlined stripe and greyed title and logo, their dots not greyed.`,
@@ -189,6 +200,7 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     await shot('06a-sessions-elsewhere', { features: ['open elsewhere'],
       expect: `A close view of the list. The rows "${T.green}", "${T.ring}", "${T.permission}" and "${T.redRing}" stand out as open somewhere else at a glance: an outlined stripe at the row's start and a greyed title and logo, while "${T.red}" and the conversation open here are not greyed. Judge whether that mark is noticeable without being told to look for it.`,
       part: SIDEBAR });
+    await h.quiet();
     await h.row(green).hover();
     const tip = await until(async () => { const t = await h.hover(); return t.includes(OTHER) && t; }, 6000);
     check(!!tip && tip.includes(green), 'the hover of one open in another window names that window and the session id', tip || await h.hover());
@@ -201,6 +213,7 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     if (setTheme) {
       check(await setTheme('Default Light Modern', 'vs') && !!await h.themed(true), 'the window and the list switch to the light theme');
       await h.wait((r) => (h.find(r, green, 'ungrouped') || {}).dot === 'green', 10000);
+      await h.quiet();
       await h.away();
       await shot('06c-sessions-light', { features: ['session list', 'light theme'],
         expect: 'The same list in the light theme: dark text on a light background, the OpenCode marks drawn dark on the light rows, the five dots in the same colours as in the dark theme, the stripes visible and the four rows open elsewhere still greyed.',
@@ -211,6 +224,7 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     const narrow = await h.width(230);
     const fits = await h.sl.evaluate(() => [...document.querySelectorAll('.sl-row')].filter((r) => r.offsetParent).every((r) => r.scrollWidth <= r.clientWidth + 1));
     check(narrow > 0 && narrow <= 260 && fits, 'in a narrow side bar the rows still fit their width', { wide, narrow, fits });
+    await h.quiet();
     await h.away();
     await shot('06d-sessions-narrow', { features: ['narrow side bar'],
       expect: 'The list in a narrow side bar of about 230 pixels: long titles end in an ellipsis, the relative time stays at the right, the logos and dots are whole, nothing overlaps.',
@@ -300,6 +314,7 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
       expect: 'A RECENTLY CLOSED section with a clock icon near the top of the list, expanded, listing OpenCode conversations whose tabs closed in this window, the latest first, each with "closed now" or "closed Nm" at the right and a solid grey stripe at its start; their rows in Ungrouped have that stripe too.',
       part: SIDEBAR });
     await h.row(permission, 'closed').click();
+    await h.away();
     check(!!await until(async () => ((await h.frontId()) === permission) || null, 15000), 'a row of Recently closed opens that conversation again in a tab');
     await h.close(permission);
     await sleep(500);
@@ -326,8 +341,9 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     await page.keyboard.type('permission');
     const searched = await h.wait((r) => { const s = r.filter((x) => x.shown && x.section !== 'closed'); return s.length === 1 && s[0].id === permission; }, 10000);
     check(!!searched, 'Search keeps only the OpenCode conversation whose title matches', (searched || await h.rows()).filter((x) => x.shown).map((x) => x.title));
+    await h.away();
     await shot('06h-sessions-search', { features: ['search'],
-      expect: `A search box under the chips holding "permission", and only "${T.permission}" left in the list with "permission" highlighted in its title.`,
+      expect: `A search box under the chips holding "permission", and only "${T.permission}" left among the conversations, with "permission" highlighted in its title; it may show once more in RECENTLY CLOSED, since its tab was closed in this window.`,
       part: SIDEBAR });
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
@@ -350,6 +366,7 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
       expect: 'An ACCOUNT & USAGE section at the top of the list, expanded, with an OpenCode block headed by its mark: Provider and Model rows, "Today, all conversations" with a cost, and "This conversation" with its title, a Cost and a Tokens row.',
       part: SIDEBAR });
     await h.collapse('Account & usage').catch(() => {});
+    await h.away();
     await shot('06j-sessions-account-closed', { features: ['Account & usage'],
       expect: 'The ACCOUNT & USAGE header collapsed to one band with its chevron pointing right, and the sections below it moved up.', part: SIDEBAR });
     await h.expand('Account & usage').catch(() => {});

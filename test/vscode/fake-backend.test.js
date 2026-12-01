@@ -125,6 +125,17 @@ test('a subagent\'s session stays out of the list; it asks for a permission, and
   await oc.dispose();
 });
 
+test("a turn's usage adds to the cost and tokens the session store gives", async () => {
+  const oc = createOpenCode();
+  const c = await oc.createSession(folder());
+  await c.send('Demo: conversation');
+  await c.idle();
+  const row = (await oc.sessionStore().rows()).find((r) => r.id === c.id);
+  assert.ok(row.cost > 0.018 && row.cost < 0.019, String(row.cost));
+  assert.deepEqual([row.tokens.input, row.tokens.output], [5200, 160]);
+  await oc.dispose();
+});
+
 test('the mode and effort picked show in the turns: Plan writes nothing, Low goes on turnStart and in the record', async () => {
   const oc = createOpenCode();
   const d = folder();

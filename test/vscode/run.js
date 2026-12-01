@@ -153,6 +153,7 @@ const titleOrder = require('./lib/title-order');
 const gapCi = require('./lib/gap-ci');
 const sessionList = require('./lib/session-list');
 const stepFilter = require('./lib/steps');
+const { stepLog } = require('./lib/step-log');
 
 /* VS Code's environment: none of the variables that would send the install to the VS Code running this script. A home
    given stands on Windows for the profile folders too, which Node's os.homedir() and the AppData lookups read there. */
@@ -358,8 +359,9 @@ async function main() {
     .catch(() => ({ size: 'of unknown size' }));
   console.log(`  note  VS Code ${drawn.version || 'of unknown version'} on ${process.platform}-${process.arch}, its window ${drawn.size}`);
   let previous = null;
-  /* A screenshot of the window and of one part of it, recorded in look.json. `settle` is the wait before it, for a state
-     that lasts only a moment. */
+  const logSince = stepLog({ page, call, logs: path.join(p.user, 'logs'), id: ID });
+  /* A screenshot of the window and of one part of it, recorded in look.json with what was logged and shown since the
+     one before. `settle` is the wait before it, for a state that lasts only a moment. */
   const shot = async (name, { features, expect, unchanged = null, part = null, frame = null, note, settle = 600 } = {}) => {
     await sleep(settle);
     const full = path.join(shots, `${name}-full.png`);
@@ -373,7 +375,7 @@ async function main() {
     const head = fs.readFileSync(image);
     const size = { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
     steps.push({ name, features: features || [name], expect, unchanged, image: path.basename(image), full: path.basename(full),
-      previous: previous ? path.basename(previous) : null, width: size.width, height: size.height, log: [], ...(note ? { note } : {}) });
+      previous: previous ? path.basename(previous) : null, width: size.width, height: size.height, log: await logSince(), ...(note ? { note } : {}) });
     previous = full;
     fs.writeFileSync(path.join(shots, 'look.json'), JSON.stringify(steps, null, 2));
     void frame;
@@ -454,12 +456,22 @@ async function main() {
   const pageScroll = (f) => f.evaluate(() => ({ scrolled: document.scrollingElement.scrollTop, top: Math.round(document.getElementById('middle').getBoundingClientRect().top),
     over: document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight }));
   /* Clears a hover label the pointer left behind (a tab's, or one from a button whose row went away) by hovering the
-     activity bar's Explorer icon, whose label goes when the pointer does; moving into a chat page alone does not clear
-     it, as the workbench hears nothing in there. */
+     activity bar's Explorer icon, then a spot of the bar with no icon, where the icon's own label goes too. The pointer
+     stays there: the workbench hears nothing of a move into a chat page, so a label would stay up after one. */
   const dropHover = async () => {
     await page.hover('.activitybar .action-item [aria-label^="Explorer"]', { timeout: 3000 }).catch(() => {});
     await sleep(1200);
-    await page.mouse.move(900, 500);
+    const spot = await page.evaluate(() => {
+      const bar = document.querySelector('.activitybar');
+      if (!bar) return null;
+      const b = bar.getBoundingClientRect(), x = Math.round(b.left + b.width / 2);
+      for (let y = Math.round(b.bottom - 140); y > b.top; y -= 8) {
+        const e = document.elementFromPoint(x, y);
+        if (e && bar.contains(e) && !e.closest('.action-item')) return { x, y };
+      }
+      return null;
+    }).catch(() => null);
+    await page.mouse.move(spot ? spot.x : 24, spot ? spot.y : 600);
     await sleep(300);
   };
   /* The outline step. The rail's middle button opens the list of the user's messages, a click on a row scrolls to that
@@ -726,6 +738,7 @@ async function main() {
         const muted = await until(async () => (await ext('return api.test.sound();')) === false && await chat.evaluate(() => document.getElementById('sound').classList.contains('muted')), 5000);
         await chat.click('#sound');
         const unmuted = await until(async () => (await ext('return api.test.sound();')) === true, 5000);
+        await chat.hover('#input');
         check(infoClosed && muted && unmuted, 'Esc closes the box; the footer button mutes the chimes and turns them back on, kept by the extension', { infoClosed, muted, unmuted });
         await chat.evaluate(() => window.postMessage({ type: 'update', items: [], head: { status: 'idle', title: 'Renamed in the fake run', contextPct: 90, contextText: '28.8k of 32.0k tokens', queued: [], background: [] } }, '*'));
         const low = await until(() => chat.evaluate(() => document.getElementById('ring').classList.contains('low')), 5000);
@@ -798,7 +811,7 @@ async function main() {
           { quiet, subShown, subHidden });
         await chat.evaluate(() => { const t = document.querySelector('#log [data-id="zz1"]'), l = document.getElementById('log'); if (t) l.scrollTop += t.getBoundingClientRect().top - l.getBoundingClientRect().top - 8; });
         await shot('04t-subagents-hidden', { features: ['subagent filter'],
-          expect: 'In the row of buttons under the message box a pressed pill "Subagents hidden (4)". In the log, a task row "Look around the repository" with no Subagent box under it, then, right above the message box, the open permission box for "rm -rf build" tagged "#from subagent Look around" with its numbered Allow once, Allow in this project and Deny rows; no bash row, no answered permission row and no "Second helper" box.',
+          expect: 'In the row of buttons under the message box a pressed pill "Subagents hidden (4)". In the log, a task row "Look around the repository" with no Subagent box under it, then, right above the message box, the open permission box for "rm -rf build" tagged "#from subagent Look around" with its numbered Allow once, Allow in this project and Deny rows; no bash row, no answered permission row of the subagent\'s (the conversation\'s own answered edit_file row stays) and no "Second helper" box.',
           part: '#workbench\\.parts\\.editor' });
         await chat.click('#subBtn');
         const subBack = await until(async () => { const v = await subagentView(chat); return v.pressed === 'false' && v.hidden.every(Boolean) && v.folded.every((x) => x.child) ? v : null; }, 5000);
@@ -1209,7 +1222,7 @@ async function main() {
                 looks.push({ theme, themed: !!themed, colours: c, entry: e, send });
                 if (name) {
                   await shot(name, { features: ['plan bar', 'plan bar bubbles'],
-                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2; the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. The light high contrast theme has its own darker colours for all of these, its amber a deep brown. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber.`,
+                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2; the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. In the light high contrast theme the amber of the speech bubble and of "to decide" is a deep brown; the other bubbles keep the theme's own colours, as in the light theme. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber.`,
                     part: '#workbench\\.parts\\.editor' });
                 }
                 if (status) {
@@ -1244,7 +1257,7 @@ async function main() {
               check(!!hovered && /1 waiting/.test(hovered) && /Wait for the build/.test(hovered) && !/Pick a name/.test(hovered),
                 "hovering a bubble lists that state's rows, without those waiting for the answer", hovered);
               await shot('04b9-plan-bar-bubble-hover', { features: ['plan bar', 'plan bar hover'],
-                expect: 'Above the plan bar, a small framed list with "1 waiting" and under it one row, a grey clock and "2 Wait for the build"; the pointer rests on the grey clock bubble.',
+                expect: 'Above the plan bar, a small framed list with "1 waiting" and under it one row, a grey clock and "2 Wait for the build"; the grey clock bubble is drawn as hovered (the picture does not show the pointer itself).',
                 part: '#workbench\\.parts\\.editor' });
               await page.mouse.move(5, 5);
               gapCi.writePlan(planFile, [{ title: 'list the files', state: 'doing' }]);
@@ -2161,6 +2174,8 @@ async function main() {
       await call('return vscode.commands.executeCommand("opencodeAgentPlus.showLogs");');
       const logShown = await until(() => call(`return vscode.workspace.textDocuments.some((d) => d.uri.scheme === "output" && decodeURIComponent(d.uri.toString()).includes(arg)) || null;`, ID), 10000);
       check(!!logShown, "Show Logs opens the extension's log in the Output panel");
+      /* The panel would take a third of the window from the pictures of the steps that follow. */
+      await call('await vscode.commands.executeCommand("workbench.action.closePanel"); return true;').catch(() => {});
       const chats10 = await chatUris();
       const folder10 = await call('return vscode.workspace.workspaceFolders[0].uri.fsPath;');
       const unsaved = path.join(folder10, 'autosave-me.txt');
