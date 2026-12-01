@@ -45,9 +45,15 @@
  *   forkFrom   copies the history before a user message into a new conversation and opens it (OpenCode 2)
  *   detached   () => [{ pid, command, startedAt }], or { detached: that, runs: [{ pid, command, startedAt, sessionId,
  *              title }] }, or a promise of either: the conversation's detached commands and `opencode run`s
- *              (src/host/detached.js), looked for when a turn starts or ends and when the background list opens, and
+ *              (src/host/detached.js), looked for when a turn starts or ends and when the agent map opens, and
  *              every DETACHED_RECHECK_MS while any of them runs
  *   onDetached (count) => void: the number of detached commands and runs found the last time
+ *   snapshot   () => the conversation's state in src/host/session-manager.js, whose background commands and subagents
+ *              go into the agent map with what `detached` found (src/host/agent-map.js); the map goes to the page as
+ *              'agentMap' whenever it differs from the one sent last
+ *   stop       (entry) => { ok, said } or a promise of it: stops an entry of the agent map whose `stop` is 'signal'
+ *              (src/host/agent-stop.js), for the page's 'stopWork' { key }, which is answered with 'stopWork' { key, ok };
+ *              without it no entry can be stopped
  *   readRange  (path, startLine, endLine) => text or null: lines of a file named with @<path>#L.. in a message
  *   foldLines  () => the opencodeAgentPlus.foldedMessageLines setting, how many lines of a long message of the user's or a
  *              supervisor's the page shows before it folds the rest; postFold() sends it to the page as 'fold' { lines }
@@ -79,6 +85,7 @@ const crypto = require('crypto');
 const vm = require('./view-model');
 const pageRebuild = require('./page-rebuild');
 const { groupOf } = require('../host/models');
+const agentMap = require('../host/agent-map');
 const { PERMISSION_DECISIONS } = require('../contracts');
 const noticeTime = require('../shared/notice-time');
 
@@ -256,6 +263,12 @@ class ChatPanel {
     this.forkFrom = typeof opts.forkFrom === 'function' ? opts.forkFrom : null;
     this.detached = typeof opts.detached === 'function' ? opts.detached : null;
     this.onDetached = typeof opts.onDetached === 'function' ? opts.onDetached : null;
+    this.snapshot = typeof opts.snapshot === 'function' ? opts.snapshot : null;
+    this.stopWork = typeof opts.stop === 'function' ? opts.stop : null;
+    /* The last scan's detached commands and runs, and the agent map sent last with its JSON. */
+    this.found = { detached: [], runs: [] };
+    this.map = agentMap.NO_MAP;
+    this.mapKey = '';
     this.readRange = typeof opts.readRange === 'function' ? opts.readRange : null;
     this.supervisor = opts.supervisor && typeof opts.supervisor.badge === 'function' ? opts.supervisor : null;
     this.foldLines = typeof opts.foldLines === 'function' ? opts.foldLines : null;
@@ -428,6 +441,36 @@ ${hl}<script src="${media('kit.js')}"></script>
     const items = vm.changedItems(this.posted, this.state);
     this.posted = this.state;
     this.post({ type: 'update', items, head: vm.head(this.state) });
+    this.postMap();
+  }
+
+  /* Sends the page the agent map when it differs from the one sent last. */
+  postMap() {
+    if (!this.ready || this.disposed) return;
+    let snap;
+    try { snap = this.snapshot ? this.snapshot() : {}; } catch (_) { snap = null; }
+    const map = agentMap.mapOf(snap, this.found, { signals: !!this.stopWork });
+    const key = JSON.stringify(map);
+    if (key === this.mapKey) return;
+    this.mapKey = key;
+    this.map = map;
+    this.post(map);
+  }
+
+  /* The page's Stop button on the agent map's entry `key`, which must be in the map sent last. */
+  stopEntry(key) {
+    const entry = agentMap.find(this.map, key);
+    const done = (ok) => { if (this.ready) this.post({ type: 'stopWork', key, ok }); };
+    if (!entry || !entry.stop || !this.stopWork) { done(false); return; }
+    Promise.resolve().then(() => this.stopWork(entry)).then((r) => {
+      const ok = !!(r && r.ok === true);
+      if (!ok) this.showError(new Error((r && r.said) || 'It could not be stopped.'));
+      done(ok);
+    }, (err) => { this.showError(err); done(false); }).then(() => {
+      /* OpenCode reports a background command's end only when asked, and /proc shows the rest gone at the next scan. */
+      this.read('checkBackground', null);
+      this.lookForDetached(0);
+    });
   }
 
   /* `now` lets the page correct for a clock that differs from the extension host's, as over Remote-SSH. */
@@ -498,6 +541,8 @@ ${hl}<script src="${media('kit.js')}"></script>
     this.postFold();
     if (this.models || this.modelsError) this.postModels();
     else this.loadModels();
+    this.mapKey = '';
+    this.postMap();
     this.lookForDetached(0);
     for (const m of this.waiting.splice(0)) this.post(m);
   }
@@ -594,7 +639,8 @@ ${hl}<script src="${media('kit.js')}"></script>
         const list = away.filter(valid).map((d) => ({ pid: Number(d.pid), command: String(d.command || ''), startedAt: Number(d.startedAt) || 0 }));
         const runs = (found && Array.isArray(found.runs) ? found.runs : []).filter(valid)
           .map((r) => ({ pid: Number(r.pid), command: String(r.command || ''), startedAt: Number(r.startedAt) || 0, sessionId: String(r.sessionId || ''), title: String(r.title || '') }));
-        if (this.ready) this.post({ type: 'detached', list, runs });
+        this.found = { detached: list, runs };
+        this.postMap();
         const count = list.length + runs.length;
         try { if (this.onDetached) this.onDetached(count); } catch (_) { /* nobody listening */ }
         if (count && !this.detachedTimer) this.lookForDetached(DETACHED_RECHECK_MS);
@@ -926,6 +972,9 @@ ${hl}<script src="${media('kit.js')}"></script>
       case 'background':
         Promise.resolve().then(() => (typeof this.conversation.checkBackground === 'function' ? this.conversation.checkBackground() : undefined)).catch(() => {});
         this.lookForDetached(0);
+        break;
+      case 'stopWork':
+        this.stopEntry(String(msg.key || '').slice(0, 500));
         break;
       case 'setPermissionMode':
         this.setPermissionMode(String(msg.mode || ''));

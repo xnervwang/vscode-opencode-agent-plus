@@ -395,10 +395,19 @@ async function run(ctx) {
   }
   if (f) await clearBox(f);
 
-  // 11i. A process with the conversation's OPENCODE_SESSION_ID outside OpenCode shows as detached (Linux).
+  // 11i. A process with the conversation's OPENCODE_SESSION_ID outside OpenCode shows as detached in the agent map, and
+  // its Stop button ends it (Linux).
   if (process.platform === 'linux') {
     await front(`opencodeagentplus-session:/${autoId}`);
     f = await chatPage();
+    /* Whether process `pid` still runs; this test's own children are reaped as soon as they end. */
+    const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return !!e && e.code === 'EPERM'; } };
+    /* The agent map's cards of `kind` ('detached' or 'run'): their text and whether their Stop can be used. */
+    const cards = (kind) => f.evaluate((k) => [...document.querySelectorAll(`#background .map-work .map-item[data-key^="${k}:"]`)].map((it) => {
+      const stop = it.querySelector('.map-stop');
+      return { key: it.dataset.key, text: it.querySelector('.map-card').textContent, stop: !!stop && !stop.disabled && stop.getAttribute('aria-disabled') !== 'true' };
+    }), kind);
+    const stopCard = (key) => f.click(`#background .map-item[data-key="${key}"] .map-stop`);
     const child = spawn('sleep', ['287'], { detached: true, stdio: 'ignore', env: { ...process.env, OPENCODE_SESSION_ID: autoId } });
     child.unref();
     try {
@@ -408,10 +417,20 @@ async function run(ctx) {
       const ringed = await until(async () => { const s = await ext('return api.test.snapshot(arg);', autoId); return s && s.activity === 'background' ? s : null; }, 5000);
       check(!!ringed && ringed.detached === 1, 'the conversation is in the background state once its turn is over', ringed);
       if (pill) await f.click('#background > summary');
-      const rows = pill ? await until(() => f.evaluate(() => [...document.querySelectorAll('#background .bg-detached')].map((r) => r.textContent)), 5000) : [];
-      check((rows || []).some((r) => /sleep 287/.test(r) && r.includes(`pid ${child.pid}`)), 'its list shows the command line, the pid and when it started', rows);
-      if (pill) await shot('host-10-detached', { features: ['detached commands'], part: '#workbench\\.parts\\.editor',
-        expect: 'Above the message box, the background list is open: a row with a hollow green dot, "Detached", "sleep 287" in monospace and "pid <number> · since <time>". The pill under the box reads "1 detached". The chat tab\'s OpenCode mark has a small green ring at its top right.' });
+      const rows = pill ? await until(async () => { const r = await cards('detached'); return r.length ? r : null; }, 5000) : [];
+      const mine = (rows || []).find((r) => /sleep 287/.test(r.text) && r.text.includes(`detached · pid ${child.pid} · started `));
+      check(!!mine, 'its card in the agent map shows the command line, the pid and when it started', rows);
+      check(!!mine && mine.stop, 'and has a Stop button that can be used', rows);
+      if (pill) await shot('host-10-detached', { features: ['detached commands', 'agent map'], part: '#workbench\\.parts\\.editor',
+        expect: 'A dialog titled "Agent map" over the darkened page. THIS CONVERSATION with the conversation\'s card, then under a thin line WORK LEFT RUNNING with a badge "1": a framed card with a green dot and "sleep 287", under it the grey line "detached · pid <number> · started <time>, just now", and under the card a small framed "Stop" button. Behind the dark cover the pill under the box reads "1 detached".' });
+      if (mine && mine.stop) {
+        await stopCard(mine.key);
+        const ended = await until(() => (alive(child.pid) ? null : true), 10000);
+        check(!!ended, 'Stop ends the detached command', { pid: child.pid });
+        const gone = await until(async () => ((await cards('detached')).some((r) => r.key === mine.key) ? null : true), 15000);
+        check(!!gone, 'and its card leaves the agent map, which closes once nothing is left in it',
+          await f.evaluate(() => ({ hidden: document.getElementById('background').hidden, open: document.getElementById('background').open })));
+      }
     } finally {
       try { process.kill(child.pid, 'SIGTERM'); } catch (_) { /* gone */ }
     }
@@ -432,12 +451,18 @@ async function run(ctx) {
       const pill = await until(() => f.evaluate(() => { const b = document.getElementById('background'); return b && !b.hidden && /1 opencode run/.test(b.querySelector('summary').textContent) ? b.querySelector('summary').textContent : null; }), 15000);
       check(!!pill && !/detached/.test(pill), 'the background pill counts it as an opencode run', pill);
       if (pill) await f.click('#background > summary');
-      const rows = pill ? await until(() => f.evaluate(() => [...document.querySelectorAll('#background .bg-run')].map((r) => r.textContent)), 5000) : [];
-      check((rows || []).some((r) => /^OpenCode run/.test(r) && /opencode run look around/.test(r) && r.includes(`pid ${runner.pid}`)), 'its row shows OpenCode run, its command line and its pid', rows);
+      const rows = pill ? await until(async () => { const r = await cards('run'); return r.length ? r : null; }, 5000) : [];
+      const mine = (rows || []).find((r) => /opencode run look around/.test(r.text) && r.text.includes(`opencode run · pid ${runner.pid} · started `));
+      check(!!mine && mine.stop, 'its card shows its command line, opencode run, its pid and when it started, with a Stop button', rows);
       const ringed = await until(async () => { const s = await ext('return api.test.snapshot(arg);', autoId); return s && s.activity === 'background' ? s : null; }, 5000);
       check(!!ringed, 'the conversation is in the background state while the run lasts', ringed);
-      if (pill) await shot('host-10b-opencode-run', { features: ['detached commands', 'opencode run'], part: '#workbench\\.parts\\.editor',
-        expect: 'Above the message box, the background list is open with one row: a green dot, "OpenCode run", "opencode run look around" in monospace and "pid <number> · since <time>". The pill under the box reads "1 opencode run". The chat tab\'s OpenCode mark has a small green ring at its top right.' });
+      if (pill) await shot('host-10b-opencode-run', { features: ['detached commands', 'opencode run', 'agent map'], part: '#workbench\\.parts\\.editor',
+        expect: 'The "Agent map" dialog over the darkened page: under WORK LEFT RUNNING with a badge "1", one framed card with a green dot and "opencode run look around", under it the grey line "opencode run · pid <number> · started <time>, just now", and a small framed "Stop" button under the card. Behind the cover the pill reads "1 opencode run".' });
+      if (mine && mine.stop) {
+        await stopCard(mine.key);
+        const ended = await until(() => (alive(runner.pid) ? null : true), 10000);
+        check(!!ended, 'Stop ends the opencode run', { pid: runner.pid });
+      }
     } finally {
       try { process.kill(runner.pid, 'SIGTERM'); } catch (_) { /* gone */ }
     }

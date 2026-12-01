@@ -206,21 +206,20 @@
     }).join('\n');
   }
 
-  /* The words on the background pill for head().background and the detached commands found, or '' when nothing
+  /* The words on the background pill for an agent map (src/host/agent-map.js), in the order Codex Plus writes its
+     own: "2 subagents · 1 detached · 1 command · 1 opencode run", each part only when there is one; '' when nothing
      runs. */
-  function backgroundSummary(list, detached = 0, runs = 0) {
-    const items = Array.isArray(list) ? list : [];
-    const away = Number(detached) > 0 ? Math.floor(Number(detached)) : 0;
-    const ran = Number(runs) > 0 ? Math.floor(Number(runs)) : 0;
-    if (!items.length && !away && !ran) return '';
-    const subs = items.filter((b) => b && b.kind === 'subagent').length;
-    const cmds = items.length - subs;
-    const parts = [];
-    if (subs) parts.push(`${subs} subagent${subs === 1 ? '' : 's'}`);
-    if (cmds) parts.push(`${cmds} command${cmds === 1 ? '' : 's'}`);
-    const running = parts.length ? `${parts.join(', ')} running` : '';
-    return [running, ran ? `${ran} opencode run${ran === 1 ? '' : 's'}` : '', away ? `${away} detached` : ''].filter(Boolean).join(' · ');
+  function mapSummary(map) {
+    if (!map || map.shown !== true) return '';
+    const n = (k) => (Array.isArray(map[k]) ? map[k].length : 0);
+    const part = (count, one, many) => (count ? `${count} ${count === 1 ? one : many}` : '');
+    return [part(n('subagents'), 'subagent', 'subagents'), part(n('detached'), 'detached', 'detached'),
+      part(n('background'), 'command', 'commands'), part(n('runs'), 'opencode run', 'opencode runs')].filter(Boolean).join(' · ');
   }
+
+  /* A command line with its program shortened to the last part of its path, as the agent map's cards are titled: a
+     program run by its full path would otherwise fill the title with the path. */
+  const commandTitle = (cmd) => String(cmd || '').replace(/^[/~]\S*\/([^/\s]+)(?=\s|$)/, '$1');
 
   const COMPACTION_WORDS = { running: 'Compacting…', completed: 'Compacted', failed: 'Compacting failed', cancelled: 'Compacting cancelled' };
   const OUTLINE_CHARS = 80;
@@ -328,6 +327,6 @@
     })).filter((g) => g.families.length);
   }
 
-  return { slashToken, filterCommands, atToken, insertToken, filesInText, imageOfDataUrl, escapeAction, chimeKind, ringLow, imageKind, driveSlashes, backgroundSummary,
-    outlineRows, subagentShare, onlyFreeModels, modelVariant, modelFamilies, filterModelFamilies, queuedText, prefillText, hasToken, insertRefs, appendDraft, enterAction, permissionModes, contextPill, autoContext, ASK, AUTO };
+  return { slashToken, filterCommands, atToken, insertToken, filesInText, imageOfDataUrl, escapeAction, chimeKind, ringLow, imageKind, driveSlashes, mapSummary,
+    commandTitle, outlineRows, subagentShare, onlyFreeModels, modelVariant, modelFamilies, filterModelFamilies, queuedText, prefillText, hasToken, insertRefs, appendDraft, enterAction, permissionModes, contextPill, autoContext, ASK, AUTO };
 }));

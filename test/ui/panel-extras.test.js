@@ -304,7 +304,7 @@ test('a drive path in a link or an image keeps its backslashes as forward slashe
   assert.equal(C.imageKind('D:/a/_temp/ws/red-square.png', true), 'local');
 });
 
-test('media/composer.js without a page: Esc, the chimes, the ring\'s outline, images and the Background summary', () => {
+test('media/composer.js without a page: Esc, the chimes, the ring\'s outline, images and the agent map\'s pill', () => {
   assert.equal(C.escapeAction({ box: true, menu: true, status: 'working' }), 'closeBox');
   assert.equal(C.escapeAction({ menu: true, status: 'working' }), 'closeMenu');
   assert.equal(C.escapeAction({ status: 'working' }), 'abort');
@@ -326,9 +326,9 @@ test('media/composer.js without a page: Esc, the chimes, the ring\'s outline, im
   assert.equal(C.imageKind('/tmp/a.png', false), 'link', 'without the host nothing is read');
   assert.equal(C.imageKind('https://example.com/a.png', true), 'link', 'the web is never fetched');
   assert.equal(C.imageKind('chart.png', true), 'link', 'a relative path names no folder');
-  assert.equal(C.backgroundSummary([]), '');
-  assert.equal(C.backgroundSummary([{ kind: 'subagent' }]), '1 subagent running');
-  assert.equal(C.backgroundSummary([{ kind: 'subagent' }, { kind: 'shell' }, { kind: 'shell' }]), '1 subagent, 2 commands running');
+  assert.equal(C.mapSummary(null), '');
+  assert.equal(C.mapSummary({ shown: true, subagents: [{}] }), '1 subagent');
+  assert.equal(C.mapSummary({ shown: true, subagents: [{}], background: [{}, {}] }), '1 subagent · 2 commands');
 });
 
 test("the page loads Agent Plus's kit for the chimes before its own script, and the kit has the tones and chime() the page uses", () => {

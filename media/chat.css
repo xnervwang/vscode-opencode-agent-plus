@@ -1880,7 +1880,7 @@ body.vscode-high-contrast .send-btn {
   color: var(--vscode-foreground);
 }
 
-#infoBox, #background > .bg-list {
+#infoBox {
   position: absolute;
   bottom: calc(100% + 6px);
   z-index: 20;
@@ -1932,7 +1932,8 @@ body.vscode-high-contrast .send-btn {
   margin-top: 4px;
 }
 
-/* Background work: a pill with a green dot that opens a list above the message box. */
+/* The agent map: a pill with a dot under the message box that opens a dialog over the whole page, with the sizes,
+   frames and colours Codex Plus gives its Agent map (src/page/codex-extras-page.js there). */
 #background {
   overflow: visible;
   position: static;
@@ -1954,57 +1955,214 @@ body.vscode-high-contrast .send-btn {
   border-radius: 50%;
   background: var(--ok);
 }
+#background[data-dot="waiting"] > summary::before {
+  background: var(--vscode-charts-red, #ef4444);
+}
 #background > .bg-list {
-  left: 0;
-  right: 0;
-  font-size: calc(1em / 0.85);
-  line-height: 1.5;
-  white-space: normal;
-}
-#background > .bg-list::before {
-  content: 'BACKGROUND WORK';
-  display: block;
-  margin: 0 4px 4px;
-  font-size: var(--small);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-.bg-row {
+  --edge: var(--vscode-inlineChatInput-border, var(--vscode-input-border, var(--vscode-widget-border, #7f7f7f66)));
+  position: fixed;
+  inset: 0;
+  z-index: 40;
   display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  background-color: #000000bf;
+  font-size: 13px;
+  line-height: normal;
+  white-space: normal;
+  cursor: default;
+}
+.map-dialog {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: fit-content;
+  min-width: min(320px, calc(100vw - 32px));
+  max-width: min(1200px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  margin: 16px;
+  padding: 16px;
+  border-radius: 8px;
+  outline: 0;
+  user-select: text;
+  color: var(--vscode-foreground);
+  background-color: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  border: 1px solid var(--vscode-sideBarActivityBarTop-border, var(--vscode-widget-border, #2b2b2b));
+}
+.map-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   gap: 8px;
-  padding: 3px 6px;
-  border-radius: 3px;
+  margin-bottom: 8px;
+}
+.map-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--vscode-foreground);
+}
+.map-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
   cursor: pointer;
 }
-.bg-row::before {
-  content: '';
-  flex: none;
-  align-self: center;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ok);
+.map-close:hover {
+  background: var(--vscode-toolbar-hoverBackground, var(--pill-hover));
 }
-.bg-row:hover {
-  background: var(--vscode-list-hoverBackground);
+.map-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
-.bg-kind {
-  flex: none;
-  color: var(--muted);
-  min-width: 5.5em;
+.map-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 8px 8px 0;
 }
-.bg-title {
-  flex: 1 1 auto;
-  min-width: 0;
+.map-head {
+  display: block;
+  align-self: stretch;
+  box-sizing: border-box;
+  margin: 12px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.35));
+  color: var(--vscode-sideBarSectionHeader-foreground, var(--vscode-foreground));
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 18px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-family: var(--mono);
 }
-.bg-detail {
-  flex: none;
-  color: var(--muted);
+.map-head.own {
+  margin: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.map-label {
+  text-transform: uppercase;
+}
+.map-badge {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 9px;
+  text-align: center;
+  vertical-align: 1px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 16px;
+  background: var(--vscode-badge-background, rgba(128, 128, 128, 0.35));
+  color: var(--vscode-badge-foreground, inherit);
+}
+/* A card and the row of buttons under it. */
+.map-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 100%;
+}
+.map-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 2px;
+  width: 300px;
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 10px;
+  text-align: left;
+  color: var(--vscode-foreground);
+  background-color: var(--vscode-menu-background, #252526);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+}
+.map-card[data-item], .map-card[data-session] {
+  cursor: pointer;
+}
+.map-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.map-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The line of details ends with when the work started, which a line cut short would hide, so it wraps instead. */
+.map-meta {
+  padding-left: 14px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+/* The dots the tab marks draw: filled green while it runs, a green ring once only work it started is left, red while
+   it waits for the user; a stopped one keeps the space empty. */
+.map-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.map-dot.dot-working {
+  background: var(--ok);
+}
+.map-dot.dot-background {
+  border: 2px solid var(--ok);
+}
+.map-dot.dot-waiting {
+  background: var(--vscode-charts-red, #ef4444);
+}
+.map-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.map-act {
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 0.92em;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.map-act:hover:not(:disabled):not(.off) {
+  background: var(--pill-hover);
+}
+.map-act:disabled, .map-act.off {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Agent Plus's plan bar goes right above the message box and is as wide as it. */
@@ -2366,22 +2524,6 @@ button.fork .codicon {
   box-shadow: inset 0 0 0 1px var(--vscode-focusBorder);
 }
 
-/* A detached command has a hollow dot: nothing in OpenCode waits for it. */
-.bg-detached::before {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--ok);
-}
-.bg-detached {
-  cursor: default;
-}
-/* An `opencode run` row shows its session's title in the text font once the session is known, and its command line
-   before that. */
-.bg-run .bg-title.named {
-  font-family: inherit;
-}
-.bg-run.bg-unknown {
-  cursor: default;
-}
 
 /* In a narrow box the context pill and the mode pill give way before the row of buttons wraps:
    their flex basis is 0, and they take nearly all the room that is left, up to their own width. */

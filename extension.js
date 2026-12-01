@@ -34,6 +34,8 @@
  *   src/host/fix-actions.js       Fix with OpenCode Agent Plus among the editor's quick fixes
  *   src/host/auto-edit.js         the Edit automatically permission mode of each conversation
  *   src/host/detached.js          commands a conversation started that left OpenCode and are still running (Linux)
+ *   src/host/agent-map.js         what a conversation started that still runs, for the chat tab's agent map
+ *   src/host/agent-stop.js        the agent map's Stop button for those processes (Linux)
  *
  * OPENCODE_AGENT_PLUS_TEST_BACKEND, an absolute path to a module shaped like src/opencode/index.js, stands in for OpenCode in
  * the window tests; OPENCODE_AGENT_PLUS_TEST_CONTROL makes activate() return a few internals for them.
@@ -84,6 +86,7 @@ const mentions = require('./src/host/mentions');
 const { registerFixActions, COMMAND: FIX_COMMAND } = require('./src/host/fix-actions');
 const autoEditing = require('./src/host/auto-edit');
 const detaching = require('./src/host/detached');
+const agentStop = require('./src/host/agent-stop');
 const loadTabs = require('./src/shared/load-tabs');
 const fs = require('fs');
 const childProcess = require('child_process');
@@ -406,6 +409,8 @@ function start(context, log, gate, channel) {
       forkFrom: backend.canForkBefore() ? (target) => forkFromMessage(entry.id, target) : undefined,
       detached: detaching.supported() ? () => detachedOf(entry.id) : undefined,
       onDetached: (count) => manager.setDetached(entry.id, count),
+      snapshot: () => manager.snapshot(entry.id),
+      stop: detaching.supported() ? (work) => stopWork(entry.id, work) : undefined,
       readRange: (file, from, to) => {
         const doc = (vscode.workspace.textDocuments || []).find((d) => d.uri.scheme === 'file' && d.uri.fsPath === file);
         return mentions.rangeText(file, from, to, { open: doc ? doc.getText() : null });
@@ -965,6 +970,13 @@ function start(context, log, gate, channel) {
     });
     if (runSessions.size > 200) runSessions.clear();
     return { detached: found.detached, runs };
+  }
+
+  /* The agent map's Stop button on one of conversation `id`'s entries (src/host/agent-stop.js). */
+  async function stopWork(id, work) {
+    const r = await agentStop.stopEntry(work, { sessionId: id, protect: [(backend.info() || {}).pid || 0] });
+    log(`stop ${work.kind} ${work.pid || work.id} of ${id}: ${r.ok ? `signalled ${r.signalled.join(' ')}${r.killed.length ? `, killed ${r.killed.join(' ')}` : ''}` : r.said}`);
+    return r;
   }
 
   const sessionIndex = createSessionIndex({ found: () => backend.detect(), paths: () => backend.dataPaths(), store: () => backend.sessionStore(), execFile: childProcess.execFile,

@@ -336,8 +336,8 @@ test('a conversation whose turn ended with a background command or subagent stil
   const s = manager.snapshot(A);
   assert.strictEqual(s.activity, 'background');
   assert.deepStrictEqual(s.background, [
-    { kind: 'command', title: 'npm test', pid: 4321, since: 110 },
-    { kind: 'subagent', title: 'Look for the bug', pid: 0, since: 5000 },
+    { kind: 'command', id: 'call_1', title: 'npm test', pid: 4321, since: 110 },
+    { kind: 'subagent', id: 'ses_child', title: 'Look for the bug', pid: 0, since: 5000 },
   ]);
   c.fire({ type: 'subagent', childId: 'ses_child', title: 'Look for the bug', status: 'done' });
   assert.strictEqual(manager.snapshot(A).activity, 'background', 'the command still runs');

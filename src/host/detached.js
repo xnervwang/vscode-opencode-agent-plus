@@ -25,14 +25,15 @@ const CMDLINE_CHARS = 300;
    different clocks. */
 const RUN_STARTS_BEFORE_MS = 2000;
 
-/* The parent pid and start time (clock ticks after boot) from /proc/<pid>/stat, or null. */
+/* The parent pid, start time (clock ticks after boot) and state letter ('Z' for one that has exited and not been
+   reaped) from /proc/<pid>/stat, or null. */
 function statOf(proc, pid) {
   let text;
   try { text = fs.readFileSync(path.join(proc, pid, 'stat'), 'utf8'); } catch (_) { return null; }
   const close = text.lastIndexOf(')');
   if (close < 0) return null;
   const rest = text.slice(close + 2).split(' ');
-  return { ppid: Number(rest[1]) || 0, start: Number(rest[19]) || 0 };
+  return { ppid: Number(rest[1]) || 0, start: Number(rest[19]) || 0, state: rest[0] || '' };
 }
 
 /* The system's boot time in epoch seconds from /proc/stat, or 0. */

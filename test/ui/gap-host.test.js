@@ -102,13 +102,20 @@ test('what goes along from the editor: the selection, else the open file, unless
   assert.equal(C.contextPill({ file: ctx.file }, { selection: true, file: false }), null);
 });
 
-test('the background pill counts detached commands, and only OpenCode\'s free models count as "free only"', () => {
-  assert.equal(C.backgroundSummary([], 0), '');
-  assert.equal(C.backgroundSummary([], 1), '1 detached');
-  assert.equal(C.backgroundSummary([{ kind: 'shell' }], 1), '1 command running · 1 detached');
-  assert.equal(C.backgroundSummary([], 0, 1), '1 opencode run');
-  assert.equal(C.backgroundSummary([{ kind: 'subagent' }], 1, 2), '1 subagent running · 2 opencode runs · 1 detached');
-  assert.equal(C.backgroundSummary([{ kind: 'subagent' }, { kind: 'shell' }]), '1 subagent, 1 command running', 'as before without any');
+test('the background pill counts what the agent map lists, its cards shorten a program\'s path, and only OpenCode\'s free models count as "free only"', () => {
+  const map = (o) => ({ shown: true, background: [], detached: [], runs: [], subagents: [], ...o });
+  assert.equal(C.mapSummary(map({})), '');
+  assert.equal(C.mapSummary({ ...map({ detached: [{}] }), shown: false }), '', 'nothing while the map is not shown');
+  assert.equal(C.mapSummary(map({ detached: [{}] })), '1 detached');
+  assert.equal(C.mapSummary(map({ background: [{}], detached: [{}] })), '1 detached · 1 command');
+  assert.equal(C.mapSummary(map({ runs: [{}] })), '1 opencode run');
+  assert.equal(C.mapSummary(map({ subagents: [{}], detached: [{}], runs: [{}, {}] })), '1 subagent · 1 detached · 2 opencode runs',
+    'in the order Codex Plus counts: subagents, detached commands, the rest');
+  assert.equal(C.mapSummary(map({ subagents: [{}, {}], background: [{}, {}], detached: [{}, {}] })), '2 subagents · 2 detached · 2 commands');
+  assert.equal(C.commandTitle('/usr/bin/sleep 287'), 'sleep 287');
+  assert.equal(C.commandTitle('~/.opencode/bin/opencode run go'), 'opencode run go');
+  assert.equal(C.commandTitle('bash -c "/usr/bin/x"'), 'bash -c "/usr/bin/x"', 'only the program itself');
+  assert.equal(C.commandTitle(''), '');
   assert.equal(C.onlyFreeModels([{ id: 'opencode/big-pickle' }]), true);
   assert.equal(C.onlyFreeModels([{ id: 'opencode/big-pickle' }, { id: 'amazon-bedrock/x' }]), false);
   assert.equal(C.onlyFreeModels([]), false);
@@ -227,14 +234,15 @@ test('Fork from here passes on the message it was picked at while idle; Connect 
   chat.dispose();
 });
 
-test('detached commands are looked for when the page loads, a turn ends and the background list opens', async () => {
+test('detached commands are looked for when the page loads, a turn ends and the agent map opens', async () => {
   const conv = conversation();
   let asked = 0;
   const { panel, chat } = panelFor(conv, { detached: () => { asked++; return [{ pid: 777, command: 'sleep 287', startedAt: 5 }, { pid: 0, command: 'bad' }]; } });
   panel.fromPage({ type: 'ready' });
   await settle(40);
   assert.equal(asked, 1);
-  assert.deepEqual(posted(panel, 'detached').pop().list, [{ pid: 777, command: 'sleep 287', startedAt: 5 }]);
+  assert.deepEqual(posted(panel, 'agentMap').pop().detached,
+    [{ key: 'detached:777:', kind: 'detached', id: '', pid: 777, command: 'sleep 287', title: '', startMs: 5, stop: '' }], 'nothing stops it without a way to');
   panel.fromPage({ type: 'background' });
   await settle(40);
   assert.equal(asked, 2);
@@ -268,7 +276,8 @@ test('while detached commands run, the panel looks for them every 30 seconds', a
   t.mock.timers.tick(30000);
   await flush();
   assert.deepEqual(counts, [1, 1, 0], 'the command ended');
-  assert.deepEqual(posted(panel, 'detached').pop().list, [], 'and the page is told');
+  assert.deepEqual(posted(panel, 'agentMap').map((m) => m.shown), [false, true, false],
+    'empty when the page loads, then the command, not again when it is found again, and the page is told once it ended');
   t.mock.timers.tick(120000);
   await flush();
   assert.equal(asked, 3, 'nothing left to look for');
@@ -282,10 +291,91 @@ test('the conversation\'s opencode runs reach the page with their sessions and a
   const { panel, chat } = panelFor(conv, { detached: () => ({ detached: [{ pid: 777, command: 'sleep 287', startedAt: 5 }], runs: [run, { pid: 0 }] }), onDetached: (n) => counts.push(n) });
   panel.fromPage({ type: 'ready' });
   await settle(40);
-  const m = posted(panel, 'detached').pop();
-  assert.deepEqual(m.list, [{ pid: 777, command: 'sleep 287', startedAt: 5 }]);
-  assert.deepEqual(m.runs, [{ pid: 800, command: 'opencode run summarize the logs', startedAt: 9, sessionId: 'ses_new', title: 'Summarize the logs' }]);
+  const m = posted(panel, 'agentMap').pop();
+  assert.deepEqual(m.detached.map((d) => [d.pid, d.command, d.startMs]), [[777, 'sleep 287', 5]]);
+  assert.deepEqual(m.runs, [{ key: 'run:800:', kind: 'run', id: '', pid: 800, command: 'opencode run summarize the logs', title: 'Summarize the logs', startMs: 9, stop: '',
+    sessionId: 'ses_new' }]);
   assert.deepEqual(counts, [2]);
+  chat.dispose();
+});
+
+test('the agent map takes the background commands and subagents from the session snapshot and goes to the page only when it changes', async () => {
+  const conv = conversation();
+  let snap = { sessionId: 'ses_gaphost', title: 'Fix the build', activity: 'background', background: [
+    { kind: 'command', id: 'call_1', title: 'npm test', pid: 4321, since: 100 },
+    { kind: 'subagent', id: 'ses_child', title: 'Look for the bug', pid: 0, since: 90 },
+  ] };
+  const { panel, chat } = panelFor(conv, { snapshot: () => snap, stop: async () => ({ ok: true }) });
+  panel.fromPage({ type: 'ready' });
+  await settle();
+  const m = posted(panel, 'agentMap').pop();
+  assert.equal(m.shown, true);
+  assert.deepEqual(m.me, { title: 'Fix the build', dot: 'background' });
+  assert.deepEqual(m.background.map((e) => [e.key, e.stop]), [['command:4321:call_1', 'signal']]);
+  assert.deepEqual(m.subagents.map((e) => [e.key, e.stop]), [['subagent:0:ses_child', '']]);
+  const sent = posted(panel, 'agentMap').length;
+  conv.fire({ type: 'text', text: 'more' });
+  await settle();
+  assert.equal(posted(panel, 'agentMap').length, sent, 'unchanged, it is not sent again');
+  snap = { ...snap, background: [] };
+  conv.fire({ type: 'text', text: 'more' });
+  await settle();
+  assert.equal(posted(panel, 'agentMap').pop().shown, false, 'once nothing runs');
+  snap = null;
+  panel.fromPage({ type: 'ready' });
+  await settle();
+  assert.equal(posted(panel, 'agentMap').pop().shown, false, 'nor for a conversation the window no longer has');
+  chat.dispose();
+});
+
+test('the Stop button stops only an entry the map sent last lists and can stop, then looks again', async () => {
+  let checks = 0;
+  const conv = conversation({ checkBackground() { checks++; } });
+  const snap = { sessionId: 'ses_gaphost', title: 'T', activity: 'background', background: [
+    { kind: 'command', id: 'call_1', title: 'npm test', pid: 4321, since: 100 },
+    { kind: 'subagent', id: 'ses_child', title: 'Look', pid: 0, since: 90 },
+  ] };
+  const stopped = [];
+  let answer = { ok: true };
+  let scans = 0;
+  const { vscode, panel, chat } = panelFor(conv, { snapshot: () => snap, stop: async (e) => { stopped.push(e.key); return answer; },
+    detached: () => { scans++; return { detached: [{ pid: 777, command: 'sleep 287', startedAt: 5 }], runs: [] }; } });
+  panel.fromPage({ type: 'ready' });
+  await settle(40);
+  const before = scans;
+  panel.fromPage({ type: 'stopWork', key: 'detached:777:' });
+  await settle(40);
+  assert.deepEqual(stopped, ['detached:777:']);
+  assert.deepEqual(posted(panel, 'stopWork').map(({ now, ...x }) => x), [{ type: 'stopWork', key: 'detached:777:', ok: true }]);
+  assert.equal(checks, 1, 'OpenCode is asked which background commands still run');
+  assert.ok(scans > before, 'and /proc is looked at again');
+  panel.fromPage({ type: 'stopWork', key: 'command:4321:call_1' });
+  await settle(40);
+  assert.deepEqual(stopped, ['detached:777:', 'command:4321:call_1']);
+  panel.fromPage({ type: 'stopWork', key: 'subagent:0:ses_child' });
+  panel.fromPage({ type: 'stopWork', key: 'detached:1:' });
+  panel.fromPage({ type: 'stopWork' });
+  await settle(40);
+  assert.equal(stopped.length, 2, 'a subagent, an entry not in the map and no key at all are not stopped');
+  assert.deepEqual(posted(panel, 'stopWork').slice(-3).map((x) => x.ok), [false, false, false]);
+  answer = { ok: false, said: 'It has already ended.' };
+  panel.fromPage({ type: 'stopWork', key: 'detached:777:' });
+  await settle(40);
+  assert.equal(posted(panel, 'stopWork').pop().ok, false);
+  assert.ok(vscode.rec.errors.some((e) => /already ended/.test(e)), 'the user is told why');
+  chat.dispose();
+});
+
+test('without a way to stop processes, no entry offers Stop and the page\'s Stop does nothing', async () => {
+  const conv = conversation();
+  const snap = { title: 'T', activity: 'stopped', background: [{ kind: 'command', id: 'call_1', title: 'npm test', pid: 4321, since: 100 }] };
+  const { panel, chat } = panelFor(conv, { snapshot: () => snap });
+  panel.fromPage({ type: 'ready' });
+  await settle();
+  assert.equal(posted(panel, 'agentMap').pop().background[0].stop, '');
+  panel.fromPage({ type: 'stopWork', key: 'command:4321:call_1' });
+  await settle();
+  assert.equal(posted(panel, 'stopWork').pop().ok, false);
   chat.dispose();
 });
 

@@ -980,13 +980,22 @@ async function main() {
             // 3f. A subagent: its session stays out of the list, and the turn OpenCode starts when it finishes shows here.
             const notices = () => chat.evaluate(() => [...document.querySelectorAll('#log .notice')].map((e) => e.textContent));
             const activities = new Set();
-            let clicked = 0, wentOn = false, runningShot = false;
+            let clicked = 0, wentOn = false, runningShot = false, subCard = null;
             /* The subagent's request may come before the parent's turn is over, and its whole run with it, so this looks
                while that turn is awaited too. */
             const watch = async () => {
               const c = ((await ext('return api.test.conversations();')) || []).find((x) => x.sessionId === sessionId);
               /* Recorded only after the parent's own turn is over: the turn that matters is the one OpenCode starts after it. */
               if (c && (await figures()) > beforeSub) activities.add(c.activity);
+              /* The agent map's card, read without opening the dialog, which would cover the permission buttons. */
+              if (!subCard) {
+                subCard = await chat.evaluate(() => {
+                  const it = document.querySelector('#background .map-agents .map-item');
+                  const stop = it && it.querySelector('.map-stop');
+                  return it && stop ? { text: it.querySelector('.map-card').textContent, off: stop.getAttribute('aria-disabled') === 'true', why: stop.title,
+                    pill: document.querySelector('#background > summary').textContent } : null;
+                });
+              }
               if (!runningShot && await chat.$('#log .tool .child.state-running')) {
                 runningShot = true;
                 /* Once it has done something, so the box has a last line to show. */
@@ -1007,6 +1016,8 @@ async function main() {
             }
             check(wentOn && activities.has('working'), 'for the background subagent OpenCode went on without a message: the page says so, the conversation worked and went back to idle',
               { clicked, activities: [...activities], notices: await notices() });
+            check(!!subCard && /\bsubagent\b/.test(subCard.pill) && /started /.test(subCard.text) && subCard.off && /cannot stop one subagent on its own/.test(subCard.why),
+              'while it ran, the agent map listed the subagent with when it started, its Stop greyed out with the reason', subCard);
             let kinds = {};
             if (!real) kinds = gapCi.fakeParents(p.agentHome);
             else try { kinds = JSON.parse(fs.readFileSync(path.join(p.agentHome, 'opencode-sessions.json'), 'utf8')).parents || {}; } catch (_) { /* none */ }
@@ -1595,15 +1606,24 @@ async function main() {
               expect: 'The last reply shows a red square image (48 by 48 pixels) instead of the markdown text; that row\'s time is followed by the figures.',
               part: '#workbench\\.parts\\.editor' });
 
-            // 3r. A shell command moved to the background shows on the background pill while it runs.
+            // 3r. A shell command moved to the background shows on the background pill while it runs, and in the agent map
+            // the pill opens, with a Stop button under its card.
             await turn('Use the shell tool to start the command "sleep 25; echo bg-done" in the background, without waiting for it to finish. Then reply with only the word started and end your response at once.', '19');
             const bgLine = await until(() => chat.evaluate(() => { const b = document.getElementById('background'); return b && !b.hidden ? b.querySelector('summary').textContent : null; }), 20000);
             if (bgLine) await chat.click('#background summary');
-            const bgRows = bgLine && await chat.evaluate(() => [...document.querySelectorAll('#background .bg-row')].map((r) => r.textContent));
-            check(/^1 command running$/.test(bgLine || '') && !!bgRows && bgRows.some((t) => /sleep 25/.test(t)), 'a command moved to the background shows on the background pill under the input box, with what it runs', { bgLine, bgRows });
-            await shot('19-background', { features: ['background pill'],
-              expect: 'In the row of buttons under the message box a pill with a green dot, "1 command running"; it is open, and a framed list above the message box headed BACKGROUND WORK has a row "Command  sleep 25; echo bg-done  process <n> · since <time>".',
+            const bgRows = bgLine && await chat.evaluate(() => [...document.querySelectorAll('#background .map-work .map-item')].map((r) => {
+              const stop = r.querySelector('.map-stop');
+              return { text: r.querySelector('.map-card').textContent, stop: stop ? (stop.getAttribute('aria-disabled') === 'true' ? 'off' : 'on') : 'none' };
+            }));
+            check(/^1 command$/.test(bgLine || '') && !!bgRows && bgRows.some((r) => /sleep 25/.test(r.text) && /background command · pid \d+ · started /.test(r.text)),
+              'a command moved to the background shows on the background pill under the input box, and in its agent map with what it runs, its pid and when it started', { bgLine, bgRows });
+            check(!!bgRows && bgRows.length > 0 && bgRows.every((r) => r.stop === (process.platform === 'linux' ? 'on' : 'off')),
+              'the card has a Stop button under it, usable where /proc tells this conversation\'s processes apart (Linux) and greyed out elsewhere', bgRows);
+            await shot('19-background', { features: ['background pill', 'agent map'],
+              expect: 'A dialog titled "Agent map" over the darkened page, with a × at its top right. Under the heading THIS CONVERSATION, a card with the conversation\'s title. Under a thin line, the heading WORK LEFT RUNNING with a badge "1", then a framed card with a green dot and "sleep 25; echo bg-done", and below that title a grey line "background command · pid <n> · started <time>, just now" (or "<n>m ago"); under the card a small framed "Stop" button. Under the message box, behind the dark cover, the pill reads "1 command".',
               part: '#workbench\\.parts\\.editor' });
+            /* The dialog covers the permission buttons clicked below. */
+            if (bgLine) await chat.click('#background .map-close');
             const bgGone = await until(async () => {
               for (const b of await chat.$$('button[data-decision="allowOnce"]')) if (await b.isVisible()) await b.click();
               return chat.evaluate(() => document.getElementById('background').hidden && document.body.dataset.status === 'idle');

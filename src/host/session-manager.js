@@ -153,7 +153,7 @@ function createSessionManager(deps) {
         if (typeof ev.title === 'string' && ev.title.trim()) e.title = ev.title.trim(); break;
       case 'background': {
         const key = `command:${ev.id}`;
-        if (ev.status === 'running') e.background.set(key, { kind: 'command', title: String(ev.title || ''), pid: num(ev.pid), since: e.background.has(key) ? e.background.get(key).since : at });
+        if (ev.status === 'running') e.background.set(key, { kind: 'command', id: String(ev.id || ''), title: String(ev.title || ''), pid: num(ev.pid), since: e.background.has(key) ? e.background.get(key).since : at });
         else if (!e.background.delete(key)) return;
         break;
       }
@@ -161,7 +161,7 @@ function createSessionManager(deps) {
         const key = `subagent:${ev.childId}`;
         if (ev.status === 'running') {
           if (e.background.has(key) && e.background.get(key).title === String(ev.title || '')) return;
-          e.background.set(key, { kind: 'subagent', title: String(ev.title || ''), pid: 0, since: e.background.has(key) ? e.background.get(key).since : at });
+          e.background.set(key, { kind: 'subagent', id: String(ev.childId || ''), title: String(ev.title || ''), pid: 0, since: e.background.has(key) ? e.background.get(key).since : at });
         } else if (!e.background.delete(key)) return;
         break;
       }
