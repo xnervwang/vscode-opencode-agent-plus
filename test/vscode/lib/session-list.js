@@ -84,8 +84,12 @@ function create({ page, call, until, sleep }) {
     await sleep(200);
   };
   /* Agent Plus tells about a conversation waiting for a permission in a notification, which would cover part of the
-     window in the pictures. */
-  h.quiet = () => call('await vscode.commands.executeCommand("notifications.clearAll"); return true;').catch(() => {});
+     window in the pictures; with `waitFor`, the notification with those words is waited for first, since it comes a
+     moment after the list shows the conversation waiting. */
+  h.quiet = async (waitFor) => {
+    if (waitFor) await until(() => page.evaluate((w) => [...document.querySelectorAll('.notifications-toasts .notification-toast')].some((t) => t.innerText.includes(w)), waitFor), 15000);
+    await call('await vscode.commands.executeCommand("notifications.clearAll"); return true;').catch(() => {});
+  };
   /* Whether the list's page has been drawn in the light or dark theme. */
   h.themed = (light) => until(() => h.sl.evaluate((l) => document.body.classList.contains(l ? 'vscode-light' : 'vscode-dark'), light), 15000);
   h.frontId = () => call('const t = vscode.window.tabGroups.activeTabGroup.activeTab; return t && t.input instanceof vscode.TabInputCustom ? t.input.uri.path.split("/")[1] : "";');
@@ -192,7 +196,7 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     check(!!dots && [green, ring, permission, redRing].every((id) => h.find(dots, id, 'ungrouped').stripe === 'elsewhere') && !h.find(dots, red, 'ungrouped').dim,
       'the four open in the other VS Code window are dimmed with the outlined stripe, their dots kept; the one not open anywhere is not dimmed');
     await h.collapse('Recently closed').catch(() => {});
-    await h.quiet();
+    await h.quiet(`"${T.permission}" is waiting for you`);
     await h.away();
     await shot('06-sessions-dark', { features: ['session list', 'state dots', 'row stripes'],
       expect: `Agent Plus's session list in the dark theme with OpenCode conversations in UNGROUPED, each row starting with the OpenCode mark (an upright rectangular frame whose lower inner half is fainter): "${T.green}" with a filled green dot at the logo's top right, "${T.ring}" with a hollow green ring, "${T.permission}" with a filled red dot, "${T.red}" with a filled red dot, "${T.redRing}" with a hollow red ring. The conversation open here has a solid dark blue stripe at its start and a blue tint behind it; the four open in another window have an outlined stripe and greyed title and logo, their dots not greyed.`,

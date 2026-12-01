@@ -1257,7 +1257,7 @@ async function main() {
               check(!!hovered && /1 waiting/.test(hovered) && /Wait for the build/.test(hovered) && !/Pick a name/.test(hovered),
                 "hovering a bubble lists that state's rows, without those waiting for the answer", hovered);
               await shot('04b9-plan-bar-bubble-hover', { features: ['plan bar', 'plan bar hover'],
-                expect: 'Above the plan bar, a small framed list with "1 waiting" and under it one row, a grey clock and "2 Wait for the build"; the grey clock bubble is drawn as hovered (the picture does not show the pointer itself).',
+                expect: 'Above the plan bar, a small framed list with "1 waiting" and under it one row, a grey clock and "2 Wait for the build"; while the pointer is on the bar, the bar\'s outline is in the focus colour (the picture does not show the pointer itself).',
                 part: '#workbench\\.parts\\.editor' });
               await page.mouse.move(5, 5);
               gapCi.writePlan(planFile, [{ title: 'list the files', state: 'doing' }]);
@@ -1266,6 +1266,9 @@ async function main() {
             await call('await vscode.commands.executeCommand("workbench.view.explorer"); return true;').catch(() => {});
             await until(() => page.evaluate(() => !/Work plan/i.test(document.getElementById('workbench.parts.sidebar').textContent)), 5000);
             await chat.click('[data-agent-plus-plan-bar]');
+            /* The page hears nothing of the pointer leaving it, so the pointer moves off the bar inside it, or the bar
+               keeps its hover outline in the picture. */
+            await chat.hover('#input');
             const barOpened = await until(() => page.evaluate(() => {
               const side = document.getElementById('workbench.parts.sidebar');
               return !!side && /Work plan/i.test(side.textContent) && side.textContent.includes('list the files');

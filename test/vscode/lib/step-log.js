@@ -58,8 +58,9 @@ function stepLog({ page, call, logs, id }) {
       for (const t of added(told, now)) lines.push(`notice from the extension: ${t}`);
       told = now;
     }
+    /* A toast holds style elements of its own, so only its message's drawn text is read. */
     const toasts = await page.evaluate(() => [...document.querySelectorAll('.notifications-toasts .notification-toast')]
-      .filter((t) => t.offsetParent).map((t) => t.textContent.replace(/\s+/g, ' ').trim())).catch(() => []);
+      .filter((t) => t.offsetParent).map((t) => (t.querySelector('.notification-list-item-message') || t).innerText.replace(/\s+/g, ' ').trim())).catch(() => []);
     for (const t of toasts) lines.push(`notification on screen: ${t}`);
     return lines;
   };
