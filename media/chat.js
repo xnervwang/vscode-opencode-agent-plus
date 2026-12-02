@@ -1603,8 +1603,8 @@
     placeholder();
 
     const pct = typeof h.contextPct === 'number' ? Math.max(0, Math.min(100, h.contextPct)) : null;
-    /* The dash is shorter than the share by the caps, so a nearly full window still leaves its gap. A dash of length 0
-       would still draw its caps as a dot, so with nothing used the fill is hidden. */
+    /* RING_CAPS comes off the dash, or the caps would close the gap of a nearly full window. Even a dash of length 0
+       draws its caps as a dot, hence the hidden fill while nothing is used. */
     ringFill.setAttribute('stroke-dasharray', `${pct ? Math.max(0, (pct / 100) * RING - RING_CAPS) : 0} ${RING}`);
     ringFill.style.visibility = pct ? '' : 'hidden';
     ring.classList.toggle('high', pct != null && pct >= 85);
