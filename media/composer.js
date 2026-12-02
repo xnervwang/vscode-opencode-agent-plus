@@ -217,7 +217,7 @@
       part(n('background'), 'command', 'commands'), part(n('runs'), 'opencode run', 'opencode runs')].filter(Boolean).join(' · ');
   }
 
-  /* A command line with its program cut to the last part of its path: `/usr/bin/sleep 287` becomes `sleep 287`. */
+  /* `/usr/bin/sleep 287` becomes `sleep 287`. */
   const commandTitle = (cmd) => String(cmd || '').replace(/^[/~]\S*\/([^/\s]+)(?=\s|$)/, '$1');
 
   const COMPACTION_WORDS = { running: 'Compacting…', completed: 'Compacted', failed: 'Compacting failed', cancelled: 'Compacting cancelled' };

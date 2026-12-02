@@ -457,7 +457,6 @@ ${hl}<script src="${media('kit.js')}"></script>
     this.post(map);
   }
 
-  /* The page's Stop button on entry `key` of the last agent map posted. */
   stopEntry(key) {
     const entry = agentMap.find(this.map, key);
     const done = (ok) => { if (this.ready) this.post({ type: 'stopWork', key, ok }); };

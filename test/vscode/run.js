@@ -875,7 +875,6 @@ async function main() {
         await chat.press('#input', 'Enter');
         return waitTurn(before, name, tick, byKey);
       };
-      /* Folds the open request with its arrow and answers it with the 1 key. */
       let keyAnswer = null;
       const foldAndPressOne = async () => {
         const id = await chat.evaluate(() => { const p = document.querySelector('#log .permission:not(.settled)'); return p ? p.dataset.id : ''; });

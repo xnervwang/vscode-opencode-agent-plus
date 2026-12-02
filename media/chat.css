@@ -2203,7 +2203,6 @@ body.vscode-high-contrast .ring:not(.high) .fill {
   background: var(--vscode-badge-background, rgba(128, 128, 128, 0.35));
   color: var(--vscode-badge-foreground, inherit);
 }
-/* A card and the row of buttons under it. */
 .map-item {
   display: flex;
   flex-direction: column;

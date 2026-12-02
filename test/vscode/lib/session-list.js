@@ -123,7 +123,7 @@ async function empty(ctx) {
   check(!!rows, 'with no conversation yet, it has no OpenCode rows', rows);
   await h.away();
   await shot('01-sessions-empty', { features: ['session list', 'empty list'],
-    expect: 'The side bar shows Agent Plus\'s session list with nothing in it yet: at the top a New bar (an agent logo with a caret, then New in tab and New in sidebar, and at its right end an hourglass button for a temporary conversation), the chips All, Open, Running, Needs you and Pinned, which may wrap to a second line, and no conversation rows; no error and no notice.',
+    expect: 'The side bar shows Agent Plus\'s session list with nothing in it yet: at the top a New bar (an agent logo with a caret, then New in tab and New in sidebar, and at its right end an hourglass button for a temporary conversation), the chips All, Open, Running, Needs you and Pinned (they may wrap to a second line). No conversation rows, no error and no notice.',
     part: SIDEBAR });
 }
 

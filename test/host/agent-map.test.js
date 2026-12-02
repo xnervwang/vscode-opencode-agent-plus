@@ -36,7 +36,7 @@ test('the map is shown for each kind on its own', () => {
   const sub = mapOf(snap({ background: [{ kind: 'subagent', id: 'ses_child', title: 'Look for the bug', pid: 0, since: T0 }] }), null);
   assert.deepEqual(only(sub), { background: 0, detached: 0, runs: 0, subagents: 1 });
   const away = mapOf(snap(), [{ pid: 777, command: 'sleep 287', startedAt: T0 }]);
-  assert.deepEqual(only(away), { background: 0, detached: 1, runs: 0, subagents: 0 }, 'the detached list alone, as the scan gives it without runs');
+  assert.deepEqual(only(away), { background: 0, detached: 1, runs: 0, subagents: 0 }, 'a scan that found no runs gives the detached list alone');
   const run = mapOf(snap(), { runs: found.runs });
   assert.deepEqual(only(run), { background: 0, detached: 0, runs: 1, subagents: 0 });
   const all = mapOf(snap({ background: [{ kind: 'command', id: 'c', title: 'x', pid: 9, since: T0 }, { kind: 'subagent', id: 's', title: 'y', since: T0 }] }), found);

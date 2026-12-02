@@ -458,7 +458,7 @@ async function run(ctx) {
       if (pill) await f.click('#background > summary');
       const rows = pill ? await until(async () => { const r = await cards('run'); return r.length ? r : null; }, 5000) : [];
       const mine = (rows || []).find((r) => /opencode run look around/.test(r.text) && r.text.includes(`opencode run · pid ${runner.pid} · started `));
-      check(!!mine && mine.stop, 'its card shows its command line, opencode run, its pid and when it started, with a Stop button', rows);
+      check(!!mine && mine.stop, 'its card has the command line, the pid and the start time, and a Stop button', rows);
       const ringed = await until(async () => { const s = await ext('return api.test.snapshot(arg);', autoId); return s && s.activity === 'background' ? s : null; }, 5000);
       check(!!ringed, 'the conversation is in the background state while the run lasts', ringed);
       if (pill) await shot('host-10b-opencode-run', { features: ['detached commands', 'opencode run', 'agent map'], part: '#workbench\\.parts\\.editor',

@@ -210,9 +210,9 @@
       desc: command && detail !== command ? detail : '', detail: !command && detail !== summary ? detail : '' };
   }
 
-  /* True while `question`, the item the call's questionItem names, waits: the call is then drawn as the row Claude Code
-     keeps in the log, its time and "Question". Once the question is answered or ends, its card takes the call's place
-     and the call's row is left out. */
+  /* True while `question` waits: the call is then drawn as the row Claude Code keeps in the log, its time and
+     "Question". Once the question is answered or ends, its card takes the call's place and the call's row is left
+     out. */
   function questionAsking(call, question) {
     return !!(call && call.questionItem && question && question.id === call.questionItem && !question.decision);
   }
@@ -625,7 +625,7 @@
 
   /* A subagent's progress: its title and state, the last thing it did, and its steps on demand. Once it has ended under
      the call that started it, the title line is replaced by the two lines Claude Code writes under its Agent row: the
-     start and end times, then how it ended followed by Its steps. The list of steps comes last in both layouts. */
+     start and end times, then how it ended followed by Its steps. */
   function childBox() {
     const c = { box: el('div', 'child'), ended: false };
     c.head = el('div', 'child-head');
@@ -1670,14 +1670,13 @@
   /* ---------- the agent map ---------- */
 
   /*
-   * The background pill and the Agent map it opens, laid out like Codex Plus's; the extension sends the
-   * map (src/host/agent-map.js) as 'agentMap' whenever it changes. The pill counts what still runs, and its dot is red
-   * while the conversation waits for the user and green otherwise. The dialog covers the page: this conversation's own
-   * card, then a section for its subagents and one for the work it left running. Each card has a dot, a title, and a
-   * line with its kind, its pid and its start time; how long ago that was is brought up to date every MAP_TICK_MS
-   * while the dialog is open. Under each running card is a Stop button, greyed out and saying why where
-   * that entry cannot be stopped from here. A click on a subagent's or a background command's card shows it in the
-   * conversation, and on a run's card opens its session.
+   * The background pill and the Agent map it opens, laid out like Codex Plus's; the extension sends the map
+   * (src/host/agent-map.js) as 'agentMap' whenever it changes. The pill counts what still runs, and its dot is red while
+   * the conversation waits for the user and green otherwise. The dialog covers the page: this conversation's own card,
+   * then a section for its subagents and one for the work it left running. Each card has a dot, a title, and a line
+   * with its kind, its pid and its start time. Under each running card is a Stop button, greyed out and saying why
+   * where that entry cannot be stopped from here. A click on a subagent's or a background command's card shows it in
+   * the conversation, and on a run's card opens its session.
    */
   const MAP_TICK_MS = 15000;
   const CMD_SHOWN = 120;
@@ -1742,7 +1741,6 @@
     const b = bgItems.find((x) => x.kind === kind && x.id === e.id);
     return (b && b.itemId) || '';
   }
-  /* The Stop button carries the entry's key, by which the extension finds the entry. */
   function withStop(c, e) {
     const w = el('div', 'map-item');
     w.dataset.key = e.key;

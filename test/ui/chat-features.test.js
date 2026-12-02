@@ -199,7 +199,7 @@ test("a subagent that has ended under its call", () => {
   assert.match(PAGE, /c\.end\.title = child\.title \? `Subagent: \$\{child\.title\}` : '';/, 'its title on hover');
   assert.match(CSS, /\.child-end \{[^}]*font-size: var\(--small\);\s*color: var\(--faint\);/, 'small and a step lighter');
   assert.match(CSS, /\.child-time \{\s*font-family: var\(--mono\);/);
-  assert.match(CSS, /\.child\.ended:has\(\.child-steps\[open\]\) \.child-last \{\s*display: none;/, 'opened, the steps end with the last step, which is not shown twice');
+  assert.match(CSS, /\.child\.ended:has\(\.child-steps\[open\]\) \.child-last \{\s*display: none;/, 'the opened list ends with the last step, so that step is not shown twice');
 });
 
 test('only the last steps of a long-running subagent are kept', () => {
@@ -263,7 +263,7 @@ test('the page lays out a permission request as Claude Code does', () => {
   assert.deepEqual(P.requestLines(null, false), { label: 'Allow', tool: 'this?', summary: '', what: '', mono: false, desc: '', detail: '' });
 });
 
-test("a permission request folds to its title row, stays folded when the page is drawn again, and the number keys still answer it", () => {
+test("folding a permission request to its title row", () => {
   const P = require('../../media/chat.js');
   const fs = require('fs');
   const path = require('path');

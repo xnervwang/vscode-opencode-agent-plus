@@ -103,7 +103,7 @@ test('SIGTERM to each, and SIGKILL only for what is still running after the grac
   assert.ok(fs.existsSync(path.join(proc, '503')), 'the one without the id is left running');
 });
 
-test('a Stop that is refused or finds nothing says so and signals nothing', async (t) => {
+test('a refused Stop, or one that finds nothing, signals nothing and says why', async (t) => {
   const proc = fakeProc(t);
   const none = killer(proc);
   const r = await stopProcess({ proc, sessionId: SESSION, pid: 778, kill: none.kill, wait: noWait });

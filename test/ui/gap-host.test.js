@@ -356,7 +356,7 @@ test('Stop acts only on an entry of the last map sent that can be stopped, then 
   panel.fromPage({ type: 'stopWork', key: 'detached:1:' });
   panel.fromPage({ type: 'stopWork' });
   await settle(40);
-  assert.equal(stopped.length, 2, 'a subagent, an entry not in the map and no key at all are not stopped');
+  assert.equal(stopped.length, 2, 'nothing is stopped for a subagent, for an entry missing from the map, or without a key');
   assert.deepEqual(posted(panel, 'stopWork').slice(-3).map((x) => x.ok), [false, false, false]);
   answer = { ok: false, said: 'It has already ended.' };
   panel.fromPage({ type: 'stopWork', key: 'detached:777:' });
