@@ -189,7 +189,7 @@ Expand "Its steps (n)", where n counts all of the subagent's steps, to see the l
 
 Agent Plus's Conversations list hides subagent sessions (the conversations subagents run in) by default along with other background conversations (see [Finding a conversation](#finding-a-conversation) to show them), and replies omit subagent sessions from their links to other conversations. On OpenCode 1, OpenCode Agent Plus does not distinguish subagent conversations from other conversations.
 
-A subagent or background command finishing can trigger a new turn. The page shows a separate turn with the line "OpenCode started this turn on its own, for a background subagent or command." During the turn, the conversation appears as working. If you aren't viewing it when the reply arrives, the reply counts as unread. The turn's cost is still unknown when it ends; the next time OpenCode reports usage, that cost is added to the conversation cost you see in the figures on each reply.
+A subagent or background command finishing can trigger a new turn. The page shows a separate turn with the line "OpenCode started this turn on its own, for a background subagent or command." During the turn, the conversation appears as working. If you aren't viewing it when the reply arrives, the reply counts as unread. Agent Plus does not pop up a notice that such a turn finished; the conversation's row still shows the unread reply. The turn's cost is still unknown when it ends; the next time OpenCode reports usage, that cost is added to the conversation cost you see in the figures on each reply.
 
 ### Detached Commands
 

@@ -109,6 +109,9 @@ function createSessionManager(deps) {
       background: [...e.background.values()].map((b) => ({ ...b })),
       detached: e.detached,
     };
+    /* Agent Plus leaves out its "finished" notice for a turn the user did not start (docs/protocol.md lastTurnByUser),
+       here one OpenCode began itself once background work ended; the reply still counts as unread. */
+    if (e.lastTurnByUser === false) out.lastTurnByUser = false;
     if (e.state === 'waiting') out.waitingFor = e.waitingKind === 'question' ? { kind: 'question' } : { kind: 'permission', tool: e.waitingTool || '' };
     return out;
   }
@@ -123,10 +126,11 @@ function createSessionManager(deps) {
     const at = num(ev.at) || now();
     switch (ev.type) {
       case 'turnStart':
-        e.state = 'working'; e.lastActiveAt = at; break;
+        e.state = 'working'; e.lastActiveAt = at; e.turnByUser = ev.unsolicited !== true; break;
       case 'userMessage':
         if (ev.synthetic === true) return;
-        e.lastUserAt = at; e.lastActiveAt = at;
+        /* A message of the user's, or a supervisor's for the user, makes the turn under way the user's. */
+        e.lastUserAt = at; e.lastActiveAt = at; e.turnByUser = true;
         if (!e.title && typeof ev.text === 'string') {
           /* The title skips the first line of a supervisor's message, which names the supervisor. */
           const from = supervisorOf(ev.text);
@@ -147,7 +151,7 @@ function createSessionManager(deps) {
         break;
       case 'turnEnd':
         e.asking.clear(); e.waitingTool = ''; e.waitingKind = '';
-        e.state = 'stopped'; e.lastActiveAt = at;
+        e.state = 'stopped'; e.lastActiveAt = at; e.lastTurnByUser = e.turnByUser !== false;
         if (ev.reason !== 'aborted') { e.lastReplyAt = at; e.unseen = !looking(e.id); }
         break;
       case 'title':

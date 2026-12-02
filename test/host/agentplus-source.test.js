@@ -111,6 +111,9 @@ test('listConversations gives the protocol fields', async () => {
   assert.strictEqual(ap.stateOf({ activity: 'working' }), 'working');
   assert.strictEqual(ap.stateOf({ activity: 'stopped', unseen: true }), 'unread');
   assert.deepStrictEqual(ap.toConversation({ sessionId: A, activity: 'waiting' }).waitingFor, { kind: 'permission' });
+  assert.strictEqual(ap.toConversation({ sessionId: A, activity: 'stopped', unseen: true, lastTurnByUser: false }).lastTurnByUser, false,
+    'a last turn the user did not start is passed on');
+  assert.strictEqual('lastTurnByUser' in ap.toConversation({ sessionId: A, activity: 'stopped', lastTurnByUser: true }), false, 'one the user started is left out');
 });
 
 test('onDidChangeConversations fires on changed()', () => {

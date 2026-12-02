@@ -141,6 +141,30 @@ test('a turn sets the activity to working, a permission request to waiting with 
   assert.strictEqual(manager.snapshot(A).unseen, false);
 });
 
+test('a turn OpenCode began itself ends with lastTurnByUser false; a turn the user starts, or speaks in, leaves it out', async () => {
+  const { manager, made } = setup();
+  await manager.open(A);
+  const c = made[0];
+  assert.strictEqual('lastTurnByUser' in manager.snapshot(A), false, 'nothing is said before any turn');
+  c.fire({ type: 'turnStart', turnId: 't1', at: 10, unsolicited: true });
+  c.fire({ type: 'turnEnd', turnId: 't1', reason: 'endTurn', at: 20 });
+  assert.strictEqual(manager.snapshot(A).lastTurnByUser, false);
+  assert.strictEqual(manager.snapshot(A).unseen, true, 'its reply still counts as unread');
+  c.fire({ type: 'userMessage', text: 'Go on', at: 30 });
+  c.fire({ type: 'turnStart', turnId: 't2', at: 31 });
+  assert.strictEqual(manager.snapshot(A).lastTurnByUser, false, 'until the user\'s turn ends, the last turn that ended is the one OpenCode began');
+  c.fire({ type: 'turnEnd', turnId: 't2', reason: 'endTurn', at: 40 });
+  assert.strictEqual('lastTurnByUser' in manager.snapshot(A), false);
+  c.fire({ type: 'turnStart', turnId: 't3', at: 50, unsolicited: true });
+  c.fire({ type: 'userMessage', text: 'Sent by the supervisor "Lead" (3f2b6c1e-0000-4000-8000-0000000000cc) for the user:\nAlso check the docs', at: 55 });
+  c.fire({ type: 'turnEnd', turnId: 't3', reason: 'endTurn', at: 60 });
+  assert.strictEqual('lastTurnByUser' in manager.snapshot(A), false, 'a message for the user in the middle of the turn makes it the user\'s');
+  c.fire({ type: 'turnStart', turnId: 't4', at: 70, unsolicited: true });
+  c.fire({ type: 'userMessage', text: 'Work plan reminder', synthetic: true, at: 71 });
+  c.fire({ type: 'turnEnd', turnId: 't4', reason: 'endTurn', at: 80 });
+  assert.strictEqual(manager.snapshot(A).lastTurnByUser, false, 'text a plugin added is not the user speaking');
+});
+
 test("a synthetic user message (text a plugin added) sets neither the time of the user's last message nor the title", async () => {
   const { manager, made } = setup();
   await manager.open(A);
