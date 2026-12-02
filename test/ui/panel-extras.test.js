@@ -180,7 +180,7 @@ test('a rewind keeps the rows before the message it goes back to', async () => {
   chat.dispose();
 });
 
-test('after a rewind the context in use and the cost so far are those of the last turn kept', async () => {
+test('a rewind takes the context in use and the cost so far from the last turn it keeps', async () => {
   const { panel, chat, conversation } = setup({ rewind: () => {} }, []);
   panel.fromPage({ type: 'ready' });
   await settle();

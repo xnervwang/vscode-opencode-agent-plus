@@ -55,7 +55,7 @@ const folder = () => {
 const texts = (c) => c.events.filter((e) => e.type === 'text').map((e) => e.delta).join('');
 const db = () => JSON.parse(fs.readFileSync(path.join(HOME, 'fake-backend.json'), 'utf8'));
 
-test('a turn stopped as its window closed ends in the history a new window loads, as in OpenCode\'s', async () => {
+test('a turn stopped by closing its window is ended in the history a new window loads, as OpenCode\'s history does', async () => {
   const oc = createOpenCode();
   const c = await oc.createSession(folder());
   await c.send('Run the command `echo held` with the shell tool, then reply with only the word held.');
