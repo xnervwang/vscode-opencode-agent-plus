@@ -3,8 +3,7 @@
 // All rights reserved.
 
 'use strict';
-/* lib/step-log.js, which fills look.json's `log`: the extension's log files, the notices it gave, and the notifications
-   on screen since the picture before. */
+/* lib/step-log.js, which fills look.json's `log`. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -14,14 +13,14 @@ const { stepLog, logFiles, added } = require('./lib/step-log');
 
 const ID = 'xnervwang.opencode-agent-plus';
 
-test('the notices given since the last read, also once the oldest have dropped out of the list', () => {
+test('added() finds the new notices even after the oldest have dropped off the start of the list', () => {
   assert.deepEqual(added([], ['a', 'b']), ['a', 'b']);
   assert.deepEqual(added(['a', 'b'], ['a', 'b', 'c']), ['c']);
   assert.deepEqual(added(['a', 'b', 'c'], ['b', 'c', 'd', 'e']), ['d', 'e']);
   assert.deepEqual(added(['a', 'b'], ['a', 'b']), []);
 });
 
-test("each picture gets the extension's log lines written since the one before, its new notices and the notifications on screen", async () => {
+test("each picture's log holds what is new since the picture before, with the notifications then on screen", async () => {
   const logs = fs.mkdtempSync(path.join(os.tmpdir(), 'step-log-test-'));
   try {
     const dir = path.join(logs, '20260101T000000', 'window1', 'exthost', ID);

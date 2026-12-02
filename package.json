@@ -343,7 +343,7 @@
         "opencodeAgentPlus.model": {
           "type": "string",
           "default": "",
-          "description": "Model for new conversations, as provider/model, such as amazon-bedrock/us.xai.grok-4.7. Leave it empty to choose one when you send your first message. Conversations that already exist keep their own models."
+          "description": "Model for new conversations, as provider/model, such as amazon-bedrock/us.xai.grok-4.7. Existing conversations keep their models when you change this setting. If you leave it empty, the extension asks you to choose a model when you send your first message."
         },
         "opencodeAgentPlus.openCodeModels": {
           "type": "string",

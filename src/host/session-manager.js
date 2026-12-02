@@ -129,7 +129,7 @@ function createSessionManager(deps) {
         e.state = 'working'; e.lastActiveAt = at; e.turnByUser = ev.unsolicited !== true; break;
       case 'userMessage':
         if (ev.synthetic === true) return;
-        /* A message of the user's, or a supervisor's for the user, makes the turn under way the user's. */
+        /* The user's own message, or a supervisor's sent for the user, makes the current turn count as the user's. */
         e.lastUserAt = at; e.lastActiveAt = at; e.turnByUser = true;
         if (!e.title && typeof ev.text === 'string') {
           /* The title skips the first line of a supervisor's message, which names the supervisor. */

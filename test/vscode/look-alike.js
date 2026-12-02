@@ -47,7 +47,7 @@ const STATES = [
   { name: 'reply', themes: ['dark', 'light'],
     expect: 'Your messages as full-width boxes with a coloured bar down the left edge and a small grey time before the text; every row of a reply hangs on a thin line down the left with a dot and starts with its small grey time; on the last row of each reply the turn\'s figures (a duration, ctx, cost, model) follow that time.' },
   { name: 'conversation', themes: ['dark', 'light'],
-    expect: 'A turn with a thinking row, rows of text, and tool rows: each tool row has its time on a line of its own, then the tool\'s name in bold and what it was called with; one tool is opened to a framed box with an IN row and an OUT row in a monospaced font. On the right the last thinking row is opened to its text.' },
+    expect: 'A turn with a thinking row, rows of text, and tool rows: each tool row has its time on a line of its own, then the tool\'s name in bold and what it was called with; one tool is opened to a framed box with an IN row and an OUT row in a monospaced font. On the right the last thinking row is open, showing its text.' },
   { name: 'question', themes: ['dark', 'light'],
     expect: 'A question from the model, framed in the focus colour, right above (or in place of) the message box: the question, each choice a row with a round button, its label and a description, and a Submit button; on the right also a box for typing your own answer.' },
   { name: 'subagent', themes: ['dark', 'light'],
@@ -55,7 +55,7 @@ const STATES = [
   { name: 'error', themes: ['dark'],
     expect: 'A tool call that failed: a red dot on its row, and its framed box with the command after IN and the error after OUT.' },
   { name: 'running', themes: ['dark', 'light'],
-    expect: 'A turn still running: a line with a spinning mark shows the turn is still working, the message box\'s placeholder offers to queue another message, and the button at the right end of its row is a filled square to stop. On the right the turn has a tool row with no end time yet.' },
+    expect: 'A turn still running: a line with a spinning mark, a placeholder in the message box offering to queue another message, and a filled square to stop at the right end of the box\'s row. On the right the turn has a tool row with no end time yet.' },
 ];
 
 module.exports = { STATES, TABS, LOWER, THEMES };

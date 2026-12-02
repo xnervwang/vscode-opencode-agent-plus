@@ -52,8 +52,8 @@
  *              go into the agent map with what `detached` found (src/host/agent-map.js); the map goes to the page as
  *              'agentMap' whenever it differs from the one sent last
  *   stop       (entry) => { ok, said } or a promise of it: stops an entry of the agent map whose `stop` is 'signal'
- *              (src/host/agent-stop.js), for the page's 'stopWork' { key }, which is answered with 'stopWork' { key, ok };
- *              without it no entry can be stopped
+ *              (src/host/agent-stop.js) when the page sends 'stopWork' { key }, and the page gets 'stopWork'
+ *              { key, ok } back; without it no entry can be stopped
  *   readRange  (path, startLine, endLine) => text or null: lines of a file named with @<path>#L.. in a message
  *   foldLines  () => the opencodeAgentPlus.foldedMessageLines setting, how many lines of a long message of the user's or a
  *              supervisor's the page shows before it folds the rest; postFold() sends it to the page as 'fold' { lines }
@@ -445,7 +445,6 @@ ${hl}<script src="${media('kit.js')}"></script>
     this.postMap();
   }
 
-  /* Sends the page the agent map when it differs from the one sent last. */
   postMap() {
     if (!this.ready || this.disposed) return;
     let snap;

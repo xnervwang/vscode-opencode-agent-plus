@@ -3,10 +3,7 @@
 // All rights reserved.
 
 'use strict';
-/*
- * The agent map's model (src/host/agent-map.js): what it lists from the session manager's snapshot and the last /proc
- * scan, when it is shown, the shape of its entries, their order, and which of them the Stop button can stop.
- */
+/* The agent map's model (src/host/agent-map.js), built from the session manager's snapshot and the last /proc scan. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { mapOf, NO_MAP, stopOf, find, STOP_BY_KIND, TYPE } = require('../../src/host/agent-map');
@@ -31,7 +28,7 @@ test('no conversation, or nothing of it running, is NO_MAP', () => {
   assert.ok(Object.isFrozen(NO_MAP) && Object.isFrozen(NO_MAP.detached), 'nobody can change what every page is sent');
 });
 
-test('each kind on its own makes the map shown, and the others stay empty', () => {
+test('the map is shown for each kind on its own, with the other lists empty', () => {
   const only = (m) => Object.fromEntries(['background', 'detached', 'runs', 'subagents'].map((k) => [k, m[k].length]));
   const cmd = mapOf(snap({ background: [{ kind: 'command', id: 'call_1', title: 'npm test', pid: 4321, since: T0 }] }), null);
   assert.equal(cmd.shown, true);
@@ -46,7 +43,7 @@ test('each kind on its own makes the map shown, and the others stay empty', () =
   assert.deepEqual(only(all), { background: 1, detached: 2, runs: 1, subagents: 1 });
 });
 
-test('every entry has a key, kind, id, pid, command line, title, start time and how it stops', () => {
+test('the fields of each entry', () => {
   const m = mapOf(snap({ background: [
     { kind: 'command', id: 'call_1', title: 'npm test', pid: 4321, since: T0 + 5 },
     { kind: 'subagent', id: 'ses_child', title: 'Look for the bug', pid: 0, since: T0 + 6 },
@@ -77,7 +74,7 @@ test('each list is oldest first, then by pid', () => {
   assert.deepEqual(m.detached.map((e) => e.pid), [701, 700, 777], 'two that started together go by pid');
 });
 
-test('the Stop button stops a detached command, a run and a background command by signal, and no subagent', () => {
+test('the Stop button signals a detached command, a run or a background command, never a subagent', () => {
   assert.deepEqual(STOP_BY_KIND, { command: 'signal', detached: 'signal', run: 'signal', subagent: '' });
   assert.equal(stopOf('detached', 777), 'signal');
   assert.equal(stopOf('run', 800), 'signal');
@@ -85,7 +82,7 @@ test('the Stop button stops a detached command, a run and a background command b
   assert.equal(stopOf('subagent', 0), '');
   assert.equal(stopOf('subagent', 55), '', 'not even with a pid');
   assert.equal(stopOf('command', 0), '', 'no pid, nothing to signal');
-  assert.equal(stopOf('detached', 777, false), '', 'not on a system that cannot check whose a process is');
+  assert.equal(stopOf('detached', 777, false), '', 'not without /proc to check whose process it is');
   assert.equal(stopOf('other', 777), '');
   const off = mapOf(snap({ background: [{ kind: 'command', id: 'c', title: 'x', pid: 9, since: T0 }] }), found);
   assert.deepEqual([...off.background, ...off.detached, ...off.runs].map((e) => e.stop), ['', '', '', ''], 'signals are off unless asked for');

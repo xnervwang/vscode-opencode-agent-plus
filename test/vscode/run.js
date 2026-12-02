@@ -684,8 +684,7 @@ async function main() {
         await shot('03-permission', { features: ['streamed reply', 'tool rows', 'permission request'],
           expect: 'The user message "Hello there, please fix the failing test" in a box with a blue bar down its left edge; below it a reasoning block and a reply that starts "I\'ll look at the test first.", each on the thin line down the left with a dot; a read_file tool row (green dot, "2 lines"), an edit_file row still running (blue dot); and, right above the message box, a framed permission box: "Allow edit_file?" in bold with a small down-pointing arrow at the right end of that row, "Edit sum.js" on the line below it, then the numbered rows 1 Allow once (highlighted), 2 Allow in this project, 3 Deny and a View diff row.',
           part: '#workbench\\.parts\\.editor' });
-        // 3a. The arrow at the right end of the request's title folds it to that row, and a page drawn again keeps it
-        //     folded; clicked again, it opens.
+        // 3a. Folding a permission request with its arrow, across a reload of the page.
         if (asked) {
           const foldView = () => chat.evaluate(() => {
             const p = document.querySelector('#log .permission:not(.settled)');
@@ -701,7 +700,7 @@ async function main() {
           await chat.click('#log .permission:not(.settled) .perm-fold');
           const folded = await until(async () => { const v = await foldView(); return v && v.folded ? v : null; }, 5000);
           /* The page before the reload can stay on screen for a while after it, as on a macOS runner; the mark tells it
-             apart from the page drawn again, which is the one the check is about. */
+             apart from the reloaded page. */
           await chat.evaluate(() => { window.oapBeforeReload = true; });
           await call('await vscode.commands.executeCommand("workbench.action.webview.reloadWebviewAction"); return true;');
           chat = await until(async () => {
@@ -876,7 +875,7 @@ async function main() {
         await chat.press('#input', 'Enter');
         return waitTurn(before, name, tick, byKey);
       };
-      /* With the first request of a turn folded to its title row by its arrow, the 1 key still answers it. */
+      /* Folds the open request with its arrow and answers it with the 1 key. */
       let keyAnswer = null;
       const foldAndPressOne = async () => {
         const id = await chat.evaluate(() => { const p = document.querySelector('#log .permission:not(.settled)'); return p ? p.dataset.id : ''; });
@@ -944,7 +943,7 @@ async function main() {
           approved = await turn('Now run `ls -la` with the bash tool and tell me what it shows.', '03b', null, true);
         }
         check(approved > 0, 'a permission request was shown and approved with Allow once');
-        check(!!keyAnswer && keyAnswer.folded && /Allowed once/.test(keyAnswer.answered || ''), 'folded to its title row by its arrow, the request is still answered with the 1 key', keyAnswer);
+        check(!!keyAnswer && keyAnswer.folded && /Allowed once/.test(keyAnswer.answered || ''), 'the 1 key still answers a request folded to its title row', keyAnswer);
         const answer = await chat.evaluate(() => document.getElementById('log').textContent);
         check(/README\.md|notes\.txt|sum\.js/.test(answer), 'the answer names files of the working folder');
         const idleIcon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return /tab-stopped-dark-/.test(i) ? i : null; }, 10000);
@@ -1084,7 +1083,7 @@ async function main() {
             const told = await ext('return (await api.test.source.listConversations()).find((c) => c.sessionId === arg) || null;', sessionId);
             check(!!told && told.lastTurnByUser === false, 'the conversation tells Agent Plus that its last turn was not the user\'s, so no "finished" notice is shown for it', told);
             check(!!subCard && /\bsubagent\b/.test(subCard.pill) && /started /.test(subCard.text) && subCard.off && /cannot stop one subagent on its own/.test(subCard.why),
-              'while it ran, the agent map listed the subagent with when it started, its Stop greyed out with the reason', subCard);
+              'while it ran, the agent map\'s card for the subagent showed its start time, and its Stop was greyed out with the reason', subCard);
             let kinds = {};
             if (!real) kinds = gapCi.fakeParents(p.agentHome);
             else try { kinds = JSON.parse(fs.readFileSync(path.join(p.agentHome, 'opencode-sessions.json'), 'utf8')).parents || {}; } catch (_) { /* none */ }
@@ -1142,7 +1141,7 @@ async function main() {
               if (c) log.scrollTop += c.closest('.tool').getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
             });
             await shot('04f-subagent', { features: ['subagent progress'],
-              expect: 'The log scrolled up toward the subagent\'s task row, as far as it goes. The row\'s framed box shows the prompt after IN, on one line, and the call\'s result after OUT; below the box, not framed and with no "Subagent:" title line, a line with the subagent\'s start and end times in a small grey monospaced font, then a smaller line in lighter grey: a small grey dot, "Finished ·" and "Its steps (n)" opened, its steps listed right below that line (a shell sleep command among them). Below it the short reply of that turn, then possibly the notice that OpenCode started a turn on its own and, in that turn, a shell row or an answered permission row (allowed once) tagged "#from subagent …".',
+              expect: 'The log scrolled up toward the subagent\'s task row, as far as it goes. The row\'s framed box shows the prompt after IN, on one line, and the call\'s result after OUT; below the box, not framed and with no "Subagent:" title line, the subagent\'s start and end times in small grey monospace, then a smaller, lighter line with a grey dot, "Finished ·" and "Its steps (n)" opened, its steps listed right below that line (a shell sleep command among them). Below it the short reply of that turn, then possibly the notice that OpenCode started a turn on its own and, in that turn, a shell row or an answered permission row (allowed once) tagged "#from subagent …".',
               part: '#workbench\\.parts\\.editor' });
             await chat.evaluate(() => { const log = document.getElementById('log'); log.scrollTop = log.scrollHeight; });
             await shot('04f2-subagent-reply', { features: ['turn OpenCode started itself'],
@@ -1448,9 +1447,8 @@ async function main() {
             await shot('11c-selection', { features: ['selection button'],
               expect: 'The editor is split: colours.txt on the right with line 2 selected; in the chat, in the row of buttons under the message box, a pill "colours.txt:2" with a selection icon, and inside the box a chip "Selection colours.txt:2" with a × button.',
               part: '#workbench\\.parts\\.editor' });
-            /* In a message box 400, 500 and 600px wide, with the selection pill in the row of buttons, the send button stays
-               at the right end of the row, right after the mode pill, also when the row wraps. The side bar is closed
-               meanwhile, so that the chat beside the editor is wide enough for the widest box. */
+            /* The row of buttons, with the selection pill in it, can wrap at these widths. The side bar is closed meanwhile,
+               so that the chat beside the editor is wide enough for the widest box. */
             const sideShown = await page.evaluate(() => { const s = document.getElementById('workbench.parts.sidebar'); return !!s && s.offsetWidth > 0; });
             if (sideShown) await call('await vscode.commands.executeCommand("workbench.action.closeSidebar"); return true;').catch(() => {});
             const sendEnds = [];

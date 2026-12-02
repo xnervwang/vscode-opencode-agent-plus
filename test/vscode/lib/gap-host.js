@@ -462,7 +462,7 @@ async function run(ctx) {
       const ringed = await until(async () => { const s = await ext('return api.test.snapshot(arg);', autoId); return s && s.activity === 'background' ? s : null; }, 5000);
       check(!!ringed, 'the conversation is in the background state while the run lasts', ringed);
       if (pill) await shot('host-10b-opencode-run', { features: ['detached commands', 'opencode run', 'agent map'], part: '#workbench\\.parts\\.editor',
-        expect: 'The "Agent map" dialog over the darkened page: under WORK LEFT RUNNING with a badge "1", one framed card with a green dot and "opencode run look around", under it the grey line "opencode run · pid <number> · started <time>, just now", and a small framed "Stop" button under the card. Behind the cover the pill reads "1 opencode run".' });
+        expect: 'The "Agent map" dialog over the darkened page: under WORK LEFT RUNNING with a badge "1", one framed card with a green dot, "opencode run look around" and the grey line "opencode run · pid <number> · started <time>, just now", with a small framed "Stop" button under it. Behind the cover the pill reads "1 opencode run".' });
       if (mine && mine.stop) {
         await stopCard(mine.key);
         const ended = await until(() => (alive(runner.pid) ? null : true), 10000);

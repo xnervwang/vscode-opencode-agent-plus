@@ -242,7 +242,7 @@ test('detached commands are looked for when the page loads, a turn ends and the 
   await settle(40);
   assert.equal(asked, 1);
   assert.deepEqual(posted(panel, 'agentMap').pop().detached,
-    [{ key: 'detached:777:', kind: 'detached', id: '', pid: 777, command: 'sleep 287', title: '', startMs: 5, stop: '' }], 'nothing stops it without a way to');
+    [{ key: 'detached:777:', kind: 'detached', id: '', pid: 777, command: 'sleep 287', title: '', startMs: 5, stop: '' }], 'with no way to stop processes, it cannot be stopped');
   panel.fromPage({ type: 'background' });
   await settle(40);
   assert.equal(asked, 2);
@@ -277,7 +277,7 @@ test('while detached commands run, the panel looks for them every 30 seconds', a
   await flush();
   assert.deepEqual(counts, [1, 1, 0], 'the command ended');
   assert.deepEqual(posted(panel, 'agentMap').map((m) => m.shown), [false, true, false],
-    'empty when the page loads, then the command, not again when it is found again, and the page is told once it ended');
+    'empty at load, then with the command, not again for the same command, and empty once it ended');
   t.mock.timers.tick(120000);
   await flush();
   assert.equal(asked, 3, 'nothing left to look for');
@@ -328,7 +328,7 @@ test('the agent map takes the background commands and subagents from the session
   chat.dispose();
 });
 
-test('the Stop button stops only an entry the map sent last lists and can stop, then looks again', async () => {
+test('Stop acts only on an entry of the last map sent that can be stopped, then checks again what still runs', async () => {
   let checks = 0;
   const conv = conversation({ checkBackground() { checks++; } });
   const snap = { sessionId: 'ses_gaphost', title: 'T', activity: 'background', background: [

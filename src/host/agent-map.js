@@ -5,17 +5,21 @@
 'use strict';
 /*
  * The agent map of one conversation: what it started that is still running, which the chat page's background pill
- * counts and the dialog it opens lists (media/chat.js), drawn as Codex Plus draws its Agent map. It holds the
+ * counts and the dialog it opens lists (media/chat.js); the layout follows Codex Plus's Agent map. It holds the
  * conversation's own row (`me`), the shell commands OpenCode moved to the background (`background`) and the subagents
  * it runs (`subagents`), both from the session manager's snapshot (src/host/session-manager.js), and the commands that
  * left OpenCode (`detached`) and its `opencode run`s (`runs`), both from the last scan of /proc (src/host/detached.js).
  * Nothing here reads the disk.
  *
- * Each entry is { key, kind, id, pid, command, title, startMs, stop }, and a run's also has `sessionId`. `pid` is 0 for
- * a subagent, `command` is the command line ('' for a subagent), `title` a subagent's title or the title of the
- * session a run runs, and `startMs` when it started; the page shows how long ago that was. `stop` says how the dialog's
- * Stop button stops the entry: 'signal' (src/host/agent-stop.js), or '' when it cannot be stopped from here. Each list
- * is oldest first.
+ * Each entry is { key, kind, id, pid, command, title, startMs, stop }, and a run's also has `sessionId`. Each list is
+ * oldest first.
+ *
+ *   pid       0 for a subagent
+ *   command   the command line, '' for a subagent
+ *   title     a subagent's title, or the title of a run's session
+ *   startMs   when it started; the page shows how long ago that was
+ *   stop      'signal' when the dialog's Stop button stops it (src/host/agent-stop.js), '' when it cannot be stopped
+ *             from here
  */
 
 const TYPE = 'agentMap';
@@ -33,8 +37,8 @@ const num = (v) => {
 const str = (v, max) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, max);
 const order = (a, b) => a.startMs - b.startMs || a.pid - b.pid || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-/* How the Stop button stops an entry of `kind` whose process is `pid`: 'signal', or ''. Without `signals` (no /proc
-   to tell this conversation's processes from the others) nothing is stopped by signal. */
+/* 'signal' when an entry of `kind` with process `pid` can be stopped by signal, '' otherwise. Without `signals` (no
+   /proc to tell this conversation's processes from the others) nothing is. */
 function stopOf(kind, pid, signals = true) {
   return signals === true && num(pid) > 0 && STOP_BY_KIND[kind] === 'signal' ? 'signal' : '';
 }
@@ -73,7 +77,6 @@ function mapOf(snapshot, found, { signals = false } = {}) {
   return { type: TYPE, shown: true, me, background, detached, runs, subagents };
 }
 
-/* What a page is sent while nothing runs, or there is no conversation. */
 const NO_MAP = Object.freeze({ type: TYPE, shown: false, me: null, background: Object.freeze([]), detached: Object.freeze([]),
   runs: Object.freeze([]), subagents: Object.freeze([]) });
 

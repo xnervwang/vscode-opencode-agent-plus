@@ -217,8 +217,8 @@
       part(n('background'), 'command', 'commands'), part(n('runs'), 'opencode run', 'opencode runs')].filter(Boolean).join(' · ');
   }
 
-  /* A command line with its program shortened to the last part of its path, as the agent map's cards are titled: a
-     program run by its full path would otherwise fill the title with the path. */
+  /* A command line with its program cut to the last part of its path, as the agent map's cards are titled:
+     `/usr/bin/sleep 287` becomes `sleep 287`. */
   const commandTitle = (cmd) => String(cmd || '').replace(/^[/~]\S*\/([^/\s]+)(?=\s|$)/, '$1');
 
   const COMPACTION_WORDS = { running: 'Compacting…', completed: 'Compacted', failed: 'Compacting failed', cancelled: 'Compacting cancelled' };

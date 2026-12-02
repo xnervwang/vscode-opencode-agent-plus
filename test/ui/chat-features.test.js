@@ -173,7 +173,7 @@ test("a subagent's progress is drawn on the call that started it; a permission r
   assert.equal(u.items.find((it) => it.toolId === 'b').child.childId, 'ses_y');
 });
 
-test("a subagent that ended under its call is drawn as Claude Code ends one: its times, then how it ended with its steps after it", () => {
+test("a subagent that has ended under its call shows its start and end times, then how it ended followed by Its steps, as in Claude Code", () => {
   const P = require('../../media/chat.js');
   const fs = require('fs');
   const path = require('path');

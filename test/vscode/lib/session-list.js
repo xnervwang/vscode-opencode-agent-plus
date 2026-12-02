@@ -68,9 +68,9 @@ function create({ page, call, until, sleep }) {
   h.notice = () => h.sl.evaluate(() => [...document.querySelectorAll('.sl-notice')].filter((n) => n.offsetParent).map((n) => ({ text: n.querySelector('.sl-note-text').textContent,
     buttons: [...n.querySelectorAll('.sl-note-btn')].map((b) => b.textContent) })));
   h.box = () => page.locator(SIDEBAR);
-  /* A row's hover box stays up until the pointer leaves the row inside the list, so the pointer goes first to a spot
-     of the list's page with no row, heading, button or chip under it, found from the bottom up, since a full list
-     reaches the bottom, then out of the window's way. */
+  /* A row's hover box stays up until the pointer leaves the row inside the list, so the pointer first goes to an empty
+     spot of the list's page, searched from the bottom up since a full list reaches the bottom, then out of the window's
+     way. */
   h.away = async () => {
     const frame = h.sl ? await h.sl.frameElement().then((e) => e.boundingBox()).catch(() => null) : null;
     const spot = frame ? await h.sl.evaluate(() => {
@@ -84,8 +84,8 @@ function create({ page, call, until, sleep }) {
     await sleep(200);
   };
   /* Agent Plus tells about a conversation waiting for a permission in a notification, which would cover part of the
-     window in the pictures; with `waitFor`, the notification with those words is waited for first, since it comes a
-     moment after the list shows the conversation waiting. */
+     window in the pictures. `waitFor` is the text of a notification to wait for before clearing them all, since it comes
+     a moment after the list shows the conversation waiting. */
   h.quiet = async (waitFor) => {
     if (waitFor) await until(() => page.evaluate((w) => [...document.querySelectorAll('.notifications-toasts .notification-toast')].some((t) => t.innerText.includes(w)), waitFor), 15000);
     await call('await vscode.commands.executeCommand("notifications.clearAll"); return true;').catch(() => {});

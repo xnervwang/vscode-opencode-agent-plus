@@ -1052,7 +1052,7 @@ details.reasoning .md {
 .q-ask {
   margin: 2px 0 8px;
 }
-/* An open question's choices stand as far apart, and its question is as large, as in Claude Code's question box. */
+/* An open question's text size and the space between its choices match Claude Code's question box. */
 .question:not(.settled) .q-ask {
   font-size: 1.05em;
 }
@@ -1224,7 +1224,7 @@ body.hide-subagents .sub-fold .child {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* How a subagent ended, small and a step lighter, as Claude Code writes it under its Agent row. */
+/* How a subagent ended, small and a step lighter. */
 .child-state {
   flex: none;
   font-size: var(--small);
@@ -1284,7 +1284,7 @@ body.hide-subagents .sub-fold .child {
 .child-end .child-steps > summary:hover {
   color: var(--vscode-foreground);
 }
-/* The opened steps end with the step that line shows. */
+/* Once the steps are open, their list ends with the last step, so that step's own line is hidden. */
 .child.ended:has(.child-steps[open]) .child-last {
   display: none;
 }
@@ -2253,8 +2253,8 @@ body.vscode-high-contrast .ring:not(.high) .fill {
   font-size: 0.85em;
   overflow-wrap: anywhere;
 }
-/* The dots the tab marks draw: filled green while it runs, a green ring once only work it started is left, red while
-   it waits for the user; a stopped one keeps the space empty. */
+/* The dots of the tab marks: filled green while the conversation works, a green ring while only work it started still
+   runs, red while it waits for the user, and an empty space once it is idle. */
 .map-dot {
   display: inline-block;
   flex-shrink: 0;

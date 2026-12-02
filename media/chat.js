@@ -226,8 +226,9 @@
     return out.slice(-FOLDS_KEPT);
   }
 
-  /* Whether a subagent's box is drawn as Claude Code ends one under its Agent row: it has stopped running and sits
-     under the call that started it (`inCall`). A box of its own keeps its title line, since no row above names it. */
+  /* True once the subagent has stopped running and its box sits under the call that started it (`inCall`): the box is
+     then drawn as Claude Code ends one under its Agent row. A box of its own keeps its title line, since no row above
+     names it. */
   function childEnded(child, inCall) {
     return !!inCall && !!child && typeof child.status === 'string' && !!child.status && child.status !== 'running';
   }
@@ -368,7 +369,7 @@
   const kept = api.getState() || {};
   let outlineOpen = kept.outline === true;
   let hideSubs = kept.hideSubagents === true;
-  /* The permission requests folded to their title row, kept so that a page drawn again leaves them folded. */
+  /* Ids of the folded permission requests; the page's saved state keeps them across a reload of the page. */
   let foldedAsks = P.foldedRequests(kept.foldedRequests, '', false);
   let sideFrame = 0;
   /* Focus view and the pinned prompt, as the extension's settings have them; `toggle` shows the Focus button. */
@@ -623,8 +624,9 @@
   }
 
   /* A subagent's progress: its title and state, the last thing it did, and its steps on demand. Once it has ended under
-     the call that started it, whose row names it, the title line gives way to two lines as Claude Code writes under its
-     Agent row: its start and end times, and how it ended, with Its steps after that. The steps' list goes under either. */
+     the call that started it, whose row names it, the title line is replaced by the two lines Claude Code writes under
+     its Agent row: the start and end times, then how it ended followed by Its steps. The list of steps comes last in
+     both layouts. */
   function childBox() {
     const c = { box: el('div', 'child'), ended: false };
     c.head = el('div', 'child-head');
@@ -1172,7 +1174,7 @@
         entry.outPre.textContent = result;
         /* A subagent's call shows the prompt it gave, on one line until opened, and the result it got back. */
         if (prompt != null) entry.head.title = entry.open ? 'Fold the prompt' : 'Show the whole prompt';
-        else entry.head.title = asking ? 'The question waits in the box above the message box' : entry.open ? 'Hide the input and result' : 'Show the input and result';
+        else entry.head.title = asking ? 'Answer it in the box above the message box' : entry.open ? 'Hide the input and result' : 'Show the input and result';
         if (item.state === 'error' && (!prev || prev.state !== 'error')) setOpen(entry, true);
         else entry.head.setAttribute('aria-expanded', entry.open ? 'true' : 'false');
         if (item.child) {
@@ -1249,7 +1251,7 @@
         entry.result.textContent = item.decision === 'answered' && entry.answerText ? `${words}: ${entry.answerText}` : words;
         entry.result.className = `perm-result decision-${item.decision || 'none'}`;
         entry.el.className = `question${decided ? ` settled tl decision-${item.decision}` : ''}`;
-        /* The call it came from shows while it waits and goes once it is answered. */
+        /* Redraws the question's tool call, which is the Question row only while the question waits. */
         for (const e of nodes.values()) if (e.item && e.item.kind === 'tool' && e.item.questionItem === item.id) fill(e, e.item);
         break;
       }
@@ -1673,13 +1675,13 @@
 
   /*
    * The background pill and the Agent map it opens, laid out as Codex Plus lays out its own; the extension sends the
-   * map (src/host/agent-map.js) as 'agentMap' whenever it changes. The pill's words count what runs, and its dot is red
+   * map (src/host/agent-map.js) as 'agentMap' whenever it changes. The pill counts what still runs, and its dot is red
    * while the conversation waits for the user and green otherwise. The dialog covers the page: this conversation's own
    * card, then a section for its subagents and one for the work it left running. Each card has a dot, a title, and a
    * line saying what it is, its pid, and when it started and how long ago, which is brought up to date every
    * MAP_TICK_MS while the dialog is open. Under each running card is a Stop button, greyed out and saying why where
    * that entry cannot be stopped from here. A click on a subagent's or a background command's card shows it in the
-   * conversation, and on a run's card opens its session. Esc, the × and a click beside the dialog close it.
+   * conversation, and on a run's card opens its session.
    */
   const MAP_TICK_MS = 15000;
   const CMD_SHOWN = 120;
@@ -1691,7 +1693,7 @@
   const SUBS_NOTE = 'The subagents this conversation runs. Click one to show it in the conversation.';
   const WORK_NOTE = 'Work this conversation started that is still running after its turn: commands OpenCode moved to the '
     + 'background, commands that left OpenCode, and opencode runs. A card\'s hover text is its command line, up to its first 300 characters.';
-  const STOP_TIP = 'Stop it and what it started: SIGTERM, then SIGKILL for what is still running 3 seconds later.';
+  const STOP_TIP = 'Sends SIGTERM to it and to what it started, then SIGKILL to any still running 3 seconds later.';
   const NO_STOP = {
     subagent: 'OpenCode cannot stop one subagent on its own; stopping the turn stops its subagents.',
     proc: 'Stopping it needs /proc, to check that the process is this conversation\'s, and this system has none.',
@@ -1713,7 +1715,7 @@
     const age = KIT.age(ms, hostNow());
     return `started ${KIT.stamp(ms, false)}${age === 'now' ? ', just now' : `, ${age} ago`}`;
   }
-  /* A card's line of details: `lead` (what it is, its pid) and then when it started, which tickMap() redoes. */
+  /* `lead` is what the entry is and its pid; tickMap() redoes the start time after it. */
   function fillMeta(meta) {
     meta.textContent = [meta.dataset.lead, startedText(Number(meta.dataset.start) || 0)].filter(Boolean).join(' · ');
     const c = meta.closest('.map-card');
@@ -1721,7 +1723,7 @@
   }
   function tickMap() { for (const meta of bgList.querySelectorAll('.map-meta[data-lead]')) fillMeta(meta); }
 
-  /* A card: a dot of `dot` (working, background, waiting or stopped), `title`, and under it `meta`. */
+  /* `dot` is working, background, waiting or stopped, as on the chat tab; `meta` goes under the title. */
   function mapCard(kind, dot, title, meta, note) {
     const c = el('div', `map-card bg-row bg-${kind}`);
     const line = el('span', 'map-line');
@@ -1738,7 +1740,7 @@
     meta.dataset.start = String(startMs || 0);
     return meta;
   };
-  /* The row in the log that a background command or subagent entry is drawn on, or ''. */
+  /* The id of the entry's row in the log, or ''. */
   function rowOf(e) {
     const kind = e.kind === 'subagent' ? 'subagent' : 'shell';
     const b = bgItems.find((x) => x.kind === kind && x.id === e.id);
@@ -1793,7 +1795,7 @@
     if (head && head.contextUsed > 0 && KIT) bits.push(`${KIT.kfmt(head.contextUsed)} tokens in context`);
     return mapCard('me', me.dot || 'stopped', me.title || 'This conversation', el('span', 'map-meta', bits.join(' · ') || ME_STATE[me.dot] || ''), '');
   }
-  /* A section: its heading in capitals with a count (none over the conversation's own card), then its cards. */
+  /* `count` is null over the conversation's own card, which has no badge; chat.css puts the label in capitals. */
   function mapSection(cls, label, count, note, items) {
     const s = el('div', `map-section ${cls}`);
     const hd = el('div', `map-head${count == null ? ' own' : ''}`);

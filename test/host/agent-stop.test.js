@@ -3,10 +3,7 @@
 // All rights reserved.
 
 'use strict';
-/*
- * The agent map's Stop button (src/host/agent-stop.js) against a fake /proc: which processes it signals, that they are
- * only this conversation's, SIGKILL for what outlives SIGTERM, and which kind of entry takes which way to stop.
- */
+/* The agent map's Stop button (src/host/agent-stop.js) against a fake /proc. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -66,7 +63,7 @@ test('a Stop takes the process and those under it that carry this conversation\'
   const tree = (o) => ownedTree({ proc, sessionId: SESSION, ...o }).map((x) => x.pid);
   assert.deepEqual(tree({ pid: 777, startMs: startOf(12345) }), [777, 781],
     'not another conversation\'s process under it, one whose environment cannot be read, or a zombie');
-  assert.deepEqual(tree({ pid: 501 }), [501, 502, 504], 'one that dropped the id is left, and what it started with the id is still taken');
+  assert.deepEqual(tree({ pid: 501 }), [501, 502, 504], 'a child without the id is skipped, but its own children with the id are taken');
   assert.deepEqual(tree({ pid: 778 }), [], 'another conversation\'s process');
   assert.deepEqual(tree({ pid: 500 }), [], 'OpenCode itself carries no conversation\'s id');
   assert.deepEqual(tree({ pid: 900 }), [], 'a zombie');

@@ -4,7 +4,7 @@
 
 'use strict';
 /*
- * What look.json's `log` holds for a picture: what happened since the picture before it. `stepLog(...)` returns a
+ * Fills look.json's `log` for each picture with what happened since the picture before. `stepLog(...)` returns a
  * function that, called once per picture, gives the lines the extension wrote to its log since the last call, the
  * notices it gave the user, and the notifications on screen at that moment. The extension's log is the file VS Code
  * keeps for its output channel, under `logs` in the user data folder, one per window session.
@@ -58,7 +58,7 @@ function stepLog({ page, call, logs, id }) {
       for (const t of added(told, now)) lines.push(`notice from the extension: ${t}`);
       told = now;
     }
-    /* A toast holds style elements of its own, so only its message's drawn text is read. */
+    /* A toast holds style elements of its own, so only the text drawn for its message is read. */
     const toasts = await page.evaluate(() => [...document.querySelectorAll('.notifications-toasts .notification-toast')]
       .filter((t) => t.offsetParent).map((t) => (t.querySelector('.notification-list-item-message') || t).innerText.replace(/\s+/g, ' ').trim())).catch(() => []);
     for (const t of toasts) lines.push(`notification on screen: ${t}`);

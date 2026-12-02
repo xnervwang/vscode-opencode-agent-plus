@@ -9,13 +9,13 @@
  * these, since session/cancel ends a turn and they outlive it. The entry's process and the processes under it get
  * SIGTERM, and any still there GRACE_MS later get SIGKILL.
  *
- * A process is signalled only while /proc shows it carrying this conversation's OPENCODE_SESSION_ID, which OpenCode
- * gives every command its shell tool runs and which passes on to what they start, so a process of another conversation,
- * or of anything else, is never touched. The entry's own process must also still have the start time the scan found,
- * so a pid the system has since given to another process is left alone; a background command's `startMs` is when
- * OpenCode reported it, not when its process started, so its pid is checked only for the conversation's id. The
- * extension host, its parent and the processes in `protect` (the OpenCode process) are never signalled. Linux only:
- * other systems have no /proc to check any of this in.
+ * A process is signalled only while /proc shows it carrying this conversation's OPENCODE_SESSION_ID. OpenCode sets
+ * that variable on each command its shell tool runs, and the commands' children inherit it, so a process of another
+ * conversation, or of anything else, is never touched. The entry's own process must also still have the start time
+ * the scan found, so a pid the system has since given to another process is left alone; a background command's
+ * `startMs` is when OpenCode reported it, not when its process started, so its pid is checked only for the
+ * conversation's id. The extension host, its parent and the processes in `protect` (the OpenCode process) are never
+ * signalled. Linux only: other systems have no /proc to check any of this in.
  */
 const fs = require('fs');
 const path = require('path');
@@ -33,9 +33,9 @@ function carries(proc, pid, want) {
 }
 
 /*
- * The processes a Stop of `pid` signals: [{ pid, start }], `pid` first and then the processes under it that carry the
- * conversation's id, or [] when `pid` is not one of the conversation's processes now. `startMs` 0 skips the start time
- * check.
+ * The processes that stopping `pid` signals: [{ pid, start }], `pid` first and then the processes under it that carry
+ * the conversation's id, or [] when `pid` is not one of the conversation's processes now. `startMs` 0 skips the start
+ * time check.
  */
 function ownedTree({ pid, sessionId, startMs = 0, proc = '/proc', ticks = 100, protect = [] } = {}) {
   const root = Math.floor(Number(pid));
@@ -106,8 +106,8 @@ async function stopProcess(opts = {}) {
 }
 
 /*
- * Stops one entry of the agent map of conversation `sessionId` the way its kind allows (agent-map.js stopOf):
- * { ok, signalled, killed, said }. An entry that cannot be stopped from here is refused, whatever its `stop` says.
+ * Stops `entry`, one of conversation `sessionId`'s agent map entries, the way its kind allows (agent-map.js stopOf),
+ * with stopProcess()'s result. An entry that cannot be stopped from here is refused, whatever its `stop` says.
  */
 function stopEntry(entry, { sessionId = '', signals = true, ...rest } = {}) {
   const e = entry && typeof entry === 'object' ? entry : {};

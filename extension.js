@@ -34,7 +34,7 @@
  *   src/host/fix-actions.js       Fix with OpenCode Agent Plus among the editor's quick fixes
  *   src/host/auto-edit.js         the Edit automatically permission mode of each conversation
  *   src/host/detached.js          commands a conversation started that left OpenCode and are still running (Linux)
- *   src/host/agent-map.js         what a conversation started that still runs, for the chat tab's agent map
+ *   src/host/agent-map.js         the chat tab's agent map: what a conversation started that still runs
  *   src/host/agent-stop.js        the agent map's Stop button for those processes (Linux)
  *
  * OPENCODE_AGENT_PLUS_TEST_BACKEND, an absolute path to a module shaped like src/opencode/index.js, stands in for OpenCode in

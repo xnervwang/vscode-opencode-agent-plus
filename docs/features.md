@@ -26,7 +26,15 @@ By default, OpenCode asks you before it edits files, runs commands, fetches web 
 
 When OpenCode asks for permission, a framed box just above the input box starts with a question in bold, such as "Allow edit_file?". When OpenCode asks to run a shell command, the prompt shows the command as typed in a monospace font below the question. If the command has a description, it appears on a grey line below the command. For other requests, you see a short summary such as "Edit sum.js".
 
-Choose from the three options below: 1 Allow once, 2 Allow in this project and 3 Deny. Click the small arrow at the right end of the bold question, such as "Allow edit_file?", to fold the request's box to that one line. This hides the numbered options, "View diff" and the hint below them. Click the arrow again to open the box. A folded request stays folded when you reload the chat page. When the input box does not have focus, you can press 1, 2 or 3 to answer even if the box is folded. The request then appears as a single row in the conversation showing your choice.
+Choose from the three options below:
+
+- 1 Allow once
+- 2 Allow in this project
+- 3 Deny
+
+When the input box does not have focus, you can press 1, 2 or 3 to answer. The request then appears as a single row in the conversation showing your choice.
+
+Click the small arrow at the right end of the bold question, such as "Allow edit_file?", to fold the request's box to that one line. This hides the numbered options, "View diff" and the hint below them. You can still press 1, 2 or 3 to answer a folded request. The box stays folded across chat page reloads until you click the arrow again to open it.
 
 If you choose Allow in this project, OpenCode saves the pattern the request names, such as a command or file path. It then allows matching requests without asking in any conversation in this project, even after OpenCode restarts. If the request names no pattern, your choice allows only that request.
 
@@ -38,7 +46,7 @@ The `opencodeAgentPlus.opencode.askPermissions` setting applies these defaults i
 
 On [OpenCode 2.4.1 or later](setup.md#what-needs-opencode-2), questions from the model appear in a form. For a single-choice question, you can pick an option or type your own answer in the box. Other questions let you choose multiple options or ask for a yes/no answer, a number, or text. The conversation shows that it is waiting for your answer. Cancel ends the turn; you cannot skip a single question.
 
-While a question waits for your answer, you see a grey dot, the time and the bold label "Question" in the conversation where the question tool call's row would be. The form is in the box above the input box. The model opens the form by calling OpenCode's question tool. The small "Submit" button next to "Cancel" looks faded until you answer. Once you answer, or if the turn ends first, a single row showing the question replaces the "Question" row.
+While a question waits for your answer, you see a grey dot, the time and the bold label "Question" in the conversation where the question tool call's row would be. When the model calls OpenCode's question tool, the form for your answer appears in the box above the input box. The small "Submit" button next to "Cancel" looks faded until you choose an option or type an answer. When you submit, a row with the question and your answer replaces the "Question" row. If the turn ends before you submit, the replacement row reads "The turn ended before an answer".
 
 The first line shows when the model asks the question and how much time passes between your message at the start of this turn and the question. When the tool call ends, an arrow and the end time appear on the same line. Below that line, you see the bold label "Question" and the question in grey. The "Answered:" line shows your answer. Below it is a copy of the completed form.
 
@@ -95,7 +103,9 @@ OpenCode 2 counts Bedrock as connected without testing credentials if the enviro
 
 ### Modes and Model Changes
 
-Use the mode pill near the right end of the row below the input box to choose Ask before edits, Edit automatically or Plan; in Plan mode, OpenCode explores your project and plans changes without editing project files. With Edit automatically, OpenCode can edit files inside the project folder the conversation works in (shown under [Session Information](#session-information)) without asking, but it still asks before running commands, making web requests or accessing paths outside that folder. Each conversation keeps the model, mode and effort you chose in it, even after you close and reopen its tab. Choosing a model in one conversation does not change the model of any other, and `opencodeAgentPlus.model` sets only the model a new conversation starts with. OpenCode 1 records a conversation's model only when you send a message with it, so with OpenCode 1 a model you chose but have not used yet can be lost when the window closes or reloads.
+Use the mode pill near the right end of the row below the input box to choose Ask before edits, Edit automatically or Plan; in Plan mode, OpenCode explores your project and plans changes without editing project files. With Edit automatically, OpenCode can edit files inside the project folder the conversation works in (shown under [Session Information](#session-information)) without asking, but it still asks before running commands, making web requests or accessing paths outside that folder.
+
+Each conversation keeps the model, mode and effort you chose in it, even after you close and reopen its tab. A model you choose in one conversation applies only to that conversation. `opencodeAgentPlus.model` sets the starting model for new conversations. OpenCode 1 records a conversation's model only when you send a message with it, so a model you chose but have not used yet can be lost when the window closes or reloads.
 
 If you switch to a model that does not support your chosen effort, it uses its default effort. When you switch back to a model that supports your choice, OpenCode Agent Plus restores it. Changes to the model, mode or effort take effect with your next message, even if you make them during a turn.
 
@@ -181,21 +191,55 @@ To copy the whole conversation, right-click the conversation row in Agent Plus's
 
 ## Subagents and Background Work
 
-The pill in the row of buttons under the input box counts what this conversation still has running: subagents, commands that OpenCode's shell tool moves to the background and, on Linux, detached commands and `opencode run` processes that the conversation started. Its dot is green and turns red while the conversation waits for you. The pill omits zero counts and separates the rest with ` · `, as in `2 subagents · 1 detached · 1 command · 1 opencode run`. Click the pill to open the `Agent map`, a dialog that covers the page. It shows up to three sections: `This conversation`, `Subagents`, and `Work left running`. A section appears only if it has a card to show. Each card has a dot, a title, and a second line in smaller grey text. The `This conversation` card represents the conversation itself. A running command's title is its command line, with long program paths shortened. A subagent card uses the subagent's title, and an `opencode run` card uses the session title once it is known. The second line reads `<kind> · pid <number> · started <time>, <age> ago`, where the kind is `detached`, `background command`, or `opencode run`. For a subagent, it reads only `started <time>, <age> ago`. The age reads `just now` for work that just started. The second line refreshes every 15 seconds while the map is open. Each running card has a `Stop` button. On Linux, use `Stop` to end a detached command, an `opencode run`, or a background command with a process ID. The process and its descendants receive SIGTERM, then SIGKILL if they are still running after a few seconds. Only processes that carry this conversation's ID receive either signal, so `Stop` never affects another conversation or OpenCode itself. A subagent's `Stop` button is greyed out because OpenCode cannot stop one subagent on its own. Stopping the turn stops its subagents. On systems without `/proc` (anything other than Linux), every `Stop` button is greyed out. Click a subagent or background command card to scroll to its row in the conversation. After an `opencode run` finishes, click its card to open the session. To close the map, press `Esc`, click `×` in the corner, or click outside the dialog. OpenCode reports when commands that its shell tool moves to the background start and end. On Linux, OpenCode Agent Plus checks for detached commands and `opencode run` processes when a turn starts or ends and when you open the map. While any of them are running, it checks again every 30 seconds so the map and pill update when they end.
+The pill in the row of buttons under the input box counts what this conversation still has running: subagents, commands that OpenCode's shell tool moves to the background and, on Linux, detached commands and `opencode run` processes that the conversation started. Its dot is green and turns red while the conversation waits for you. The pill omits zero counts and separates the rest with ` · `, as in `2 subagents · 1 detached · 1 command · 1 opencode run`.
 
-In OpenCode 2, the tool row for the call that starts a subagent has a box showing the prompt it sends to the subagent and its own result. If the call starts the subagent in the background, its result says only that the subagent started. The prompt is folded to one line. Click it to see the full prompt. While the subagent runs, a line below the box shows its title, its status ("Running…") and its latest step. When the subagent ends, two lines replace that line. The first shows when the subagent started and ended. The second is smaller and lighter. It shows a grey dot and the status: "Finished", "Stopped" or "Failed" followed by the error. "Its steps (n)" follows the status on the same line. Point at that line to see the subagent's title. The last step appears below these lines only if the call's result does not already include it.
+### The Agent Map
+
+Click the pill to open the `Agent map`. The dialog opens in the middle of the chat page, with the whole page darkened behind it. It shows up to three sections: `This conversation`, `Subagents`, and `Work left running`. A section appears only if it has a card to show. Each card has a dot, a title, and a second line in smaller grey text.
+
+| Card | Dot | Title | Second line |
+|---|---|---|---|
+| `This conversation` | As on the chat tab's icon (see [Chat Tabs and Windows](#chat-tabs-and-windows)) | The conversation's title | `<model> · <tokens> tokens in context` |
+| Subagent | Green | The subagent's title | `started <time>, <age> ago` |
+| Background command | Green | The command line, with long program paths shortened | `background command · pid <number> · started <time>, <age> ago` |
+| Detached command | Green | The command line, with long program paths shortened | `detached · pid <number> · started <time>, <age> ago` |
+| `opencode run` | Green | The session title once it is known, the command line until then | `opencode run · pid <number> · started <time>, <age> ago` |
+
+For work that has just started, the age reads `just now`. The second line refreshes every 15 seconds while the map is open.
+
+Click a subagent or background command card to scroll to its row in the conversation. To close the map, press `Esc`, click `×` in the dialog's top right corner, or click the darkened area around the dialog.
+
+OpenCode tells OpenCode Agent Plus when each background command starts and when it ends. On Linux, OpenCode Agent Plus checks for detached commands and `opencode run` processes when a turn starts or ends and when you open the map. While any of them are running, it checks again every 30 seconds so the map and pill update when they end.
+
+### Stopping Background Work
+
+Each running card has a `Stop` button. On Linux, use `Stop` to end a detached command, an `opencode run`, or a background command with a process ID. The process and its descendants receive SIGTERM, then SIGKILL if they are still running after 3 seconds. Only processes that carry this conversation's ID receive either signal, so `Stop` never affects another conversation or OpenCode itself.
+
+A subagent's `Stop` button is greyed out because OpenCode cannot stop one subagent on its own. To stop the turn and its subagents, click `Stop` at the right end of the row below the input box or press `Esc` while the chat page has focus. On systems without `/proc` (anything other than Linux), every `Stop` button is greyed out.
+
+### Subagent Rows
+
+In OpenCode 2, the tool row for the call that starts a subagent has a box showing the prompt it sends to the subagent and its own result. If the call starts the subagent in the background, its result says only that the subagent started. The prompt is folded to one line. Click it to see the full prompt.
+
+While the subagent runs, a line below the box shows its title, its status ("Running…") and its latest step. When the subagent ends, its start and end times replace the line that showed its title, status and latest step. A smaller, lighter line below shows the status with a dot: grey for "Finished" and red for "Stopped" or "Failed". For "Failed", the error follows the status. "Its steps (n)" follows the status on the same line. Point at that line to see the subagent's title. The last step appears below these lines only if the call's result does not already include it.
 
 Expand "Its steps (n)", where n counts all of the subagent's steps, to see the last 60 entries listed below that line, including tool calls and text.
 
 Agent Plus's Conversations list hides subagent sessions (the conversations subagents run in) by default along with other background conversations (see [Finding a conversation](#finding-a-conversation) to show them), and replies omit subagent sessions from their links to other conversations. On OpenCode 1, OpenCode Agent Plus does not distinguish subagent conversations from other conversations.
 
-A subagent or background command finishing can trigger a new turn. The page shows a separate turn with the line "OpenCode started this turn on its own, for a background subagent or command." During the turn, the conversation appears as working. If you aren't viewing it when the reply arrives, the reply counts as unread. Agent Plus does not pop up a notice that such a turn finished; the conversation's row still shows the unread reply. The turn's cost is still unknown when it ends; the next time OpenCode reports usage, that cost is added to the conversation cost you see in the figures on each reply.
+### Turns OpenCode Starts on Its Own
+
+A subagent or background command finishing can trigger a new turn. The page shows a separate turn with the line "OpenCode started this turn on its own, for a background subagent or command." During the turn, the conversation appears as working. If you aren't viewing it when the reply arrives, the reply counts as unread.
+
+Agent Plus does not pop up a notice that such a turn finished; the conversation's row still shows the unread reply. The turn's cost is still unknown when it ends; the next time OpenCode reports usage, that cost is added to the conversation cost you see in the figures on each reply.
 
 ### Detached Commands
 
-On Linux, the pill also counts detached commands: commands the conversation started that keep running after they leave OpenCode, such as a command started with `nohup … &`. The pill lists detached commands separately, before commands running inside OpenCode. For example, `1 detached · 1 command` means one command is still running after leaving OpenCode and one is running inside it. In the `Agent map`, each detached command has a card under `Work left running`. Its title is the command line, and its second line reads `detached · pid <number> · started <time>, <age> ago`. Hover over the card for the command line, up to its first 300 characters.
+On Linux, the pill also counts detached commands: commands the conversation started that keep running after they leave OpenCode, such as one started with `nohup … &`. The pill lists detached commands separately, before commands running inside OpenCode. In the `Agent map`, each detached command has a card under `Work left running`. Hover over the card for the command line, up to its first 300 characters.
 
-On Linux, the map also shows each `opencode run` that the conversation started and that is still running, whether it runs inside a command or was detached with `nohup … &`. The pill counts these runs separately, for example `1 opencode run`. Each card shows the session title, or the command line until the session is known. Its second line reads `opencode run · pid <number> · started <time>, <age> ago`. Hover over the card for the session ID and command line. If the run names a session with `-s`, the card uses that session. Otherwise, it uses the first session created in the run's folder between just before the run started and one minute after it started. You can click the card to open the session only after the run finishes. The detached count excludes the `opencode run` process, any command that wraps it (such as `nohup sh -c 'opencode run …'`), and any processes the run starts.
+The map also shows each `opencode run` that the conversation started and that is still running, whether it runs inside a command or was detached with `nohup … &`. Hover over the card for the session ID and command line.
+
+If the run names a session with `-s`, the card uses that session. Otherwise, it uses the first session created in the run's folder between just before the run started and one minute after it started. You can click the card to open the session only after the run finishes. The detached count excludes the `opencode run` process, any command that wraps it (such as `nohup sh -c 'opencode run …'`), and any processes the run starts.
 
 ## The Conversations List
 
@@ -306,7 +350,7 @@ Each chat tab shows the OpenCode mark as its icon. The icon has a green dot whil
 
 On OpenCode 2, you can choose `OpenCode Agent Plus: Rename Conversation` from the tab's context menu or the `...` menu in the editor title bar. For `OpenCode Agent Plus: Fork Conversation`, see [Forking](#forking).
 
-When you close a conversation's last tab, any running turn stops. Tabs you leave open return when you reload the window. If closing or reloading the window stopped a running turn, a notice says so when the conversation opens again within 10 minutes.
+When you close a conversation's last tab, any running turn stops. Tabs you leave open return when you reload the window. Closing or reloading the VS Code window stops any running turn. If you next open the conversation within 10 minutes, a notice explains why the turn stopped.
 
 A conversation can be open in only one VS Code window at a time. If you open it in a second window, choose "Take over here" in the notification. The first window stops any running turn and closes the conversation. If it hasn't released the conversation within 10 seconds, you can choose "Take over anyway". Reloading the first window takes the conversation back without asking.
 
