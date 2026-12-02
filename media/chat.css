@@ -764,6 +764,32 @@ details.reasoning .md {
 .perm-title .perm-summary:empty {
   display: none;
 }
+/* The arrow at the right end of an open request's title, as on Claude Code's request: down while it is open, up once
+   it is folded to that row. */
+.perm-fold {
+  align-self: center;
+  margin-left: auto;
+  padding: 2px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--muted);
+}
+.perm-fold::before {
+  content: '\eab4';
+  font-family: codicon;
+  font-size: 16px;
+  display: block;
+}
+.permission.folded .perm-fold::before {
+  content: '\eab7';
+}
+.perm-fold:hover {
+  color: var(--vscode-foreground);
+  background: var(--pill-hover);
+}
+.permission.folded:not(.settled) > :not(.perm-title) {
+  display: none;
+}
 .perm-what {
   margin-top: 4px;
   overflow-wrap: anywhere;

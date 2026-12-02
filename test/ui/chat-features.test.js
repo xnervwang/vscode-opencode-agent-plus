@@ -234,6 +234,28 @@ test('the page lays out a permission request as Claude Code does', () => {
   assert.deepEqual(P.requestLines(null, false), { label: 'Allow', tool: 'this?', summary: '', what: '', mono: false, desc: '', detail: '' });
 });
 
+test("a permission request folds to its title row, stays folded when the page is drawn again, and the number keys still answer it", () => {
+  const P = require('../../media/chat.js');
+  const fs = require('fs');
+  const path = require('path');
+  const PAGE = fs.readFileSync(path.join(__dirname, '..', '..', 'media', 'chat.js'), 'utf8');
+  const CSS = fs.readFileSync(path.join(__dirname, '..', '..', 'media', 'chat.css'), 'utf8');
+  assert.deepEqual(P.foldedRequests(['a', 'b'], 'c', true), ['a', 'b', 'c']);
+  assert.deepEqual(P.foldedRequests(['a', 'b'], 'a', true), ['b', 'a'], 'folded again, it moves to the end');
+  assert.deepEqual(P.foldedRequests(['a', 'b'], 'a', false), ['b']);
+  assert.deepEqual(P.foldedRequests(undefined, '', false), [], 'nothing kept yet');
+  assert.deepEqual(P.foldedRequests(['a', 3, null, ''], '', false), ['a'], 'only ids from what the page kept');
+  const many = Array.from({ length: P.FOLDS_KEPT + 5 }, (_, i) => `p${i}`);
+  assert.deepEqual(P.foldedRequests(many, 'x', true), [...many.slice(-(P.FOLDS_KEPT - 1)), 'x'], 'only the latest are kept');
+  assert.match(PAGE, /let foldedAsks = P\.foldedRequests\(kept\.foldedRequests, '', false\);/, "read back from the page's saved state");
+  assert.match(PAGE, /keep\(\{ foldedRequests: foldedAsks \}\);/);
+  assert.match(PAGE, /if \(decided && foldedAsks\.includes\(item\.requestId\)\) setFolded\(item\.requestId, false\);/, 'an answered request leaves the list');
+  assert.match(PAGE, /entry\.el\.className = `permission\$\{decided \? ` settled tl decision-\$\{item\.decision\}` : ''\}\$\{folded \? ' folded' : ''\}`;/);
+  assert.match(PAGE, /e\.item\.kind === 'permission' && !e\.item\.decision && !e\.sent && !e\.el\.hidden\) return e;/, 'the keys answer a folded request, which is not hidden');
+  assert.match(CSS, /\.permission\.folded:not\(\.settled\) > :not\(\.perm-title\) \{\s*display: none;/, 'folded, only the title row shows');
+  assert.match(CSS, /\.perm-fold \{[^}]*margin-left: auto;/, 'the arrow at the right end of the title');
+});
+
 test("a subagent's last step is shown while it runs, and after it ends only if its call's result does not already hold it", () => {
   const P = require('../../media/chat.js');
   const child = (status, last) => ({ status, last });

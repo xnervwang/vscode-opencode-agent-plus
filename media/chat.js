@@ -35,7 +35,8 @@
  * The layout is the Claude Code panel's: each row of a reply hangs on a line down the left side with a dot that shows
  * its state, a tool call is one row that opens to its input and result, and the message box carries its buttons in a
  * row under the text. An open permission request or question sits right above the message box until it is answered;
- * 1, 2 and 3 answer a permission request while the focus is not in a text field.
+ * 1, 2 and 3 answer a permission request while the focus is not in a text field, also when the arrow at the end of its
+ * title has folded it to that row.
  *
  * Esc stops the turn when no list or box is open. A chime (Agent Plus's kit.js, the same three as Claude Code Plus)
  * sounds when a turn ends and when a permission request or a question arrives, unless the footer's button has muted
@@ -209,6 +210,15 @@
       desc: command && detail !== command ? detail : '', detail: !command && detail !== summary ? detail : '' };
   }
 
+  /* The ids of the permission requests folded to their title row: `list` without `id`, then with it at the end when
+     `on`, keeping the last FOLDS_KEPT. */
+  const FOLDS_KEPT = 20;
+  function foldedRequests(list, id, on) {
+    const out = (Array.isArray(list) ? list : []).filter((x) => typeof x === 'string' && x && x !== id);
+    if (on && typeof id === 'string' && id) out.push(id);
+    return out.slice(-FOLDS_KEPT);
+  }
+
   function childLastShown(child, result) {
     const last = String((child && child.last) || '');
     if (!last) return false;
@@ -227,7 +237,7 @@
     return height > lines * lineHeight + 1;
   }
 
-  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, requestLines, childLastShown, foldLines, folds, HIGHLIGHT_MAX };
+  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, requestLines, foldedRequests, childLastShown, foldLines, folds, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -345,6 +355,8 @@
   const kept = api.getState() || {};
   let outlineOpen = kept.outline === true;
   let hideSubs = kept.hideSubagents === true;
+  /* The permission requests folded to their title row, kept so that a page drawn again leaves them folded. */
+  let foldedAsks = P.foldedRequests(kept.foldedRequests, '', false);
   let sideFrame = 0;
   /* Focus view and the pinned prompt, as the extension's settings have them; `toggle` shows the Focus button. */
   let view = { focus: false, pin: true, toggle: false };
@@ -925,6 +937,8 @@
         const { meta, time } = metaRow();
         entry.time = time;
         entry.heading = el('div', 'perm-title');
+        entry.fold = el('button', 'perm-fold');
+        entry.fold.type = 'button';
         entry.what = el('div', 'perm-what');
         entry.desc = el('div', 'perm-desc');
         entry.detail = el('pre', 'perm-detail');
@@ -1147,7 +1161,14 @@
         const from = el('span', 'from-sub');
         fromSubagent(from, item.subagent);
         const lines = P.requestLines(req, decided);
-        entry.heading.replaceChildren(el('span', 'perm-label', lines.label), el('span', 'tool-name', lines.tool), el('span', 'perm-summary', lines.summary), from);
+        entry.heading.replaceChildren(el('span', 'perm-label', lines.label), el('span', 'tool-name', lines.tool), el('span', 'perm-summary', lines.summary), from, entry.fold);
+        /* Folded to its title row by the arrow at its right end, as Claude Code's request folds; 1, 2 and 3 still
+           answer it. */
+        if (decided && foldedAsks.includes(item.requestId)) setFolded(item.requestId, false);
+        const folded = !decided && foldedAsks.includes(item.requestId);
+        entry.fold.hidden = decided;
+        entry.fold.setAttribute('aria-expanded', folded ? 'false' : 'true');
+        entry.fold.title = folded ? 'Show the whole request' : 'Fold the request to its title';
         entry.what.textContent = lines.what;
         entry.what.classList.toggle('mono', lines.mono);
         entry.what.hidden = !lines.what;
@@ -1166,7 +1187,7 @@
         for (const b of entry.decide) b.dataset.request = item.requestId;
         entry.result.textContent = decided ? DECISION_WORDS[item.decision] || item.decision : '';
         entry.result.className = `perm-result decision-${item.decision || 'none'}`;
-        entry.el.className = `permission${decided ? ` settled tl decision-${item.decision}` : ''}`;
+        entry.el.className = `permission${decided ? ` settled tl decision-${item.decision}` : ''}${folded ? ' folded' : ''}`;
         break;
       }
       case 'question': {
@@ -1884,6 +1905,10 @@
     }
     return null;
   }
+  function setFolded(requestId, on) {
+    foldedAsks = P.foldedRequests(foldedAsks, requestId, on);
+    keep({ foldedRequests: foldedAsks });
+  }
   function answer(entry, decision) {
     entry.sent = true;
     for (const b of entry.decide) b.disabled = true;
@@ -2533,6 +2558,16 @@
       copy.replaceChildren(icon('check'));
       copy.title = 'Copied';
       setTimeout(() => { copy.classList.remove('copied'); copy.replaceChildren(icon('copy')); copy.title = 'Copy code'; }, 1500);
+      return;
+    }
+    const fold = target.closest('button.perm-fold');
+    if (fold) {
+      const entry = nodes.get(fold.closest('[data-id]').dataset.id);
+      if (entry && entry.item) {
+        setFolded(entry.item.requestId, !foldedAsks.includes(entry.item.requestId));
+        fill(entry, entry.item);
+        if (stick) scrollEnd();
+      }
       return;
     }
     const decision = target.closest('button[data-decision]');
