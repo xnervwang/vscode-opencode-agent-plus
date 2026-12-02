@@ -1749,7 +1749,7 @@ async function main() {
               check(keptAnswers.every((q) => /^Answered: /.test(q.result) && q.picked.length > 0), 'after Rewind an earlier answered question still shows its answer and the choice picked', keptAnswers);
             }
             await shot('17b-rewound', { features: ['rewound conversation'],
-              expect: 'The conversation ends with the turn before the rewound message (the earlier replies are all there, and an answered question above still reads "Answered: …" with its choice checked); the message box holds the rewound request ("Use the write tool to create a file named…"); the ring left of the model is partly filled, as far as the last reply\'s ctx share.',
+              expect: 'The conversation ends with the turn before the rewound message (the earlier replies are all there, and an answered question above still reads "Answered: …" with its choice checked); the message box holds the rewound request ("Use the write tool to create a file named…"); the ring left of the model is filled to the last reply\'s ctx share.',
               part: '#workbench\\.parts\\.editor' });
             await chat.fill('#input', '');
           }
@@ -2129,11 +2129,11 @@ async function main() {
       await gapCi.closeTabs(call, reloadTabs.slice(1));
       await sleep(800);
 
-      // 6b. A reload while a turn waits on a permission request stops that turn, and the tab it reopens says so once.
+      // 6b. Reload while a turn waits on a permission request: the turn stops, and the reopened tab shows one notification about it.
       await gapCi.pageOf(reloadCtx, { id: sessionId, text: firstText });
       await ext('await api.test.send(arg, "Run the command `echo held` with the shell tool, then reply with only the word held."); return true;', sessionId);
       const held = await until(async () => { const s = await ext('return api.test.snapshot(arg);', sessionId); return s && s.activity === 'waiting' ? s.activity : null; }, 30000);
-      check(!!held, 'before the reload, a turn of the conversation in front waits on a permission request', held);
+      check(!!held, 'before the reload, the conversation in front has a turn waiting on a permission request', held);
       if (held) {
         await w.reload();
         await until(() => ext('return !!(api && api.test);'), 60000);
@@ -2145,7 +2145,7 @@ async function main() {
         const after = await ext('return api.test.snapshot(arg);', sessionId);
         const idle = await until(async () => { const f = await frameWith(page, '#input', 5000); return f && await f.evaluate(() => document.body.dataset.status === 'idle').catch(() => false) ? true : null; }, 10000);
         check(!!told && toldOnce === 1 && !!toast && !!after && after.activity === 'stopped' && !!idle,
-          'after the reload one notification says the reload stopped the running turn, and the conversation is idle', { told, toldOnce, toast, activity: after && after.activity, idle });
+          'one notification says the reload stopped the running turn, and the conversation is idle', { told, toldOnce, toast, activity: after && after.activity, idle });
         await page.mouse.move(800, 600);
         if (toast) {
           await shot('07d-reload-stopped-turn', { features: ['turn stopped by a reload'],

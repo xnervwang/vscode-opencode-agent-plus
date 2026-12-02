@@ -78,7 +78,7 @@ test('forget removes a record without reading it', () => {
   it.forget('../escape');
 });
 
-test('reopening a conversation whose turn was stopped shows the notice through tell(); every noticeTime call passes vscode first', () => {
+test('reopening a conversation whose turn was stopped shows the notice through tell()', () => {
   const root = path.join(__dirname, '..', '..');
   const ext = fs.readFileSync(path.join(root, 'extension.js'), 'utf8');
   assert.match(ext, /reopened: \(id\) => \{ if \(interrupted\.take\(id\)\) tell\(interruptedNotice\); \}/);

@@ -391,7 +391,7 @@ test('in high contrast the context ring and a supervisor\'s marked sentences sta
   assert.match(CSS, /body\.vscode-high-contrast \.ring:not\(\.high\) \.fill \{\s*stroke: var\(--vscode-foreground\);/, 'the arc is the text colour');
   assert.match(PAGE, /const RING_CAPS = 2\.5;/);
   assert.match(PAGE, /ringFill\.setAttribute\('stroke-dasharray', `\$\{pct \? Math\.max\(0, \(pct \/ 100\) \* RING - RING_CAPS\) : 0\} \$\{RING\}`\);/,
-    "the dash is shorter than the share by its round caps, so a nearly full ring still has a gap");
+    "the dash is shorter than the share by its round caps");
   assert.match(PAGE, /ringFill\.style\.visibility = pct \? '' : 'hidden';/, 'with nothing used the caps would draw a dot');
   assert.match(CSS, /body\.vscode-high-contrast \.msg\.user\.supervisor \.sup-own \{\s*padding: 0;/, 'with no fill there is no padding to set the sentence off');
   assert.match(PANEL, /<button id="send" class="send-btn empty" type="submit"/, 'dimmed before the page script has run');
@@ -403,7 +403,7 @@ test('in high contrast the context ring and a supervisor\'s marked sentences sta
 
 test('a failed call, the / and @ lists, an open request, a reply\'s rows and, in a light theme, the effort and thinking look as in Claude Code', () => {
   assert.match(PAGE, /const TOOL_STATE_WORDS = \{ running: 'Running…', done: '', error: '', aborted: 'Stopped' \};/, 'no Error word');
-  assert.match(PAGE, /if \(item\.state === 'error'\) entry\.state\.textContent = '';/, 'nor a count or change after a failed call');
+  assert.match(PAGE, /if \(item\.state === 'error'\) entry\.state\.textContent = '';/, 'a failed call shows no count or change');
   assert.match(CSS, /\.tool\.state-error \.tool-out pre \{\s*background: transparent;/, 'its output is not on a fill');
   assert.doesNotMatch(CSS, /\.tool\.state-error \.tool-state \{/, 'its row keeps the usual colour');
   assert.match(CSS, /#menu \{[^}]*margin-bottom: 7px;/);
