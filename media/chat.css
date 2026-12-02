@@ -696,6 +696,18 @@ details.reasoning .md {
 .tool.state-aborted .tool-name, .tool.state-aborted .tool-summary {
   opacity: 0.7;
 }
+/* A question's call while the question waits: a grey dot, its time and "Question", as Claude Code leaves it in the
+   log. */
+.tool.asking::before {
+  background: var(--muted);
+  animation: none;
+}
+.tool.asking .tool-summary, .tool.asking .tool-state, .tool.asking .chev, .tool.asking > .tool-body {
+  display: none;
+}
+.tool.asking > .tool-head {
+  cursor: default;
+}
 /* The subagent's status line goes under the call's box, unframed, as Claude Code puts it under its Agent row. */
 .tool.has-prompt > .tool-body {
   display: block;
@@ -1011,18 +1023,26 @@ details.reasoning .md {
   font-size: 0.9em;
   color: var(--vscode-errorForeground);
 }
+/* Submit is a button beside Cancel, so that it does not read as a second text box under the own-answer box: the
+   theme's secondary button, faded, until something is answered, then its primary button. */
+.question .perm-actions {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
 .question .perm-actions button.q-submit {
-  background: transparent;
-  color: var(--vscode-foreground);
-  border-color: var(--rule);
+  width: auto;
+  padding: 3px 14px;
   font-weight: 400;
 }
 .question .perm-actions button.q-submit:hover {
-  border-color: var(--vscode-focusBorder);
+  background: var(--vscode-button-hoverBackground);
 }
-/* Nothing answered yet: still a button, drawn faded. */
 .question .perm-actions button.q-submit.idle {
-  opacity: 0.5;
+  background: var(--vscode-button-secondaryBackground, var(--pill));
+  color: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
+  border-color: var(--vscode-button-border, transparent);
+  opacity: 0.6;
 }
 /* The question is read under its tab, as Claude Code shows it; the title row carries only a subagent's tag until it is
    answered. */
@@ -1032,9 +1052,17 @@ details.reasoning .md {
 .q-ask {
   margin: 2px 0 8px;
 }
+/* An open question's choices stand as far apart, and its question is as large, as in Claude Code's question box. */
+.question:not(.settled) .q-ask {
+  font-size: 1.05em;
+}
+.question:not(.settled) .q-option {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
 .question .perm-actions button.q-cancel {
   width: auto;
-  align-self: flex-start;
+  align-self: center;
   padding: 0 8px;
   border: none;
   background: transparent;

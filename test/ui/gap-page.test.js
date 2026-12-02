@@ -338,12 +338,30 @@ test('the page: thinking starts folded, a todo list starts open, an edit row ope
   assert.match(PAGE, /entry\.submit\.classList\.toggle\('idle', !answered\(\)\)/);
   assert.match(PAGE, /box\.replaceChildren\(list\);\n\s*if \(change\.more\) box\.appendChild\(el\('div', 'diff-more'/, 'the count of rows left out comes after the scrolling list, not inside it');
   assert.match(CSS, /\.diff-rows \{\s*max-height: 360px;\s*overflow: auto;/);
-  assert.match(CSS, /button\.q-submit\.idle \{\s*opacity: 0\.5;/);
+  assert.match(CSS, /button\.q-submit\.idle \{\s*background: var\(--vscode-button-secondaryBackground, var\(--pill\)\);[^}]*opacity: 0\.6;/, 'idle, Submit is a faded secondary button');
+  assert.match(CSS, /\.question \.perm-actions button\.q-submit \{\s*width: auto;/, 'a button beside Cancel, not a row as wide as the own-answer box');
   for (const sel of ['.diff-row.d-add', '.diff-row.d-del', '.todo-completed .todo-text', '.todo-cancelled', '#pinned']) assert.ok(CSS.includes(sel), sel);
 });
 
+test("while a question waits its call is a Question row in the log, and once answered the question's card takes its place", () => {
+  const call = { id: 'i2', kind: 'tool', name: 'question', questionItem: 'i3' };
+  const open = { id: 'i3', kind: 'question', decision: null };
+  assert.equal(P.questionAsking(call, open), true, 'waiting: the call shows as the Question row');
+  assert.equal(P.questionAsking(call, { ...open, decision: 'answered' }), false, 'answered: the card shows instead');
+  assert.equal(P.questionAsking(call, { ...open, decision: 'cancelled' }), false, 'ended with the turn');
+  assert.equal(P.questionAsking(call, null), false, 'the question not drawn yet');
+  assert.equal(P.questionAsking(call, { ...open, id: 'i9' }), false, 'another question');
+  assert.equal(P.questionAsking({ ...call, questionItem: undefined }, open), false, 'a call without a question');
+  assert.match(PAGE, /entry\.el\.hidden = !!item\.questionItem && !asking;/, 'otherwise the call of a question is left out');
+  assert.match(PAGE, /entry\.name\.textContent = asking \? 'Question' : item\.name;/);
+  assert.match(PAGE, /if \(e\.item && e\.item\.kind === 'tool' && e\.item\.questionItem === item\.id\) fill\(e, e\.item\);/, 'a question drawn or answered draws its call again');
+  assert.match(CSS, /\.tool\.asking::before \{\s*background: var\(--muted\);\s*animation: none;/, 'a grey dot, not the running one');
+  assert.match(CSS, /\.tool\.asking \.tool-summary, \.tool\.asking \.tool-state, \.tool\.asking \.chev, \.tool\.asking > \.tool-body \{\s*display: none;/);
+  assert.match(CSS, /\.question:not\(\.settled\) \.q-option \{\s*padding-top: 4px;\s*padding-bottom: 4px;/, "an open question's choices as far apart as Claude Code's");
+  assert.match(CSS, /\.question:not\(\.settled\) \.q-ask \{\s*font-size: 1\.05em;/);
+});
+
 test("the page draws a question once in its call's place and keeps a subagent call's folded prompt and its result in view", () => {
-  assert.match(PAGE, /entry\.el\.hidden = !!item\.questionItem;/, "the question tool's row is left out");
   assert.match(PAGE, /entry\.el\.append\(meta, entry\.heading, entry\.result, entry\.form,/, 'answered, how it ended comes under its title, above the form');
   assert.match(CSS, /\.question\.settled > \.meta \{\s*float: none;\s*display: block;/, 'its time on a line of its own');
   assert.match(CSS, /\.permission\.settled > \.meta \{[^}]*flex-basis: 100%;/, "an answered request's time on a line of its own");

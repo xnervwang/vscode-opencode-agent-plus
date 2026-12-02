@@ -210,6 +210,13 @@
       desc: command && detail !== command ? detail : '', detail: !command && detail !== summary ? detail : '' };
   }
 
+  /* Whether a question tool's call is drawn as the row Claude Code leaves in the log while its question waits: its
+     time and "Question". `question` is the item the call's questionItem names; once it is answered or ends, its card
+     takes the call's place and the call's row is left out. */
+  function questionAsking(call, question) {
+    return !!(call && call.questionItem && question && question.id === call.questionItem && !question.decision);
+  }
+
   /* The ids of the permission requests folded to their title row: `list` without `id`, then with it at the end when
      `on`, keeping the last FOLDS_KEPT. */
   const FOLDS_KEPT = 20;
@@ -237,7 +244,7 @@
     return height > lines * lineHeight + 1;
   }
 
-  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, requestLines, foldedRequests, childLastShown, foldLines, folds, HIGHLIGHT_MAX, FOLDS_KEPT };
+  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, requestLines, questionAsking, foldedRequests, childLastShown, foldLines, folds, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -1108,11 +1115,13 @@
         break;
       case 'tool': {
         const prompt = typeof item.prompt === 'string' ? item.prompt : null;
-        entry.el.className = `tool tl state-${item.state}${entry.open ? ' open' : ''}${prompt != null ? ' has-prompt' : ''}`;
-        entry.el.hidden = !!item.questionItem;
+        const asked = item.questionItem ? nodes.get(item.questionItem) : null;
+        const asking = P.questionAsking(item, asked && asked.item);
+        entry.el.className = `tool tl state-${item.state}${entry.open ? ' open' : ''}${prompt != null ? ' has-prompt' : ''}${asking ? ' asking' : ''}`;
+        entry.el.hidden = !!item.questionItem && !asking;
         stampIn(entry.time, item);
         if (item.doneAt) entry.time.textContent = `${stamp(item.at)}→${clock(item.doneAt)}`;
-        entry.name.textContent = item.name;
+        entry.name.textContent = asking ? 'Question' : item.name;
         entry.summary.textContent = item.summary || '';
         entry.summary.title = item.summary || '';
         fromSubagent(entry.from, item.subagent);
@@ -1138,7 +1147,7 @@
         entry.outPre.textContent = result;
         /* A subagent's call shows the prompt it gave, on one line until opened, and the result it got back. */
         if (prompt != null) entry.head.title = entry.open ? 'Fold the prompt' : 'Show the whole prompt';
-        else entry.head.title = entry.open ? 'Hide the input and result' : 'Show the input and result';
+        else entry.head.title = asking ? 'The question waits in the box above the message box' : entry.open ? 'Hide the input and result' : 'Show the input and result';
         if (item.state === 'error' && (!prev || prev.state !== 'error')) setOpen(entry, true);
         else entry.head.setAttribute('aria-expanded', entry.open ? 'true' : 'false');
         if (item.child) {
@@ -1215,6 +1224,8 @@
         entry.result.textContent = item.decision === 'answered' && entry.answerText ? `${words}: ${entry.answerText}` : words;
         entry.result.className = `perm-result decision-${item.decision || 'none'}`;
         entry.el.className = `question${decided ? ` settled tl decision-${item.decision}` : ''}`;
+        /* The call it came from shows while it waits and goes once it is answered. */
+        for (const e of nodes.values()) if (e.item && e.item.kind === 'tool' && e.item.questionItem === item.id) fill(e, e.item);
         break;
       }
       case 'compaction': {
@@ -2612,7 +2623,7 @@
     const toolHead = target.closest('.tool-head');
     if (toolHead) {
       const entry = nodes.get(toolHead.closest('[data-id]').dataset.id);
-      if (entry && entry.head === toolHead) { setOpen(entry, !entry.open); fill(entry, entry.item); }
+      if (entry && entry.head === toolHead && !entry.el.classList.contains('asking')) { setOpen(entry, !entry.open); fill(entry, entry.item); }
     }
   });
   log.addEventListener('keydown', (e) => {
