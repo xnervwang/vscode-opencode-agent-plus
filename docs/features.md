@@ -239,7 +239,7 @@ On Linux, the pill also counts detached commands: commands the conversation star
 
 The map also shows each `opencode run` the conversation started that is still running, whether it runs inside a command or was detached with `nohup … &`. Its card's hover text also gives the session ID.
 
-If the run names a session with `-s`, the card uses that session. Otherwise, it uses the first session created in the run's folder between just before the run started and one minute after it started. You can click the card to open the session only after the run finishes. The detached count excludes the `opencode run` process, any command that wraps it (such as `nohup sh -c 'opencode run …'`), and any processes the run starts.
+If the run names a session with `-s`, the card uses that session. Otherwise, it uses the first session created in the run's folder between just before the run started and one minute after it started. Once the run finishes, its card leaves the map, and you open the session from the Conversations list. The detached count excludes the `opencode run` process, any command that wraps it (such as `nohup sh -c 'opencode run …'`), and any processes the run starts.
 
 ## The Conversations List
 

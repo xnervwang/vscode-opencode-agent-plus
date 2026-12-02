@@ -1765,11 +1765,12 @@
     const title = cutTo(named ? e.title : C.commandTitle(cmd), CMD_SHOWN) || '(command line not read)';
     const row = e.kind === 'command' ? rowOf(e) : '';
     const notes = [cutTo(cmd, CMD_HOVER)];
-    if (e.kind === 'run') notes.push(e.sessionId ? `Session ${e.sessionId}. Click to open it once the run is over.` : 'Its session is not known yet.');
+    if (e.kind === 'run') notes.push(e.sessionId ? `Session ${e.sessionId}. Once the run is over, open it from the Conversations list.` : 'Its session is not known yet.');
     if (row) notes.push('Click to show it in the conversation.');
     const c = mapCard(e.kind === 'command' ? 'shell' : e.kind, 'working', title,
       timedMeta([MAP_WORDS[e.kind] || e.kind, e.pid ? `pid ${e.pid}` : ''].filter(Boolean).join(' · '), e.startMs), notes.filter(Boolean).join('\n'));
-    if (e.kind === 'run') { if (e.sessionId) c.dataset.session = e.sessionId; else c.classList.add('bg-unknown'); }
+    /* A run's card is not a link: the map lists a run only while it runs, and the session is the run's until it ends. */
+    if (e.kind === 'run' && !e.sessionId) c.classList.add('bg-unknown');
     if (row) c.dataset.item = row;
     return withStop(c, e);
   }
