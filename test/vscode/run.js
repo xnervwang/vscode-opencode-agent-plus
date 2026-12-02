@@ -28,7 +28,7 @@
  * repository so OpenCode can restore files), a reply shows a local image, a shell command moved to the background shows
  * on the background pill until it ends, Esc stops a turn, the info box and the MCP list show, and a fork opens from the
  * tab's menu, listed beside the conversation in Agent Plus's session list. After the reload a replayed message keeps the
- * time it was sent. A supervisor's message delivered through the source goes into the conversation past the draft in the
+ * time it was sent, and a turn a reload stopped while it waited on a request is told once in a notification. A supervisor's message delivered through the source goes into the conversation past the draft in the
  * message box, waits in the queue during a turn, and shows its badge in both languages, both themes and a narrow log
  * (lib/supervisor-message.js). On the fake backend, a conversation led by a stand-in supervisor with a plan row waiting
  * on the build is checked with the clock set ahead: its lead is told after half an hour idle and an hour later, not
@@ -647,8 +647,18 @@ async function main() {
     check(tab && tab.viewType === 'opencodeAgentPlus.chat' && /^opencodeagentplus-session:\/ses_/.test(tab.uri), 'a new conversation opens a opencodeAgentPlus.chat tab of opencodeagentplus-session:/<id>', tab);
     let chat = await frameWith(page, '#input', 30000);
     check(!!chat, 'the chat page loaded in the tab');
-    await shot('02-new-conversation', { features: ['new conversation', 'chat editor tab'],
-      expect: `An editor tab is open with the chat page: no header repeating the conversation's title, which the tab shows; in the middle of the empty page the OpenCode mark and a one-line hint; at the bottom a rounded, centred message box; in its row of buttons under the text, a model pill showing ${real ? 'the Grok model' : 'Fake Small'} and, at the right end, a square send button with an arrow.`,
+    if (chat) {
+      const sendLook = () => chat.evaluate(() => { const s = document.getElementById('send'); return { empty: s.classList.contains('empty'), opacity: Number(getComputedStyle(s).opacity) }; });
+      const dimmed = await sendLook();
+      await chat.fill('#input', 'x');
+      const lit = await until(async () => { const v = await sendLook(); return v.empty ? null : v; }, 5000);
+      await chat.fill('#input', '');
+      const dimAgain = await until(async () => { const v = await sendLook(); return v.empty ? v : null; }, 5000);
+      check(dimmed.empty && dimmed.opacity < 1 && !!lit && lit.opacity === 1 && !!dimAgain && dimAgain.opacity < 1,
+        'the send button starts dimmed, lights up once something is typed and dims again when the box is emptied', { dimmed, lit, dimAgain });
+    }
+    await shot('02-new-conversation', { features: ['new conversation', 'chat editor tab', 'send button dimmed while empty'],
+      expect: `An editor tab is open with the chat page: no header repeating the conversation's title, which the tab shows; in the middle of the empty page the OpenCode mark and a one-line hint; at the bottom a rounded, centred message box; in its row of buttons under the text, a model pill showing ${real ? 'the Grok model' : 'Fake Small'} and, at the right end, a square send button with an arrow, dimmed (faint) while the box is empty.`,
       part: '#workbench\\.parts\\.editor' });
 
     let sessionId = tab ? tab.uri.replace(/^opencodeagentplus-session:\//, '') : '';
@@ -782,6 +792,21 @@ async function main() {
         await shot('04y2-ring-low', { features: ['context ring outline'],
           expect: 'In the row of buttons under the message box, the context ring nine-tenths full, drawn in the warning colour with a thin circle of the same colour around it; further right a music-note button before the send button.',
           part: '#workbench\\.parts\\.editor' });
+        /* The arc's round caps reach past each end of its dash; nearly full, the dash is short enough that they do not
+           close the gap, and with nothing used there is no arc at all. */
+        const ringAt = async (pct, text) => {
+          await chat.evaluate((h) => window.postMessage({ type: 'update', items: [], head: { status: 'idle', title: 'Renamed in the fake run', contextPct: h.pct, contextText: h.text, queued: [], background: [] } }, '*'), { pct, text });
+          await sleep(300);
+          return chat.evaluate(() => {
+            const f = document.querySelector('#ring .fill'), s = getComputedStyle(f);
+            return { dash: parseFloat((f.getAttribute('stroke-dasharray') || '').split(' ')[0]), round: 2 * Math.PI * Number(f.getAttribute('r')),
+              caps: s.strokeLinecap === 'round' ? parseFloat(s.strokeWidth) : 0, shown: s.visibility };
+          });
+        };
+        const nearlyFull = await ringAt(98, '31.4k of 32.0k tokens'), unused = await ringAt(0, '0 of 32.0k tokens');
+        await ringAt(90, '28.8k of 32.0k tokens');
+        check(nearlyFull.dash > 0 && nearlyFull.dash + nearlyFull.caps <= nearlyFull.round * 0.98 + 0.01 && nearlyFull.shown === 'visible' && unused.shown === 'hidden',
+          'at 98% the ring\'s arc, caps included, stops short of where it starts, so a gap stays open; with nothing used no arc is drawn', { nearlyFull, unused });
 
         // 4x. Fork from the chat tab's menu.
         const forkItems = await tabMenu((await tabOf(sessionId) || {}).label || '');
@@ -1280,10 +1305,18 @@ async function main() {
                 const c = await colours();
                 const e = status ? await until(entry, 10000) : null;
                 const send = await chat.evaluate(() => { const s = getComputedStyle(document.getElementById('send')); return { width: s.borderTopWidth, colour: s.borderTopColor }; });
-                looks.push({ theme, themed: !!themed, colours: c, entry: e, send });
+                /* The context ring's track and arc, with the text and page colours they are read against. */
+                const ring = await chat.evaluate(() => {
+                  const probe = (prop, v) => { const t = document.createElement('span'); t.style[prop] = v; document.body.append(t); const out = getComputedStyle(t)[prop]; t.remove(); return out; };
+                  const r = document.getElementById('ring');
+                  return { track: getComputedStyle(r.querySelector('.track')).stroke, fill: getComputedStyle(r.querySelector('.fill')).stroke,
+                    text: probe('color', 'var(--vscode-foreground)'), page: probe('backgroundColor', 'var(--page-bg)'), high: r.classList.contains('high') };
+                });
+                looks.push({ theme, themed: !!themed, colours: c, entry: e, send, ring });
                 if (name) {
-                  await shot(name, { features: ['plan bar', 'plan bar bubbles'],
-                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2; the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. In the light high contrast theme the amber of the speech bubble and of "to decide" is a deep brown; the other bubbles keep the theme's own colours, as in the light theme. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber.`,
+                  const hc = /High Contrast/.test(theme);
+                  await shot(name, { features: ['plan bar', 'plan bar bubbles', ...(hc ? ['context ring in high contrast'] : [])],
+                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2; the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. In the light high contrast theme the amber of the speech bubble and of "to decide" is a deep brown; the other bubbles keep the theme's own colours, as in the light theme. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber.${hc ? ' In the row of buttons under the message box, the context ring: its used part, a short arc, is in the theme\'s own text colour, over a full circle in a dim mix of that colour that is clearly fainter than the arc.' : ''}`,
                     part: '#workbench\\.parts\\.editor' });
                 }
                 if (status) {
@@ -1300,6 +1333,17 @@ async function main() {
                 "each bubble's icon has its state's theme colour (waiting's is a neutral grey) and its tint stands out from the bar, and \"to decide\" is the amber of discussing with text at a contrast of 4.5:1 or more, in every theme", looks.map((l) => [l.theme, l.colours]));
               check(looks.filter((l) => /High Contrast/.test(l.theme)).every((l) => parseFloat(l.send.width) > 0 && !/rgba\(0, 0, 0, 0\)|transparent/.test(l.send.colour)),
                 'in the high contrast themes the send button has an outline, like VS Code\'s own buttons', looks.map((l) => [l.theme, l.send]));
+              /* rgb() has channels of 0 to 255; color(srgb …), which color-mix() resolves to, has them from 0 to 1. */
+              const lumOf = (col) => {
+                const unit = /^color\(srgb /.test(String(col)) ? 1 : 255;
+                const v = (String(col).replace(/^color\(srgb /, '').match(/[\d.]+/g) || []).map(Number).slice(0, 3).map((x) => { x /= unit; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+                return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+              };
+              const ratioOf = (a, b) => { const [x, y] = [lumOf(a), lumOf(b)].sort((p, q) => q - p); return Math.round(((x + 0.05) / (y + 0.05)) * 10) / 10; };
+              const hcRings = looks.filter((l) => /High Contrast/.test(l.theme)).map((l) => ({ theme: l.theme, ...l.ring,
+                arcOnTrack: ratioOf(l.ring.fill, l.ring.track), arcOnPage: ratioOf(l.ring.fill, l.ring.page), trackOnPage: ratioOf(l.ring.track, l.ring.page) }));
+              check(hcRings.length === 2 && hcRings.every((r) => (r.high || r.fill === r.text) && r.arcOnTrack >= 3 && r.arcOnPage > r.trackOnPage),
+                'in the high contrast themes the context ring\'s arc is in the text colour and stands out from a fainter track', hcRings);
               const light = looks.find((l) => l.theme === 'Default Light Modern');
               check(!!light && light.colours.waitingVsDiscussing >= 10, 'in the light theme the waiting and the discussing bubbles have clearly different tints', light && light.colours);
               check(looks.filter((l) => l.entry).length === 3 && looks.filter((l) => l.entry).every((l) => /rgba\(0, 0, 0, 0\)|transparent/.test(l.entry.background) && l.entry.contrast >= 4.5),
@@ -2083,6 +2127,31 @@ async function main() {
       }
       await gapCi.closeTabs(call, reloadTabs.slice(1));
       await sleep(800);
+
+      // 6b. A reload while a turn waits on a permission request stops that turn, and the tab it reopens says so once.
+      await gapCi.pageOf(reloadCtx, { id: sessionId, text: firstText });
+      await ext('await api.test.send(arg, "Run the command `echo held` with the shell tool, then reply with only the word held."); return true;', sessionId);
+      const held = await until(async () => { const s = await ext('return api.test.snapshot(arg);', sessionId); return s && s.activity === 'waiting' ? s.activity : null; }, 30000);
+      check(!!held, 'before the reload, a turn of the conversation in front waits on a permission request', held);
+      if (held) {
+        await w.reload();
+        await until(() => ext('return !!(api && api.test);'), 60000);
+        const STOPPED = /Closing or reloading the window stopped a turn that was running in this conversation\. Send your message again to continue\./;
+        const told = await until(async () => { const t = ((await ext('return api.test.told();')) || []).filter((x) => STOPPED.test(x)); return t.length ? t : null; }, 30000);
+        const toast = await until(() => page.evaluate((re) => [...document.querySelectorAll('.notification-toast')].map((e) => e.textContent).find((t) => new RegExp(re).test(t)) || null, STOPPED.source), 10000);
+        await sleep(2000);
+        const toldOnce = ((await ext('return api.test.told();')) || []).filter((x) => STOPPED.test(x)).length;
+        const after = await ext('return api.test.snapshot(arg);', sessionId);
+        const idle = await until(async () => { const f = await frameWith(page, '#input', 5000); return f && await f.evaluate(() => document.body.dataset.status === 'idle').catch(() => false) ? true : null; }, 10000);
+        check(!!told && toldOnce === 1 && !!toast && !!after && after.activity === 'stopped' && !!idle,
+          'after the reload the reopened tab tells once, in a notification, that the reload stopped the turn that was running, and the conversation is idle', { told, toldOnce, toast, activity: after && after.activity, idle });
+        await page.mouse.move(800, 600);
+        if (toast) {
+          await shot('07d-reload-stopped-turn', { features: ['turn stopped by a reload'],
+            expect: 'A notification at the bottom right, with an information icon, starts "[<time>] Closing or reloading the window stopped a turn that" (the rest of the sentence may be cut off with an ellipsis). Behind it the chat tab is back with the conversation; its last message asks to run `echo held`, followed at most by a tool row for that command that is not running. There is no Working line and no permission request above the message box, whose placeholder is the usual one, not the offer to queue a message.' });
+        }
+        await call('await vscode.commands.executeCommand("notifications.clearAll"); return true;').catch(() => {});
+      }
     }
 
     if (step('title-mark')) {
