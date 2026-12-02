@@ -48,6 +48,8 @@ Intended differences aren't findings, but report defects such as unreadable acce
 - Compare only shape and placement for what comes from Claude Code Plus: the count of commands still running after they leave the agent (such as one started with `nohup … &`) and the Focus view, mute and filter buttons.
 - The question box on the right has a separate text field for typing your own answer, as OpenCode requires. The box has no collapse or close button; Cancel or Esc ends the question. Its Submit is a small button beside Cancel, not a numbered row.
 - Under a finished subagent's call, the right's "Finished" line ends with "Its steps (n)", which opens the subagent's steps; Claude Code's line points to /tasks instead.
+- The framed box of a subagent's call on the right keeps an OUT row with what the subagent answered; Claude Code's Agent box has only IN.
+- On the right, an answered permission request stays in the conversation as a row with its answer, such as "Allowed once"; Claude Code leaves no row.
 - The right's slash list holds only OpenCode's commands, without Claude Code's groups and setting rows; the model, effort and mode are in the pills under the message box.
 - Only the last row of a reply on the right names the model; the other rows show their time and how long after the user's message they came.
 - Your messages on the right, and the copy pinned at the top, are filled with a faint tint of the theme's blue and outlined in it; Claude Code's are grey.
