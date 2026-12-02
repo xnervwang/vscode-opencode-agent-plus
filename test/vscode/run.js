@@ -700,10 +700,13 @@ async function main() {
           const opened = await foldView();
           await chat.click('#log .permission:not(.settled) .perm-fold');
           const folded = await until(async () => { const v = await foldView(); return v && v.folded ? v : null; }, 5000);
+          /* The page before the reload can stay on screen for a while after it, as on a macOS runner; the mark tells it
+             apart from the page drawn again, which is the one the check is about. */
+          await chat.evaluate(() => { window.oapBeforeReload = true; });
           await call('await vscode.commands.executeCommand("workbench.action.webview.reloadWebviewAction"); return true;');
           chat = await until(async () => {
             const f = await frameWith(page, '#input', 5000);
-            return f && await f.evaluate(() => !!document.querySelector('#log .permission:not(.settled)')) ? f : null;
+            return f && await f.evaluate(() => !window.oapBeforeReload && !!document.querySelector('#log .permission:not(.settled)')).catch(() => false) ? f : null;
           }, 30000);
           const redrawn = chat ? await until(async () => { const v = await foldView(); return v && v.folded ? v : null; }, 10000) : null;
           check(!!opened && !opened.folded && opened.expanded === 'true' && opened.answers === 3 && opened.fromRight <= 16 && opened.offMiddle <= 3
