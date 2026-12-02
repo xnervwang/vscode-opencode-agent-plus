@@ -28,7 +28,8 @@
  * repository so OpenCode can restore files), a reply shows a local image, a shell command moved to the background shows
  * on the background pill until it ends, Esc stops a turn, the info box and the MCP list show, and a fork opens from the
  * tab's menu, listed beside the conversation in Agent Plus's session list. After the reload a replayed message keeps the
- * time it was sent, and a turn a reload stopped while it waited on a request is told once in a notification. A supervisor's message delivered through the source goes into the conversation past the draft in the
+ * time it was sent, and when a reload stops a turn that waits on a request, one notification says so. A supervisor's
+ * message delivered through the source goes into the conversation past the draft in the
  * message box, waits in the queue during a turn, and shows its badge in both languages, both themes and a narrow log
  * (lib/supervisor-message.js). On the fake backend, a conversation led by a stand-in supervisor with a plan row waiting
  * on the build is checked with the clock set ahead: its lead is told after half an hour idle and an hour later, not
@@ -633,7 +634,7 @@ async function main() {
       check(!!extIcon && extIcon.width === 256 && extIcon.height === 256, 'the Extensions view lists OpenCode Agent Plus with its 256 by 256 icon', extIcon);
       await page.mouse.move(800, 600);
       await shot('01b-extensions-view-icon', { features: ['extension icon'],
-        expect: 'The Extensions view in the side bar, searched for "@installed OpenCode Agent Plus", lists OpenCode Agent Plus with its icon at the left of the row: a rounded indigo square with a white document outline holding three list rows (the first with a green tick), and a white circle at its left edge holding the OpenCode mark (an upright rectangular frame whose lower two thirds inside are fainter). The icon is sharp, not stretched or cut off, and its rounded corners show the side bar behind them.',
+        expect: 'The Extensions view in the side bar, searched for "@installed OpenCode Agent Plus", lists OpenCode Agent Plus with its icon at the left of the row: a rounded indigo square with a white document outline holding three list rows (the first with a green tick), and a white circle at its left edge holding the OpenCode mark (an upright rectangular frame with the lower two thirds of its inside filled faintly). The icon is sharp, not stretched or cut off, and its rounded corners show the side bar behind them.',
         part: '#workbench\\.parts\\.sidebar' });
       await call('await vscode.commands.executeCommand("workbench.extensions.search", ""); await vscode.commands.executeCommand("workbench.view.extension.agentPlusSessions"); return true;');
     }
@@ -658,7 +659,7 @@ async function main() {
         'the send button starts dimmed, lights up once something is typed and dims again when the box is emptied', { dimmed, lit, dimAgain });
     }
     await shot('02-new-conversation', { features: ['new conversation', 'chat editor tab', 'send button dimmed while empty'],
-      expect: `An editor tab is open with the chat page: no header repeating the conversation's title, which the tab shows; in the middle of the empty page the OpenCode mark and a one-line hint; at the bottom a rounded, centred message box; in its row of buttons under the text, a model pill showing ${real ? 'the Grok model' : 'Fake Small'} and, at the right end, a square send button with an arrow, dimmed (faint) while the box is empty.`,
+      expect: `An editor tab is open with the chat page: no header repeating the conversation's title, which the tab shows; in the middle of the empty page the OpenCode mark and a one-line hint; at the bottom a rounded, centred message box; in its row of buttons under the text, a model pill showing ${real ? 'the Grok model' : 'Fake Small'} and, at the right end, a square send button with an arrow, dimmed while the box is empty.`,
       part: '#workbench\\.parts\\.editor' });
 
     let sessionId = tab ? tab.uri.replace(/^opencodeagentplus-session:\//, '') : '';
@@ -806,7 +807,7 @@ async function main() {
         const nearlyFull = await ringAt(98, '31.4k of 32.0k tokens'), unused = await ringAt(0, '0 of 32.0k tokens');
         await ringAt(90, '28.8k of 32.0k tokens');
         check(nearlyFull.dash > 0 && nearlyFull.dash + nearlyFull.caps <= nearlyFull.round * 0.98 + 0.01 && nearlyFull.shown === 'visible' && unused.shown === 'hidden',
-          'at 98% the ring\'s arc, caps included, stops short of where it starts, so a gap stays open; with nothing used no arc is drawn', { nearlyFull, unused });
+          'at 98% the ring\'s arc, caps included, leaves a gap before where it starts; with nothing used no arc is drawn', { nearlyFull, unused });
 
         // 4x. Fork from the chat tab's menu.
         const forkItems = await tabMenu((await tabOf(sessionId) || {}).label || '');
@@ -1316,7 +1317,7 @@ async function main() {
                 if (name) {
                   const hc = /High Contrast/.test(theme);
                   await shot(name, { features: ['plan bar', 'plan bar bubbles', ...(hc ? ['context ring in high contrast'] : [])],
-                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2; the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. In the light high contrast theme the amber of the speech bubble and of "to decide" is a deep brown; the other bubbles keep the theme's own colours, as in the light theme. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber.${hc ? ' In the row of buttons under the message box, the context ring: its used part, a short arc, is in the theme\'s own text colour, over a full circle in a dim mix of that colour that is clearly fainter than the arc.' : ''}`,
+                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2; the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. In the light high contrast theme the amber of the speech bubble and of "to decide" is a deep brown; the other bubbles keep the theme's own colours, as in the light theme. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber.${hc ? ' In the row of buttons under the message box, the context ring\'s used part, a short arc, is in the theme\'s own text colour; the rest of the circle is a mix of that colour, clearly fainter than the arc.' : ''}`,
                     part: '#workbench\\.parts\\.editor' });
                 }
                 if (status) {
@@ -1741,7 +1742,7 @@ async function main() {
             check(rewoundFigures.some((x) => /ctx \d+%/.test(x)) && rewoundFigures.some((x) => /\$\d/.test(x)), 'after Rewind the turns drawn again show their context use and cost', rewoundFigures.slice(-4));
             const keptCtx = /ctx (\d+)%/.exec(rewoundFigures[rewoundFigures.length - 1] || '');
             const ringAfter = await chat.evaluate(() => { const r = document.getElementById('ring'); return { empty: r.classList.contains('empty'), label: r.querySelector('.ring-label').textContent }; });
-            check(!!keptCtx && !ringAfter.empty && ringAfter.label === `${keptCtx[1]}%`, 'after Rewind the context ring shows the context use the last turn kept ended with', { ringAfter, last: rewoundFigures.slice(-1) });
+            check(!!keptCtx && !ringAfter.empty && ringAfter.label === `${keptCtx[1]}%`, 'after Rewind the context ring shows the ctx percentage of the last turn kept', { ringAfter, last: rewoundFigures.slice(-1) });
             const keptAnswers = await chat.evaluate(() => [...document.querySelectorAll('#log .question.settled.decision-answered')]
               .map((q) => ({ result: q.querySelector('.perm-result').textContent, picked: [...q.querySelectorAll('input:checked')].map((i) => i.value) })));
             if (keptAnswers.length) {
@@ -1871,7 +1872,7 @@ async function main() {
             const both = slh.sl && forked && await slh.wait((r) => [sessionId, forked].every((id) => (slh.find(r, id, 'ungrouped') || {}).stripe === 'here'), 20000);
             check(!!both, "Agent Plus's session list has the conversation and its fork in Ungrouped, both open here with the solid stripe", both || (slh.sl && await slh.rows()));
             await shot('23-fork-rows', { features: ['fork', 'session list'],
-              expect: 'The editor shows the fork in a new tab (the same conversation); Agent Plus\'s session list in the side bar has the conversation and its fork in UNGROUPED, each starting with a solid dark blue stripe and the OpenCode mark (an upright rectangular frame whose lower two thirds inside are fainter).' });
+              expect: 'The editor shows the fork in a new tab (the same conversation); Agent Plus\'s session list in the side bar has the conversation and its fork in UNGROUPED, each starting with a solid dark blue stripe and the OpenCode mark (an upright rectangular frame with the lower two thirds of its inside filled faintly).' });
             if (forked) {
               await call('const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => t.input instanceof vscode.TabInputCustom && t.input.uri.path.split("/")[1] === arg); await vscode.window.tabGroups.close(tabs); return true;', forked).catch(() => {});
               await sleep(1000);
@@ -1982,13 +1983,13 @@ async function main() {
       check(second === true && await logoShown(), "with a second source registered, Agent Plus's rows of this source show the OpenCode Agent Plus logo", { second });
       await page.mouse.move(800, 300);
       await shot('05b-agent-plus-logo-dark', { features: ['Agent Plus logo'],
-        expect: 'Agent Plus\'s Conversations view in the dark theme: this conversation\'s row starts with the OpenCode Agent Plus logo, the OpenCode mark: an upright rectangular frame whose lower two thirds inside are filled in a fainter tone of the same colour, in light grey, readable against the dark panel, about the size of a tree icon, with no activity dot since the conversation has stopped.',
+        expect: 'Agent Plus\'s Conversations view in the dark theme: this conversation\'s row starts with the OpenCode Agent Plus logo, the OpenCode mark: an upright rectangular frame with the lower two thirds of its inside filled in a fainter tone of the same colour, in light grey, readable against the dark panel, about the size of a tree icon, with no activity dot since the conversation has stopped.',
         part: '#workbench\\.parts\\.panel' });
       check(await setTheme('Default Light Modern', 'vs'), 'the window switches to the light theme');
       await logoShown();
       await page.mouse.move(800, 300);
       await shot('05c-agent-plus-logo-light', { features: ['Agent Plus logo'],
-        expect: 'The same Conversations view in the light theme: the row\'s OpenCode Agent Plus logo is now dark grey on the light panel (the OpenCode mark: an upright rectangular frame whose lower two thirds inside are filled in a fainter tone of the same colour), readable, with no dot.',
+        expect: 'The same Conversations view in the light theme: the row\'s OpenCode Agent Plus logo is now dark grey on the light panel (the OpenCode mark: an upright rectangular frame with the lower two thirds of its inside filled in a fainter tone of the same colour), readable, with no dot.',
         unchanged: 'The rows and their titles, apart from the colours of the theme.',
         part: '#workbench\\.parts\\.panel' });
       check(await setTheme('Default Dark Modern', 'vs-dark'), 'the window switches back to the dark theme');
@@ -2010,7 +2011,7 @@ async function main() {
         check(!!mine, "Agent Plus's session list has the conversation in Ungrouped, open here", mine || (slh.sl && await slh.rows()));
         await page.mouse.move(5, 5);
         await shot('06-sessions', { features: ['session list'],
-          expect: 'Agent Plus\'s session list in the side bar: this conversation in UNGROUPED with a solid dark blue stripe at its start, the OpenCode mark (an upright rectangular frame whose lower two thirds inside are fainter) and its title, and a relative time at the right; above it a New bar and the chips All, Open, Running and Needs you.',
+          expect: 'Agent Plus\'s session list in the side bar: this conversation in UNGROUPED with a solid dark blue stripe at its start, the OpenCode mark (an upright rectangular frame with the lower two thirds of its inside filled faintly) and its title, and a relative time at the right; above it a New bar and the chips All, Open, Running and Needs you.',
           part: '#workbench\\.parts\\.sidebar' });
       }
     }
@@ -2144,11 +2145,11 @@ async function main() {
         const after = await ext('return api.test.snapshot(arg);', sessionId);
         const idle = await until(async () => { const f = await frameWith(page, '#input', 5000); return f && await f.evaluate(() => document.body.dataset.status === 'idle').catch(() => false) ? true : null; }, 10000);
         check(!!told && toldOnce === 1 && !!toast && !!after && after.activity === 'stopped' && !!idle,
-          'after the reload the reopened tab tells once, in a notification, that the reload stopped the turn that was running, and the conversation is idle', { told, toldOnce, toast, activity: after && after.activity, idle });
+          'after the reload one notification says the reload stopped the running turn, and the conversation is idle', { told, toldOnce, toast, activity: after && after.activity, idle });
         await page.mouse.move(800, 600);
         if (toast) {
           await shot('07d-reload-stopped-turn', { features: ['turn stopped by a reload'],
-            expect: 'A notification at the bottom right, with an information icon, starts "[<time>] Closing or reloading the window stopped a turn that" (the rest of the sentence may be cut off with an ellipsis). Behind it the chat tab is back with the conversation; its last message asks to run `echo held`, followed at most by a tool row for that command that is not running. There is no Working line and no permission request above the message box, whose placeholder is the usual one, not the offer to queue a message.' });
+            expect: 'A notification at the bottom right, with an information icon, starts "[<time>] Closing or reloading the window stopped a turn that" (the rest of the sentence may be cut off with an ellipsis). Behind it the chat tab is back with the conversation; its last message asks to run `echo held`, followed at most by that command\'s tool row, which is not running. There is no Working line and no permission request above the message box, whose placeholder starts "Ask OpenCode", not "Queue another message…".' });
         }
         await call('await vscode.commands.executeCommand("notifications.clearAll"); return true;').catch(() => {});
       }
@@ -2161,7 +2162,7 @@ async function main() {
       check(!!mark, 'the editor title bar has the OpenCode mark that starts a new conversation');
       await page.mouse.move(800, 600);
       await shot('07b-editor-title-mark-dark', { features: ['new conversation from the editor title bar'],
-        expect: 'At the right end of the chat tab\'s title bar, beside the split editor and "..." buttons, is a small light grey OpenCode mark (an upright rectangular frame whose lower two thirds inside are fainter), the same size and tone as the buttons next to it.',
+        expect: 'At the right end of the chat tab\'s title bar, beside the split editor and "..." buttons, is a small light grey OpenCode mark (an upright rectangular frame with the lower two thirds of its inside filled faintly), the same size and tone as the buttons next to it.',
         part: '#workbench\\.parts\\.editor' });
       check(await setTheme('Default Light Modern', 'vs'), 'the window switches to the light theme for the title bar shots');
       await page.mouse.move(800, 600);

@@ -298,7 +298,7 @@ test('the conversation\'s opencode runs reach the page with their sessions and a
   chat.dispose();
 });
 
-test("an opencode run's card in the agent map is no link: its hover text says where its session opens once the run is over", () => {
+test("an opencode run's card in the agent map does not open its session; its hover text says to open it from the Conversations list once the run is over", () => {
   const PAGE = require('fs').readFileSync(path.join(ROOT, 'media', 'chat.js'), 'utf8');
   assert.match(PAGE, /Session \$\{e\.sessionId\}\. Once the run is over, open it from the Conversations list\./);
   assert.match(PAGE, /if \(e\.kind === 'run' && !e\.sessionId\) c\.classList\.add\('bg-unknown'\);/);

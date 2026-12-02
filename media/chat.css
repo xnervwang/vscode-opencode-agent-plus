@@ -1414,7 +1414,7 @@ button.rewind .codicon {
   outline: 1px solid var(--vscode-focusBorder);
   outline-offset: 2px;
 }
-/* A message of yours can carry the day's date line above its box; only the box is outlined. */
+/* The first user message of a day has the date line above its box; only the box is outlined. */
 .msg.user.flash {
   outline: none;
 }
