@@ -499,9 +499,10 @@ ${hl}<script src="${media('kit.js')}"></script>
   }
 
   /* After a rewind, from the page's own view: keeps every row before the user message `itemId`, so the earlier turns
-     keep what OpenCode's history does not hold (answered questions and permission requests), and starts the sums
-     again, as replaceHistory() does. An item's id gives its place in the list (view-model's indexOf), so the count
-     of ids goes back to the rows kept. Falls back to replaceHistory(`events`) when that message is no longer shown. */
+     keep what OpenCode's history does not hold (answered questions and permission requests). The context in use and
+     the cost so far are what the figures of the last turn kept say, as the conversation drawn again from OpenCode's
+     history shows them. An item's id gives its place in the list (view-model's indexOf), so the count of ids goes back
+     to the rows kept. Falls back to replaceHistory(`events`) when that message is no longer shown. */
   rewindView(itemId, events, draft) {
     if (this.disposed) return;
     const at = this.state.items.findIndex((it) => it.kind === 'user' && it.id === itemId);
@@ -512,9 +513,13 @@ ${hl}<script src="${media('kit.js')}"></script>
     const diffs = {};
     for (const k of diffOrder) diffs[k] = this.state.diffs[k];
     const last = items.length ? items[items.length - 1].at : 0;
+    const figures = items.filter((it) => it.kind === 'figures').pop();
     this.state = {
       ...vm.initialState(), seq: items.length, qseq: this.state.qseq, title: this.state.title, model: this.state.model,
       items, diffs, diffOrder, children: this.state.children, lastAt: typeof last === 'number' ? last : 0,
+      contextUsed: figures && figures.contextUsed > 0 ? figures.contextUsed : 0,
+      costUsd: figures && figures.costUsd != null ? figures.costUsd : 0,
+      costKnown: !!figures && figures.costUsd != null,
     };
     for (const [k, v] of openDiffs) if (v.panel === this && !shown.has(v.requestId)) openDiffs.delete(k);
     publishDiffs();
