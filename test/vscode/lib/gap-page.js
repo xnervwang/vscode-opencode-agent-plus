@@ -70,7 +70,7 @@ async function run(t) {
   'code blocks that name a language are highlighted, with keywords in their own colour; a block without a language stays plain', code);
   await toUser(1);
   await picture('g01-code-dark', { features: ['code highlighting'], part: EDITOR,
-    expect: `The reply holds ${real ? 'a JavaScript and a Python code block' : 'a JavaScript code block and a Python one; a third block without a language follows below them, in the next picture'}. In the JavaScript and Python blocks, keywords (function, const, return, def) are blue, strings orange, numbers pale green, comments green and italic, and function names purple, all from the dark theme and readable on the block's dark background.` });
+    expect: `The reply holds ${real ? 'a JavaScript and a Python code block' : 'a JavaScript code block and a Python one; a third block without a language follows below them, here or in the next picture'}. In the JavaScript and Python blocks, keywords (function, const, return, def) are blue, strings orange, numbers pale green, comments green and italic, and function names purple, all from the dark theme and readable on the block's dark background.` });
 
   /* Scrolls down to the last code block for the next picture. */
   await chat.evaluate(() => { const b = [...document.querySelectorAll('#log .msg.reply pre')].pop(); const l = document.getElementById('log');

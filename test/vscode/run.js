@@ -633,7 +633,7 @@ async function main() {
       check(!!extIcon && extIcon.width === 256 && extIcon.height === 256, 'the Extensions view lists OpenCode Agent Plus with its 256 by 256 icon', extIcon);
       await page.mouse.move(800, 600);
       await shot('01b-extensions-view-icon', { features: ['extension icon'],
-        expect: 'The Extensions view in the side bar, searched for "@installed OpenCode Agent Plus", lists OpenCode Agent Plus with its icon at the left of the row: a rounded indigo square with a white document outline holding three list rows (the first with a green tick), and a white circle at its left edge holding the OpenCode mark (an upright rectangular frame whose lower inner half is fainter). The icon is sharp, not stretched or cut off, and its rounded corners show the side bar behind them.',
+        expect: 'The Extensions view in the side bar, searched for "@installed OpenCode Agent Plus", lists OpenCode Agent Plus with its icon at the left of the row: a rounded indigo square with a white document outline holding three list rows (the first with a green tick), and a white circle at its left edge holding the OpenCode mark (an upright rectangular frame whose lower two thirds inside are fainter). The icon is sharp, not stretched or cut off, and its rounded corners show the side bar behind them.',
         part: '#workbench\\.parts\\.sidebar' });
       await call('await vscode.commands.executeCommand("workbench.extensions.search", ""); await vscode.commands.executeCommand("workbench.view.extension.agentPlusSessions"); return true;');
     }
@@ -1827,7 +1827,7 @@ async function main() {
             const both = slh.sl && forked && await slh.wait((r) => [sessionId, forked].every((id) => (slh.find(r, id, 'ungrouped') || {}).stripe === 'here'), 20000);
             check(!!both, "Agent Plus's session list has the conversation and its fork in Ungrouped, both open here with the solid stripe", both || (slh.sl && await slh.rows()));
             await shot('23-fork-rows', { features: ['fork', 'session list'],
-              expect: 'The editor shows the fork in a new tab (the same conversation); Agent Plus\'s session list in the side bar has the conversation and its fork in UNGROUPED, each starting with a solid dark blue stripe and the OpenCode mark (an upright rectangular frame whose lower inner half is fainter).' });
+              expect: 'The editor shows the fork in a new tab (the same conversation); Agent Plus\'s session list in the side bar has the conversation and its fork in UNGROUPED, each starting with a solid dark blue stripe and the OpenCode mark (an upright rectangular frame whose lower two thirds inside are fainter).' });
             if (forked) {
               await call('const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => t.input instanceof vscode.TabInputCustom && t.input.uri.path.split("/")[1] === arg); await vscode.window.tabGroups.close(tabs); return true;', forked).catch(() => {});
               await sleep(1000);
@@ -1938,13 +1938,13 @@ async function main() {
       check(second === true && await logoShown(), "with a second source registered, Agent Plus's rows of this source show the OpenCode Agent Plus logo", { second });
       await page.mouse.move(800, 300);
       await shot('05b-agent-plus-logo-dark', { features: ['Agent Plus logo'],
-        expect: 'Agent Plus\'s Conversations view in the dark theme: this conversation\'s row starts with the OpenCode Agent Plus logo, the OpenCode mark: an upright rectangular frame whose lower inner half is filled in a fainter tone of the same colour, in light grey, readable against the dark panel, about the size of a tree icon, with no activity dot since the conversation has stopped.',
+        expect: 'Agent Plus\'s Conversations view in the dark theme: this conversation\'s row starts with the OpenCode Agent Plus logo, the OpenCode mark: an upright rectangular frame whose lower two thirds inside are filled in a fainter tone of the same colour, in light grey, readable against the dark panel, about the size of a tree icon, with no activity dot since the conversation has stopped.',
         part: '#workbench\\.parts\\.panel' });
       check(await setTheme('Default Light Modern', 'vs'), 'the window switches to the light theme');
       await logoShown();
       await page.mouse.move(800, 300);
       await shot('05c-agent-plus-logo-light', { features: ['Agent Plus logo'],
-        expect: 'The same Conversations view in the light theme: the row\'s OpenCode Agent Plus logo is now dark grey on the light panel (the OpenCode mark: an upright rectangular frame whose lower inner half is filled in a fainter tone of the same colour), readable, with no dot.',
+        expect: 'The same Conversations view in the light theme: the row\'s OpenCode Agent Plus logo is now dark grey on the light panel (the OpenCode mark: an upright rectangular frame whose lower two thirds inside are filled in a fainter tone of the same colour), readable, with no dot.',
         unchanged: 'The rows and their titles, apart from the colours of the theme.',
         part: '#workbench\\.parts\\.panel' });
       check(await setTheme('Default Dark Modern', 'vs-dark'), 'the window switches back to the dark theme');
@@ -1966,7 +1966,7 @@ async function main() {
         check(!!mine, "Agent Plus's session list has the conversation in Ungrouped, open here", mine || (slh.sl && await slh.rows()));
         await page.mouse.move(5, 5);
         await shot('06-sessions', { features: ['session list'],
-          expect: 'Agent Plus\'s session list in the side bar: this conversation in UNGROUPED with a solid dark blue stripe at its start, the OpenCode mark (an upright rectangular frame whose lower inner half is fainter) and its title, and a relative time at the right; above it a New bar and the chips All, Open, Running and Needs you.',
+          expect: 'Agent Plus\'s session list in the side bar: this conversation in UNGROUPED with a solid dark blue stripe at its start, the OpenCode mark (an upright rectangular frame whose lower two thirds inside are fainter) and its title, and a relative time at the right; above it a New bar and the chips All, Open, Running and Needs you.',
           part: '#workbench\\.parts\\.sidebar' });
       }
     }
@@ -2092,7 +2092,7 @@ async function main() {
       check(!!mark, 'the editor title bar has the OpenCode mark that starts a new conversation');
       await page.mouse.move(800, 600);
       await shot('07b-editor-title-mark-dark', { features: ['new conversation from the editor title bar'],
-        expect: 'At the right end of the chat tab\'s title bar, beside the split editor and "..." buttons, is a small light grey OpenCode mark (an upright rectangular frame whose lower inner half is fainter), the same size and tone as the buttons next to it.',
+        expect: 'At the right end of the chat tab\'s title bar, beside the split editor and "..." buttons, is a small light grey OpenCode mark (an upright rectangular frame whose lower two thirds inside are fainter), the same size and tone as the buttons next to it.',
         part: '#workbench\\.parts\\.editor' });
       check(await setTheme('Default Light Modern', 'vs'), 'the window switches to the light theme for the title bar shots');
       await page.mouse.move(800, 600);
