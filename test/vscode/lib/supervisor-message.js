@@ -225,9 +225,9 @@ async function run(t) {
   check(!!hc && hc.sups.every((s) => s.bar === 'rgb(192, 132, 252)' && s.badgeFg === hc.fg) && hc.sups[2].ownFg === hc.fg,
     "in a high contrast theme the bar stays purple and the badge and the supervisor's sentence take the theme's own text colour", hc && { fg: hc.fg, sups: hc.sups.map((s) => [s.bar, s.badgeFg, s.ownFg]) });
   check(!!hc && hc.sups.some((s) => s.own.length) && hc.sups.every((s) => !s.own.length || s.ownPad === '0px 0px'),
-    "in a high contrast theme, with no fill behind it, the supervisor's sentence has no padding to set it off from the words beside it", hc && hc.sups.map((s) => [s.own.length, s.ownPad]));
+    "in a high contrast theme, where it has no fill, the supervisor's sentence has no padding at its left and right", hc && hc.sups.map((s) => [s.own.length, s.ownPad]));
   await picture('sm4b-supervisor-high-contrast', { features: ['supervisor message', 'high contrast theme'],
-    expect: 'The high contrast theme on black: the supervisor\'s messages keep their purple bar and the badge its purple outline, with no tinted fill; the badge and every line are in the theme\'s own bright text colour, the link in the theme\'s link colour, and the sentence ending "（主管的安排）" is marked by a dashed purple line under it, with no more space before or after it than between the other words of its line. Everything reads clearly.' });
+    expect: 'The high contrast theme on black: the supervisor\'s messages keep their purple bar and the badge its purple outline, with no tinted fill; the badge and every line are in the theme\'s own bright text colour, the link in the theme\'s link colour, and the sentence ending "（主管的安排）" is marked by a dashed purple line under it, with no extra space around it. Everything reads clearly.' });
   await theme(DARK);
   await sleep(1000);
 

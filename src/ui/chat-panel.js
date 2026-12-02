@@ -500,9 +500,9 @@ ${hl}<script src="${media('kit.js')}"></script>
 
   /* After a rewind, from the page's own view: keeps every row before the user message `itemId`, so the earlier turns
      keep what OpenCode's history does not hold (answered questions and permission requests). The context in use and
-     the cost so far are what the figures of the last turn kept say, as the conversation drawn again from OpenCode's
-     history shows them. An item's id gives its place in the list (view-model's indexOf), so the count of ids goes back
-     to the rows kept. Falls back to replaceHistory(`events`) when that message is no longer shown. */
+     the cost so far come from the figures of the last turn kept, the values the conversation shows when it is drawn
+     again from OpenCode's history. An item's id gives its place in the list (view-model's indexOf), so the count of ids
+     goes back to the rows kept. Falls back to replaceHistory(`events`) when that message is no longer shown. */
   rewindView(itemId, events, draft) {
     if (this.disposed) return;
     const at = this.state.items.findIndex((it) => it.kind === 'user' && it.id === itemId);

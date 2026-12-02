@@ -401,7 +401,7 @@ test('in high contrast the context ring and a supervisor\'s marked sentences sta
   assert.match(CSS, /#tools \.send-group \{[^}]*margin-left: auto;/, 'at the right end of the row, also when it wraps');
 });
 
-test('drawn as Claude Code draws them: a failed call, the / and @ lists, an open request, the rows of a reply, and in a light theme the effort and thinking', () => {
+test('a failed call, the / and @ lists, an open request, a reply\'s rows and, in a light theme, the effort and thinking look as in Claude Code', () => {
   assert.match(PAGE, /const TOOL_STATE_WORDS = \{ running: 'Running…', done: '', error: '', aborted: 'Stopped' \};/, 'no Error word');
   assert.match(PAGE, /if \(item\.state === 'error'\) entry\.state\.textContent = '';/, 'nor a count or change after a failed call');
   assert.match(CSS, /\.tool\.state-error \.tool-out pre \{\s*background: transparent;/, 'its output is not on a fill');

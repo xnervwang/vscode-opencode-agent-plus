@@ -204,7 +204,7 @@ test('after a rewind the context in use and the cost so far are those of the las
   conversation.emit({ type: 'usage', input: 1300, output: 100, contextUsed: 1400, costUsd: 0.005, at: 55 });
   conversation.emit({ type: 'turnEnd', turnId: 't3', reason: 'endTurn', at: 60 });
   await settle();
-  assert.equal(chat.state.items.filter((i) => i.kind === 'figures').pop().costUsd, 0.015, 'the next turn adds its cost to what the kept turns cost');
+  assert.equal(chat.state.items.filter((i) => i.kind === 'figures').pop().costUsd, 0.015, "the next turn's cost is added to the kept turns' total");
   chat.dispose();
 });
 
