@@ -203,9 +203,18 @@ function received(extra) {
 }
 
 const allowed = (decision) => typeof decision === 'string' && decision !== 'deny';
-/* A session's history as OpenCode records it, without the requests a turn made and their answers. */
+/* A session's history as OpenCode records it, without the requests a turn made and their answers. A turn stopped as
+   its window closed has no end here, since the conversation was let go of first; the history ends it, as OpenCode's
+   does (src/opencode/mapper.js replayEnd). */
 const ASKED = new Set(['permission', 'permissionSettled', 'question', 'questionSettled']);
-const replayed = (events) => events.filter((e) => !ASKED.has(e.type));
+const replayed = (events) => {
+  const out = events.filter((e) => !ASKED.has(e.type));
+  let open = null;
+  for (const e of out) { if (e.type === 'turnStart') open = e; else if (e.type === 'turnEnd') open = null; }
+  if (!open) return out;
+  const last = out[out.length - 1];
+  return [...out, { type: 'turnEnd', turnId: open.turnId, reason: 'endTurn', ...(last && last.at != null ? { at: last.at } : {}) }];
+};
 const capital = (w) => (w ? w[0].toUpperCase() + w.slice(1) : w);
 const readText = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch (_) { return null; } };
 
