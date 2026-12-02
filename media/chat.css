@@ -1410,9 +1410,13 @@ button.rewind .codicon {
   overflow-wrap: anywhere;
 }
 
-.flash {
+.flash, .msg.user.flash .user-box {
   outline: 1px solid var(--vscode-focusBorder);
   outline-offset: 2px;
+}
+/* A message of yours can carry the day's date line above its box; only the box is outlined. */
+.msg.user.flash {
+  outline: none;
 }
 
 /* ---------- the rail on the right edge and the list of your messages ---------- */
