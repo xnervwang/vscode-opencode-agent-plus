@@ -1,5 +1,5 @@
 {
-  "core": "9597d4865b25eb27351f7980938e9c17e49de947",
+  "core": "d6edd49f994a669cd417516387c503ae2efa6f7c",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -9,7 +9,7 @@
     {
       "path": "test/vscode/LOOK.md",
       "from": "shared/test/vscode/LOOK.md",
-      "sha256": "53cb17b98021a7f8be58d4e46f51f1f006e78c4683c0c3fb3a8af1bbb58c4dfc"
+      "sha256": "0b919b07a8ec5db4119cfa7ae651f0674b6c093414b39a192588fc1d6fcff37e"
     },
     {
       "path": "src/shared/files.js",
@@ -54,7 +54,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_common.py",
       "from": "shared/plugin/hooks/plan_common.py",
-      "sha256": "dd921e3a26e72f0dfb5e5407a02c741a9bc13d31df6492a48b8919e7e030388e"
+      "sha256": "32d604ea4c580c4da7bad9b485484d01be10af08c14b6eb98a357bdd9ddf4357"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan-row.py",
@@ -114,7 +114,7 @@
     {
       "path": "src/shared/window-entries.js",
       "from": "shared/host/window-entries.js",
-      "sha256": "2e12b5781b4b5c233765f4f90ab7d730fdb77761d1778d1d6f6e73ba428f4fcf"
+      "sha256": "ab3b50dd8c4db289159711f7401461bf8d7c54f6ac0b145f9db0c4330c1e2cc6"
     },
     {
       "path": "src/shared/text-width.js",

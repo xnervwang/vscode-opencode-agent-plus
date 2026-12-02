@@ -7,7 +7,10 @@
 /*
  * Each VS Code window writes the conversations this extension shows in it to <plan dir>/windows/<pid>.json, when that
  * changes and once a minute besides. The other windows read these files, so that a conversation open in one window is
- * not deleted from another, by hand or by the daily sweep.
+ * not deleted from another, by hand or by the daily sweep. An entry can carry `pageAt`, the last time a page of this
+ * extension in that window reported in; when that is older than NO_PAGE_MS the window has nothing on the screen (an
+ * extension host whose computer slept or lost its connection lives on for a while after a new window took over), and
+ * others() marks it `drawn: false`. An entry without `pageAt` counts as drawn.
  */
 const fs = require('fs');
 const path = require('path');
@@ -16,6 +19,7 @@ const { writeAtomic } = require('./files');
 const WINDOWS_DIR = 'windows';
 /* An entry older than this is from a window that has closed or stopped writing. */
 const STALE_MS = 120000;
+const NO_PAGE_MS = 5 * 60000;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const alivePid = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
@@ -51,6 +55,7 @@ function others(planDir, { self = process.pid, now = Date.now(), alive = alivePi
     try { d = JSON.parse(fs.readFileSync(path.join(planDir, WINDOWS_DIR, n), 'utf8')); } catch (_) { continue; }
     if (!d || typeof d !== 'object' || !(now - d.at < STALE_MS) || !alive(pid)) continue;
     out.push(Object.assign({}, d, { pid, name: typeof d.name === 'string' ? d.name : '', folders: Array.isArray(d.folders) ? d.folders : [],
+      drawn: !(typeof d.pageAt === 'number' && now - d.pageAt > NO_PAGE_MS),
       sessions: Array.isArray(d.sessions) ? d.sessions.filter((s) => typeof s === 'string') : [] }));
   }
   return out;
@@ -59,6 +64,7 @@ function others(planDir, { self = process.pid, now = Date.now(), alive = alivePi
 function shownElsewhere(planDir, { self, now, alive, id = ID } = {}) {
   const out = new Map();
   for (const w of others(planDir, { self, now, alive })) {
+    if (!w.drawn) continue;
     const label = w.name || 'untitled';
     for (const s of w.sessions) {
       if (!id.test(s)) continue;
@@ -69,4 +75,4 @@ function shownElsewhere(planDir, { self, now, alive, id = ID } = {}) {
   return out;
 }
 
-module.exports = { publisher, withdraw, others, shownElsewhere, WINDOWS_DIR, STALE_MS };
+module.exports = { publisher, withdraw, others, shownElsewhere, WINDOWS_DIR, STALE_MS, NO_PAGE_MS };

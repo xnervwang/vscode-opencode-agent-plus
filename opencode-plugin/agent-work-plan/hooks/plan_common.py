@@ -643,9 +643,9 @@ def turn_began(plan, payload):
     return float(began) if isinstance(began, (int, float)) and not isinstance(began, bool) else None
 
 
-# How a notice to a supervisor conversation starts: from Claude Code Plus, as it starts now and as older builds wrote it
-# (a transcript can hold both), and from OpenCode Agent Plus, which sends its own notices under its own name. Claude Code
-# puts one of its lines for a message from another session before it, with or without a cross-session-message tag.
+# How a notice to a supervisor conversation starts. Older builds of Claude Code Plus began it "Steward notice" (a
+# transcript can hold both). Claude Code puts one of its lines for a message from another session before it, with or
+# without a cross-session-message tag.
 STEWARD_NOTICES = ("Supervisor notice from Claude Code Plus", "Steward notice from Claude Code Plus",
                    "Supervisor notice from OpenCode Agent Plus")
 PEER_LEAD = (r"(?:Another Claude session sent a message(?: while you were working)?"
