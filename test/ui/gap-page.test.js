@@ -366,6 +366,7 @@ test("the page draws a question once in its call's place and keeps a subagent ca
   assert.match(CSS, /\.question\.settled > \.meta \{\s*float: none;\s*display: block;/, 'its time on a line of its own');
   assert.match(CSS, /\.permission\.settled > \.meta \{[^}]*flex-basis: 100%;/, "an answered request's time on a line of its own");
   assert.match(CSS, /\.tool\.has-prompt > \.tool-body \{\s*display: block;/);
+  assert.match(CSS, /\.tool\.has-prompt > \.tool-head \.tool-summary \{\s*font-family: var\(--mono\);\s*font-size: 0\.92em;/, "a subagent call's task in a monospaced font, as Claude Code's Agent row");
   assert.match(CSS, /\.tool\.has-prompt:not\(\.open\) > \.tool-body > \.tool-in pre \{\s*white-space: nowrap;\s*overflow: hidden;\s*text-overflow: ellipsis;/);
   assert.match(PAGE, /target\.closest\('\.tool\.has-prompt:not\(\.open\) > \.tool-body > \.tool-in'\)/, 'a click on the folded prompt opens it');
 });

@@ -624,6 +624,11 @@ details.reasoning .md {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* A subagent's call names its task in a monospaced font, as Claude Code's Agent row does. */
+.tool.has-prompt > .tool-head .tool-summary {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
 .tool-state {
   flex: none;
   font-size: var(--small);
