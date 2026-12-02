@@ -787,7 +787,7 @@ function start(context, log, gate, channel) {
   const editor = new ChatEditorProvider({
     manager,
     show,
-    reopened: (id) => { if (interrupted.take(id)) noticeTime.info(interruptedNotice); },
+    reopened: (id) => { if (interrupted.take(id)) tell(interruptedNotice); },
     focus: (id) => { if (link) link.focus(id); },
     busy: (id) => takeOver(id),
     ownWindow: (id) => locks.ownWindow(id),

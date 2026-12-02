@@ -55,6 +55,22 @@ const folder = () => {
 const texts = (c) => c.events.filter((e) => e.type === 'text').map((e) => e.delta).join('');
 const db = () => JSON.parse(fs.readFileSync(path.join(HOME, 'fake-backend.json'), 'utf8'));
 
+test('a turn stopped as its window closed ends in the history a new window loads, as in OpenCode\'s', async () => {
+  const oc = createOpenCode();
+  const c = await oc.createSession(folder());
+  await c.send('Run the command `echo held` with the shell tool, then reply with only the word held.');
+  assert.ok(await until(() => c.events.some((e) => e.type === 'permission')), 'the turn waits on its request');
+  c.abort();
+  c.dispose();
+  await new Promise((r) => setTimeout(r, 200));
+  const again = await createOpenCode().openSession(c.id);
+  const history = await again.history();
+  assert.deepEqual(history.filter((e) => e.type === 'turnStart' || e.type === 'turnEnd').map((e) => e.type), ['turnStart', 'turnEnd']);
+  assert.equal(history[history.length - 1].type, 'turnEnd');
+  again.dispose();
+  await oc.dispose();
+});
+
 test('names the colour of a PNG\'s first pixel, whatever filter its rows use', () => {
   assert.equal(pngColour(png(30, 80, 230)), 'blue');
   assert.equal(pngColour(png(220, 40, 40, { filter: 1 })), 'red');

@@ -77,3 +77,20 @@ test('forget removes a record without reading it', () => {
   it.forget(A);
   it.forget('../escape');
 });
+
+test('a reopened conversation whose turn was stopped is told through the window\'s notices', () => {
+  const root = path.join(__dirname, '..', '..');
+  const ext = fs.readFileSync(path.join(root, 'extension.js'), 'utf8');
+  assert.match(ext, /reopened: \(id\) => \{ if \(interrupted\.take\(id\)\) tell\(interruptedNotice\); \}/);
+  /* notice-time's helpers take vscode first; a call without it throws, and the chat editor swallows what reopened throws. */
+  const files = ['extension.js', ...['host', 'ui', 'opencode', 'workplan'].flatMap((d) => {
+    const dir = path.join(root, 'src', d);
+    return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => path.join('src', d, f)) : [];
+  })];
+  const wrong = [];
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(root, f), 'utf8');
+    for (const m of text.matchAll(/noticeTime\.(?:info|warning|error|infoAt)\(\s*([^,)]+)/g)) if (!/^(this\.)?vscode$/.test(m[1].trim())) wrong.push(`${f}: ${m[0]}`);
+  }
+  assert.deepStrictEqual(wrong, []);
+});
