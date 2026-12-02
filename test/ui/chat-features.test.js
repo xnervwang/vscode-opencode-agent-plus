@@ -173,6 +173,35 @@ test("a subagent's progress is drawn on the call that started it; a permission r
   assert.equal(u.items.find((it) => it.toolId === 'b').child.childId, 'ses_y');
 });
 
+test("a subagent that ended under its call is drawn as Claude Code ends one: its times, then how it ended with its steps after it", () => {
+  const P = require('../../media/chat.js');
+  const fs = require('fs');
+  const path = require('path');
+  const PAGE = fs.readFileSync(path.join(__dirname, '..', '..', 'media', 'chat.js'), 'utf8');
+  const CSS = fs.readFileSync(path.join(__dirname, '..', '..', 'media', 'chat.css'), 'utf8');
+  let s = vm.reduce(begin(), { type: 'toolCall', id: 'call_sub', name: 'task', input: { description: 'Look', prompt: 'Look around' }, at: 11 });
+  s = vm.reduce(s, { type: 'subagent', childId: 'ses_c', title: 'Look', status: 'running', toolId: 'call_sub' }, 12);
+  s = vm.reduce(s, { type: 'subagent', childId: 'ses_c', status: 'running', event: { type: 'text', delta: 'Found it.' } }, 15);
+  let child = s.items.find((it) => it.toolId === 'call_sub').child;
+  assert.deepEqual([child.since, child.ended], [12, 0], 'while it runs: when it was first heard of, and no end');
+  s = vm.reduce(s, { type: 'subagent', childId: 'ses_c', status: 'done' }, 19);
+  s = vm.reduce(s, { type: 'subagent', childId: 'ses_c', status: 'done' }, 25);
+  child = s.items.find((it) => it.toolId === 'call_sub').child;
+  assert.deepEqual([child.since, child.ended], [12, 19], 'ended when it first stopped running');
+  assert.equal(P.childEnded(child, true), true);
+  assert.equal(P.childEnded(child, false), false, 'a box of its own keeps its title line');
+  assert.equal(P.childEnded({ ...child, status: 'running' }, true), false);
+  assert.equal(P.childEnded({ ...child, status: 'failed' }, true), true);
+  assert.equal(P.childEnded(null, true), false);
+  assert.match(PAGE, /const CHILD_STATE_WORDS = \{ running: 'Running…', done: 'Finished',/, "the word Claude Code writes");
+  assert.match(PAGE, /if \(ended\) \{ c\.end\.append\(c\.details\); c\.box\.replaceChildren\(c\.time, c\.end, c\.last, c\.list\); \}/, 'times, how it ended with Its steps, then the steps');
+  assert.match(PAGE, /fillChild\(entry\.childC, item\.child, result, true\);/, 'under the call that started it');
+  assert.match(PAGE, /c\.end\.title = child\.title \? `Subagent: \$\{child\.title\}` : '';/, 'its title on hover');
+  assert.match(CSS, /\.child-end \{[^}]*font-size: var\(--small\);\s*color: var\(--faint\);/, 'small and a step lighter');
+  assert.match(CSS, /\.child-time \{\s*font-family: var\(--mono\);/);
+  assert.match(CSS, /\.child\.ended:has\(\.child-steps\[open\]\) \.child-last \{\s*display: none;/, 'opened, the steps end with the last step, which is not shown twice');
+});
+
 test('only the last steps of a long-running subagent are kept', () => {
   let s = vm.reduce(begin(), { type: 'toolCall', id: 'call_sub', name: 'subagent', input: {}, at: 11 });
   for (let i = 0; i < 70; i++) {

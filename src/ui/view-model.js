@@ -361,8 +361,10 @@ function toolItemOf(s, toolId) {
   return found ? found.id : null;
 }
 
+/* `since` is when the subagent was first heard of, `ended` when it first stopped running (0 while it runs). */
 function childView(c) {
-  return { childId: c.childId, title: c.title, status: c.status, error: c.error, entries: c.entries, dropped: c.dropped, last: c.last };
+  return { childId: c.childId, title: c.title, status: c.status, error: c.error, entries: c.entries, dropped: c.dropped, last: c.last,
+    since: c.since || 0, ended: c.ended || 0 };
 }
 
 function onSubagent(s, ev, at) {
@@ -375,6 +377,7 @@ function onSubagent(s, ev, at) {
     status: ['running', 'done', 'stopped', 'failed'].includes(ev.status) ? ev.status : before.status,
     error: typeof ev.error === 'string' ? ev.error : before.error,
   };
+  c.ended = c.status === 'running' ? 0 : before.ended || at;
   if (ev.event && typeof ev.event === 'object') c = childStep(c, ev.event);
   if (typeof ev.toolId === 'string' && ev.toolId) c.toolId = ev.toolId;
   let host = c.host;

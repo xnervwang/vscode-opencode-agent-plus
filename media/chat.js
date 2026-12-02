@@ -226,6 +226,12 @@
     return out.slice(-FOLDS_KEPT);
   }
 
+  /* Whether a subagent's box is drawn as Claude Code ends one under its Agent row: it has stopped running and sits
+     under the call that started it (`inCall`). A box of its own keeps its title line, since no row above names it. */
+  function childEnded(child, inCall) {
+    return !!inCall && !!child && typeof child.status === 'string' && !!child.status && child.status !== 'running';
+  }
+
   function childLastShown(child, result) {
     const last = String((child && child.last) || '');
     if (!last) return false;
@@ -244,7 +250,7 @@
     return height > lines * lineHeight + 1;
   }
 
-  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, requestLines, questionAsking, foldedRequests, childLastShown, foldLines, folds, HIGHLIGHT_MAX, FOLDS_KEPT };
+  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, requestLines, questionAsking, foldedRequests, childEnded, childLastShown, foldLines, folds, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -379,7 +385,7 @@
     dismissed: 'Dismissed',
   };
   const TOOL_STATE_WORDS = { running: 'Running…', done: '', error: '', aborted: 'Stopped' };
-  const CHILD_STATE_WORDS = { running: 'Running…', done: 'Done', stopped: 'Stopped', failed: 'Failed' };
+  const CHILD_STATE_WORDS = { running: 'Running…', done: 'Finished', stopped: 'Stopped', failed: 'Failed' };
   const KEYS = { allowOnce: '1', allowSession: '2', deny: '3' };
 
   function el(tag, cls, text) {
@@ -616,20 +622,27 @@
     target.title = sub ? `Subagent session ${sub.childId}` : '';
   }
 
-  /* A subagent's progress: its title and state, the last thing it did, and its steps on demand. */
+  /* A subagent's progress: its title and state, the last thing it did, and its steps on demand. Once it has ended under
+     the call that started it, whose row names it, the title line gives way to two lines as Claude Code writes under its
+     Agent row: its start and end times, and how it ended, with Its steps after that. The steps' list goes under either. */
   function childBox() {
-    const c = { box: el('div', 'child') };
-    const top = el('div', 'child-head');
+    const c = { box: el('div', 'child'), ended: false };
+    c.head = el('div', 'child-head');
     c.title = el('span', 'child-title');
     c.state = el('span', 'child-state');
-    top.append(el('span', 'child-label', 'Subagent'), c.title, c.state);
+    c.head.append(el('span', 'child-label', 'Subagent'), c.title, c.state);
     c.last = el('div', 'child-last');
+    c.time = el('div', 'child-time');
+    c.end = el('div', 'child-end');
+    c.endState = el('span', 'child-end-state');
+    c.end.append(c.endState);
     c.details = el('details', 'child-steps');
     c.sum = el('summary');
+    c.details.append(c.sum);
     c.list = el('div', 'child-list');
-    c.details.append(c.sum, c.list);
-    c.details.addEventListener('toggle', () => { if (c.details.open) childList(c); });
-    c.box.append(top, c.last, c.details);
+    c.list.hidden = true;
+    c.details.addEventListener('toggle', () => { c.list.hidden = !c.details.open; if (c.details.open) childList(c); });
+    c.box.append(c.head, c.last, c.details, c.list);
     return c;
   }
   function childList(c) {
@@ -651,16 +664,28 @@
     }
     c.list.replaceChildren(...rows);
   }
-  function fillChild(c, child, result) {
+  function fillChild(c, child, result, inCall) {
     c.child = child;
-    c.box.className = `child state-${child.status}`;
+    const ended = P.childEnded(child, inCall);
+    if (ended !== c.ended) {
+      c.ended = ended;
+      if (ended) { c.end.append(c.details); c.box.replaceChildren(c.time, c.end, c.last, c.list); }
+      else { c.box.replaceChildren(c.head, c.last, c.details, c.list); }
+    }
+    c.box.className = `child state-${child.status}${ended ? ' ended' : ''}`;
     c.title.textContent = child.title || 'Subagent';
-    c.state.textContent = `${CHILD_STATE_WORDS[child.status] || ''}${child.error ? `: ${child.error}` : ''}`;
+    const word = `${CHILD_STATE_WORDS[child.status] || ''}${child.error ? `: ${child.error}` : ''}`;
+    c.state.textContent = word;
+    c.endState.textContent = word;
+    c.end.title = child.title ? `Subagent: ${child.title}` : '';
+    c.time.textContent = child.since ? `${stamp(child.since)}${child.ended ? `→${clock(child.ended)}` : ''}` : '';
+    c.time.hidden = !child.since;
     c.last.textContent = child.last || '';
     c.last.hidden = !P.childLastShown(child, result);
     const n = (child.entries || []).length + (child.dropped || 0);
     c.sum.textContent = `Its steps (${n})`;
     c.details.hidden = !n;
+    c.list.hidden = !n || !c.details.open;
     if (c.details.open) childList(c);
   }
 
@@ -1153,7 +1178,7 @@
         if (item.child) {
           if (!entry.childC) { entry.childC = childBox(); entry.el.appendChild(entry.childC.box); }
           entry.childC.box.hidden = false;
-          fillChild(entry.childC, item.child, result);
+          fillChild(entry.childC, item.child, result, true);
         } else if (entry.childC) {
           entry.childC.box.hidden = true;
         }

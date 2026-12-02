@@ -1239,6 +1239,55 @@ body.hide-subagents .sub-fold .child {
 .child.state-running .child-state {
   color: var(--ok);
 }
+/* A subagent that ended under the call that started it: a line with its start and end times, then a small, lighter
+   line with a dot, how it ended and Its steps, as Claude Code writes them under its Agent row. */
+.child.ended {
+  margin-top: 10px;
+}
+.child-time {
+  font-family: var(--mono);
+  font-size: var(--small);
+  line-height: 16px;
+  color: var(--faint);
+}
+.child-end {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin-top: 3px;
+  font-size: var(--small);
+  color: var(--faint);
+}
+.child-end::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.child.state-failed .child-end::before, .child.state-stopped .child-end::before {
+  background: var(--vscode-errorForeground);
+}
+.child-end-state:has(+ .child-steps:not([hidden]))::after {
+  content: ' ·';
+}
+.child-end .child-steps {
+  margin: 0;
+  padding: 0;
+}
+.child-end .child-steps > summary {
+  font-size: inherit;
+  color: inherit;
+}
+.child-end .child-steps > summary:hover {
+  color: var(--vscode-foreground);
+}
+/* The opened steps end with the step that line shows. */
+.child.ended:has(.child-steps[open]) .child-last {
+  display: none;
+}
 .child-last {
   margin-top: 2px;
   padding-left: 13px;
@@ -1260,6 +1309,7 @@ body.hide-subagents .sub-fold .child {
 }
 .child-list {
   margin-top: 4px;
+  padding-left: 13px;
   display: flex;
   flex-direction: column;
   gap: 4px;
