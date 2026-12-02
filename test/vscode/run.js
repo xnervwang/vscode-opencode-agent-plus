@@ -1695,13 +1695,16 @@ async function main() {
               'after Rewind the files are as before the message, the page and OpenCode no longer have it, and its text is back in the box', { after, lastSeen, stored: stored && stored.slice(-3), files: { rewound: read(rewound), notes: read(notes) } });
             const rewoundFigures = await chat.evaluate(() => [...document.querySelectorAll('#log .figures')].map((x) => x.textContent));
             check(rewoundFigures.some((x) => /ctx \d+%/.test(x)) && rewoundFigures.some((x) => /\$\d/.test(x)), 'after Rewind the turns drawn again show their context use and cost', rewoundFigures.slice(-4));
+            const keptCtx = /ctx (\d+)%/.exec(rewoundFigures[rewoundFigures.length - 1] || '');
+            const ringAfter = await chat.evaluate(() => { const r = document.getElementById('ring'); return { empty: r.classList.contains('empty'), label: r.querySelector('.ring-label').textContent }; });
+            check(!!keptCtx && !ringAfter.empty && ringAfter.label === `${keptCtx[1]}%`, 'after Rewind the context ring shows the context use the last turn kept ended with', { ringAfter, last: rewoundFigures.slice(-1) });
             const keptAnswers = await chat.evaluate(() => [...document.querySelectorAll('#log .question.settled.decision-answered')]
               .map((q) => ({ result: q.querySelector('.perm-result').textContent, picked: [...q.querySelectorAll('input:checked')].map((i) => i.value) })));
             if (keptAnswers.length) {
               check(keptAnswers.every((q) => /^Answered: /.test(q.result) && q.picked.length > 0), 'after Rewind an earlier answered question still shows its answer and the choice picked', keptAnswers);
             }
             await shot('17b-rewound', { features: ['rewound conversation'],
-              expect: 'The conversation ends with the turn before the rewound message (the earlier replies are all there, and an answered question above still reads "Answered: …" with its choice checked); the message box holds the rewound request ("Use the write tool to create a file named…").',
+              expect: 'The conversation ends with the turn before the rewound message (the earlier replies are all there, and an answered question above still reads "Answered: …" with its choice checked); the message box holds the rewound request ("Use the write tool to create a file named…"); the ring left of the model is partly filled, as far as the last reply\'s ctx share.',
               part: '#workbench\\.parts\\.editor' });
             await chat.fill('#input', '');
           }

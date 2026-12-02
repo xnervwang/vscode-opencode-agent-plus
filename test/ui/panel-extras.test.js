@@ -180,6 +180,34 @@ test('a rewind keeps the rows before the message it goes back to', async () => {
   chat.dispose();
 });
 
+test('after a rewind the context in use and the cost so far are those of the last turn kept', async () => {
+  const { panel, chat, conversation } = setup({ rewind: () => {} }, []);
+  panel.fromPage({ type: 'ready' });
+  await settle();
+  conversation.emit({ type: 'turnStart', turnId: 't1', at: 10 });
+  conversation.emit({ type: 'userMessage', text: 'keep', at: 10 });
+  conversation.emit({ type: 'usage', input: 1000, output: 200, contextUsed: 1200, costUsd: 0.01, at: 15 });
+  conversation.emit({ type: 'turnEnd', turnId: 't1', reason: 'endTurn', at: 20 });
+  conversation.emit({ type: 'turnStart', turnId: 't2', at: 30 });
+  conversation.emit({ type: 'userMessage', text: 'drop', at: 30 });
+  conversation.emit({ type: 'usage', input: 3000, output: 400, contextUsed: 3400, costUsd: 0.02, at: 35 });
+  conversation.emit({ type: 'turnEnd', turnId: 't2', reason: 'endTurn', at: 40 });
+  await settle();
+  const drop = chat.state.items.find((i) => i.kind === 'user' && i.text === 'drop');
+  panel.posted.length = 0;
+  chat.rewindView(drop.id, [], 'drop');
+  const reset = posted(panel, 'reset').pop();
+  assert.equal(reset.head.contextUsed, 1200);
+  assert.equal(reset.head.costUsd, 0.01);
+  conversation.emit({ type: 'turnStart', turnId: 't3', at: 50 });
+  conversation.emit({ type: 'userMessage', text: 'again', at: 50 });
+  conversation.emit({ type: 'usage', input: 1300, output: 100, contextUsed: 1400, costUsd: 0.005, at: 55 });
+  conversation.emit({ type: 'turnEnd', turnId: 't3', reason: 'endTurn', at: 60 });
+  await settle();
+  assert.equal(chat.state.items.filter((i) => i.kind === 'figures').pop().costUsd, 0.015, 'the next turn adds its cost to what the kept turns cost');
+  chat.dispose();
+});
+
 test('a question answered in the page keeps its answer', async () => {
   const { panel, chat, conversation } = setup({ rewind: () => {} }, []);
   panel.fromPage({ type: 'ready' });
