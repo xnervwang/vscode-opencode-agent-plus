@@ -793,8 +793,8 @@ async function main() {
         await shot('04y2-ring-low', { features: ['context ring outline'],
           expect: 'In the row of buttons under the message box, the context ring nine-tenths full, drawn in the warning colour with a thin circle of the same colour around it; further right a music-note button before the send button.',
           part: '#workbench\\.parts\\.editor' });
-        /* The arc's round caps reach past each end of its dash; nearly full, the dash is short enough that they do not
-           close the gap, and with nothing used there is no arc at all. */
+        /* The arc's round caps reach past each end of its dash. When the ring is nearly full, the dash is short enough
+           that the caps leave a gap; with nothing used there is no arc at all. */
         const ringAt = async (pct, text) => {
           await chat.evaluate((h) => window.postMessage({ type: 'update', items: [], head: { status: 'idle', title: 'Renamed in the fake run', contextPct: h.pct, contextText: h.text, queued: [], background: [] } }, '*'), { pct, text });
           await sleep(300);
@@ -2129,7 +2129,7 @@ async function main() {
       await gapCi.closeTabs(call, reloadTabs.slice(1));
       await sleep(800);
 
-      // 6b. Reload while a turn waits on a permission request: the turn stops, and the reopened tab shows one notification about it.
+      // 6b. A reload while a turn waits on a permission request.
       await gapCi.pageOf(reloadCtx, { id: sessionId, text: firstText });
       await ext('await api.test.send(arg, "Run the command `echo held` with the shell tool, then reply with only the word held."); return true;', sessionId);
       const held = await until(async () => { const s = await ext('return api.test.snapshot(arg);', sessionId); return s && s.activity === 'waiting' ? s.activity : null; }, 30000);
