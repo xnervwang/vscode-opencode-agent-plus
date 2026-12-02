@@ -667,7 +667,7 @@ async function main() {
         await chat.fill('#input', 'Hello there, please fix the failing test');
         firstSentAt = Date.now();
         await chat.press('#input', 'Enter');
-        const asked = await until(() => chat.$('button[data-decision="allowOnce"]'), 30000);
+        let asked = await until(() => chat.$('button[data-decision="allowOnce"]'), 30000);
         check(!!asked, 'the reply streams in and stops at a permission request with Allow once');
         const waiting = await until(() => ext('return api.test.conversations().find((c) => c.activity === "waiting");'), 10000);
         check(!!waiting, 'the conversation is waiting for the user while the request is open', waiting);
@@ -682,8 +682,42 @@ async function main() {
         const waitIcon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return /tab-waiting-dark-/.test(i) ? i : null; }, 10000);
         check(!!waitIcon, "while it waits, the chat tab's icon is the logo with a red dot", waitIcon || await iconOf((await tabOf(sessionId) || {}).label || ''));
         await shot('03-permission', { features: ['streamed reply', 'tool rows', 'permission request'],
-          expect: 'The user message "Hello there, please fix the failing test" in a box with a blue bar down its left edge; below it a reasoning block and a reply that starts "I\'ll look at the test first.", each on the thin line down the left with a dot; a read_file tool row (green dot, "2 lines"), an edit_file row still running (blue dot); and, right above the message box, a framed permission box: "Allow edit_file?" in bold, "Edit sum.js" on the line below it, then the numbered rows 1 Allow once (highlighted), 2 Allow in this project, 3 Deny and a View diff row.',
+          expect: 'The user message "Hello there, please fix the failing test" in a box with a blue bar down its left edge; below it a reasoning block and a reply that starts "I\'ll look at the test first.", each on the thin line down the left with a dot; a read_file tool row (green dot, "2 lines"), an edit_file row still running (blue dot); and, right above the message box, a framed permission box: "Allow edit_file?" in bold with a small down-pointing arrow at the right end of that row, "Edit sum.js" on the line below it, then the numbered rows 1 Allow once (highlighted), 2 Allow in this project, 3 Deny and a View diff row.',
           part: '#workbench\\.parts\\.editor' });
+        // 3a. The arrow at the right end of the request's title folds it to that row, and a page drawn again keeps it
+        //     folded; clicked again, it opens.
+        if (asked) {
+          const foldView = () => chat.evaluate(() => {
+            const p = document.querySelector('#log .permission:not(.settled)');
+            const b = p && p.querySelector('.perm-fold');
+            if (!b) return null;
+            const seen = (e) => !!e && e.getClientRects().length > 0;
+            const box = p.getBoundingClientRect(), title = p.querySelector('.perm-title').getBoundingClientRect(), arrow = b.getBoundingClientRect();
+            return { folded: p.classList.contains('folded'), expanded: b.getAttribute('aria-expanded'), answers: [...p.querySelectorAll('button[data-decision]')].filter(seen).length,
+              time: seen(p.querySelector('.meta')), height: Math.round(box.height), titleHeight: Math.round(title.height),
+              fromRight: Math.round(box.right - arrow.right), offMiddle: Math.round(Math.abs((arrow.top + arrow.bottom) / 2 - (title.top + title.bottom) / 2)) };
+          });
+          const opened = await foldView();
+          await chat.click('#log .permission:not(.settled) .perm-fold');
+          const folded = await until(async () => { const v = await foldView(); return v && v.folded ? v : null; }, 5000);
+          await call('await vscode.commands.executeCommand("workbench.action.webview.reloadWebviewAction"); return true;');
+          chat = await until(async () => {
+            const f = await frameWith(page, '#input', 5000);
+            return f && await f.evaluate(() => !!document.querySelector('#log .permission:not(.settled)')) ? f : null;
+          }, 30000);
+          const redrawn = chat ? await until(async () => { const v = await foldView(); return v && v.folded ? v : null; }, 10000) : null;
+          check(!!opened && !opened.folded && opened.expanded === 'true' && opened.answers === 3 && opened.fromRight <= 16 && opened.offMiddle <= 3
+            && !!folded && folded.expanded === 'false' && folded.answers === 0 && !folded.time && folded.height <= folded.titleHeight + 20 && !!redrawn && redrawn.answers === 0,
+          "the arrow at the right end of the request's title folds it to that one row, and the page drawn again keeps it folded", { opened, folded, redrawn });
+          await chat.hover('#input').catch(() => {});
+          await shot('03a-permission-folded', { features: ['permission request folded'],
+            expect: 'Right above the message box the permission box is folded to one row: "Allow edit_file?" in bold and, at the right end of the same row, a small arrow pointing up. No time, no "Edit sum.js", no numbered rows, View diff or hint under it. The rest of the conversation looks as in the picture before.',
+            part: '#workbench\\.parts\\.editor' });
+          if (chat) await chat.click('#log .permission:not(.settled) .perm-fold').catch(() => {});
+          const unfolded = chat ? await until(async () => { const v = await foldView(); return v && !v.folded && v.answers === 3 ? v : null; }, 5000) : null;
+          check(!!unfolded && unfolded.expanded === 'true', 'clicked again, the arrow opens the request with its three answers', unfolded);
+          asked = chat ? await chat.$('#log .permission:not(.settled) button[data-decision="allowOnce"]') : null;
+        }
         /* Answered from its diff's title bar rather than the page. */
         let fromTitle = false;
         if (asked) {
@@ -833,16 +867,28 @@ async function main() {
       const figures = () => chat.evaluate(() => document.querySelectorAll('#log .figures').length);
       const status = () => chat.evaluate(() => document.body.dataset.status);
       /* Sends `text` and waits for its turn to end, answering Allow once to every permission request on the way. */
-      const turn = async (text, name, tick) => {
+      const turn = async (text, name, tick, byKey) => {
         const before = await figures();
         await chat.fill('#input', text);
         await chat.press('#input', 'Enter');
-        return waitTurn(before, name, tick);
+        return waitTurn(before, name, tick, byKey);
+      };
+      /* With the first request of a turn folded to its title row by its arrow, the 1 key still answers it. */
+      let keyAnswer = null;
+      const foldAndPressOne = async () => {
+        const id = await chat.evaluate(() => { const p = document.querySelector('#log .permission:not(.settled)'); return p ? p.dataset.id : ''; });
+        await chat.click(`#log [data-id="${id}"] .perm-fold`);
+        const folded = await until(() => chat.evaluate((i) => { const p = document.querySelector(`#log [data-id="${i}"]`);
+          return p && p.classList.contains('folded') && ![...p.querySelectorAll('button[data-decision]')].some((b) => b.getClientRects().length) ? true : null; }, id), 5000);
+        await page.keyboard.press('1');
+        const answered = await until(() => chat.evaluate((i) => { const p = document.querySelector(`#log [data-id="${i}"]`);
+          return p && p.classList.contains('settled') ? (p.querySelector('.perm-result') || {}).textContent : null; }, id), 15000);
+        keyAnswer = { id, folded: !!folded, answered };
       };
       /* Waits until the turn that started after the page had `before` figures lines has ended, answering Allow once on
-         the way; `tick` runs on each check. */
+         the way; `tick` runs on each check. With `byKey`, the first request is folded and answered with the 1 key. */
       const waitIcons = [];
-      const waitTurn = async (before, name, tick) => {
+      const waitTurn = async (before, name, tick, byKey) => {
         await until(async () => (await status()) !== 'idle' || (await figures()) > before, 60000, 200);
         let approved = 0;
         const end = Date.now() + 300000;
@@ -860,7 +906,8 @@ async function main() {
                 expect: 'The user message, a tool row, and the permission box right above the message box (the plan bar may sit between them): "Allow <tool>?", the call it asks about on a line of its own (a command in a monospaced font; an edit\'s summary, such as "Edit notes.txt", in the page\'s font), then the numbered rows 1 Allow once (highlighted), 2 Allow in this project and 3 Deny. An edit also has a View diff link under them.',
                 part: '#workbench\\.parts\\.editor' });
             }
-            await button.click();
+            if (byKey && !approved && !keyAnswer) await foldAndPressOne();
+            else await button.click();
             approved++;
             await sleep(800);
             continue;
@@ -886,14 +933,15 @@ async function main() {
       };
       if (chat) {
         if (!firstSentAt) firstSentAt = Date.now();
-        let approved = await turn('列出工作目录下的文件', real ? '03' : '03c');
+        let approved = await turn('列出工作目录下的文件', real ? '03' : '03c', null, true);
         const tools = await chat.evaluate(() => [...document.querySelectorAll('#log .tool')].map((e) => e.textContent.replace(/\s+/g, ' ').slice(0, 80)));
         check(tools.length > 0, 'the model called a tool for the request', tools);
         if (!approved) {
           console.log('  note  the first request asked for no approval (the model used a tool that needs none); asking for bash');
-          approved = await turn('Now run `ls -la` with the bash tool and tell me what it shows.', '03b');
+          approved = await turn('Now run `ls -la` with the bash tool and tell me what it shows.', '03b', null, true);
         }
         check(approved > 0, 'a permission request was shown and approved with Allow once');
+        check(!!keyAnswer && keyAnswer.folded && /Allowed once/.test(keyAnswer.answered || ''), 'folded to its title row by its arrow, the request is still answered with the 1 key', keyAnswer);
         const answer = await chat.evaluate(() => document.getElementById('log').textContent);
         check(/README\.md|notes\.txt|sum\.js/.test(answer), 'the answer names files of the working folder');
         const idleIcon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return /tab-stopped-dark-/.test(i) ? i : null; }, 10000);
@@ -1047,16 +1095,25 @@ async function main() {
             /* Its steps are drawn when the list is opened (a toggle event), so this looks again until they are there. */
             const card = await until(() => chat.evaluate(() => {
               const c = [...document.querySelectorAll('#log .tool .child')].pop();
-              if (!c || !/Done/.test(c.querySelector('.child-state').textContent)) return null;
+              if (!c || !c.classList.contains('ended')) return null;
               const steps = c.querySelector('.child-steps');
               if (steps && !steps.open) { steps.open = true; return null; }
               const tools = [...c.querySelectorAll('.child-list .tool-name')].map((e) => e.textContent);
-              return tools.length ? { title: c.querySelector('.child-title').textContent, state: c.querySelector('.child-state').textContent,
-                steps: c.querySelector('.child-steps summary').textContent, tools } : null;
+              const end = c.querySelector('.child-end'), body = document.querySelector('#log .msg.reply .md');
+              const time = c.querySelector('.child-time');
+              return tools.length ? { state: c.querySelector('.child-end-state').textContent, time: time && !time.hidden ? time.textContent : '',
+                head: !!c.querySelector('.child-head'), stepsInLine: !!steps && steps.parentElement === end, steps: steps.querySelector('summary').textContent,
+                hover: end.title, endSize: parseFloat(getComputedStyle(end).fontSize), textSize: body ? parseFloat(getComputedStyle(body).fontSize) : 0,
+                endColor: getComputedStyle(end).color, textColor: body ? getComputedStyle(body).color : '',
+                listBelow: c.querySelector('.child-list').getBoundingClientRect().top >= end.getBoundingClientRect().bottom - 1,
+                lastShown: c.querySelector('.child-last').getClientRects().length > 0, tools } : null;
             }), 20000);
             const fromSub = await chat.evaluate(() => [...document.querySelectorAll('#log .permission .from-sub')].filter((e) => !e.hidden).map((e) => e.textContent));
             check(runningShot && !!card && card.tools.length > 0 && fromSub.length > 0,
               "the subagent's box showed it running and then done with its steps, and its request said it came from the subagent", { runningShot, card, fromSub });
+            check(!!card && card.state === 'Finished' && /\d\d:\d\d:\d\d→\d\d:\d\d:\d\d/.test(card.time) && !card.head && card.stepsInLine && /^Its steps \(\d+\)$/.test(card.steps)
+              && /^Subagent: ./.test(card.hover) && card.endSize < card.textSize && card.endColor !== card.textColor && card.listBelow && !card.lastShown,
+            'ended, the subagent is a line of its start and end times and a smaller, lighter "Finished" line with Its steps after it, its steps listed right below (its last step not shown again); its title is on that line\'s hover', card);
             const promptBox = () => chat.evaluate(() => {
               const t = [...document.querySelectorAll('#log .tool.has-prompt')].pop();
               const pre = t && t.querySelector('.tool-body > .tool-in pre');
@@ -1079,7 +1136,7 @@ async function main() {
               if (c) log.scrollTop += c.closest('.tool').getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
             });
             await shot('04f-subagent', { features: ['subagent progress'],
-              expect: 'The log scrolled up toward the subagent\'s task row, as far as it goes. The row\'s framed box shows the prompt after IN, on one line, and the call\'s result after OUT; below the box, not framed, "Subagent:" with the subagent\'s title, "Done", its last line, and "Its steps (n)" opened, listing its steps (a shell sleep command among them). Below it the short reply of that turn, then possibly the notice that OpenCode started a turn on its own and, in that turn, a shell row or an answered permission row (allowed once) tagged "#from subagent …".',
+              expect: 'The log scrolled up toward the subagent\'s task row, as far as it goes. The row\'s framed box shows the prompt after IN, on one line, and the call\'s result after OUT; below the box, not framed and with no "Subagent:" title line, a line with the subagent\'s start and end times in a small grey monospaced font, then a smaller line in lighter grey: a small grey dot, "Finished ·" and "Its steps (n)" opened, its steps listed right below that line (a shell sleep command among them). Below it the short reply of that turn, then possibly the notice that OpenCode started a turn on its own and, in that turn, a shell row or an answered permission row (allowed once) tagged "#from subagent …".',
               part: '#workbench\\.parts\\.editor' });
             await chat.evaluate(() => { const log = document.getElementById('log'); log.scrollTop = log.scrollHeight; });
             await shot('04f2-subagent-reply', { features: ['turn OpenCode started itself'],
@@ -1095,7 +1152,7 @@ async function main() {
             "the Subagents button hides what the subagent did and folds the row of the call that started it, which stays", { subOn, subOff });
             await chat.evaluate(() => { const t = document.querySelector('#log .tool.sub-fold') || document.querySelector('#log .tool'), l = document.getElementById('log'); if (t) l.scrollTop += t.getBoundingClientRect().top - l.getBoundingClientRect().top - 8; });
             await shot('04f3-subagents-hidden', { features: ['subagent filter'],
-              expect: 'Under the message box a pressed pill "Subagents hidden (n)". The log scrolled up toward the subagent\'s task row, as far as it goes: the row keeps its framed IN and OUT box, with no "Subagent:" line or steps under it; the subagent\'s shell row and its permission row are gone; the parent\'s own messages, replies and notice are there.',
+              expect: 'Under the message box a pressed pill "Subagents hidden (n)". The log scrolled up toward the subagent\'s task row, as far as it goes: the row keeps its framed IN and OUT box, with no times, "Finished" line or steps under it; the subagent\'s shell row and its permission row are gone; the parent\'s own messages, replies and notice are there.',
               part: '#workbench\\.parts\\.editor' });
             await chat.click('#subBtn').catch(() => {});
             const subAgain = await until(async () => { const v = await subagentView(chat); return v.pressed === 'false' && v.folded.every((x) => x.child) && v.hidden.every(Boolean) ? v : null; }, 5000);
@@ -1427,8 +1484,26 @@ async function main() {
             const listedQ = ((await ext('return api.test.source.listConversations();')) || []).find((x) => x.sessionId === sessionId);
             check(!!form && !!qWaiting && qWaiting.activity === 'waiting' && !!listedQ && !!listedQ.waitingFor && listedQ.waitingFor.kind === 'question',
               "the question tool's form shows in the page, and the conversation waits for an answer to a question", { form: !!form, activity: qWaiting && qWaiting.activity, waitingFor: listedQ && listedQ.waitingFor });
-            await shot('12-question', { features: ['question form'],
-              expect: 'Above the message box (the plan bar may sit between them), a framed question box: a tab-like heading with the question\'s short name, the question about red or blue, each choice a row with a round button (Red, Blue), an own-answer box, a full-width Submit row, a Cancel button and a hint about Esc.',
+            /* While it waits, its call is one row in the log, its time and "Question", with a grey dot like a reply's. */
+            const askingRow = await chat.evaluate(() => {
+              const seen = (e) => !!e && e.getClientRects().length > 0;
+              const card = [...document.querySelectorAll('#log .question:not(.settled)')].pop();
+              const rows = [...document.querySelectorAll('#log .tool.asking')].filter(seen);
+              const r = rows[rows.length - 1];
+              const reply = document.querySelector('#log .msg.reply.tl');
+              const submit = card && card.querySelector('.q-submit'), other = card && card.querySelector('.q-other');
+              return { rows: rows.length, name: r ? r.querySelector('.tool-name').textContent : '', time: r ? r.querySelector('.meta .time').textContent : '',
+                above: !!r && !!card && !!(r.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING),
+                rest: r ? [r.querySelector('.tool-summary'), r.querySelector('.tool-state'), r.querySelector('.tool-body')].filter(seen).length : -1,
+                dot: r ? getComputedStyle(r, '::before').backgroundColor : '', replyDot: reply ? getComputedStyle(reply, '::before').backgroundColor : '',
+                submit: submit ? Math.round(submit.getBoundingClientRect().width) : 0, other: other ? Math.round(other.getBoundingClientRect().width) : 0,
+                idle: !!submit && submit.classList.contains('idle') };
+            });
+            check(askingRow.rows === 1 && askingRow.name === 'Question' && /\d\d:\d\d:\d\d/.test(askingRow.time) && askingRow.above && askingRow.rest === 0
+              && !!askingRow.dot && askingRow.dot === askingRow.replyDot && askingRow.idle && askingRow.submit > 0 && askingRow.submit < askingRow.other / 3,
+            'while the question waits, the log keeps one row for it, its time and "Question" with a grey dot, above the question box; Submit is a button, not a row as wide as the own-answer box', askingRow);
+            await shot('12-question', { features: ['question form', 'question row in the log'],
+              expect: 'In the log, above the question box, a row with a grey dot on the thin line, its small time and "Question" in bold, and nothing after it. Above the message box (the plan bar may sit between them), a framed question box: a tab-like heading with the question\'s short name, the question about red or blue, each choice a row with a round button (Red, Blue), an own-answer box as wide as the box, then a small faded grey Submit button with a Cancel button beside it, and a hint about Esc.',
               part: '#workbench\\.parts\\.editor' });
             if (form) {
               await chat.evaluate(() => {
@@ -1444,11 +1519,11 @@ async function main() {
             check(/blue/i.test(chosen) && /^Answered: .*Blue/i.test(settledQ), 'after Submit the model gets the answer: it replies with the colour chosen, and the answered question shows the answer', { chosen, settledQ });
             const askedOnce = await chat.evaluate(() => {
               const c = [...document.querySelectorAll('#log .question')].pop();
-              const calls = [...document.querySelectorAll('#log .tool')].filter((t) => t.getClientRects().length && (t.querySelector('.tool-name') || {}).textContent === 'question');
+              const calls = [...document.querySelectorAll('#log .tool')].filter((t) => t.getClientRects().length && /^question$/i.test((t.querySelector('.tool-name') || {}).textContent));
               return { calls: calls.length, asked: c ? c.querySelector('.perm-title .perm-summary').textContent : '', time: c ? c.querySelector('.meta .time').textContent : '' };
             });
             check(askedOnce.calls === 0 && /red|blue/i.test(askedOnce.asked) && /→/.test(askedOnce.time),
-              "the question shows once, in place of the question tool's row", askedOnce);
+              "the question shows once, in place of the question tool's row, which goes once it is answered", askedOnce);
             await shot('12b-answered', { features: ['question answered'],
               expect: 'The answered question appears once in the log, with no question tool row above it: its time on a line of its own (a start and an end time), then "Question" in bold with the question about red or blue in grey, "Answered: … Blue" under that, then a framed copy of the form: Blue\'s choice is checked and in bold, the other choice is faded (an empty box for your own answer may be missing), and there are no buttons; below it the reply "Blue" (or "blue"), its time followed by the figures.',
               part: '#workbench\\.parts\\.editor' });
