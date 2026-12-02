@@ -383,3 +383,36 @@ test('in a light theme the times are lighter; an open request has a paler frame;
   assert.match(CSS, /@container \(max-width: 600px\) \{\s*\.tl > \.meta, \.msg\.user \.meta \{\s*float: none;\s*display: block;/, 'in a narrow log the time takes a line of its own');
   assert.match(CSS, /\.perm-actions button\.diff \{\s*justify-content: flex-start;\s*border-color: transparent;/, 'View diff has no separate frame beside the highlighted answer');
 });
+
+test('in high contrast the context ring and a supervisor\'s marked sentences stay readable; a nearly full ring keeps its gap; the send button starts dimmed', () => {
+  const PANEL = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'chat-panel.js'), 'utf8');
+  assert.match(CSS, /body\.vscode-high-contrast \.ring \.track \{\s*stroke: color-mix\(in srgb, var\(--vscode-foreground\) 25%, var\(--page-bg\)\);/,
+    'the track is a faint mix, not the bright contrast border');
+  assert.match(CSS, /body\.vscode-high-contrast \.ring:not\(\.high\) \.fill \{\s*stroke: var\(--vscode-foreground\);/, 'the arc is the text colour');
+  assert.match(PAGE, /const RING_CAPS = 2\.5;/);
+  assert.match(PAGE, /ringFill\.setAttribute\('stroke-dasharray', `\$\{pct \? Math\.max\(0, \(pct \/ 100\) \* RING - RING_CAPS\) : 0\} \$\{RING\}`\);/,
+    "the dash is shorter than the share by its round caps, so a nearly full ring still has a gap");
+  assert.match(PAGE, /ringFill\.style\.visibility = pct \? '' : 'hidden';/, 'with nothing used the caps would draw a dot');
+  assert.match(CSS, /body\.vscode-high-contrast \.msg\.user\.supervisor \.sup-own \{\s*padding: 0;/, 'with no fill there is no padding to set the sentence off');
+  assert.match(PANEL, /<button id="send" class="send-btn empty" type="submit"/, 'dimmed before the page script has run');
+  assert.match(PAGE, /sendBtn\.classList\.toggle\('empty', !typed\);/);
+  assert.match(CSS, /#send\.empty \{\s*opacity: 0\.4;/);
+  assert.match(PANEL, /<span class="send-group"><label class="mode-pick">/, 'the mode pill and the send button stay together');
+  assert.match(CSS, /#tools \.send-group \{[^}]*margin-left: auto;/, 'at the right end of the row, also when it wraps');
+});
+
+test('drawn as Claude Code draws them: a failed call, the / and @ lists, an open request, the rows of a reply, and in a light theme the effort and thinking', () => {
+  assert.match(PAGE, /const TOOL_STATE_WORDS = \{ running: 'Running…', done: '', error: '', aborted: 'Stopped' \};/, 'no Error word');
+  assert.match(PAGE, /if \(item\.state === 'error'\) entry\.state\.textContent = '';/, 'nor a count or change after a failed call');
+  assert.match(CSS, /\.tool\.state-error \.tool-out pre \{\s*background: transparent;/, 'its output is not on a fill');
+  assert.doesNotMatch(CSS, /\.tool\.state-error \.tool-state \{/, 'its row keeps the usual colour');
+  assert.match(CSS, /#menu \{[^}]*margin-bottom: 7px;/);
+  assert.doesNotMatch(CSS.match(/#menu \{[^}]*\}/)[0], /box-shadow/, 'the / and @ lists have no shadow');
+  assert.match(CSS, /#menu \.menu-item \{\s*line-height: 18px;/, 'rows 28px high');
+  assert.match(CSS, /\.permission:not\(\.settled\) \.perm-title \{\s*font-size: 1\.15em;/);
+  assert.match(CSS, /\.permission:not\(\.settled\) \.perm-actions \{\s*gap: 8px;/);
+  assert.match(CSS, /\n\.tl \{[^}]*padding: 13px 0 13px 30px;/, "a reply's rows stand as far apart as Claude Code's");
+  assert.match(CSS, /\.msg\.reply\.tl \{\s*padding-top: 21px;/);
+  assert.match(CSS, /\ndetails\.reasoning \{\s*color: var\(--faint\);/, 'a thinking row a step lighter');
+  assert.match(CSS, /\.model-pill #effort \{\s*color: var\(--faint\);/, 'the effort a step lighter than the model');
+});

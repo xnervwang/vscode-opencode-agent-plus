@@ -298,6 +298,13 @@ test('the conversation\'s opencode runs reach the page with their sessions and a
   chat.dispose();
 });
 
+test("an opencode run's card in the agent map is no link: its hover text says where its session opens once the run is over", () => {
+  const PAGE = require('fs').readFileSync(path.join(ROOT, 'media', 'chat.js'), 'utf8');
+  assert.match(PAGE, /Session \$\{e\.sessionId\}\. Once the run is over, open it from the Conversations list\./);
+  assert.match(PAGE, /if \(e\.kind === 'run' && !e\.sessionId\) c\.classList\.add\('bg-unknown'\);/);
+  assert.doesNotMatch(PAGE, /c\.dataset\.session = e\.sessionId/, 'a card with data-session opens that conversation when clicked');
+});
+
 test('the agent map takes the background commands and subagents from the session snapshot and goes to the page only when it changes', async () => {
   const conv = conversation();
   let snap = { sessionId: 'ses_gaphost', title: 'Fix the build', activity: 'background', background: [

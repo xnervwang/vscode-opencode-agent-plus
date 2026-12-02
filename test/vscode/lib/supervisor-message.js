@@ -74,7 +74,7 @@ async function run(t) {
         timeFirst: !!meta && meta.firstElementChild === time, timeLeft: time ? Math.round(time.getBoundingClientRect().left) : -1,
         badgeAfterTime: !!badge && !!time && badge.getBoundingClientRect().left > time.getBoundingClientRect().right,
         bar: getComputedStyle(box).borderLeftColor, tint: getComputedStyle(box).backgroundColor,
-        ownTint: own ? getComputedStyle(own).backgroundColor : '',
+        ownTint: own ? getComputedStyle(own).backgroundColor : '', ownPad: own ? `${getComputedStyle(own).paddingLeft} ${getComputedStyle(own).paddingRight}` : '',
         badgeFg: badge ? getComputedStyle(badge).color : '', ownFg: own ? getComputedStyle(own).color : '',
         compass: (() => { const s = badge && badge.querySelector('svg.sup-compass'); return s ? { width: Math.round(s.getBoundingClientRect().width), color: getComputedStyle(s).color } : null; })(),
         emoji: !!badge && /\u{1F9ED}/u.test(badge.textContent),
@@ -224,8 +224,10 @@ async function run(t) {
     "in a high contrast theme the user's own messages have the theme's focus colour for their bar and no fill", hc && { own: hc.own.map((o) => [o.bar, o.tint]), page: hc.pageBg, focus: hc.focus });
   check(!!hc && hc.sups.every((s) => s.bar === 'rgb(192, 132, 252)' && s.badgeFg === hc.fg) && hc.sups[2].ownFg === hc.fg,
     "in a high contrast theme the bar stays purple and the badge and the supervisor's sentence take the theme's own text colour", hc && { fg: hc.fg, sups: hc.sups.map((s) => [s.bar, s.badgeFg, s.ownFg]) });
+  check(!!hc && hc.sups.some((s) => s.own.length) && hc.sups.every((s) => !s.own.length || s.ownPad === '0px 0px'),
+    "in a high contrast theme, with no fill behind it, the supervisor's sentence has no padding to set it off from the words beside it", hc && hc.sups.map((s) => [s.own.length, s.ownPad]));
   await picture('sm4b-supervisor-high-contrast', { features: ['supervisor message', 'high contrast theme'],
-    expect: 'The high contrast theme on black: the supervisor\'s messages keep their purple bar and the badge its purple outline, with no tinted fill; the badge and every line are in the theme\'s own bright text colour, the link in the theme\'s link colour, and the sentence ending "（主管的安排）" is marked by a dashed purple line under it. Everything reads clearly.' });
+    expect: 'The high contrast theme on black: the supervisor\'s messages keep their purple bar and the badge its purple outline, with no tinted fill; the badge and every line are in the theme\'s own bright text colour, the link in the theme\'s link colour, and the sentence ending "（主管的安排）" is marked by a dashed purple line under it, with no more space before or after it than between the other words of its line. Everything reads clearly.' });
   await theme(DARK);
   await sleep(1000);
 
