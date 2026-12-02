@@ -657,6 +657,10 @@ async function main() {
       const dimAgain = await until(async () => { const v = await sendLook(); return v.empty ? v : null; }, 5000);
       check(dimmed.empty && dimmed.opacity < 1 && !!lit && lit.opacity === 1 && !!dimAgain && dimAgain.opacity < 1,
         'the send button starts dimmed, lights up once something is typed and dims again when the box is emptied', { dimmed, lit, dimAgain });
+      const hostPid = await ext('return process.pid;');
+      const ownEntry = path.join(plansDir, 'windows', `${hostPid}.json`);
+      const paged = await until(() => { try { const e = JSON.parse(fs.readFileSync(ownEntry, 'utf8')); return typeof e.pageAt === 'number' && Date.now() - e.pageAt < 60000 ? e.pageAt : null; } catch (_) { return null; } }, 40000);
+      check(!!paged, 'with a chat page open, the window entry Agent Plus reads says when a page last reported in (pageAt)', { ownEntry, paged });
     }
     await shot('02-new-conversation', { features: ['new conversation', 'chat editor tab', 'send button dimmed while empty'],
       expect: `An editor tab is open with the chat page: no header repeating the conversation's title, which the tab shows; in the middle of the empty page the OpenCode mark and a one-line hint; at the bottom a rounded, centred message box; in its row of buttons under the text, a model pill showing ${real ? 'the Grok model' : 'Fake Small'} and, at the right end, a square send button with an arrow, dimmed while the box is empty.`,

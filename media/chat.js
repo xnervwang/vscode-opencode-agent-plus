@@ -2850,4 +2850,6 @@
   let tz = '';
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { tz = ''; }
   api.postMessage({ type: 'ready', tz });
+  /* So that the host can tell this window still shows the page; a hidden tab keeps its page and reports too. */
+  setInterval(() => api.postMessage({ type: 'alive' }), 30000);
 })();

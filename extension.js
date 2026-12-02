@@ -300,6 +300,8 @@ function start(context, log, gate, channel) {
      client-time-zone.json in the plans folder. */
   const memo = context.globalState && typeof context.globalState.get === 'function' ? context.globalState : null;
   let timeZone = memo ? String(memo.get(ZONE_KEY, '') || '') : '';
+  /* When a chat page in this window last sent anything (the window entry's pageAt, src/shared/window-entries.js). */
+  let pageHeardAt = 0;
   noticeTime.setReaderZone(() => timeZone);
   const writeZone = (zone) => {
     if (!zone || vscode.workspace.isTrusted === false) return;
@@ -386,6 +388,7 @@ function start(context, log, gate, channel) {
       modelInfo: (providerId, modelId) => models.cached(providerId ? `${providerId}/${modelId}` : modelId) || models.cached(modelId),
       findFiles: (vscode.workspace.workspaceFolders || []).some((f) => f.uri.scheme === 'file') ? (query) => files.search(query) : undefined,
       selection,
+      onPage: () => { pageHeardAt = Date.now(); },
       onTimeZone: (zone) => {
         if (zone === timeZone) return;
         timeZone = zone;
@@ -1098,8 +1101,10 @@ function start(context, log, gate, channel) {
   const stateChanged = () => { if (!stateSoon) stateSoon = setTimeout(() => { stateSoon = null; windows.write(); }, 250); };
   subs.push(manager.onDidChange(stateChanged), { dispose: () => { clearTimeout(stateSoon); windows.dispose(); } });
   /* The window entry Agent Plus reads to see what other windows have open (src/shared/window-entries.js): this
-     window's open conversations, written when they change and every half minute. */
+     window's open conversations and when a chat page last reported in (pageAt), written when they change and every
+     half minute. */
   const writeEntry = windowEntries.publisher(workplan.planDir(), () => ({ name: vscode.workspace.name || '',
+    pageAt: pageHeardAt || undefined,
     folders: (vscode.workspace.workspaceFolders || []).map((f) => f.uri.fsPath), sessions: manager.ids().filter((id) => manager.panelOf(id)) }), { log });
   const entryTimer = setInterval(() => writeEntry(), 30000);
   if (entryTimer.unref) entryTimer.unref();

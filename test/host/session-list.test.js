@@ -117,5 +117,6 @@ test('through extension.js: the session list\'s rows and actions for a conversat
 
   const entry = JSON.parse(fs.readFileSync(path.join(plans, 'windows', `${process.pid}.json`), 'utf8'));
   assert.ok(Array.isArray(entry.sessions) && typeof entry.name === 'string', 'the window entry Agent Plus reads');
+  assert.ok(typeof entry.pageAt === 'number' && Date.now() - entry.pageAt < 60000, 'and it says when a chat page last reported in, so that Agent Plus can tell a window with nothing on the screen');
   extension.deactivate();
 });

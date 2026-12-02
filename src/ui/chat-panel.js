@@ -215,6 +215,7 @@ class ChatPanel {
    *   selection?: { describe(): ({ label: string } | null), current(): object | null, onDidChange(fn: () => void): { dispose(): void } },
    *   planBar?: { summary(): (object | null), onDidChange(fn: (summary: object | null) => void): { dispose(): void }, open(part: string): unknown },
    *   onTimeZone?: (zone: string) => void,
+   *   onPage?: () => void, called on every message from the page, which sends one at least every 30 seconds,
    *   rewind?: (target: { itemId: string, messageId: string, text: string, ordinal: number }) => unknown,
    *   info?: () => (Array<{ label: string, value: string }> | Promise<Array<{ label: string, value: string }>>),
    *   sound?: { on(): boolean, set(on: boolean): unknown },
@@ -249,6 +250,7 @@ class ChatPanel {
     this.selection = opts.selection || null;
     this.planBar = opts.planBar || null;
     this.onTimeZone = typeof opts.onTimeZone === 'function' ? opts.onTimeZone : null;
+    this.onPage = typeof opts.onPage === 'function' ? opts.onPage : null;
     this.rewind = typeof opts.rewind === 'function' ? opts.rewind : null;
     this.info = typeof opts.info === 'function' ? opts.info : null;
     this.sound = opts.sound && typeof opts.sound.on === 'function' ? opts.sound : null;
@@ -878,7 +880,10 @@ ${hl}<script src="${media('kit.js')}"></script>
 
   onMessage(msg) {
     if (!msg || typeof msg.type !== 'string' || this.disposed) return;
+    if (this.onPage) { try { this.onPage(); } catch (_) { /* the caller's */ } }
     switch (msg.type) {
+      case 'alive':
+        break;
       case 'draftText': {
         const done = typeof msg.id === 'string' ? this.prefills.get(msg.id) : null;
         if (done) done(msg.text);
