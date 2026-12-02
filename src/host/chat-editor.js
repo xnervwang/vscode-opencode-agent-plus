@@ -31,8 +31,7 @@ const page = (text) => `<!DOCTYPE html><html><head><meta charset="utf-8">
  *                            back without asking
  *   label(snapshot)          optional: the tab's title for the conversation's snapshot (its title with an envelope
  *                            while a reply is unread); the title alone otherwise
- *   reopened(sessionId)      optional: the conversation is now open in this window; called each time a tab opens it,
- *                            so the user can be told of a turn that closing or reloading the window stopped
+ *   reopened(sessionId)      optional: the conversation is now open in this window; called each time a tab opens it
  *   titleOf(sessionId)       optional: the conversation's title before it is open, or ''
  *   iconFor(activity)        optional: the tab's icon for 'working', 'waiting' or 'stopped' ({ light, dark } Uris),
  *                            or undefined to leave it

@@ -37,9 +37,9 @@ function added(before, now) {
 }
 
 /*
- * page: the workbench page; call: runs code in the extension host; logs: the user data folder's `logs`; id: the
- * extension's id. The notices come from the extension's test API, read only when the extension is already active, so
- * that reading them never starts it.
+ * `call` runs code in the extension host, `logs` is the user data folder's `logs` and `id` the extension's id. The
+ * notices come from the extension's test API, read only when the extension is already active, so that reading them
+ * never starts it.
  */
 function stepLog({ page, call, logs, id }) {
   const seen = new Map();

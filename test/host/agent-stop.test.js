@@ -73,7 +73,7 @@ test('a Stop takes the process and those under it that carry this conversation\'
   assert.deepEqual(ownedTree({ proc, sessionId: '', pid: 777 }), []);
 });
 
-test('a pid that now belongs to a process started at another time is not taken', (t) => {
+test('a pid the system has given to another process is not taken', (t) => {
   const proc = fakeProc(t);
   assert.deepEqual(ownedTree({ proc, sessionId: SESSION, pid: 777, startMs: startOf(12345) + 400 }).map((x) => x.pid), [777, 781], 'rounding');
   assert.deepEqual(ownedTree({ proc, sessionId: SESSION, pid: 777, startMs: startOf(12345) + 60000 }), []);
@@ -117,7 +117,7 @@ test('a Stop that is refused or finds nothing says so and signals nothing', asyn
   assert.deepEqual(denied.calls, []);
 });
 
-test('each kind of entry stops its own way: by signal for processes, never for a subagent, and only this conversation\'s', async (t) => {
+test('how each kind of entry is stopped', async (t) => {
   const proc = fakeProc(t);
   const k = killer(proc);
   const opts = { sessionId: SESSION, proc, kill: k.kill, wait: noWait };
@@ -125,7 +125,7 @@ test('each kind of entry stops its own way: by signal for processes, never for a
   assert.equal(sub.ok, false);
   assert.match(sub.said, /cannot stop one subagent on its own/);
   const subWithPid = await stopEntry({ kind: 'subagent', id: 'ses_child', pid: 777, startMs: startOf(12345) }, opts);
-  assert.equal(subWithPid.ok, false, 'a subagent is never signalled, whatever pid it carries');
+  assert.equal(subWithPid.ok, false);
   assert.deepEqual(k.calls, []);
 
   const other = await stopEntry({ kind: 'detached', pid: 778, startMs: startOf(99) }, opts);

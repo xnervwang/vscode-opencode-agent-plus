@@ -432,8 +432,8 @@ function createOpenCode() {
       }
       if (ev.type === 'turnEnd') { s.lastReplyAt = c.lastReplyAt = ev.at || Date.now(); c.status = 'idle'; }
       if (ev.type === 'title') s.title = ev.title;
-      /* The session's totals, which the session store gives Agent Plus's Account & usage, add up each usage event as
-         the page's figures do. */
+      /* Adds each usage event to the session's totals, as the page's figures do; the session store gives the totals
+         to Agent Plus's Account & usage. */
       if (ev.type === 'usage') {
         s.cost = (s.cost || 0) + (Number(ev.costUsd) || 0);
         s.tokensIn = (s.tokensIn || 0) + (Number(ev.input) || 0);

@@ -710,7 +710,7 @@ async function main() {
           const redrawn = chat ? await until(async () => { const v = await foldView(); return v && v.folded ? v : null; }, 10000) : null;
           check(!!opened && !opened.folded && opened.expanded === 'true' && opened.answers === 3 && opened.fromRight <= 16 && opened.offMiddle <= 3
             && !!folded && folded.expanded === 'false' && folded.answers === 0 && !folded.time && folded.height <= folded.titleHeight + 20 && !!redrawn && redrawn.answers === 0,
-          "the arrow at the right end of the request's title folds it to that one row, and the page drawn again keeps it folded", { opened, folded, redrawn });
+          "the arrow folds the request to its title row, and it stays folded after the page reloads", { opened, folded, redrawn });
           await chat.hover('#input').catch(() => {});
           await shot('03a-permission-folded', { features: ['permission request folded'],
             expect: 'Right above the message box the permission box is folded to one row: "Allow edit_file?" in bold and, at the right end of the same row, a small arrow pointing up. No time, no "Edit sum.js", no numbered rows, View diff or hint under it. The rest of the conversation looks as in the picture before.',
@@ -888,7 +888,7 @@ async function main() {
         keyAnswer = { id, folded: !!folded, answered };
       };
       /* Waits until the turn that started after the page had `before` figures lines has ended, answering Allow once on
-         the way; `tick` runs on each check. With `byKey`, the first request is folded and answered with the 1 key. */
+         the way; `tick` runs on each check. */
       const waitIcons = [];
       const waitTurn = async (before, name, tick, byKey) => {
         await until(async () => (await status()) !== 'idle' || (await figures()) > before, 60000, 200);
@@ -1488,7 +1488,6 @@ async function main() {
             const listedQ = ((await ext('return api.test.source.listConversations();')) || []).find((x) => x.sessionId === sessionId);
             check(!!form && !!qWaiting && qWaiting.activity === 'waiting' && !!listedQ && !!listedQ.waitingFor && listedQ.waitingFor.kind === 'question',
               "the question tool's form shows in the page, and the conversation waits for an answer to a question", { form: !!form, activity: qWaiting && qWaiting.activity, waitingFor: listedQ && listedQ.waitingFor });
-            /* While it waits, its call is one row in the log, its time and "Question", with a grey dot like a reply's. */
             const askingRow = await chat.evaluate(() => {
               const seen = (e) => !!e && e.getClientRects().length > 0;
               const card = [...document.querySelectorAll('#log .question:not(.settled)')].pop();
@@ -1507,7 +1506,7 @@ async function main() {
               && !!askingRow.dot && askingRow.dot === askingRow.replyDot && askingRow.idle && askingRow.submit > 0 && askingRow.submit < askingRow.other / 3,
             'while the question waits, the log keeps one row for it, its time and "Question" with a grey dot, above the question box; Submit is a button, not a row as wide as the own-answer box', askingRow);
             await shot('12-question', { features: ['question form', 'question row in the log'],
-              expect: 'In the log, above the question box, a row with a grey dot on the thin line, its small time and "Question" in bold, and nothing after it. Above the message box (the plan bar may sit between them), a framed question box: a tab-like heading with the question\'s short name, the question about red or blue, each choice a row with a round button (Red, Blue), an own-answer box as wide as the box, then a small faded grey Submit button with a Cancel button beside it, and a hint about Esc.',
+              expect: 'In the log, above the question box, a row with a grey dot on the thin line, its small time and "Question" in bold, and nothing after it. Above the message box (the plan bar may sit between them), a framed question box: a tab-like heading with the question\'s short name, the question about red or blue, each choice a row with a round button (Red, Blue), an own-answer box as wide as the question box, then a small faded grey Submit button with a Cancel button beside it, and a hint about Esc.',
               part: '#workbench\\.parts\\.editor' });
             if (form) {
               await chat.evaluate(() => {
@@ -1722,8 +1721,8 @@ async function main() {
               expect: 'The last reply shows a red square image (48 by 48 pixels) instead of the markdown text; that row\'s time is followed by the figures.',
               part: '#workbench\\.parts\\.editor' });
 
-            // 3r. A shell command moved to the background shows on the background pill while it runs, and in the agent map
-            // the pill opens, with a Stop button under its card.
+            // 3r. A background shell command: the pill counts it while it runs, and its card in the agent map has a
+            // Stop button.
             await turn('Use the shell tool to start the command "sleep 25; echo bg-done" in the background, without waiting for it to finish. Then reply with only the word started and end your response at once.', '19');
             const bgLine = await until(() => chat.evaluate(() => { const b = document.getElementById('background'); return b && !b.hidden ? b.querySelector('summary').textContent : null; }), 20000);
             if (bgLine) await chat.click('#background summary');

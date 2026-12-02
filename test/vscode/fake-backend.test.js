@@ -125,7 +125,7 @@ test('a subagent\'s session stays out of the list; it asks for a permission, and
   await oc.dispose();
 });
 
-test("a turn's usage adds to the cost and tokens the session store gives", async () => {
+test("a turn's usage adds up in the cost and tokens of the session store", async () => {
   const oc = createOpenCode();
   const c = await oc.createSession(folder());
   await c.send('Demo: conversation');

@@ -48,9 +48,9 @@
  *              (src/host/detached.js), looked for when a turn starts or ends and when the agent map opens, and
  *              every DETACHED_RECHECK_MS while any of them runs
  *   onDetached (count) => void: the number of detached commands and runs found the last time
- *   snapshot   () => the conversation's state in src/host/session-manager.js, whose background commands and subagents
- *              go into the agent map with what `detached` found (src/host/agent-map.js); the map goes to the page as
- *              'agentMap' whenever it differs from the one sent last
+ *   snapshot   () => the conversation's state in src/host/session-manager.js. Its background commands and subagents,
+ *              with what `detached` found, make the agent map (src/host/agent-map.js), which the page gets as
+ *              'agentMap' each time it changes
  *   stop       (entry) => { ok, said } or a promise of it: stops an entry of the agent map whose `stop` is 'signal'
  *              (src/host/agent-stop.js) when the page sends 'stopWork' { key }, and the page gets 'stopWork'
  *              { key, ok } back; without it no entry can be stopped
@@ -265,7 +265,7 @@ class ChatPanel {
     this.onDetached = typeof opts.onDetached === 'function' ? opts.onDetached : null;
     this.snapshot = typeof opts.snapshot === 'function' ? opts.snapshot : null;
     this.stopWork = typeof opts.stop === 'function' ? opts.stop : null;
-    /* The last scan's detached commands and runs, and the agent map sent last with its JSON. */
+    /* The last scan's detached commands and runs, and the last agent map posted, with its JSON to compare. */
     this.found = { detached: [], runs: [] };
     this.map = agentMap.NO_MAP;
     this.mapKey = '';
@@ -457,7 +457,7 @@ ${hl}<script src="${media('kit.js')}"></script>
     this.post(map);
   }
 
-  /* The page's Stop button on the agent map's entry `key`, which must be in the map sent last. */
+  /* The page's Stop button on entry `key` of the last agent map posted. */
   stopEntry(key) {
     const entry = agentMap.find(this.map, key);
     const done = (ok) => { if (this.ready) this.post({ type: 'stopWork', key, ok }); };

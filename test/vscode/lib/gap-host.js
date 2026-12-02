@@ -353,7 +353,7 @@ async function run(ctx) {
   const both = await until(() => f.evaluate(() => { const v = document.getElementById('input').value; return /@notes\.txt\b/.test(v) && /@codeword\.txt\b/.test(v) ? v : null; }), 10000);
   const folderSaid = (await told()).some((w) => /A folder cannot be added/.test(w));
   check(!!both && folderSaid, 'several files picked in the Explorer go in together; a folder is refused with a message saying why', { both, folderSaid });
-  /* The refusal's notification would stay over the window in the pictures of the steps that follow. */
+  /* Clears the refusal's notification, which would otherwise show in the pictures of the next steps. */
   await call('await vscode.commands.executeCommand("notifications.clearAll"); await vscode.commands.executeCommand("workbench.action.closeSidebar"); return true;').catch(() => {});
   await clearBox(f);
 
@@ -407,7 +407,7 @@ async function run(ctx) {
     f = await chatPage();
     /* Whether process `pid` still runs; this test's own children are reaped as soon as they end. */
     const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return !!e && e.code === 'EPERM'; } };
-    /* The agent map's cards of `kind` ('detached' or 'run'): their text and whether their Stop can be used. */
+    /* The agent map's cards of `kind` ('detached' or 'run'): their text and whether their Stop is enabled. */
     const cards = (kind) => f.evaluate((k) => [...document.querySelectorAll(`#background .map-work .map-item[data-key^="${k}:"]`)].map((it) => {
       const stop = it.querySelector('.map-stop');
       return { key: it.dataset.key, text: it.querySelector('.map-card').textContent, stop: !!stop && !stop.disabled && stop.getAttribute('aria-disabled') !== 'true' };
@@ -425,7 +425,7 @@ async function run(ctx) {
       const rows = pill ? await until(async () => { const r = await cards('detached'); return r.length ? r : null; }, 5000) : [];
       const mine = (rows || []).find((r) => /sleep 287/.test(r.text) && r.text.includes(`detached · pid ${child.pid} · started `));
       check(!!mine, 'its card in the agent map shows the command line, the pid and when it started', rows);
-      check(!!mine && mine.stop, 'and has a Stop button that can be used', rows);
+      check(!!mine && mine.stop, 'and its Stop button is enabled', rows);
       if (pill) await shot('host-10-detached', { features: ['detached commands', 'agent map'], part: '#workbench\\.parts\\.editor',
         expect: 'A dialog titled "Agent map" over the darkened page. THIS CONVERSATION with the conversation\'s card, then under a thin line WORK LEFT RUNNING with a badge "1": a framed card with a green dot and "sleep 287", under it the grey line "detached · pid <number> · started <time>, just now", and under the card a small framed "Stop" button. Behind the dark cover the pill under the box reads "1 detached".' });
       if (mine && mine.stop) {
@@ -462,7 +462,7 @@ async function run(ctx) {
       const ringed = await until(async () => { const s = await ext('return api.test.snapshot(arg);', autoId); return s && s.activity === 'background' ? s : null; }, 5000);
       check(!!ringed, 'the conversation is in the background state while the run lasts', ringed);
       if (pill) await shot('host-10b-opencode-run', { features: ['detached commands', 'opencode run', 'agent map'], part: '#workbench\\.parts\\.editor',
-        expect: 'The "Agent map" dialog over the darkened page: under WORK LEFT RUNNING with a badge "1", one framed card with a green dot, "opencode run look around" and the grey line "opencode run · pid <number> · started <time>, just now", with a small framed "Stop" button under it. Behind the cover the pill reads "1 opencode run".' });
+        expect: 'The "Agent map" dialog over the darkened page: under WORK LEFT RUNNING with a badge "1", one framed card with a green dot, "opencode run look around" and the grey line "opencode run · pid <number> · started <time>, just now", with a small framed "Stop" button under it.' });
       if (mine && mine.stop) {
         await stopCard(mine.key);
         const ended = await until(() => (alive(runner.pid) ? null : true), 10000);

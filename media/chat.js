@@ -210,9 +210,9 @@
       desc: command && detail !== command ? detail : '', detail: !command && detail !== summary ? detail : '' };
   }
 
-  /* Whether a question tool's call is drawn as the row Claude Code leaves in the log while its question waits: its
-     time and "Question". `question` is the item the call's questionItem names; once it is answered or ends, its card
-     takes the call's place and the call's row is left out. */
+  /* True while `question`, the item the call's questionItem names, waits: the call is then drawn as the row Claude Code
+     keeps in the log, its time and "Question". Once the question is answered or ends, its card takes the call's place
+     and the call's row is left out. */
   function questionAsking(call, question) {
     return !!(call && call.questionItem && question && question.id === call.questionItem && !question.decision);
   }
@@ -369,7 +369,7 @@
   const kept = api.getState() || {};
   let outlineOpen = kept.outline === true;
   let hideSubs = kept.hideSubagents === true;
-  /* Ids of the folded permission requests; the page's saved state keeps them across a reload of the page. */
+  /* Ids of the folded permission requests; the page's saved state keeps them across a reload. */
   let foldedAsks = P.foldedRequests(kept.foldedRequests, '', false);
   let sideFrame = 0;
   /* Focus view and the pinned prompt, as the extension's settings have them; `toggle` shows the Focus button. */
@@ -624,9 +624,8 @@
   }
 
   /* A subagent's progress: its title and state, the last thing it did, and its steps on demand. Once it has ended under
-     the call that started it, whose row names it, the title line is replaced by the two lines Claude Code writes under
-     its Agent row: the start and end times, then how it ended followed by Its steps. The list of steps comes last in
-     both layouts. */
+     the call that started it, the title line is replaced by the two lines Claude Code writes under its Agent row: the
+     start and end times, then how it ended followed by Its steps. The list of steps comes last in both layouts. */
   function childBox() {
     const c = { box: el('div', 'child'), ended: false };
     c.head = el('div', 'child-head');
@@ -1158,7 +1157,7 @@
         const label = item.display && typeof item.display.summary === 'string' ? item.display.summary : '';
         const change = item.change || null;
         const todos = Array.isArray(item.todos) ? item.todos : null;
-        /* A failed call shows it by its red dot and its output, as in Claude Code: no word, count or change after it. */
+        /* As in Claude Code, nothing follows a failed call's name; its red dot and its output show the failure. */
         if (item.state === 'error') entry.state.textContent = '';
         else if (TOOL_STATE_WORDS[item.state] || !change) entry.state.textContent = TOOL_STATE_WORDS[item.state] || (result && !todos ? label || `${lines} line${lines === 1 ? '' : 's'}` : '');
         else changeLabel(entry.state, change);
@@ -1198,8 +1197,6 @@
         fromSubagent(from, item.subagent);
         const lines = P.requestLines(req, decided);
         entry.heading.replaceChildren(el('span', 'perm-label', lines.label), el('span', 'tool-name', lines.tool), el('span', 'perm-summary', lines.summary), from, entry.fold);
-        /* Folded to its title row by the arrow at its right end, as Claude Code's request folds; 1, 2 and 3 still
-           answer it. */
         if (decided && foldedAsks.includes(item.requestId)) setFolded(item.requestId, false);
         const folded = !decided && foldedAsks.includes(item.requestId);
         entry.fold.hidden = decided;
@@ -1251,7 +1248,6 @@
         entry.result.textContent = item.decision === 'answered' && entry.answerText ? `${words}: ${entry.answerText}` : words;
         entry.result.className = `perm-result decision-${item.decision || 'none'}`;
         entry.el.className = `question${decided ? ` settled tl decision-${item.decision}` : ''}`;
-        /* Redraws the question's tool call, which is the Question row only while the question waits. */
         for (const e of nodes.values()) if (e.item && e.item.kind === 'tool' && e.item.questionItem === item.id) fill(e, e.item);
         break;
       }
@@ -1674,12 +1670,12 @@
   /* ---------- the agent map ---------- */
 
   /*
-   * The background pill and the Agent map it opens, laid out as Codex Plus lays out its own; the extension sends the
+   * The background pill and the Agent map it opens, laid out like Codex Plus's; the extension sends the
    * map (src/host/agent-map.js) as 'agentMap' whenever it changes. The pill counts what still runs, and its dot is red
    * while the conversation waits for the user and green otherwise. The dialog covers the page: this conversation's own
    * card, then a section for its subagents and one for the work it left running. Each card has a dot, a title, and a
-   * line saying what it is, its pid, and when it started and how long ago, which is brought up to date every
-   * MAP_TICK_MS while the dialog is open. Under each running card is a Stop button, greyed out and saying why where
+   * line with its kind, its pid and its start time; how long ago that was is brought up to date every MAP_TICK_MS
+   * while the dialog is open. Under each running card is a Stop button, greyed out and saying why where
    * that entry cannot be stopped from here. A click on a subagent's or a background command's card shows it in the
    * conversation, and on a run's card opens its session.
    */
@@ -1746,7 +1742,7 @@
     const b = bgItems.find((x) => x.kind === kind && x.id === e.id);
     return (b && b.itemId) || '';
   }
-  /* A card with its Stop button under it, which carries the entry's key; the extension finds the entry by it. */
+  /* The Stop button carries the entry's key, by which the extension finds the entry. */
   function withStop(c, e) {
     const w = el('div', 'map-item');
     w.dataset.key = e.key;
@@ -1787,7 +1783,7 @@
     if (row) c.dataset.item = row;
     return withStop(c, e);
   }
-  /* The conversation's own card: its title, the dot its tab has, and the model and context in use. */
+  /* The conversation's own card shows the model and the context in use, or its state when neither is known. */
   function meItem(m) {
     const me = m.me && typeof m.me === 'object' ? m.me : {};
     const bits = [];
@@ -1795,7 +1791,6 @@
     if (head && head.contextUsed > 0 && KIT) bits.push(`${KIT.kfmt(head.contextUsed)} tokens in context`);
     return mapCard('me', me.dot || 'stopped', me.title || 'This conversation', el('span', 'map-meta', bits.join(' · ') || ME_STATE[me.dot] || ''), '');
   }
-  /* `count` is null over the conversation's own card, which has no badge; chat.css puts the label in capitals. */
   function mapSection(cls, label, count, note, items) {
     const s = el('div', `map-section ${cls}`);
     const hd = el('div', `map-head${count == null ? ' own' : ''}`);

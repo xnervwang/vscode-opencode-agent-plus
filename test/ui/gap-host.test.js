@@ -242,7 +242,7 @@ test('detached commands are looked for when the page loads, a turn ends and the 
   await settle(40);
   assert.equal(asked, 1);
   assert.deepEqual(posted(panel, 'agentMap').pop().detached,
-    [{ key: 'detached:777:', kind: 'detached', id: '', pid: 777, command: 'sleep 287', title: '', startMs: 5, stop: '' }], 'with no way to stop processes, it cannot be stopped');
+    [{ key: 'detached:777:', kind: 'detached', id: '', pid: 777, command: 'sleep 287', title: '', startMs: 5, stop: '' }]);
   panel.fromPage({ type: 'background' });
   await settle(40);
   assert.equal(asked, 2);

@@ -6,13 +6,12 @@
 /*
  * The agent map of one conversation: what it started that is still running, which the chat page's background pill
  * counts and the dialog it opens lists (media/chat.js); the layout follows Codex Plus's Agent map. It holds the
- * conversation's own row (`me`), the shell commands OpenCode moved to the background (`background`) and the subagents
- * it runs (`subagents`), both from the session manager's snapshot (src/host/session-manager.js), and the commands that
- * left OpenCode (`detached`) and its `opencode run`s (`runs`), both from the last scan of /proc (src/host/detached.js).
- * Nothing here reads the disk.
+ * conversation's own row (`me`). The session manager's snapshot (src/host/session-manager.js) gives the shell commands
+ * OpenCode moved to the background (`background`) and the subagents it runs (`subagents`); the last scan of /proc
+ * (src/host/detached.js) gives the commands that left OpenCode (`detached`) and its `opencode run`s (`runs`). Nothing
+ * here reads the disk.
  *
- * Each entry is { key, kind, id, pid, command, title, startMs, stop }, and a run's also has `sessionId`. Each list is
- * oldest first.
+ * Each list is oldest first. In each entry:
  *
  *   pid       0 for a subagent
  *   command   the command line, '' for a subagent
@@ -80,7 +79,6 @@ function mapOf(snapshot, found, { signals = false } = {}) {
 const NO_MAP = Object.freeze({ type: TYPE, shown: false, me: null, background: Object.freeze([]), detached: Object.freeze([]),
   runs: Object.freeze([]), subagents: Object.freeze([]) });
 
-/* The entry of `map` with `key`, or null. */
 function find(map, key) {
   if (!map || typeof key !== 'string' || !key) return null;
   for (const list of [map.background, map.detached, map.runs, map.subagents]) {

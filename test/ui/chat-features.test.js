@@ -173,7 +173,7 @@ test("a subagent's progress is drawn on the call that started it; a permission r
   assert.equal(u.items.find((it) => it.toolId === 'b').child.childId, 'ses_y');
 });
 
-test("a subagent that has ended under its call shows its start and end times, then how it ended followed by Its steps, as in Claude Code", () => {
+test("a subagent that has ended under its call", () => {
   const P = require('../../media/chat.js');
   const fs = require('fs');
   const path = require('path');
@@ -194,7 +194,7 @@ test("a subagent that has ended under its call shows its start and end times, th
   assert.equal(P.childEnded({ ...child, status: 'failed' }, true), true);
   assert.equal(P.childEnded(null, true), false);
   assert.match(PAGE, /const CHILD_STATE_WORDS = \{ running: 'Running…', done: 'Finished',/, "the word Claude Code writes");
-  assert.match(PAGE, /if \(ended\) \{ c\.end\.append\(c\.details\); c\.box\.replaceChildren\(c\.time, c\.end, c\.last, c\.list\); \}/, 'times, how it ended with Its steps, then the steps');
+  assert.match(PAGE, /if \(ended\) \{ c\.end\.append\(c\.details\); c\.box\.replaceChildren\(c\.time, c\.end, c\.last, c\.list\); \}/, 'times, then how it ended with Its steps, then the list');
   assert.match(PAGE, /fillChild\(entry\.childC, item\.child, result, true\);/, 'under the call that started it');
   assert.match(PAGE, /c\.end\.title = child\.title \? `Subagent: \$\{child\.title\}` : '';/, 'its title on hover');
   assert.match(CSS, /\.child-end \{[^}]*font-size: var\(--small\);\s*color: var\(--faint\);/, 'small and a step lighter');

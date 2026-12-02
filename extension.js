@@ -254,8 +254,6 @@ function start(context, log, gate, channel) {
   subs.push(temps);
   const plainTitle = (title) => marks.withoutMarks(title);
   const autoEdit = autoEditing.createAutoEdit({ memo: context.workspaceState });
-  /* Closing or reloading the window aborts any turn still running here. This keeps a mark so the window that reopens
-     the conversation can tell the user the turn was stopped. */
   const interrupted = createInterrupted({ store: () => path.join(context.globalStorageUri.fsPath, 'interrupted-turns'), log });
   let manager = null;
   manager = createSessionManager({
@@ -972,7 +970,6 @@ function start(context, log, gate, channel) {
     return { detached: found.detached, runs };
   }
 
-  /* The agent map's Stop button on one of conversation `id`'s entries (src/host/agent-stop.js). */
   async function stopWork(id, work) {
     const r = await agentStop.stopEntry(work, { sessionId: id, protect: [(backend.info() || {}).pid || 0] });
     log(`stop ${work.kind} ${work.pid || work.id} of ${id}: ${r.ok ? `signalled ${r.signalled.join(' ')}${r.killed.length ? `, killed ${r.killed.join(' ')}` : ''}` : r.said}`);

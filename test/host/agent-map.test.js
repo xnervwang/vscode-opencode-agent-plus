@@ -25,10 +25,10 @@ test('no conversation, or nothing of it running, is NO_MAP', () => {
   assert.equal(mapOf(snap(), { detached: [{ pid: 0, command: 'bad' }, null, 'x'] }), NO_MAP, 'entries without a pid are not listed');
   assert.deepEqual(NO_MAP, { type: TYPE, shown: false, me: null, background: [], detached: [], runs: [], subagents: [] });
   assert.equal(TYPE, 'agentMap');
-  assert.ok(Object.isFrozen(NO_MAP) && Object.isFrozen(NO_MAP.detached), 'nobody can change what every page is sent');
+  assert.ok(Object.isFrozen(NO_MAP) && Object.isFrozen(NO_MAP.detached), 'frozen, since every page is sent the same object');
 });
 
-test('the map is shown for each kind on its own, with the other lists empty', () => {
+test('the map is shown for each kind on its own', () => {
   const only = (m) => Object.fromEntries(['background', 'detached', 'runs', 'subagents'].map((k) => [k, m[k].length]));
   const cmd = mapOf(snap({ background: [{ kind: 'command', id: 'call_1', title: 'npm test', pid: 4321, since: T0 }] }), null);
   assert.equal(cmd.shown, true);

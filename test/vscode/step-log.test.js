@@ -20,7 +20,7 @@ test('added() finds the new notices even after the oldest have dropped off the s
   assert.deepEqual(added(['a', 'b'], ['a', 'b']), []);
 });
 
-test("each picture's log holds what is new since the picture before, with the notifications then on screen", async () => {
+test("each picture's log holds what is new, with the notifications then on screen", async () => {
   const logs = fs.mkdtempSync(path.join(os.tmpdir(), 'step-log-test-'));
   try {
     const dir = path.join(logs, '20260101T000000', 'window1', 'exthost', ID);

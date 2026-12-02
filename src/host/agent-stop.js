@@ -4,8 +4,8 @@
 
 'use strict';
 /*
- * The agent map's Stop button (src/host/agent-map.js) for an entry whose `stop` is 'signal': a command that left
- * OpenCode, an `opencode run`, or a shell command OpenCode moved to the background. OpenCode's own stop does not reach
+ * Stops what the agent map (src/host/agent-map.js) lists with `stop` 'signal': a command that left OpenCode, an
+ * `opencode run`, or a shell command OpenCode moved to the background. OpenCode's own stop does not reach
  * these, since session/cancel ends a turn and they outlive it. The entry's process and the processes under it get
  * SIGTERM, and any still there GRACE_MS later get SIGKILL.
  *
@@ -75,8 +75,8 @@ function ownedTree({ pid, sessionId, startMs = 0, proc = '/proc', ticks = 100, p
 const NOT_OURS = 'It has already ended, or it is no longer a process of this conversation.';
 
 /*
- * Stops `pid` and the processes under it, as ownedTree() picks them: { ok, signalled, killed, said }, `said` a
- * sentence for the user when nothing was stopped. `kill` and `wait` are process.kill and a timer, which the tests
+ * Stops `pid` and the processes under it that ownedTree() picks. Returns { ok, signalled, killed, said }; `said` is
+ * a sentence for the user when nothing was stopped. `kill` and `wait` are process.kill and a timer, which the tests
  * replace.
  */
 async function stopProcess(opts = {}) {
