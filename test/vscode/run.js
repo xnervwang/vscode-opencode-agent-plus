@@ -713,7 +713,7 @@ async function main() {
           "the arrow folds the request to its title row, and it stays folded after the page reloads", { opened, folded, redrawn });
           await chat.hover('#input').catch(() => {});
           await shot('03a-permission-folded', { features: ['permission request folded'],
-            expect: 'Right above the message box the permission box is folded to one row: "Allow edit_file?" in bold and, at the right end of the same row, a small arrow pointing up. No time, no "Edit sum.js", no numbered rows, View diff or hint under it. The rest of the conversation looks as in the picture before.',
+            expect: 'Right above the message box the permission box is folded to one row: "Allow edit_file?" in bold, the arrow at its right end now pointing up. No time, no "Edit sum.js", no numbered rows, View diff or hint under it. The rest of the conversation looks as in the picture before.',
             part: '#workbench\\.parts\\.editor' });
           if (chat) await chat.click('#log .permission:not(.settled) .perm-fold').catch(() => {});
           const unfolded = chat ? await until(async () => { const v = await foldView(); return v && !v.folded && v.answers === 3 ? v : null; }, 5000) : null;

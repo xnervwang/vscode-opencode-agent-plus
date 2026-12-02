@@ -34,7 +34,7 @@ Choose from the three options below:
 
 Click the small arrow at the right end of the bold question, such as "Allow edit_file?", to fold the request's box to that one line. This hides the numbered options, "View diff" and the hint "Press 1, 2 or 3 to answer · Esc stops the turn" below them. Click the arrow again to open the box. A folded request stays folded when you reload the chat page.
 
-When the input box does not have focus, you can press 1, 2 or 3 to answer even if the box is folded. The request then appears as a single row in the conversation showing your choice.
+When the input box does not have focus, you can press 1, 2 or 3 to answer even if the request's box is folded. The request then appears as a single row in the conversation showing your choice.
 
 If you choose Allow in this project, OpenCode saves the pattern the request names, such as a command or file path. It then allows matching requests without asking in any conversation in this project, even after OpenCode restarts. If the request names no pattern, your choice allows only that request.
 
@@ -105,7 +105,7 @@ OpenCode 2 counts Bedrock as connected without testing credentials if the enviro
 
 Use the mode pill near the right end of the row below the input box to choose Ask before edits, Edit automatically or Plan; in Plan mode, OpenCode explores your project and plans changes without editing project files. With Edit automatically, OpenCode can edit files inside the project folder the conversation works in (shown under [Session Information](#session-information)) without asking, but it still asks before running commands, making web requests or accessing paths outside that folder.
 
-Each conversation keeps the model, mode and effort you chose in it, even after you close and reopen its tab. `opencodeAgentPlus.model` sets the starting model for new conversations. OpenCode 1 records a conversation's model only when you send a message with it, so a model you chose but have not used yet can be lost when the window closes or reloads.
+Each conversation keeps the model, mode and effort you chose in it, even after you close and reopen its tab. `opencodeAgentPlus.model` sets the starting model for new conversations. OpenCode 1 records a conversation's model only when you send a message with that model, so a model you chose but have not used yet can be lost when the window closes or reloads.
 
 If you switch to a model that does not support your chosen effort, it uses its default effort. When you switch back to a model that supports your choice, OpenCode Agent Plus restores it. Changes to the model, mode or effort take effect with your next message, even if you make them during a turn.
 
@@ -191,7 +191,7 @@ To copy the whole conversation, right-click the conversation row in Agent Plus's
 
 ## Subagents and Background Work
 
-The pill in the row of buttons under the input box counts the conversation's running subagents and background commands. A background command is a command that OpenCode's shell tool moved to the background. On Linux, the pill also counts the [detached commands](#detached-commands) and `opencode run` processes the conversation started that are still running. Its dot is green and turns red while the conversation waits for you. The pill omits zero counts and separates the rest with ` · `, as in `2 subagents · 1 detached · 1 command · 1 opencode run`.
+The background pill in the row of buttons under the input box counts the conversation's running subagents and background commands. A background command is a command that OpenCode's shell tool moved to the background. On Linux, the pill also counts the [detached commands](#detached-commands) and `opencode run` processes the conversation started that are still running. Its dot is green and turns red while the conversation waits for you. The pill omits zero counts and separates the rest with ` · `, as in `2 subagents · 1 detached · 1 command · 1 opencode run`.
 
 ### The Agent Map
 
@@ -221,9 +221,9 @@ A subagent's `Stop` button is greyed out because OpenCode cannot stop one subage
 
 In OpenCode 2, the tool row for the call that starts a subagent has a box showing the prompt it sends to the subagent and its own result. If the call starts the subagent in the background, its result says only that the subagent started. The prompt is folded to one line. Click it to see the full prompt.
 
-While the subagent runs, a line below the box shows its title, its status ("Running…") and its latest step. When the subagent ends, its start and end times replace that line. A smaller, lighter line below shows the status with a dot: grey for "Finished" and red for "Stopped" or "Failed". For "Failed", the error follows the status. "Its steps (n)" comes last on that line. Point at that line to see the subagent's title. The last step appears below these lines only if the call's result does not already include it.
+While the subagent runs, a line below the box shows its title, its status ("Running…") and its latest step. When the subagent ends, its start and end times replace that line. A smaller, lighter line below shows the status with a dot: grey for "Finished" and red for "Stopped" or "Failed". For "Failed", the error follows the status. "Its steps (n)", where n counts all of the subagent's steps, comes last on that line. Point at that line to see the subagent's title. The last step appears below these lines only if the call's result does not already include it.
 
-Expand "Its steps (n)", where n counts all of the subagent's steps, to see the last 60 entries listed below that line, including tool calls and text.
+Expand "Its steps (n)" to see the last 60 entries listed below that line, including tool calls and text.
 
 Agent Plus's Conversations list hides subagent sessions (the conversations subagents run in) by default along with other background conversations (see [Finding a conversation](#finding-a-conversation) to show them), and replies omit subagent sessions from their links to other conversations. On OpenCode 1, OpenCode Agent Plus does not distinguish subagent conversations from other conversations.
 
@@ -350,7 +350,7 @@ Each chat tab shows the OpenCode mark as its icon. The icon has a green dot whil
 
 On OpenCode 2, you can choose `OpenCode Agent Plus: Rename Conversation` from the tab's context menu or the `...` menu in the editor title bar. For `OpenCode Agent Plus: Fork Conversation`, see [Forking](#forking).
 
-When you close a conversation's last tab, any running turn stops. Tabs you leave open return when you reload the window. Closing or reloading the VS Code window stops every turn running in that window. If you next open the conversation within 10 minutes, a notice explains why the turn stopped.
+When you close a conversation's last tab, any running turn stops. Tabs you leave open return when you reload the window. Closing or reloading the VS Code window stops every turn running in that window. If you open the conversation again within the next 10 minutes, a notice explains why the turn stopped.
 
 A conversation can be open in only one VS Code window at a time. If you open it in a second window, choose "Take over here" in the notification. The first window stops any running turn and closes the conversation. If it hasn't released the conversation within 10 seconds, you can choose "Take over anyway". Reloading the first window takes the conversation back without asking.
 

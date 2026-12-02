@@ -206,9 +206,8 @@
     }).join('\n');
   }
 
-  /* The words on the background pill for an agent map (src/host/agent-map.js), in the order Codex Plus writes its
-     own: "2 subagents · 1 detached · 1 command · 1 opencode run", each part only when there is one; '' when nothing
-     runs. */
+  /* The words on the background pill for an agent map, in the order Codex Plus writes its own:
+     "2 subagents · 1 detached · 1 command · 1 opencode run". */
   function mapSummary(map) {
     if (!map || map.shown !== true) return '';
     const n = (k) => (Array.isArray(map[k]) ? map[k].length : 0);

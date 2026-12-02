@@ -276,8 +276,7 @@ test('while detached commands run, the panel looks for them every 30 seconds', a
   t.mock.timers.tick(30000);
   await flush();
   assert.deepEqual(counts, [1, 1, 0], 'the command ended');
-  assert.deepEqual(posted(panel, 'agentMap').map((m) => m.shown), [false, true, false],
-    'empty at load, then with the command, not again for the same command, and empty once it ended');
+  assert.deepEqual(posted(panel, 'agentMap').map((m) => m.shown), [false, true, false]);
   t.mock.timers.tick(120000);
   await flush();
   assert.equal(asked, 3, 'nothing left to look for');

@@ -217,8 +217,6 @@
     return !!(call && call.questionItem && question && question.id === call.questionItem && !question.decision);
   }
 
-  /* The ids of the permission requests folded to their title row: `list` without `id`, then with it at the end when
-     `on`, keeping the last FOLDS_KEPT. */
   const FOLDS_KEPT = 20;
   function foldedRequests(list, id, on) {
     const out = (Array.isArray(list) ? list : []).filter((x) => typeof x === 'string' && x && x !== id);

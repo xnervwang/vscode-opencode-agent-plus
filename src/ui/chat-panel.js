@@ -265,7 +265,6 @@ class ChatPanel {
     this.onDetached = typeof opts.onDetached === 'function' ? opts.onDetached : null;
     this.snapshot = typeof opts.snapshot === 'function' ? opts.snapshot : null;
     this.stopWork = typeof opts.stop === 'function' ? opts.stop : null;
-    /* The last scan's detached commands and runs, and the last agent map posted, with its JSON to compare. */
     this.found = { detached: [], runs: [] };
     this.map = agentMap.NO_MAP;
     this.mapKey = '';
