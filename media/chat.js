@@ -1674,7 +1674,7 @@
    * then a section for its subagents and one for the work it left running. Each card has a dot, a title, and a line
    * with its kind, its pid and its start time. Under each running card is a Stop button, greyed out and saying why
    * where that entry cannot be stopped from here. A click on a subagent's or a background command's card shows it in
-   * the conversation, and on a run's card opens its session.
+   * the conversation; a run's card is not a link.
    */
   const MAP_TICK_MS = 15000;
   const CMD_SHOWN = 120;
@@ -1871,11 +1871,6 @@
       return;
     }
     const row = e.target.closest('.map-card');
-    if (row && row.dataset.session) {
-      bgEl.open = false;
-      api.postMessage({ type: 'openConversation', sourceId: 'opencode-plus', sessionId: row.dataset.session });
-      return;
-    }
     const entry = row && row.dataset.item ? nodes.get(row.dataset.item) : null;
     if (!entry) return;
     if (hideSubs && entry.share) { hideSubs = false; keep({ hideSubagents: false }); renderSide(); }
