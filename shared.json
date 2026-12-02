@@ -1,5 +1,5 @@
 {
-  "core": "21ee6e1a780f690a0935e94f375ff9ffa85f6c77",
+  "core": "9597d4865b25eb27351f7980938e9c17e49de947",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -9,7 +9,7 @@
     {
       "path": "test/vscode/LOOK.md",
       "from": "shared/test/vscode/LOOK.md",
-      "sha256": "266561d992fca465a05e4d152d45b711dd3ea4d991099f4cd0c2f425817a1970"
+      "sha256": "53cb17b98021a7f8be58d4e46f51f1f006e78c4683c0c3fb3a8af1bbb58c4dfc"
     },
     {
       "path": "src/shared/files.js",
