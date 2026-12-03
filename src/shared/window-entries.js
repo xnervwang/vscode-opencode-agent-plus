@@ -8,9 +8,9 @@
  * Each VS Code window writes the conversations this extension shows in it to <plan dir>/windows/<pid>.json, when that
  * changes and once a minute besides. The other windows read these files, so that a conversation open in one window is
  * not deleted from another, by hand or by the daily sweep. An entry can carry `pageAt`, the last time a page of this
- * extension in that window reported in; when that is older than NO_PAGE_MS the window has nothing on the screen (an
- * extension host whose computer slept or lost its connection lives on for a while after a new window took over), and
- * others() marks it `drawn: false`. An entry without `pageAt` counts as drawn.
+ * extension in that window reported in. An extension host can live on for a while after its computer slept or lost its
+ * connection and a new window took over, with nothing on the screen; once its `pageAt` is older than NO_PAGE_MS,
+ * others() marks its entry `drawn: false`. Entries from older builds have no `pageAt` and count as drawn.
  */
 const fs = require('fs');
 const path = require('path');

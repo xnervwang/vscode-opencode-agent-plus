@@ -1,5 +1,5 @@
 {
-  "core": "d6edd49f994a669cd417516387c503ae2efa6f7c",
+  "core": "1d823341b81edc0592d99a83f4ee072ce3b3e3fb",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -114,7 +114,7 @@
     {
       "path": "src/shared/window-entries.js",
       "from": "shared/host/window-entries.js",
-      "sha256": "ab3b50dd8c4db289159711f7401461bf8d7c54f6ac0b145f9db0c4330c1e2cc6"
+      "sha256": "92f25cdc42903944884fe8a59742a1bb1b273f19fcef3cbdd58f1011e1a07ea5"
     },
     {
       "path": "src/shared/text-width.js",
