@@ -879,7 +879,7 @@ def title_rule(record, now_ms=None):
     at = record["at"]
     if record["by"] in ("self", "supervisor") and at and now - at < TITLE_EVERY * 1000:
         who = "it renamed itself" if record["by"] == "self" else "a supervisor renamed it"
-        return "daily", ("%s at %s; unless the user asks for it, the next rename waits until %s"
+        return "daily", ("%s at %s; unless the user asks for it, it can be renamed again after %s"
                          % (who, utc_minute(at), utc_minute(at + TITLE_EVERY * 1000)))
     return None
 

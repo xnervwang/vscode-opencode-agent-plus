@@ -1,5 +1,5 @@
 {
-  "core": "4bf52f634f82416540777fdf048761ef62aa6f94",
+  "core": "0122978788016773187383b844c899402912a2df",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -54,7 +54,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_common.py",
       "from": "shared/plugin/hooks/plan_common.py",
-      "sha256": "ae008c8cad272a404626d9f5f30bc7f78eb2729b5e08c4ea692c02f496bbf092"
+      "sha256": "8dcae2266c3ea327dfa54fe7f27c0461f4941173fe32e8e5145368ee2e2146af"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan-row.py",
@@ -69,7 +69,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/inject-work-plan.py",
       "from": "shared/plugin/hooks/inject-work-plan.py",
-      "sha256": "8a51e43c150addf7bbc78c71cbe632984d0eda1039c624590f8bc521277820f0"
+      "sha256": "860674fdfca6fa2adb83a2599ba8f340d42aadf0ae38af6392db65b976758678"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/resume-work-plan.py",

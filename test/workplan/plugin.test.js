@@ -883,8 +883,8 @@ test('set_title writes a retitle request for its own session, answers with what 
     let host2 = answering('suggested', '', 'Parser work');
     const suggested = await tool.execute({ title: 'Parser work', suggest: true }, { sessionID: SID });
     assert.equal((await host2).suggest, true);
-    assert.equal(suggested.content, 'Not renamed: "Parser work" is kept as a suggestion. Put it to the user in your reply with the reason; '
-      + 'if they agree, call set_title again with asked true.');
+    assert.equal(suggested.content, 'Not renamed: "Parser work" is kept as a suggestion. Put it to the user in your reply with the reason. '
+      + 'If they agree, call set_title again with asked true.');
     const WIDE = 'the title is 40 wide, over the limit of 32; shorten it. A CJK or full-width character or an emoji counts 2, any other character 1';
     host2 = answering('refused', WIDE, '');
     const wide = await tool.execute({ title: 'x'.repeat(40), asked: true }, { sessionID: SID });

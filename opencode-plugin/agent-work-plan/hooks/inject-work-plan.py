@@ -78,7 +78,7 @@ NOTED_CHARS = 200
 # The two states a row is meant to leave soon, so how long one has been in either is worth saying: a row `doing` for
 # three days is not being done, and nothing else on the row shows that.
 TIMED = ("doing", "waiting")
-TITLE_HINT = ("If this conversation's title no longer names its work, the retitle skill renames it. Rename it when the "
+TITLE_HINT = ("If this conversation's title no longer fits its work, rename it with the retitle skill. Rename it when the "
               "title is still a placeholder and the task is now clear, or when the conversation has moved on to other "
               "work; name the task as a whole. A title the user set stays until they ask for another; suggest a new one "
               "in your reply instead.")

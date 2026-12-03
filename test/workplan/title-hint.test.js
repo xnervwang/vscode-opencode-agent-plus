@@ -18,7 +18,7 @@ const path = require('path');
 
 const HOOKS = path.join(__dirname, '..', '..', 'opencode-plugin', 'agent-work-plan', 'hooks');
 const SID = 'ses_titlehint00000000000a';
-const HINT = /If this conversation's title no longer names its work, the retitle skill renames it\./;
+const HINT = /If this conversation's title no longer fits its work, rename it with the retitle skill\./;
 const DAY = 24 * 60 * 60 * 1000;
 const python = ['python3', 'python'].find((p) => cp.spawnSync(p, ['-c', 'import sys; assert sys.version_info >= (3, 7)']).status === 0);
 
