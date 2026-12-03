@@ -82,9 +82,9 @@ test('the source: the user\'s title stands, and a rename by the conversation or 
   const user = titles.checkSource({ title: 'Mine', by: 'user', at: T0 - 100 * HOUR }, T0);
   assert.deepEqual(user, { why: 'user', reason: 'the user named this conversation, so it keeps that title until they ask for another; suggest the new title in your reply instead' });
   const self = titles.checkSource({ title: 'Parser', by: 'self', at: T0 - HOUR }, T0);
-  assert.deepEqual(self, { why: 'recent', reason: 'it renamed itself at 2026-11-30 07:00 UTC; unless the user asks for it, it can be renamed again after 2026-12-01 07:00 UTC' });
+  assert.deepEqual(self, { why: 'recent', reason: 'it renamed itself at 2026-11-30 07:00 UTC; unless the user asks for a new title, it can be renamed again after 2026-12-01 07:00 UTC' });
   assert.equal(titles.checkSource({ title: 'Parser', by: 'supervisor', at: T0 - 23 * HOUR }, T0).reason,
-    'a supervisor renamed it at 2026-11-29 09:00 UTC; unless the user asks for it, it can be renamed again after 2026-11-30 09:00 UTC');
+    'a supervisor renamed it at 2026-11-29 09:00 UTC; unless the user asks for a new title, it can be renamed again after 2026-11-30 09:00 UTC');
   assert.equal(titles.checkSource({ title: 'Parser', by: 'self', at: T0 - 25 * HOUR }, T0).why, '');
   assert.equal(titles.checkSource({ title: 'Parser', by: 'extension', at: T0 }, T0).why, '', "OpenCode's own title can be replaced at once");
 });
@@ -235,7 +235,7 @@ test("a supervisor's rename through the list is refused when too wide, over a us
   assert.deepEqual(t.json(A), { format: 1, title: 'Parser rewrite', by: 'supervisor', at: T0, steward: 'cc:ses1' });
   t.clock.at += HOUR;
   const again = await t.rename(A, { title: 'Parser work', by: 'supervisor', steward: 'cc:ses1' });
-  assert.equal(again.reason, 'Not renamed: a supervisor renamed it at 2026-11-30 08:00 UTC; unless the user asks for it, it can be renamed again after 2026-12-01 08:00 UTC.');
+  assert.equal(again.reason, 'Not renamed: a supervisor renamed it at 2026-11-30 08:00 UTC; unless the user asks for a new title, it can be renamed again after 2026-12-01 08:00 UTC.');
   assert.deepEqual(t.renamed.map((r) => r[1]), ['Parser rewrite']);
   assert.deepEqual(await t.rename(B, { title: 'Better', by: 'user', steward: 'cc:ses1' }), { sessionId: B, outcome: 'done' }, "the user's request relayed by a supervisor");
   assert.deepEqual([t.json(B).by, t.json(B).steward], ['user', ''], "recorded as the user's, with no steward");

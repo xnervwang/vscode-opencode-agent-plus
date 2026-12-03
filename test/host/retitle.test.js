@@ -181,12 +181,12 @@ test('a second rename within a day of its own or its supervisor\'s is refused wi
   const conv = conversation();
   t.r.track(A, conv);
   const a = await t.call(conv, { title: 'Parser rewrite' }, 'aaaaaaaaaaa1');
-  assert.deepEqual([a.outcome, a.reason], ['refused', 'a supervisor renamed it at 2026-11-30 06:00 UTC; unless the user asks for it, it can be renamed again after 2026-12-01 06:00 UTC']);
+  assert.deepEqual([a.outcome, a.reason], ['refused', 'a supervisor renamed it at 2026-11-30 06:00 UTC; unless the user asks for a new title, it can be renamed again after 2026-12-01 06:00 UTC']);
   t.clock.at += 22 * HOUR + MIN;
   assert.equal((await t.call(conv, { title: 'Parser rewrite' }, 'aaaaaaaaaaa2')).outcome, 'done');
   t.clock.at += HOUR;
   assert.equal((await t.call(conv, { title: 'Parser work' }, 'aaaaaaaaaaa3')).reason,
-    'it renamed itself at 2026-12-01 06:01 UTC; unless the user asks for it, it can be renamed again after 2026-12-02 06:01 UTC');
+    'it renamed itself at 2026-12-01 06:01 UTC; unless the user asks for a new title, it can be renamed again after 2026-12-02 06:01 UTC');
   assert.deepEqual(t.renamed.map((r) => r[1]), ['Parser rewrite']);
 });
 

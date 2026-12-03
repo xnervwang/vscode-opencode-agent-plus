@@ -417,7 +417,7 @@ no turn is running and its last message or reply was at least 30 minutes ago.
 OpenCode Agent Plus checks that your conversation has no background command or subagent running. On Linux, it also
 checks that no detached command or `opencode run` started by your conversation is still running. On macOS and Windows,
 it checks for background commands and subagents but cannot see detached commands or `opencode run`. The first notice
-about the row says it cannot see detached commands on that system.
+about the row says it cannot see them on that system.
 
 The message starts with "Supervisor notice from OpenCode Agent Plus", says it is not from you, and names your
 conversation, the row number and title, and what the row is waiting for. If a command can tell when the wait is over,

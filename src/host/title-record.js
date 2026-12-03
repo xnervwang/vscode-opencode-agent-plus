@@ -132,7 +132,7 @@ function checkSource(record, now = Date.now()) {
   }
   if ((record.by === 'self' || record.by === 'supervisor') && record.at && now - record.at < DAY_MS) {
     const who = record.by === 'self' ? 'it renamed itself' : 'a supervisor renamed it';
-    return { why: 'recent', reason: `${who} at ${stamp(record.at)}; unless the user asks for it, it can be renamed again after ${stamp(record.at + DAY_MS)}` };
+    return { why: 'recent', reason: `${who} at ${stamp(record.at)}; unless the user asks for a new title, it can be renamed again after ${stamp(record.at + DAY_MS)}` };
   }
   return { why: '', reason: '' };
 }

@@ -21,13 +21,13 @@ const H = 60 * MIN;
 const T0 = Date.UTC(2026, 0, 15, 9, 0, 0);
 const BUILD = { title: 'Wait for the nightly build', state: 'waiting', waitingOn: 'build', note: 'CI run on main' };
 const HEAD = 'Supervisor notice from OpenCode Agent Plus, not a message from the user. Conversations you manage changed:\n';
-const TAIL = '\nFor each of these: if a command can tell when the wait is over, ask the conversation to start one background command that exits then, so that its end wakes the conversation; if none can, ask it to check once now; if the row waits for a person to act, leave it.'
+const TAIL = '\nFor each of these: if a command can tell when the wait is over, ask the conversation to start one background command that exits then. If none can, ask it to check once now. If the row waits for a person to act, leave it.'
   + '\nRead one with the supervisor skill\'s steward-peek.py only if you need its latest reply. If none of it needs the user, reply with exactly [[quiet]] or a single dash.';
 
 const FIRST_A = `- "Two" (opencode-plus:${A}) has been idle for 31 minutes, since 09:00 UTC, and row 2 of its plan, "Wait for the nightly build", `
-  + 'waits on the build: "CI run on main". It runs no background command, subagent, opencode run or detached command that would wake it.';
+  + 'waits on the build: "CI run on main". No background command, subagent, opencode run or detached command of its own is running to wake it.';
 const again = (h, since = '09:00', last = false) => `- "Two" (opencode-plus:${A}) is still idle, since ${since} UTC, and row 2 "Wait for the nightly build" still waits `
-  + `on the build with nothing of its own running for it; you were told ${h} ago.${last ? ' This is the last notice about this row.' : ''}`;
+  + `on the build, with nothing of its own running to wake it. You were told ${h} ago.${last ? ' This is the last notice about this row.' : ''}`;
 
 function harness({ platform = 'linux', sees = true, outcome = 'submitted' } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-unwatched-'));
@@ -248,8 +248,8 @@ test('another lead starts from the first notice; rows of several conversations o
     assert.strictEqual(lines.length, 3);
     assert.strictEqual(lines[0], FIRST_A);
     const three = `- "Three" (opencode-plus:${B}) has been idle for 31 minutes, since 09:00 UTC, and `;
-    assert.ok(lines[1].startsWith(three + 'row 1 of its plan, "Wait for the nightly build", waits on someone else. It runs no'), lines[1]);
-    assert.ok(lines[2].startsWith(three + 'row 2 of its plan, "Ask", waits on something outside the conversation. It runs no'), lines[2]);
+    assert.ok(lines[1].startsWith(three + 'row 1 of its plan, "Wait for the nightly build", waits on someone else. No background'), lines[1]);
+    assert.ok(lines[2].startsWith(three + 'row 2 of its plan, "Ask", waits on something outside the conversation. No background'), lines[2]);
     h.lead(A, OTHER_LEAD);
     await u.check(T0 + 40 * MIN);
     assert.deepStrictEqual(h.sent.slice(1).map((s) => s.sessionId), [OTHER_LEAD.sessionId]);
@@ -274,21 +274,21 @@ test('only conversations shown here are checked, and one without a title is name
   } finally { h.done(); }
 });
 
-test('on macOS and Windows the first notice says detached commands cannot be seen there; the later ones do not', async () => {
+test('on macOS and Windows the first notice says detached commands and opencode runs cannot be seen there; the later ones do not', async () => {
   for (const [platform, name] of [['darwin', 'macOS'], ['win32', 'Windows']]) {
     const h = harness({ platform, sees: false });
     try {
       standard(h);
       const u = h.make();
       await u.check(T0 + 31 * MIN);
-      const said = `that would wake it. OpenCode Agent Plus cannot see detached commands on ${name}, so one may still be running for it.`;
+      const said = `No background command or subagent of its own is running to wake it. OpenCode Agent Plus cannot see detached commands or opencode runs on ${name}, so one may still be running for it.`;
       assert.ok(h.sent[0].text.includes(said), h.sent[0].text);
       await u.check(T0 + 31 * MIN + 61 * MIN);
       assert.deepStrictEqual(h.lines(1), [HEAD + again('1 hour') + TAIL]);
     } finally { h.done(); }
   }
   assert.ok(noticeLine({ id: A, title: '', row: { num: '1', title: 'x', waitingOn: 'build', note: '' }, since: T0, now: T0 + H, told: 0 }, { seesDetached: false, platform: 'freebsd' })
-    .includes('cannot see detached commands on this system'));
+    .includes('cannot see detached commands or opencode runs on this system'));
 });
 
 test('a second check while one runs gets the same result, and a store that cannot be written is logged and tried again', async () => {
