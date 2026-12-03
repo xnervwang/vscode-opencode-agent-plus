@@ -141,18 +141,18 @@ test('a turn sets the activity to working, a permission request to waiting with 
   assert.strictEqual(manager.snapshot(A).unseen, false);
 });
 
-test('every turn counts as the user\'s: one OpenCode began itself once background work ended carries on what the user asked for', async () => {
+test('every turn counts as the user\'s, including one OpenCode begins on its own when background work ends', async () => {
   const { manager, made } = setup();
   await manager.open(A);
   const c = made[0];
   c.fire({ type: 'turnStart', turnId: 't1', at: 10, unsolicited: true });
   c.fire({ type: 'turnEnd', turnId: 't1', reason: 'endTurn', at: 20 });
-  assert.strictEqual('lastTurnByUser' in manager.snapshot(A), false, 'a turn the end of a subagent or a background shell started is not marked as not the user\'s');
+  assert.strictEqual('lastTurnByUser' in manager.snapshot(A), false, 'the snapshot of a turn that started when a subagent or a background shell ended has no lastTurnByUser');
   assert.strictEqual(manager.snapshot(A).unseen, true, 'and its reply counts as unread');
   c.fire({ type: 'turnStart', turnId: 't2', at: 30, unsolicited: true });
   c.fire({ type: 'userMessage', text: 'Work plan reminder', synthetic: true, at: 31 });
   c.fire({ type: 'turnEnd', turnId: 't2', reason: 'endTurn', at: 40 });
-  assert.strictEqual('lastTurnByUser' in manager.snapshot(A), false, 'nor is one in which only a plugin added text');
+  assert.strictEqual('lastTurnByUser' in manager.snapshot(A), false, 'nor does one in which only a plugin added text');
 });
 
 test("a synthetic user message (text a plugin added) sets neither the time of the user's last message nor the title", async () => {

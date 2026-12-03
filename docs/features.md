@@ -231,7 +231,7 @@ Agent Plus's Conversations list hides subagent sessions (the conversations subag
 
 A subagent or background command finishing can trigger a new turn. The page shows a separate turn with the line "OpenCode started this turn on its own, for a background subagent or command." During the turn, the conversation appears as working. If you aren't viewing it when the reply arrives, the reply counts as unread.
 
-Such a turn carries on the work you asked for, so Agent Plus pops up a notice when it finishes, as it does for a turn you started, and the chime plays. The turn's cost is still unknown when it ends; the next time OpenCode reports usage, that cost is added to the conversation cost you see in the figures on each reply.
+When the turn finishes, Agent Plus pops up a notice that the conversation finished, and the chat page plays its usual [end-of-turn chime](#chimes). Because the turn continues the work you asked for, Agent Plus shows you the same notice it would for a turn you started. The turn's cost is still unknown when it ends; the next time OpenCode reports usage, that cost is added to the conversation cost you see in the figures on each reply.
 
 ### Detached Commands
 

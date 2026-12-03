@@ -1108,9 +1108,9 @@ async function main() {
             }
             check(wentOn && activities.has('working'), 'for the background subagent OpenCode went on without a message: the page says so, the conversation worked and went back to idle',
               { clicked, activities: [...activities], notices: await notices() });
-            /* A turn the end of background work started counts as the user's, so Agent Plus announces its reply. */
+            /* A turn that starts when background work ends counts as the user's, so Agent Plus announces its reply. */
             const told = await ext('return (await api.test.source.listConversations()).find((c) => c.sessionId === arg) || null;', sessionId);
-            check(!!told && told.lastTurnByUser !== false, 'the conversation does not tell Agent Plus that this turn was not the user\'s: a turn the end of background work started counts as the user\'s, so its "finished" notice is shown', told);
+            check(!!told && told.lastTurnByUser !== false, 'the source does not list this conversation with lastTurnByUser false', told);
             check(!!subCard && /\bsubagent\b/.test(subCard.pill) && /started /.test(subCard.text) && subCard.off && /cannot stop one subagent on its own/.test(subCard.why),
               'while it ran, the agent map\'s card for the subagent showed its start time, and its Stop was greyed out with the reason', subCard);
             let kinds = {};
