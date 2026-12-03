@@ -868,6 +868,8 @@ async function main() {
           ] }, '*');
         }, SUB);
         const subShown = await until(async () => { const v = await subagentView(chat); return v.button && v.text === 'Subagents' ? v : null; }, 5000);
+        /* A place in the middle of the whole log, to come back to once the subagents show again. */
+        const placeBefore = await chat.evaluate(() => { const l = document.getElementById('log'); l.scrollTop = Math.floor((l.scrollHeight - l.clientHeight) / 2); return { top: l.scrollTop, room: l.scrollHeight - l.clientHeight }; });
         await chat.click('#subBtn');
         const subHidden = await until(async () => { const v = await subagentView(chat); return v.pressed === 'true' ? v : null; }, 5000);
         check(!quiet.button && !!subShown && subShown.folded.every((x) => x.card && x.child) && subShown.hidden.every(Boolean)
@@ -882,6 +884,9 @@ async function main() {
         await chat.click('#subBtn');
         const subBack = await until(async () => { const v = await subagentView(chat); return v.pressed === 'false' && v.hidden.every(Boolean) && v.folded.every((x) => x.child) ? v : null; }, 5000);
         check(!!subBack, 'pressed again, everything the subagents did shows again', subBack || await subagentView(chat));
+        const placeAfter = await chat.evaluate(() => document.getElementById('log').scrollTop);
+        check(placeBefore.room > 40 && Math.abs(placeAfter - placeBefore.top) <= 2,
+          'and the log is back where it was in the whole log before the subagents were hidden, though it was scrolled meanwhile', { placeBefore, placeAfter });
         /* Those items were posted to the page only, one of them a request still open; reloaded, the page draws the
            conversation as the extension has it. */
         await call('await vscode.commands.executeCommand("workbench.action.webview.reloadWebviewAction"); return true;');

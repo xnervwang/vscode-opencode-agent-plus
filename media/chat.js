@@ -1558,7 +1558,18 @@
   $('railPrev').addEventListener('click', () => stepTo(-1));
   $('railNext').addEventListener('click', () => stepTo(1));
   outlineFilter.addEventListener('input', () => renderSide());
-  subBtn.addEventListener('click', () => { hideSubs = !hideSubs; keep({ hideSubagents: hideSubs }); renderSide(); });
+  /* Hiding what the subagents did shortens the log, so the place in the whole log is kept and gone back to when they
+     show again, at its new end if the log was at its end. */
+  let wholeAt = null;
+  subBtn.addEventListener('click', () => {
+    if (!hideSubs) wholeAt = { top: log.scrollTop, end: stick };
+    hideSubs = !hideSubs; keep({ hideSubagents: hideSubs }); renderSide();
+    if (hideSubs || !wholeAt) return;
+    const at = wholeAt;
+    wholeAt = null;
+    if (at.end) { scrollEnd(); stick = true; } else log.scrollTop = at.top;
+    schedulePin();
+  });
   outlineList.addEventListener('click', (e) => {
     const row = e.target.closest('.outline-row');
     if (row) jumpTo(nodes.get(row.dataset.item));
