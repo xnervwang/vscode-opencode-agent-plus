@@ -215,7 +215,7 @@ class ChatPanel {
    *   selection?: { describe(): ({ label: string } | null), current(): object | null, onDidChange(fn: () => void): { dispose(): void } },
    *   planBar?: { summary(): (object | null), onDidChange(fn: (summary: object | null) => void): { dispose(): void }, open(part: string): unknown },
    *   onTimeZone?: (zone: string) => void,
-   *   onPage?: () => void, called on every message from the page, which sends one at least every 30 seconds,
+   *   onPage?: () => void, called on every message from the page,
    *   rewind?: (target: { itemId: string, messageId: string, text: string, ordinal: number }) => unknown,
    *   info?: () => (Array<{ label: string, value: string }> | Promise<Array<{ label: string, value: string }>>),
    *   sound?: { on(): boolean, set(on: boolean): unknown },
