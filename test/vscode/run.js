@@ -881,12 +881,14 @@ async function main() {
         await shot('04t-subagents-hidden', { features: ['subagent filter'],
           expect: 'In the row of buttons under the message box a pressed pill "Subagents hidden (4)". In the log, a task row "Look around the repository" with no Subagent box under it, then, right above the message box, the open permission box for "rm -rf build" tagged "#from subagent Look around" with its numbered Allow once, Allow in this project and Deny rows; no bash row, no answered permission row of the subagent\'s (the conversation\'s own answered edit_file row stays) and no "Second helper" box.',
           part: '#workbench\\.parts\\.editor' });
+        /* Read elsewhere while they are hidden: the top of the log. */
+        await chat.evaluate(() => { document.getElementById('log').scrollTop = 0; });
         await chat.click('#subBtn');
         const subBack = await until(async () => { const v = await subagentView(chat); return v.pressed === 'false' && v.hidden.every(Boolean) && v.folded.every((x) => x.child) ? v : null; }, 5000);
         check(!!subBack, 'pressed again, everything the subagents did shows again', subBack || await subagentView(chat));
         const placeAfter = await chat.evaluate(() => document.getElementById('log').scrollTop);
         check(placeBefore.room > 40 && Math.abs(placeAfter - placeBefore.top) <= 2,
-          'and the log is back where it was in the whole log before the subagents were hidden, though it was scrolled meanwhile', { placeBefore, placeAfter });
+          'and the log is back where it was in the whole log before the subagents were hidden, though it was scrolled to the top meanwhile', { placeBefore, placeAfter });
         /* Those items were posted to the page only, one of them a request still open; reloaded, the page draws the
            conversation as the extension has it. */
         await call('await vscode.commands.executeCommand("workbench.action.webview.reloadWebviewAction"); return true;');
