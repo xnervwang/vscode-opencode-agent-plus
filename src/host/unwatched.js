@@ -77,21 +77,23 @@ function noticeLine(c, { seesDetached = true, platform = process.platform } = {}
   const name = `${c.title ? `"${c.title}"` : 'a conversation'} (${SOURCE_ID}:${c.id})`;
   const waits = WAITS_ON[c.row.waitingOn] || WAITS_ON.other;
   if (c.told) {
-    return `- ${name} is still idle, since ${clockOf(c.since)}, and row ${c.row.num} "${clip(c.row.title)}" still waits on ${waits}, `
-      + `with nothing of its own watching for it; you were told ${hoursAgo(c.now - c.told)} ago. If no command can tell when this has `
-      + 'happened, ask it to check once now whether it has.' + (c.last ? ' This is the last notice about this row.' : '');
+    return `- ${name} is still idle, since ${clockOf(c.since)}, and row ${c.row.num} "${clip(c.row.title)}" still waits on ${waits} `
+      + `with nothing of its own running for it; you were told ${hoursAgo(c.now - c.told)} ago.`
+      + (c.last ? ' This is the last notice about this row.' : '');
   }
   const unseen = seesDetached ? ''
-    : ` ${brand.displayName} cannot see detached commands on ${SYSTEMS[platform] || 'this system'}, so one may still run in its name.`;
+    : ` ${brand.displayName} cannot see detached commands on ${SYSTEMS[platform] || 'this system'}, so one may still be running for it.`;
   return `- ${name} has been idle for ${minutes(c.now - c.since)} minutes, since ${clockOf(c.since)}, and row ${c.row.num} of its plan, `
-    + `"${clip(c.row.title)}", waits on ${waits}${c.row.note ? `: "${c.row.note}"` : ''}. Nothing of its own watches for that: no background `
-    + `command, subagent, opencode run or detached command runs in its name.${unseen} If a command can tell when that has happened, ask it `
-    + 'to start one background command that exits then, so that the command\'s end wakes it; if none can, ask it to check once now; if '
-    + 'the row waits for a person to act, leave it.';
+    + `"${clip(c.row.title)}", waits on ${waits}${c.row.note ? `: "${c.row.note}"` : ''}. It runs no background command, subagent, `
+    + `opencode run or detached command that would wake it.${unseen}`;
 }
 
 const HEAD = `Supervisor notice from ${brand.displayName}, not a message from the user. Conversations you manage changed:\n`;
-const TAIL = '\nRead one with the supervisor skill\'s steward-peek.py only if you need its latest reply. If none of it needs the'
+/* What to ask of each conversation listed, said once for the whole notice. */
+const ASK = '\nFor each of these: if a command can tell when the wait is over, ask the conversation to start one background command'
+  + ' that exits then, so that its end wakes the conversation; if none can, ask it to check once now; if the row waits for a person'
+  + ' to act, leave it.';
+const TAIL = ASK + '\nRead one with the supervisor skill\'s steward-peek.py only if you need its latest reply. If none of it needs the'
   + ' user, reply with exactly [[quiet]] or a single dash.';
 const noticeText = (lines) => HEAD + lines.join('\n') + TAIL;
 

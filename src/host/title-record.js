@@ -104,7 +104,7 @@ const placeholder = (title) => { const t = String(title || '').trim(); return !t
 function checkWidth(title) {
   const w = width(title);
   return w > MAX_WIDTH
-    ? `the title is ${w} wide and the limit is ${MAX_WIDTH}, where a Chinese, Japanese or Korean character counts 2; shorten it to ${MAX_WIDTH} or less`
+    ? `the title is ${w} wide, over the limit of ${MAX_WIDTH}; shorten it. A CJK or full-width character or an emoji counts 2, any other character 1`
     : '';
 }
 
@@ -128,11 +128,11 @@ function checkTitle(title, { asked = false } = {}) {
 function checkSource(record, now = Date.now()) {
   if (!record) return { why: '', reason: '' };
   if (record.by === 'user') {
-    return { why: 'user', reason: 'the user named this conversation, so it is renamed only when the user asks for it; suggest the new title in your reply instead' };
+    return { why: 'user', reason: 'the user named this conversation, so it keeps that title until they ask for another; suggest the new title in your reply instead' };
   }
   if ((record.by === 'self' || record.by === 'supervisor') && record.at && now - record.at < DAY_MS) {
-    const who = record.by === 'self' ? 'itself' : 'a supervisor';
-    return { why: 'recent', reason: `it was renamed by ${who} at ${stamp(record.at)}, and is renamed at most once a day; the next rename can come after ${stamp(record.at + DAY_MS)}` };
+    const who = record.by === 'self' ? 'it renamed itself' : 'a supervisor renamed it';
+    return { why: 'recent', reason: `${who} at ${stamp(record.at)}; unless the user asks for it, the next rename waits until ${stamp(record.at + DAY_MS)}` };
   }
   return { why: '', reason: '' };
 }

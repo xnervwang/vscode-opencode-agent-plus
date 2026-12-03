@@ -143,7 +143,7 @@ test('a title wider than 32 is refused, not cut, and the refusal gives the width
   const conv = conversation();
   t.r.track(A, conv);
   const a = await t.call(conv, { title: '修复解析器的内存泄漏问题并补上测试用例' });
-  assert.deepEqual([a.outcome, a.reason], ['refused', 'the title is 38 wide and the limit is 32, where a Chinese, Japanese or Korean character counts 2; shorten it to 32 or less']);
+  assert.deepEqual([a.outcome, a.reason], ['refused', 'the title is 38 wide, over the limit of 32; shorten it. A CJK or full-width character or an emoji counts 2, any other character 1']);
   assert.deepEqual(t.renamed, []);
 });
 
@@ -168,7 +168,7 @@ test("a title the user chose is not replaced: the answer says to record a sugges
   t.records.write(A, { title: 'My parser notes', by: 'user', at: t.clock.at - 100 * HOUR });
   const conv = conversation();
   t.r.track(A, conv);
-  const USER = 'the user named this conversation, so it is renamed only when the user asks for it; suggest the new title in your reply instead. '
+  const USER = 'the user named this conversation, so it keeps that title until they ask for another; suggest the new title in your reply instead. '
     + 'Record the suggestion first with set_title and suggest set to true';
   assert.deepEqual([(await t.call(conv, { title: 'Parser rewrite' }, 'aaaaaaaaaaa1')).reason, (await t.call(conv, { title: 'Release 2026-11-30' }, 'aaaaaaaaaaa2')).reason],
     [USER, USER], 'the record is checked before the words, as plan_common.check_title does');
@@ -181,12 +181,12 @@ test('a second rename within a day of its own or its supervisor\'s is refused wi
   const conv = conversation();
   t.r.track(A, conv);
   const a = await t.call(conv, { title: 'Parser rewrite' }, 'aaaaaaaaaaa1');
-  assert.deepEqual([a.outcome, a.reason], ['refused', 'it was renamed by a supervisor at 2026-11-30 06:00 UTC, and is renamed at most once a day; the next rename can come after 2026-12-01 06:00 UTC']);
+  assert.deepEqual([a.outcome, a.reason], ['refused', 'a supervisor renamed it at 2026-11-30 06:00 UTC; unless the user asks for it, the next rename waits until 2026-12-01 06:00 UTC']);
   t.clock.at += 22 * HOUR + MIN;
   assert.equal((await t.call(conv, { title: 'Parser rewrite' }, 'aaaaaaaaaaa2')).outcome, 'done');
   t.clock.at += HOUR;
   assert.equal((await t.call(conv, { title: 'Parser work' }, 'aaaaaaaaaaa3')).reason,
-    'it was renamed by itself at 2026-12-01 06:01 UTC, and is renamed at most once a day; the next rename can come after 2026-12-02 06:01 UTC');
+    'it renamed itself at 2026-12-01 06:01 UTC; unless the user asks for it, the next rename waits until 2026-12-02 06:01 UTC');
   assert.deepEqual(t.renamed.map((r) => r[1]), ['Parser rewrite']);
 });
 
@@ -220,7 +220,7 @@ test('asked is refused when the user typed nothing here in the last 30 minutes; 
   const c2 = conversation();
   u.r.track(A, c2);
   assert.equal((await u.call(c2, { title: 'Parser', asked: true })).reason, NOT_ASKED, 'no message the user typed');
-  assert.match((await u.call(c2, { title: 'Parser', asked: true, suggest: true }, 'aaaaaaaaaaa2')).reason, /^asked and suggest do not go together/);
+  assert.match((await u.call(c2, { title: 'Parser', asked: true, suggest: true }, 'aaaaaaaaaaa2')).reason, /^asked and suggest cannot be used together$/);
   assert.deepEqual([t.renamed, u.renamed], [[], []]);
 });
 
@@ -234,7 +234,7 @@ test('suggest records a title in titling.json without renaming, and refuses a ti
   assert.deepEqual(t.titling(), { format: 1, suggested: [{ key: A, from: 'My parser notes', to: 'Parser rewrite', why: '', at: t.clock.at }] });
   t.clock.at += MIN;
   const again = await t.call(conv, { title: 'Parser rewrite', suggest: true }, 'aaaaaaaaaaa2');
-  assert.deepEqual([again.outcome, again.reason], ['refused', '"Parser rewrite" was suggested here already, at 2026-11-30 08:00 UTC; do not suggest it again']);
+  assert.deepEqual([again.outcome, again.reason], ['refused', '"Parser rewrite" was already suggested at 2026-11-30 08:00 UTC; do not bring it up again']);
   assert.match((await t.call(conv, { title: 'My parser notes', suggest: true }, 'aaaaaaaaaaa3')).reason, /is the title already$/);
   assert.match((await t.call(conv, { title: 'Parser 50%', suggest: true }, 'aaaaaaaaaaa4')).reason, /a percentage/, 'a suggestion meets the same words');
   assert.deepEqual(t.renamed, []);

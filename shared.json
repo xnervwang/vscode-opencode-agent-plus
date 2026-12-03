@@ -1,5 +1,5 @@
 {
-  "core": "1d823341b81edc0592d99a83f4ee072ce3b3e3fb",
+  "core": "4bf52f634f82416540777fdf048761ef62aa6f94",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -54,7 +54,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_common.py",
       "from": "shared/plugin/hooks/plan_common.py",
-      "sha256": "32d604ea4c580c4da7bad9b485484d01be10af08c14b6eb98a357bdd9ddf4357"
+      "sha256": "ae008c8cad272a404626d9f5f30bc7f78eb2729b5e08c4ea692c02f496bbf092"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan-row.py",
@@ -69,7 +69,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/inject-work-plan.py",
       "from": "shared/plugin/hooks/inject-work-plan.py",
-      "sha256": "c76c97b9f2b85adefbdb74621c999159983f1be9cb1257fbf131d12cb8803294"
+      "sha256": "8a51e43c150addf7bbc78c71cbe632984d0eda1039c624590f8bc521277820f0"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/resume-work-plan.py",
@@ -135,7 +135,7 @@
       "path": "opencode-plugin/skills/retitle/SKILL.md",
       "from": "shared/plugin/skills/retitle/SKILL.md",
       "fill": "shared/plugin/opencode/retitle-skill.txt",
-      "sha256": "517bed46f89dfef6504b762e0c6da60097f73c0167b2c7aa141656d937ea9ddf"
+      "sha256": "828a73f92639f70ecfc1dfd9bb7b4b3ba2f0c590223173398c513a8dd165b84f"
     }
   ]
 }

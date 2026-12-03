@@ -17,7 +17,8 @@ const { DOCS, STAND_IN, SET_LIST } = require('./steward');
 
 const MIN = 60000;
 const HEAD = 'Supervisor notice from OpenCode Agent Plus, not a message from the user. Conversations you manage changed:\n';
-const TAIL = '\nRead one with the supervisor skill\'s steward-peek.py only if you need its latest reply. If none of it needs the user, reply with exactly [[quiet]] or a single dash.';
+const TAIL = '\nFor each of these: if a command can tell when the wait is over, ask the conversation to start one background command that exits then, so that its end wakes the conversation; if none can, ask it to check once now; if the row waits for a person to act, leave it.'
+  + '\nRead one with the supervisor skill\'s steward-peek.py only if you need its latest reply. If none of it needs the user, reply with exactly [[quiet]] or a single dash.';
 const ROW = { title: 'Wait for the nightly build', state: 'waiting', waitingOn: 'build', note: 'CI run on main' };
 const SYSTEM = { darwin: 'macOS', win32: 'Windows' }[process.platform];
 
@@ -74,10 +75,10 @@ async function run(t) {
     const name = title && title !== 'New conversation' ? `"${title}" (opencode-plus:${id})` : `a conversation (opencode-plus:${id})`;
     const text1 = got1.length ? got1[got1.length - 1].text : '';
     const opening = `${HEAD}- ${name} has been idle for 31 minutes, since `;
-    const middle = ' UTC, and row 2 of its plan, "Wait for the nightly build", waits on the build: "CI run on main". Nothing of its own watches for that: '
-      + 'no background command, subagent, opencode run or detached command runs in its name.'
-      + (SYSTEM ? ` OpenCode Agent Plus cannot see detached commands on ${SYSTEM}, so one may still run in its name.` : '')
-      + ' If a command can tell when that has happened';
+    const middle = ' UTC, and row 2 of its plan, "Wait for the nightly build", waits on the build: "CI run on main". It runs no background command, '
+      + 'subagent, opencode run or detached command that would wake it.'
+      + (SYSTEM ? ` OpenCode Agent Plus cannot see detached commands on ${SYSTEM}, so one may still be running for it.` : '')
+      + '\nFor each of these: if a command can tell when the wait is over';
     check(Array.isArray(early) && early.length === 0 && gotEarly.length === 0 && Array.isArray(first) && first.length === 1 && first[0].outcome === 'submitted'
       && got1.length === 1 && got1[0].sessionId === DOCS.sessionId && text1.startsWith(opening) && text1.includes(middle) && text1.endsWith(TAIL),
     `nothing at 20 minutes idle; at 31 minutes the lead gets one notice naming the row and what it waits on${SYSTEM ? `, saying detached commands cannot be seen on ${SYSTEM}` : ''}`,
@@ -93,8 +94,8 @@ async function run(t) {
     await look(since + 92 * MIN);
     const got2 = (await gotNow()).slice(1);
     check(got2.length === 1 && got2[0].text === `${HEAD}- ${name} is still idle, since ${new Date(since).toISOString().slice(11, 16)} UTC, and row 2 `
-      + '"Wait for the nightly build" still waits on the build, with nothing of its own watching for it; you were told 1 hour ago. If no command '
-      + `can tell when this has happened, ask it to check once now whether it has.${TAIL}`,
+      + '"Wait for the nightly build" still waits on the build with nothing of its own running for it; you were told 1 hour ago.'
+      + TAIL,
     'an hour after the first notice the lead gets a reminder', { got: got2.map((g) => g.text) });
 
     // U4. While a background command runs, the next check sends nothing and the round ends. Once the command's turn is

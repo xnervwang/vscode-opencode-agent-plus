@@ -55,8 +55,8 @@ The VS Code window hosting this conversation checks that the request came from t
 
 "Renamed" gives the title as set, with extra spaces and marks removed. If the user asked for the rename, tell them the new title in one short sentence. Otherwise, say nothing about it.
 
-"Recorded as a suggestion" means nothing was renamed; suggest the title as When not to rename says.
+"Not renamed: … is kept as a suggestion" means nothing was renamed and the title was kept as a suggestion; suggest it as When not to rename says, and do not retry.
 
-"Not renamed" gives the reason. If the answer says the title is empty, supply a title and try once more. If it says the title is too wide, shorten it to the stated limit and try once more. If it quotes a date, percentage, progress word, count or mark, name the work without it and try once more. If the reason is that the user named this conversation, record the new title as a suggestion instead. If the reason is that this conversation or its supervisor renamed it in the last day, leave the title as it is. For any other refusal, tell the user the reason and stop.
+Any other "Not renamed" answer gives the reason. If the answer says the title is empty, supply a title and try once more. If it says the title is too wide, shorten it to the stated limit and try once more. If it quotes a date, percentage, progress word, count or mark, name the work without it and try once more. If the reason is that the user named this conversation, record the new title as a suggestion instead. If the reason is that this conversation or its supervisor renamed it in the last day, leave the title as it is. For any other refusal, tell the user the reason and stop.
 
 If no window took the request, the conversation was not renamed. If a window took the request but did not answer in time, the result is unclear. In either case, do not retry. Report the result if the user asked for the rename.

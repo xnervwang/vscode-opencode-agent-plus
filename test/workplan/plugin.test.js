@@ -883,17 +883,17 @@ test('set_title writes a retitle request for its own session, answers with what 
     let host2 = answering('suggested', '', 'Parser work');
     const suggested = await tool.execute({ title: 'Parser work', suggest: true }, { sessionID: SID });
     assert.equal((await host2).suggest, true);
-    assert.equal(suggested.content, 'Not renamed: "Parser work" is recorded as a suggestion. Suggest it to the user in your reply, saying why; '
-      + 'if the user agrees, call set_title again with asked true.');
-    const WIDE = 'the title is 40 wide and the limit is 32, where a Chinese, Japanese or Korean character counts 2; shorten it to 32 or less';
+    assert.equal(suggested.content, 'Not renamed: "Parser work" is kept as a suggestion. Put it to the user in your reply with the reason; '
+      + 'if they agree, call set_title again with asked true.');
+    const WIDE = 'the title is 40 wide, over the limit of 32; shorten it. A CJK or full-width character or an emoji counts 2, any other character 1';
     host2 = answering('refused', WIDE, '');
     const wide = await tool.execute({ title: 'x'.repeat(40), asked: true }, { sessionID: SID });
     assert.equal((await host2).asked, true);
     assert.equal(wide.content, `Not renamed: ${WIDE}.`);
-    host2 = answering('refused', '"Parser work" was suggested here already, at 2026-11-30 08:00 UTC; do not suggest it again', '');
+    host2 = answering('refused', '"Parser work" was already suggested at 2026-11-30 08:00 UTC; do not bring it up again', '');
     const again = await tool.execute({ title: 'Parser work', suggest: true }, { sessionID: SID });
     await host2;
-    assert.equal(again.content, 'Not noted: "Parser work" was suggested here already, at 2026-11-30 08:00 UTC; do not suggest it again.',
+    assert.equal(again.content, 'Not noted: "Parser work" was already suggested at 2026-11-30 08:00 UTC; do not bring it up again.',
       'a suggestion not recorded is "Not noted", as retitle.py says it');
     const none = await tool.execute({ title: 'Nobody takes this' }, { sessionID: SID });
     assert.match(none.content, /^Not renamed: no VS Code window took the request/);

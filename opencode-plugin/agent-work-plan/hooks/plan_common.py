@@ -859,8 +859,8 @@ def title_fault(title, asked=False):
         return "the title is empty"
     wide = width(text)
     if wide > TITLE_WIDTH:
-        return ("the title is %d wide and the limit is %d, where a Chinese, Japanese or Korean character counts 2; "
-                "shorten it to %d or less" % (wide, TITLE_WIDTH, TITLE_WIDTH))
+        return ("the title is %d wide, over the limit of %d; shorten it. A CJK or full-width character or an emoji counts "
+                "2, any other character 1" % (wide, TITLE_WIDTH))
     stale = None if asked else stale_in(text)
     if stale:
         return 'the title has "%s", %s, which goes stale; name the work instead' % (stale[1], stale[0])
@@ -873,13 +873,13 @@ def title_rule(record, now_ms=None):
     if not record:
         return None
     if record["by"] == "user":
-        return "user", ("the user named this conversation, so it is renamed only when the user asks for it; suggest the "
-                        "new title in your reply instead")
+        return "user", ("the user named this conversation, so it keeps that title until they ask for another; suggest "
+                        "the new title in your reply instead")
     now = now_ms if now_ms is not None else time.time() * 1000
     at = record["at"]
     if record["by"] in ("self", "supervisor") and at and now - at < TITLE_EVERY * 1000:
-        who = "itself" if record["by"] == "self" else "a supervisor"
-        return "daily", ("it was renamed by %s at %s, and is renamed at most once a day; the next rename can come after %s"
+        who = "it renamed itself" if record["by"] == "self" else "a supervisor renamed it"
+        return "daily", ("%s at %s; unless the user asks for it, the next rename waits until %s"
                          % (who, utc_minute(at), utc_minute(at + TITLE_EVERY * 1000)))
     return None
 

@@ -161,7 +161,7 @@ function createRetitles(deps) {
     calls.set(id, (calls.get(id) || []).filter((c) => !same(c, want)));
     const title = cleanTitle(want.title, deps.strip);
     if (!title) return refused('the title is empty once its marks are taken off');
-    if (want.asked && want.suggest) return refused('asked and suggest do not go together: a title the user asked for is set, a suggestion is only recorded');
+    if (want.asked && want.suggest) return refused('asked and suggest cannot be used together');
 
     if (want.asked) {
       const tooWide = titles.checkWidth(title);
@@ -184,7 +184,7 @@ function createRetitles(deps) {
       try { r = deps.records.suggest(id, { from: existing, to: title }); } catch (e) {
         return { outcome: 'failed', reason: `the titling record could not be written (${String((e && e.message) || e).replace(/\.$/, '')})`, title: '' };
       }
-      if (!r.added) return refused(`${JSON.stringify(title)} was suggested here already, at ${titles.stamp(r.at)}; do not suggest it again`);
+      if (!r.added) return refused(`${JSON.stringify(title)} was already suggested at ${titles.stamp(r.at)}; do not bring it up again`);
       return { outcome: 'suggested', reason: '', title };
     }
 

@@ -347,8 +347,8 @@ async function retitle(sessionID, input, context) {
     log('retitle', { sessionID, outcome: r.outcome, reason: r.reason });
     if (r.outcome === 'done') return `Renamed: the conversation is now titled ${JSON.stringify(String(r.title || ''))}.`;
     if (r.outcome === 'suggested') {
-      return `Not renamed: ${JSON.stringify(String(r.title || ''))} is recorded as a suggestion. Suggest it to the user in your reply, `
-        + 'saying why; if the user agrees, call set_title again with asked true.';
+      return `Not renamed: ${JSON.stringify(String(r.title || ''))} is kept as a suggestion. Put it to the user in your reply with the `
+        + 'reason; if they agree, call set_title again with asked true.';
     }
     /* As retitle.py says it: a suggestion that was not recorded is "Not noted". */
     const not = flags.suggest && !flags.asked ? 'Not noted' : 'Not renamed';
