@@ -386,8 +386,8 @@ ${icons}<link rel="stylesheet" href="${media('chat.css')}">
         <span id="ctxPill" class="pill ctx-pill" hidden><button id="addSelection" type="button" hidden></button><button id="ctxDrop" class="ctx-drop" type="button" title="Do not send this with the message" aria-label="Do not send this with the message" hidden>×</button></span>
         <span class="spacer"></span>
         <button id="infoBtn" class="tool-btn" type="button" title="About this conversation" hidden>&#8505;</button>
-        <button id="subBtn" class="pill toggle" type="button" aria-pressed="false" hidden>Subagents</button>
         <button id="sound" class="tool-btn" type="button" hidden></button>
+        <button id="subBtn" class="pill toggle" type="button" aria-pressed="false" hidden>Subagents</button>
         <span class="send-group"><label class="mode-pick">${icon('robot')}<select id="mode" class="option" hidden></select></label>
         <button id="stop" class="send-btn" type="button" title="Stop (Esc)" aria-label="Stop" hidden><span class="stop-mark" aria-hidden="true"></span></button>
         <button id="send" class="send-btn empty" type="submit" title="Send (Enter)" aria-label="Send">${icon('arrow-up')}</button></span>

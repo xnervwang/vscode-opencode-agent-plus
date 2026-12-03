@@ -2676,6 +2676,8 @@ button.fork .codicon {
   max-width: max-content;
   display: inline-flex;
   align-items: center;
+  /* With a short mode name such as Plan the content is narrower than the 94px, so it keeps the send button at the end. */
+  justify-content: flex-end;
   gap: 2px;
   margin-left: auto;
 }
