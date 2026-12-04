@@ -209,7 +209,7 @@ test('what the model is told when the message waits in a box or is refused at th
     const listed = await realTool({ kind: 'list', session: SID }, () => ({ outcome: 'listed', max: 5,
       conversations: [{ key, title, agent: 'Claude Code Plus', open: true, running: true, channel: 'agent-plus' }] }));
     assert.equal(listed.said, ['Other conversations on this machine (1):',
-      `- "Release work" (${key}), Claude Code Plus, open in a VS Code window: send with message_conversation to ${key}`,
+      `- "Release work" (${key}), Claude Code Plus, open in a VS Code window: send with message_conversation to ${key}`, '',
       'Two conversations may send each other at most 5 messages in a row; the count starts again when the user writes in either.'].join('\n'));
     const bad = cp.spawnSync(python[0], [...python.slice(1), path.join(HOOKS, 'message-tool.py')], { input: 'not json', encoding: 'utf8' });
     assert.deepEqual([bad.status, bad.stdout.trim()], [2, 'The tool could not read its request, so nothing was done.']);

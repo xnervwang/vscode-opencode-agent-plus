@@ -409,6 +409,8 @@ def _listing(result, how):
             lines.append("%s: cannot be messaged (%s)" % (head, c.get("reason") or "no way to reach it"))
     limit = result.get("max")
     if isinstance(limit, int):
+        # A blank line keeps the closing note out of the last item when a page renders the list as Markdown.
+        lines.append("")
         lines.append("Two conversations may send each other at most %d messages in a row; the count starts again when the user "
                      "writes in either." % limit)
     return "\n".join(lines)
