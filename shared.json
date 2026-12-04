@@ -1,5 +1,5 @@
 {
-  "core": "9099d3c970038bc0499afe3350efb39ad65d0f74",
+  "core": "87c8f15e5b648b5aa8c2a1e268661f17c15ded62",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -54,7 +54,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_common.py",
       "from": "shared/plugin/hooks/plan_common.py",
-      "sha256": "5e10f96470a27fa658e6d8d86f31b056a2ee435a36425101d2d7503e011ff58d"
+      "sha256": "db44d3dd3b5771cf217729d258f861a7c29104273c280a334a876d70f328538f"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan-row.py",
@@ -69,7 +69,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/inject-work-plan.py",
       "from": "shared/plugin/hooks/inject-work-plan.py",
-      "sha256": "f8d698c6ce79cd5ed1e9fbbcbd46cece5da9f17cdd03afa8f44d497c02bb5cea"
+      "sha256": "deac125e85c2b11dc8367c330a69004af6dc2e1df4c3227ca4970cdfbdd7bbb1"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/resume-work-plan.py",
@@ -140,23 +140,69 @@
     {
       "path": "src/shared/message-line.js",
       "from": "src/message-line.js",
-      "sha256": "10cd446660edfeab7a385259f425e23b4ebd0624246380a633865afb2eba8d2b"
+      "sha256": "f449a2bcdb87d071ba12e9caef7fcc9131f10a7848ceeffef923d10f9e5db01e"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/messaging.py",
       "from": "shared/plugin/hooks/messaging.py",
-      "sha256": "bbd2700a91bd6e5778ad22d8cf241a0c3e28121a22320ee73b9f5e0bf51419ae"
+      "sha256": "833f5dd19ef57ed05c14258da28c0f23cd6cb271b15c839f4d422ca9a34a253a"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/tell-message-from.py",
       "from": "shared/plugin/hooks/tell-message-from.py",
-      "sha256": "df55b890649bd90afe3e4f43fa757ee9818bc8ce56a61abc2fb6277af1c3fcd1"
+      "sha256": "a9894c64f1d34cdfe689e5cb06a034992fc38164320ade6a265eb5334deaf9cd"
     },
     {
       "path": "opencode-plugin/skills/messages/SKILL.md",
       "from": "shared/plugin/skills/messages/SKILL.md",
       "fill": "shared/plugin/opencode/messages-skill.txt",
-      "sha256": "5a29bc50449d1fc03c7d1bf2e2fe650b383ed896ca18142b0e9a6a5d72f7abbc"
+      "sha256": "0797f7d41e19777b0f6e4d8371a084d58b3d0b4c4a772f7befd1a884a0cd53c6"
+    },
+    {
+      "path": "src/shared/supervisor-line.js",
+      "from": "src/supervisor-line.js",
+      "sha256": "273a440685f5869859d9fc6ef5c4140b02416d70e74fe2b52b41b84a36ff05f9"
+    },
+    {
+      "path": "opencode-plugin/agent-work-plan/hooks/supervisor_line.py",
+      "from": "shared/plugin/hooks/supervisor_line.py",
+      "sha256": "dc2488f34c02dc1ea212a613cee066b0f3e0d811d0e45c511d83ceee3ae7ef82"
+    },
+    {
+      "path": "opencode-plugin/agent-work-plan/hooks/supervising.py",
+      "from": "shared/plugin/hooks/supervising.py",
+      "sha256": "0129a52c38dab5a2997426ccfadc51f9a4206c41733446256f6ad479c067ce46"
+    },
+    {
+      "path": "opencode-plugin/agent-work-plan/hooks/peeking.py",
+      "from": "shared/plugin/hooks/peeking.py",
+      "sha256": "e960c05b70fc8f1ade67f50fa1165759c0bb7882ca0ea4ace0b371aaaa32cc30"
+    },
+    {
+      "path": "opencode-plugin/agent-work-plan/hooks/steward_table.py",
+      "from": "shared/plugin/claude/steward_table.py",
+      "sha256": "ee1a144f89b7675ddff388782dc81e774fcb1362214e41172dab14db9dd58ba5"
+    },
+    {
+      "path": "opencode-plugin/agent-work-plan/hooks/agent_states.py",
+      "from": "shared/plugin/claude/agent_states.py",
+      "sha256": "97bba1454eaaafe263d0343f046689d127f402ed31ed97a86025f4be7a2e4da7"
+    },
+    {
+      "path": "opencode-plugin/agent-work-plan/hooks/proc_alive.py",
+      "from": "shared/plugin/claude/proc_alive.py",
+      "sha256": "d242e1ae75873c539cd406f48d48fc581daf6159726cbbb42284c7b820dff4ae"
+    },
+    {
+      "path": "opencode-plugin/agent-work-plan/hooks/steward.py",
+      "from": "shared/plugin/claude/steward.py",
+      "sha256": "bc14bcc94eb636c5e93274756f5014d08499d9abab7422b4719c9d53d75d871a"
+    },
+    {
+      "path": "opencode-plugin/skills/supervisor/SKILL.md",
+      "from": "shared/plugin/skills/supervisor/SKILL.md",
+      "fill": "shared/plugin/opencode/supervisor-skill.txt",
+      "sha256": "44c27792885e47c2ae8eaed3a117f84aeff1c5e0adfe0290c6ea90943e5504aa"
     }
   ]
 }

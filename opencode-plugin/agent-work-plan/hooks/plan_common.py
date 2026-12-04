@@ -774,14 +774,17 @@ def utc_minute(ms):
 
 def read_title(plan):
     """The title record beside `plan` as {title, by, at, steward}, or None when the file is missing or does not
-    parse. A `by` that is none of TITLE_BY reads as "user", the value the extensions give a change they cannot place."""
+    parse. A `by` that is none of TITLE_BY reads as "user", the value the extensions give a change they cannot place.
+    `steward` is the supervisor's key: a Claude Code session id, read in lower case, or another agent's
+    "<source id>:<session id>", whose session id keeps its case."""
     got = _read_object(side_file(plan, TITLE_SUFFIX)) if plan else None
     fmt = got.get("format") if got else None
     if not isinstance(fmt, int) or isinstance(fmt, bool) or fmt < 1:
         return None
     text = lambda k: got[k] if isinstance(got.get(k), str) else ""
+    steward = text("steward")
     return {"title": text("title"), "by": got["by"] if got.get("by") in TITLE_BY else "user", "at": _ms(got.get("at")),
-            "steward": text("steward").lower()}
+            "steward": steward if ":" in steward else steward.lower()}
 
 
 def read_titling(plan):

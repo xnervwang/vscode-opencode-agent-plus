@@ -21,11 +21,13 @@ const SID = 'ses_titlehint00000000000a';
 const HINT = /Rename this conversation with the retitle skill when its title is still a placeholder/;
 const DAY = 24 * 60 * 60 * 1000;
 const python = ['python3', 'python'].find((p) => cp.spawnSync(p, ['-c', 'import sys; assert sys.version_info >= (3, 7)']).status === 0);
+/* The hooks read Claude Code Plus's supervisors' table from here too; an empty one keeps this machine's own out. */
+const CLAUDE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'na-title-hint-claude-'));
 
 function setup() {
   const plans = fs.mkdtempSync(path.join(os.tmpdir(), 'na-title-hint-'));
   const plan = path.join(plans, `${SID}.json`);
-  const env = { ...process.env, OPENCODE_AGENT_PLUS_PLAN_TOOLS: 'tools', PYTHONDONTWRITEBYTECODE: '1' };
+  const env = { ...process.env, OPENCODE_AGENT_PLUS_PLAN_TOOLS: 'tools', PYTHONDONTWRITEBYTECODE: '1', CLAUDE_CONFIG_DIR: CLAUDE_DIR };
   let turn = 0;
   const add = (title) => {
     const r = cp.spawnSync(python, [path.join(HOOKS, 'plan-row.py'), plan, 'add', '--', 'todo', title], { encoding: 'utf8', env });
@@ -77,9 +79,10 @@ async function pluginTurns() {
   for (const n of fs.readdirSync(HOOKS)) if (n.endsWith('.py')) fs.copyFileSync(path.join(HOOKS, n), path.join(hooks, n));
   const exe = cp.spawnSync(python, ['-c', 'import sys; print(sys.executable)'], { encoding: 'utf8' }).stdout.trim();
   fs.writeFileSync(path.join(hooks, 'launcher.json'), JSON.stringify({ row: [exe] }));
-  const saved = { hooks: process.env.OPENCODE_AGENT_PLUS_HOOKS_DIR, home: process.env.OPENCODE_AGENT_PLUS_HOME };
+  const saved = { hooks: process.env.OPENCODE_AGENT_PLUS_HOOKS_DIR, home: process.env.OPENCODE_AGENT_PLUS_HOME, claude: process.env.CLAUDE_CONFIG_DIR };
   process.env.OPENCODE_AGENT_PLUS_HOOKS_DIR = hooks;
   process.env.OPENCODE_AGENT_PLUS_HOME = home;
+  process.env.CLAUDE_CONFIG_DIR = CLAUDE_DIR;
   const hooked = {};
   const ctx = {
     app: { version: '2.4.1' },
@@ -103,7 +106,7 @@ async function pluginTurns() {
     },
     async stop() {
       await stop();
-      for (const [k, v] of [['OPENCODE_AGENT_PLUS_HOOKS_DIR', saved.hooks], ['OPENCODE_AGENT_PLUS_HOME', saved.home]]) {
+      for (const [k, v] of [['OPENCODE_AGENT_PLUS_HOOKS_DIR', saved.hooks], ['OPENCODE_AGENT_PLUS_HOME', saved.home], ['CLAUDE_CONFIG_DIR', saved.claude]]) {
         if (v === undefined) delete process.env[k]; else process.env[k] = v;
       }
     },
