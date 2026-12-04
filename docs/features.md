@@ -447,7 +447,7 @@ check.
 
 When your lead supervisor sends a message through Agent Plus, it goes straight into your OpenCode Agent Plus conversation as a user message. It skips the message box, so anything you have typed there stays as you left it. If a turn is running, the message waits in the queue like one you send during a turn. The queued row shows a compass and the supervisor's name, and the message goes to the model when the turn ends.
 
-The message starts with an English line: `Sent by the supervisor "<title>" (<session id>) for the user:`. The model gets this line, and it stays in the conversation's record. The chat page hides the line and shows the message with a purple bar and a faint purple background.
+The message starts with an English line: `Sent by the supervisor "<title>" (<key>) for the user:`. For a Claude Code supervisor, the key is the supervisor's session id. For a Codex or OpenCode Agent Plus supervisor, it is `<source id>:<session id>`, for example `opencode-plus:ses_...`. The model gets this line, and it stays in the conversation's record. The chat page hides the line and shows the message with a purple bar and a faint purple background.
 
 The time appears in the same column as the time on your own messages. After the time, you see a badge that starts with a compass, and a link. In Chinese, the badge reads `主管「<supervisor's conversation title>」的指示` and the link reads `打开主管 ↗`. In English, they read `Instruction from supervisor <title>` and `Open the supervisor ↗`.
 
@@ -460,6 +460,33 @@ By default, the badge and link use VS Code's display language. You can set `open
 A supervisor's message still counts as yours. While the conversation waits for you to approve a permission or answer a question, it does not accept messages from the supervisor. Only you can answer the permission prompt.
 
 In the message outline on the right, a compass appears before each message from the supervisor.
+
+### OpenCode Agent Plus Conversations as Supervisors
+
+You can pick your OpenCode Agent Plus conversation as the supervisor in Claude Code Plus's Supervisor panel. Tick the conversations you want it to look after there. It can supervise Claude Code, Codex and OpenCode Agent Plus conversations.
+
+You need OpenCode 2 with the work plan plugin, which requires Python. You also need Agent Plus with support for supervisors in any agent. Claude Code Plus must be installed and open in at least one VS Code window on the same machine. It keeps track of which supervisor looks after each conversation and carries out the supervisor's requests.
+
+Each message to the supervisor's model includes the conversations it looks after and their current states. If nothing has changed since the previous message, one sentence says so. The supervisor guide comes with the first message your conversation receives as a supervisor, again after compaction and again when the guide changes. Both the state updates and the guide arrive whether work plans are on or off.
+
+One OpenCode process serves all conversations in a VS Code window. While one OpenCode Agent Plus conversation supervises, the plugin offers six tools to all conversations in that window. If a conversation that isn't a supervisor calls one, the tool refuses and says why.
+
+- `supervise_list` takes no arguments. It shows which conversations the supervisor leads or observes and each conversation's state. It changes nothing.
+- `supervise_peek` takes `key` and `said`. It shows the conversation's title, state, open plan rows and latest reply. With `said` set to `true`, it shows your latest messages there instead.
+- `supervise_relay` takes `to`, `text`, `action` and `asked`. The default action, `send`, passes your words to a conversation the supervisor leads as your own message. The `rename` action renames that conversation. `asked` is `true` only when you asked for the rename.
+- `supervise_manage` changes the supervisor's own list when you ask. It takes `op` (`take`, `drop`, `all` or `new`), `key` and `value` (`on` or `off`).
+- `supervise_take_lead` takes `key` and `ask` to take over a conversation another supervisor leads. With `ask` set to `true`, it first gets the question to put to you.
+- `supervise_hand_over` takes `key` and `text`. It hands a conversation the supervisor leads to the supervisor you agreed should take it, with a short note for the conversation.
+
+`supervise_list` and `supervise_peek` read local files and need no Claude Code Plus window. The other four tools write a request for a VS Code window running Claude Code Plus to take. If none takes it within 15 seconds, the tool says so and nothing happens.
+
+Before acting, Claude Code Plus asks Agent Plus to confirm the request with OpenCode Agent Plus. Only a window showing the supervisor's conversation can confirm, and only if it saw that conversation call the same tool with the same arguments in the 5 minutes before the request. Otherwise the request is refused, so another program on the machine cannot act in the supervisor's name.
+
+A relayed message starts with `Sent by the supervisor "<title>" (opencode-plus:<session id>) for the user:`. Another OpenCode Agent Plus conversation displays it as described in [Messages from a Supervisor](#messages-from-a-supervisor). Its link opens the supervisor's conversation.
+
+Only a Claude Code supervisor can open a new conversation or one no window shows, close a conversation's tab, archive conversations, or move conversations to another supervisor. Only Claude Code supervisors can put a suggested answer in Agent Plus's Answer view or record a title suggestion.
+
+Claude Code Plus and OpenCode Agent Plus send notices starting with `Supervisor notice from` and handoffs from conversations the supervisor leads starting with `Handoff from`. Both start turns without changing when you last wrote or triggering a reply notice or end chime. A notice approves nothing. Unlike [messages between conversations](#messages-between-conversations), both go straight to the model even [when tools run without asking](#when-tools-run-without-asking), because the extensions send them.
 
 ## Messages Between Conversations
 
