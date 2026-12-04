@@ -465,7 +465,7 @@ In the message outline on the right, a compass appears before each message from 
 
 You can pick your OpenCode Agent Plus conversation as the supervisor in Claude Code Plus's Supervisor panel. Tick the conversations you want it to supervise. Whether it leads or observes each one follows the rules in [Claude Code Plus Supervisors](#claude-code-plus-supervisors). It can supervise Claude Code, Codex and OpenCode Agent Plus conversations.
 
-You need OpenCode 2 with the work plan plugin, which requires Python, Agent Plus with support for supervisors in any agent, and Claude Code Plus installed on the same machine. Claude Code Plus tracks which supervisor looks after each conversation.
+You need OpenCode 2 with the work plan plugin, which requires Python, Agent Plus 1.17.0 or later, and Claude Code Plus installed on the same machine. Claude Code Plus tracks which supervisor looks after each conversation.
 
 Each message to the supervisor's model includes a list of the conversations it looks after, with each one's current state. If nothing has changed since the previous message, one sentence says so. The supervisor guide, which tells the model how to act as a supervisor, comes with the first message your conversation receives as a supervisor, after each compaction and whenever the guide changes. The model receives the list and the guide whether work plans are on or off.
 
