@@ -113,7 +113,7 @@ test('listConversations gives the protocol fields', async () => {
   assert.deepStrictEqual(ap.toConversation({ sessionId: A, activity: 'waiting' }).waitingFor, { kind: 'permission' });
 });
 
-test('a supervisor is listed with steward true, here and in every window\'s list, as this window reads the table', async () => {
+test('listConversations and listAllConversations give a supervisor steward true by this window\'s reading of the table', async () => {
   const rows = {
     [A]: { sessionId: A, title: 'Lead', cwd: '/w', activity: 'stopped', unseen: false, lastActiveAt: 3, running: true },
     [B]: { sessionId: B, title: 'Docs', cwd: '/w', activity: 'stopped', unseen: false, lastActiveAt: 2, running: true },
@@ -130,7 +130,7 @@ test('a supervisor is listed with steward true, here and in every window\'s list
   supervisors.add(C);
   const all = await source.listAllConversations();
   assert.deepStrictEqual(all.map((c) => [c.sessionId, c.steward === true]), [[A, true], [B, false], [C, true]],
-    'another window\'s report takes the crown from this window\'s reading of the table');
+    'steward in another window\'s report follows this window\'s reading of the table');
   assert.ok(!('steward' in all[1]));
   assert.strictEqual(far[1].steward, true, 'the report read is not changed');
   const thrown = make(fakeManager(rows), { steward: () => { throw new Error('unreadable'); } }).source;

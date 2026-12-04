@@ -467,8 +467,6 @@ You can pick your OpenCode Agent Plus conversation as the supervisor in Claude C
 
 You need OpenCode 2 with the work plan plugin, which requires Python, Agent Plus with support for supervisors in any agent, and Claude Code Plus installed on the same machine. Claude Code Plus tracks which supervisor looks after each conversation.
 
-While your conversation is a supervisor, a crown appears after its title on its chat tab and on its row in Agent Plus's Conversations list. On the chat tab, the crown comes before the envelope that marks an unread reply. Your conversation is a supervisor if you tick at least one conversation for it in Claude Code Plus's Supervisor panel or turn on "All, including new ones" or "New conversations" for it; when nothing is ticked for it and both switches are off, the crown disappears from the tab and the row. After you make a change in the Supervisor panel, the crown appears or disappears within a few seconds, though it can take up to 30 seconds in a VS Code window where Claude Code Plus is not installed and the Conversations list is closed.
-
 Each message to the supervisor's model includes a list of the conversations it looks after, with each one's current state. If nothing has changed since the previous message, one sentence says so. The supervisor guide, which tells the model how to act as a supervisor, comes with the first message your conversation receives as a supervisor, after each compaction and whenever the guide changes. The model receives the list and the guide whether work plans are on or off.
 
 One OpenCode process serves all OpenCode Agent Plus conversations in a VS Code window, so while one of them supervises, the plugin offers the six tools below to all of them. `key` and `to` take the key that `supervise_list` shows for the conversation to act on. If a conversation that isn't a supervisor calls one, the tool refuses and says why.
@@ -491,6 +489,12 @@ Another OpenCode Agent Plus conversation displays a message the supervisor relay
 An OpenCode Agent Plus supervisor cannot open a new conversation, open one that no window shows, close a conversation's tab, or archive conversations. It cannot move conversations to another supervisor for you. You can move them in the Supervisor panel. It also cannot put a suggested answer in Agent Plus's Answer view or record a title suggestion.
 
 Claude Code Plus and OpenCode Agent Plus send the supervisor notices that start with `Supervisor notice from`. A conversation the supervisor leads can send it a handoff beginning with `Handoff from`. A notice or handoff starts a turn without changing the time of your last message. For that turn, Agent Plus skips its usual notification that the conversation replied, and the chat plays no end-of-turn chime. A notice approves nothing. Unlike [messages between conversations](#messages-between-conversations), notices and handoffs go straight to the model even [when tools run without asking](#when-tools-run-without-asking), because the extensions send them.
+
+### A Supervisor's Crown
+
+While your OpenCode Agent Plus conversation is a supervisor, its chat tab shows a crown after the title. Its row in Agent Plus's Conversations list also shows the crown after the title. On the chat tab, the crown comes before the envelope that marks an unread reply.
+
+In Claude Code Plus's Supervisor panel, your conversation is a supervisor as long as you have at least one other conversation ticked for it or one of its switches is on ("All, including new ones" or "New conversations"). When a panel change starts or ends supervision, the chat tab and the list row reflect the new status within a few seconds.
 
 ## Messages Between Conversations
 

@@ -127,7 +127,7 @@ test('a supervisor\'s tab: the crown after the title and before the envelope of 
     assert.strictEqual(panel.title, 'Report \u{1F451} \u{1F4E9}', 'the envelope of an unread reply comes last');
     write({});
     crowns.check();
-    assert.strictEqual(panel.title, 'Report \u{1F4E9}', 'off the table: the crown goes, the envelope stays');
+    assert.strictEqual(panel.title, 'Report \u{1F4E9}', 'off the table, only the envelope is left after the title');
     write({ [`opencode-plus:${A}`]: { manages: [], all: true } });
     crowns.check();
     assert.strictEqual(panel.title, 'Report \u{1F451} \u{1F4E9}');

@@ -25,9 +25,9 @@
  *                   kinds by the conversation's events (src/host/supervise.js). Notices and hand-offs come in through
  *                   deliverAnswer as any answer does, even where tools run without asking; only a message from another
  *                   conversation is held there.
- *                   One that is a supervisor now (`deps.steward`, src/host/supervisor-marks.js) is listed with
- *                   `steward: true`, here and in listAllConversations(), whichever window reported it, so Agent Plus
- *                   draws its crown
+ *                   listConversations() and listAllConversations() give a supervisor `steward: true` (`deps.steward`,
+ *                   src/host/supervisor-marks.js), which Agent Plus draws as a crown; for a conversation another
+ *                   window reported, this window's reading of the table decides
  *   plans           the plugin's files (src/workplan); 'brief' is listed while the token mode lets the plugin keep one
  *   time zone       the one the chat pages report, the reader's even when this runs on a remote machine
  *   temporary       listed with the session list's features (src/host/session-source.js) while the Agent Plus attached
@@ -145,7 +145,7 @@ function emitter() {
  *                      resolves to { outcome, reason? } by `deadline`, a Date.now() value
  *   supervise          optional, and needed for the 'supervise' feature: { madeRequest(sessionId, kind, text, details) }
  *                      for the kinds relay, manage, take-lead and hand-over (src/host/supervise.js)
- *   steward(sessionId) optional: whether the conversation is a supervisor now
+ *   steward(sessionId) optional: true while that conversation is a supervisor (src/host/supervisor-marks.js)
  *   log(line)          optional
  */
 function createAgentPlusSource(deps) {

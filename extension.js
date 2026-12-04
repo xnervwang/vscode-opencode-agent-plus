@@ -262,8 +262,8 @@ function start(context, log, gate, channel) {
   subs.push(superviseChecks);
   const temps = temporary.createTemporary({ sourceId: ap.ID, log });
   subs.push(temps);
-  /* Which conversations are supervisors by Claude Code Plus's table; the checks that read it again are set up with the
-     session list and the Agent Plus source below. */
+  /* The checks that read the table again are set up below: the session list's onPoll, Agent Plus's change of
+     supervisors (stewards.onDidChange) and the window entry's timer. */
   const crowns = createSupervisorMarks({ log });
   subs.push(crowns);
   crowns.check();
@@ -1140,8 +1140,6 @@ function start(context, log, gate, channel) {
   subs.push(stewards, manager.onDidChange(() => stewards.opened()));
   supervisorsOf = (id) => stewards.supervisorsOf(id);
   subs.push(stewards.onDidChange(() => { for (const fn of [...supervisorsMoved]) { try { fn(); } catch (_) { /* the others still run */ } } }));
-  /* Besides the session list's poll, the table is read again when Agent Plus says the supervisors may have changed, and
-     with the window entry below every half minute, for a window whose session list is not read. */
   subs.push(stewards.onDidChange(() => crowns.check()),
     crowns.onDidChange(() => { link.changed(); sessionSource.changed(); stateChanged(); }));
   /* The notices already sent are kept in this extension's global storage, so a reload does not send them again. */
@@ -1178,6 +1176,7 @@ function start(context, log, gate, channel) {
   const writeEntry = windowEntries.publisher(workplan.planDir(), () => ({ name: vscode.workspace.name || '',
     pageAt: pageHeardAt || undefined,
     folders: (vscode.workspace.workspaceFolders || []).map((f) => f.uri.fsPath), sessions: manager.ids().filter((id) => manager.panelOf(id)) }), { log });
+  /* Also reads the supervisors' table, for a window whose session list never reads rows. */
   const entryTimer = setInterval(() => { writeEntry(); crowns.check(); }, 30000);
   if (entryTimer.unref) entryTimer.unref();
   subs.push(manager.onDidChange(() => writeEntry()), vscode.window.tabGroups.onDidChangeTabs(() => writeEntry()),
