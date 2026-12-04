@@ -5,11 +5,9 @@
 'use strict';
 /*
  * The plugin's list_conversations and message_conversation tools. First against a fake OpenCode 2 context with a
- * stand-in message-tool.py written in JavaScript (as test/workplan/plugin.test.js does): when the tools are in the set,
- * what each passes the script, and what it returns. Then the real message-tool.py and the shared messaging.py with this
- * machine's Python, the test taking each request as an Agent Plus window would: the request's fields for a message to a
- * Claude Code, a Codex and another OpenCode conversation, and what the model is told of each answer. Those are skipped
- * where no Python 3 is found.
+ * stand-in message-tool.py written in JavaScript (as test/workplan/plugin.test.js does), then with the real
+ * message-tool.py and the shared messaging.py on this machine's Python, the test answering each request as an Agent
+ * Plus window would. The second part is skipped where no Python 3 is found.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -118,7 +116,7 @@ test("without Agent Plus's messages folder, or without the script, the two tools
   }
 });
 
-test('each tool passes message-tool.py the session that runs it, the key and the text as they are, and returns what it says', async () => {
+test('each tool passes message-tool.py the session that runs it and the key and text unchanged, and returns the script\'s output', async () => {
   const env = makeEnv();
   const f = fakeCtx();
   const stop = await plugin.setup(f.ctx);
@@ -160,8 +158,7 @@ const python = PYTHONS.find(([cmd, ...pre]) => {
   return r.status === 0 && String(r.stdout).trim() === '3';
 }) || null;
 
-/* Runs message-tool.py on `asked`, taking its request as an Agent Plus window would with `answer(request)`; resolves
-   to { said, request }. */
+/* Runs message-tool.py on `asked` and answers its request with `answer(request)`; resolves to { said, request }. */
 function realTool(asked, answer) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'oap-msgtool-real-'));
   const dir = path.join(home, 'messages');

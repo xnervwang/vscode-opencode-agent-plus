@@ -15,7 +15,7 @@
  *                   an approval or for an answer to a form is refused: the message would only go once the user has
  *                   answered in its window, while the sender takes it as delivered
  *   messages        listed with 'messages' when `deps.messages` is given. Sending is through Agent Plus's own channel
- *                   only (`messaging` has no channel of its own), with the plugin's message_conversation tool, and
+ *                   only, with the plugin's message_conversation tool, and
  *                   madeRequest() looks for the call in the conversation's own events (src/host/messages.js). A message
  *                   another conversation sent is delivered as any answer is, unless the conversation runs tools
  *                   without asking (deps.messages.bypasses): then it is only put in the message box, for the user to

@@ -79,7 +79,7 @@ test('the same answers as each script started alone', { skip: !python && 'no Pyt
   assert.equal(texts['tell-time-zone.py'].replace(/\d\d:\d\d/, 'HH:MM'), said.replace(/\d\d:\d\d/, 'HH:MM'));
 });
 
-test('a prompt that holds a message from another conversation gets the note saying it is not the user\'s, and any other gets none', { skip: !python && 'no Python 3' }, (t) => {
+test('only a prompt that holds a message from another conversation gets the note that the user did not write it', { skip: !python && 'no Python 3' }, (t) => {
   const plans = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-runhooks-'));
   t.after(() => fs.rmSync(plans, { recursive: true, force: true }));
   const payload = { hook_event_name: 'UserPromptSubmit', session_id: SID, turn_id: 'msg_1', cwd: '/w', in_panel: true };
