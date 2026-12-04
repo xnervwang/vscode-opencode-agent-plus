@@ -157,7 +157,7 @@ async function run(t) {
     const ev = ((db.sessions[X] || {}).events || []).filter((e) => e.type === 'toolResult' && /^(Sent|Not sent|Unclear)/.test(e.content || '')).pop();
     return ev ? ev.content : null;
   }, 70000);
-  check(!!result && result.startsWith(`Sent: "Fix CI" (opencode-plus:${Y}) has the message. That is 1 of the 5 messages in a row`),
+  check(!!result && result.startsWith(`Sent: "Fix CI" (opencode-plus:${Y}) has the message. That is message 1 of the 5 the two conversations may send in a row`),
     'Parser fix\'s message_conversation call is confirmed with this extension and delivered on Agent Plus\'s channel, and the tool says it was sent', { result, said });
   let yf = await frameOf(Y);
   let l = yf ? await rowsSettle(yf, 1) : null;
