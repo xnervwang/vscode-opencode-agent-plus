@@ -5,9 +5,8 @@
 'use strict';
 /*
  * Messages between conversations on this extension's side, without Agent Plus: the source's 'messages' members,
- * madeRequest() from the conversation's own message_conversation calls (src/host/messages.js), deliverAnswer() for a
- * message from another conversation, which goes in as input or, where tools run unasked, only into the message box,
- * and whether OpenCode asks before it runs tools (src/opencode/server.js asksFirst). The senders are a Claude Code, a
+ * madeRequest() (src/host/messages.js), deliverAnswer() for a message from another conversation, and whether OpenCode
+ * asks before it runs tools (src/opencode/server.js asksFirst). The senders are a Claude Code, a
  * Codex and another OpenCode conversation, each named by the first line Agent Plus puts before its message.
  */
 const test = require('node:test');
@@ -34,7 +33,7 @@ const SENDERS = [
 ];
 const message = (from, text) => line.compose({ ...from, text });
 
-/* A conversation of the backend's shape: send(text) plays a turn with that message, as OpenCode's does. */
+/* A fake conversation that plays a turn for each send(text), as OpenCode's does. */
 function fakeConversation() {
   const listeners = new Set();
   let t = 1000;

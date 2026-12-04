@@ -479,7 +479,7 @@ Before sending, Agent Plus checks with the VS Code window showing your conversat
 
 `agentPlus.messages.maxInARow` limits consecutive messages between two conversations to 5 by default, counting both directions. A message another conversation sends through `message_conversation` or another agent's equivalent tool does not reset the count. Your own messages in either conversation reset it, including messages a supervisor sends for you (see [Messages from a Supervisor](#messages-from-a-supervisor)).
 
-The tool tells the model whether the message was sent or is waiting in the other conversation's message box for the person using it. If the message was not sent, the tool explains why. If delivery is uncertain, it says so. Stopping the turn stops the wait, but Agent Plus may still deliver a message it already accepted.
+The tool tells the model whether the message was sent or is waiting in the other conversation's message box. If the message was not sent, the tool explains why. If delivery is uncertain, it says so. Stopping the turn stops the wait, but Agent Plus may still deliver a message it already accepted.
 
 ### Receiving a Message
 
@@ -495,7 +495,7 @@ The chat hides the first line. The message appears in its own grey row. In high 
 
 Above the message, you see the time and a label. The label reads `Message from <title>` in English or `来自 <title> 的消息` in Chinese. Click the title to open the sender's conversation through Agent Plus. OpenCode Agent Plus conversations open here unless already open in another window.
 
-When the sender is one of your conversation's supervisors, the bar is purple instead, as in [Messages from a Supervisor](#messages-from-a-supervisor). The label reads `Message from supervisor <title> · not from you` or `主管 <title> 发来的消息 · 不是你的话`. Labels follow VS Code's display language unless `opencodeAgentPlus.supervisorBadgeLanguage` is `chinese` or `english`.
+When the sender is one of your conversation's supervisors, the bar is purple instead, as in [Messages from a Supervisor](#messages-from-a-supervisor). The label becomes `Message from supervisor <title> · not from you` or `主管 <title> 发来的消息 · 不是你的话`. Labels follow VS Code's display language unless `opencodeAgentPlus.supervisorBadgeLanguage` is `chinese` or `english`.
 
 ### When Tools Run Without Asking
 

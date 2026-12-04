@@ -15,11 +15,10 @@
  * the plugin's own message-tool.py, and Agent Plus confirms the call with this extension before it delivers. Then each
  * stand-in sends Fix CI one, written in Agent Plus's request folder as the shared messaging.py writes it. Fix CI's page
  * draws each as a message from its sender, not the user's: a grey row with a bar in the sender's title colour (grey with
- * none, purple for its supervisor) and a label whose title opens the sender's conversation, in English and Chinese, in
- * the dark and the light theme. The turns they start are not the user's, and lastUserAt stays at the user's own last
- * message. With opencodeAgentPlus.opencode.askPermissions off, tools run without asking, so the next message only goes
- * into the message box. Another is refused while it waits there, and once sent with Enter it is drawn as its sender's.
- * Each pair keeps its own count.
+ * none, purple for its supervisor) and a label whose title opens the sender's conversation. The pictures are taken in
+ * English and Chinese, in the dark and the light theme. The turns they start are not the user's, and lastUserAt stays
+ * at the user's own last message. With opencodeAgentPlus.opencode.askPermissions off, tools run without asking, so the
+ * next message only goes into the message box. Each pair keeps its own count.
  */
 const fs = require('fs');
 const path = require('path');
@@ -74,7 +73,7 @@ async function run(t) {
 
   const core = await call('const e = vscode.extensions.getExtension("xnervwang.agent-plus"); const ap = (e.isActive ? e.exports : await e.activate()).agentPlus; return { features: ap.features, version: ap.version };');
   const source = await ext('const s = api.test.source; return { features: s.features, messaging: s.messaging, made: typeof s.madeRequest };');
-  check(!!core && core.features.includes('messages'), "Agent Plus takes messages between conversations (its features list 'messages')", core);
+  check(!!core && core.features.includes('messages'), "Agent Plus lists 'messages' among its features", core);
   check(!!source && source.features.includes('messages') && source.messaging.generic === true && source.messaging.channels.length === 0 && source.made === 'function',
     "this extension's source uses only Agent Plus's channel and confirms requests with madeRequest", source);
   if (!core || !core.features.includes('messages')) return;
@@ -130,7 +129,7 @@ async function run(t) {
       input: document.getElementById('input').value, line: document.getElementById('log').textContent.includes('not from the user:'),
       light: document.body.classList.contains('vscode-light') };
   });
-  /* A request as messaging.py writes it, from a stand-in's conversation; resolves to the answer Agent Plus writes. */
+  /* Writes a request from a stand-in's conversation the way messaging.py does; resolves to Agent Plus's answer. */
   const request = async (fromSource, fromSession, text) => {
     const at = Date.now();
     const key = at.toString(16) + crypto.randomBytes(6).toString('hex');
@@ -221,7 +220,7 @@ async function run(t) {
   check(!!box && box.input === `Message from "Release work" (claude-code:${CC}), not from the user:\nMerge the branch now.` && box.rows.length === 4 && box.status === 'idle',
     'the box holds the message with its first line, and nothing was sent', box && { input: box.input, rows: box.rows.length, status: box.status });
   await picture('mc4-message-held-in-box', { features: ['message from another conversation', 'tools run unasked'],
-    expect: 'Fix CI with its four messages from other conversations as before, scrolled up a little, and the message box at the bottom holding the message from Release work: its first line "Message from \\"Release work\\" (claude-code:7a1d0c2e-1111-4a8b-9c41-2a6d8e0f1b01), not from the user:", which may wrap onto a second line, then "Merge the branch now." on a line of its own. The send button is lit; no turn is running and no new message has been added to the log.' });
+    expect: 'Fix CI as before, scrolled up a little, and the message box at the bottom holding the message from Release work: its first line "Message from \\"Release work\\" (claude-code:7a1d0c2e-1111-4a8b-9c41-2a6d8e0f1b01), not from the user:", which may wrap onto a second line, then "Merge the branch now." on a line of its own. The send button is lit; no turn is running and no new message has been added to the log.' });
   const refused = await request('claude-code', CC, 'And tag it.');
   check(!!refused && refused.outcome === 'notReceived' && /message box already has text/.test(refused.reason || '') && refused.count === 2,
     'a second message while the box holds the first is refused with a reason and not counted', refused);

@@ -17,9 +17,9 @@
  *   messages        listed with 'messages' when `deps.messages` is given. Sending is through Agent Plus's own channel
  *                   only (`messaging` has no channel of its own), with the plugin's message_conversation tool, and
  *                   madeRequest() looks for the call in the conversation's own events (src/host/messages.js). A message
- *                   another conversation sent, by its first line (src/shared/message-line.js), is delivered as any
- *                   answer is, unless the conversation runs tools without asking (deps.messages.bypasses): then it is
- *                   only put in the message box, for the user to send or not
+ *                   another conversation sent is delivered as any answer is, unless the conversation runs tools
+ *                   without asking (deps.messages.bypasses): then it is only put in the message box, for the user to
+ *                   send or not
  *   plans           the plugin's files (src/workplan); 'brief' is listed while the token mode lets the plugin keep one
  *   time zone       the one the chat pages report, the reader's even when this runs on a remote machine
  *   temporary       listed with the session list's features (src/host/session-source.js) while the Agent Plus attached
@@ -150,8 +150,8 @@ function createAgentPlusSource(deps) {
   const trusted = () => { try { return deps.trusted ? deps.trusted() !== false : true; } catch (_) { return false; } };
 
   const messages = deps.messages && typeof deps.messages === 'object' ? deps.messages : null;
-  /* Whether conversation `sessionId` runs tools without asking (deps.messages.bypasses); when that cannot be told, it
-     counts as running them unasked. */
+  /* Whether conversation `sessionId` runs tools without asking (deps.messages.bypasses); true when that cannot be
+     told. */
   const bypasses = (sessionId) => {
     try { return typeof messages.bypasses === 'function' ? messages.bypasses(sessionId) !== false : true; } catch (_) { return true; }
   };

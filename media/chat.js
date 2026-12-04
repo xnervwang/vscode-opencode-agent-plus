@@ -195,7 +195,7 @@
       open: 'Open the supervisor ↗', tip: `An instruction from ${name ? `supervisor ${name}` : 'a supervisor'} to this conversation. Click to open the supervisor's conversation.` };
   }
 
-  /* The title colours a conversation may have in Agent Plus's list; the page's style gives each its theme colour. */
+  /* The title colours Agent Plus's list may give a conversation. */
   const SENDER_COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'];
   /* The label on a message from another conversation, in `lang` (chosen as for the supervisor's badge): `pre` and
      `post` go on either side of `name`, the sender's title, which links to its conversation; `full` is the whole
@@ -379,7 +379,7 @@
   /* agentPlusKit's mention index, or null. */
   let convIx = null;
   let convRev = -1;
-  /* The conversations list the extension last sent; colorOf() finds a sender's title colour in it. */
+  /* The conversations list the extension last sent. */
   let convList = [];
   /* The supervisors of this conversation, as lower-case `<sourceId>:<sessionId>` keys ('supervisors'). */
   let supKeys = new Set();
@@ -1124,7 +1124,6 @@
   }
 
   const supervises = (s) => !!s && supKeys.has(`${s.sourceId}:${String(s.sessionId || '').toLowerCase()}`);
-  /* The sender's title colour in the conversations list, or ''. */
   function colorOf(s) {
     const id = String((s && s.sessionId) || '').toLowerCase();
     const e = convList.find((c) => c && c.sourceId === s.sourceId && typeof c.sessionId === 'string' && c.sessionId.toLowerCase() === id);

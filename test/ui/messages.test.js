@@ -5,7 +5,7 @@
 'use strict';
 /*
  * A message another conversation sent through Agent Plus, in the chat tab: how the view model, the page and the chat
- * panel treat it, for a message from a Claude Code, a Codex and another OpenCode conversation alike.
+ * panel treat it.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -40,7 +40,7 @@ function run(events) {
 }
 
 for (const [who, from] of SENDERS) {
-  test(`a message from ${who} is a user item naming its sender, without the first line, and its turn is marked as started by the message`, () => {
+  test(`a message from ${who} is a user item naming its sender, without the first line`, () => {
     const s = run([
       { type: 'turnStart', turnId: 't1' },
       { type: 'userMessage', text: message(from, 'Please run the tests.\nThen report.') },
@@ -109,7 +109,7 @@ test("the outline puts the sender's title before a message from another conversa
   assert.deepEqual(rows.map((r) => r.sender), [undefined, 'Docs pass', CX]);
 });
 
-test("the label in English and Chinese, and a supervisor's, which says the message is not the user's", () => {
+test("the label in English and Chinese", () => {
   assert.deepEqual(P.senderWords('en', 'Release work', false), { pre: 'Message from ', post: '', name: 'Release work', full: 'Message from Release work',
     tip: "Click to open the sender's conversation." });
   assert.equal(P.senderWords('zh', 'Release work', false).full, '来自 Release work 的消息');
@@ -160,7 +160,7 @@ function setup(opts = {}) {
   return { panel, chat, conversation, setKeys: (k) => { keys = k; for (const fn of [...moved]) fn(); } };
 }
 
-test("the page learns this conversation's supervisors when it loads and when they change, once for each change", async () => {
+test("the page learns this conversation's supervisors when it loads and once for each change", async () => {
   const { panel, chat, setKeys } = setup({ keys: [`claude-code:${CC}`] });
   try {
     panel.fromPage({ type: 'ready' });

@@ -535,9 +535,9 @@ function start(context, log, gate, channel) {
   }
 
   /*
-   * A message from another conversation for conversation `id` when it runs tools without asking: it goes into the
-   * message box of its chat tab here, unsent, without bringing the tab forward or taking the focus. A box that already
-   * holds text is left alone: the chat recognizes the message's first line only at the top of the box.
+   * Puts a message from another conversation in the message box of `id`'s chat tab here, without sending it,
+   * bringing the tab forward or taking the focus. A box that already holds text is left alone: the chat recognizes the
+   * message's first line only at the top of the box.
    */
   async function draftMessage(id, text, deadline) {
     const chat = [...chats].find((c) => !c.disposed && c.conversation && c.conversation.id === id) || null;

@@ -581,7 +581,7 @@ ${hl}<script src="${media('kit.js')}"></script>
   }
 
   /* The supervisors of this conversation as `<sourceId>:<sessionId>` keys, for a message one of them sent through
-     Agent Plus ('supervisors' { keys }); sent when the page loads and when they change. */
+     Agent Plus. */
   postSupervisors() {
     if (!this.ready || this.disposed) return;
     let keys = [];
