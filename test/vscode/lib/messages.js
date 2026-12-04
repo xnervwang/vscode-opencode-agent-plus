@@ -16,9 +16,9 @@
  * each stand-in sends Fix CI one by writing a request into Agent Plus's request folder, the way the shared messaging.py
  * does. Fix CI's page draws each as a message from its sender, not the user's: a grey row with a bar in the sender's
  * title colour (grey with none, purple for its supervisor) and a label whose title opens the sender's conversation. The
- * pictures are taken in English and Chinese, in the dark and the light theme. The turns they start are not the user's,
+ * pictures are taken in English and Chinese, in the dark and the light theme. The turns these messages start are not the user's,
  * and lastUserAt stays at the user's own last message. With opencodeAgentPlus.opencode.askPermissions off, tools run
- * without asking, so the next message only goes into the message box. Each pair keeps its own count.
+ * without asking, so the next message only goes into the message box.
  */
 const fs = require('fs');
 const path = require('path');

@@ -86,7 +86,7 @@ function fakeCtx() {
   return { ctx, hooks, tool };
 }
 
-test("the two tools are in the set while Agent Plus takes messages on this machine, and message_conversation's description is the messages skill", async () => {
+test("the two tools are offered while Agent Plus takes messages on this machine, and message_conversation's description is the messages skill", async () => {
   makeEnv();
   const f = fakeCtx();
   const stop = await plugin.setup(f.ctx);
