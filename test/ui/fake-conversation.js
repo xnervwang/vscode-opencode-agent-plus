@@ -14,7 +14,7 @@
  *   a 'question' event       pauses until respondQuestion(requestId, answer), then emits questionSettled
  *   a function               called with the answers to this conversation's requests, by request id (a
  *                            permission's decision, a question's answer, null when the turn was stopped); the step or
- *                            array of steps it returns, if any, plays in its place
+ *                            array of steps it returns, or resolves to when it returns a Promise, plays in its place
  * turnStart, userMessage and turnEnd ('endTurn') are added around each turn unless the turn emits them itself. The
  * turnStart added gets the fields opts.turnStart() returns at that moment, the userMessage an id from opts.messageId().
  * When the script runs out, a send plays `fallback` (by default one short text reply); script(steps) puts a turn of
@@ -174,7 +174,9 @@ function createFakeConversation(opts = {}) {
       const step = todo.shift();
       if (!step) continue;
       if (typeof step === 'function') {
-        const more = step(answered);
+        /* A step may wait for something, as a tool waits for its answer, by returning a Promise of the steps after it. */
+        let more = step(answered);
+        if (more && typeof more.then === 'function') more = await more;
         if (more) todo.unshift(...(Array.isArray(more) ? more : [more]));
         continue;
       }

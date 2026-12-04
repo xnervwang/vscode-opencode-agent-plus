@@ -40,7 +40,10 @@
  * With an Agent Plus that keeps temporary conversations, one started from the New bar's hourglass has the hourglass on
  * its tab, stays out of that list, and is deleted from the notification that comes when its tab closes
  * (lib/temporary.js). A chat page whose script is missing when it opens is built again and works once the file is back
- * (lib/page-rebuild.js). With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @
+ * (lib/page-rebuild.js). On the fake backend, one of this extension's conversations messages another with the plugin's
+ * message_conversation tool, stand-ins for Claude Code Plus's and Codex Plus's conversations message it too, and the
+ * page draws each as a message from its sender, held in the message box once OpenCode's own rules run tools unasked
+ * (lib/messages.js). With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @
  * lists, question forms and compaction line show only what it offers, and its tab offers Fork but not Rename. The
  * plugin writes what it does to <out>/plugin.jsonl (OPENCODE_AGENT_PLUS_PLAN_LOG).
  * After its own steps, the fake run also goes through the OpenCode 2 steps: with OPENCODE_AGENT_PLUS_FAKE_DEMO=1 the fake
@@ -2394,6 +2397,7 @@ async function main() {
     if (!real && step('unwatched-wait')) await require('./lib/unwatched').run({ page, call, ext, check, until, sleep, frameWith, folder: p.folder, root, plans: plansDir });
     if (step('temp-conversation')) await require('./lib/temporary').run({ page, call, ext, check, shot, until, sleep });
     if (step('page-rebuild')) await require('./lib/page-rebuild').run({ page, call, ext, check, shot, until, sleep, exts: p.exts, logs: path.join(p.user, 'logs') });
+    if (!real && step('messages')) await require('./lib/messages').run({ page, call, ext, check, shot, until, sleep, frameWith, front, folder: p.folder, home: p.agentHome });
   } catch (e) {
     check(false, 'the window steps ran to their end', (e && e.stack) || String(e));
     try { await shot('99-failure', { expect: 'The window as it was when the run failed.', note: String(e && e.message) }); } catch (_) { /* no window */ }

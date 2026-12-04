@@ -17,14 +17,16 @@
  * pixel, a file by its text). Prompts that test/vscode/run.js would send to a real model get scripted answers like
  * a model's (PROMPTS below): a turn may write files in the folder, start a subagent, move a
  * command to the background, ask a question, or start a turn of its own when its background work ends.
- * A message a supervisor sent for the user (its first line names the supervisor) is answered by the prompt on its last
- * line, or else with a short reply of its own, never with the script's next turn.
+ * A message a supervisor sent for the user (its first line names the supervisor), and one another conversation sent
+ * through Agent Plus (its first line names the sender), is answered by the prompt on its last line, or else with a short
+ * reply of its own, never with the script's next turn.
  */
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const { createFakeConversation, demoTurns, streamText } = require(path.join(__dirname, '..', 'ui', 'fake-conversation.js'));
+const messageLine = require(path.join(__dirname, '..', '..', 'src', 'shared', 'message-line.js'));
 
 const MODELS = [
   { id: 'fake/fake-small', invokeId: 'fake-small', providerId: 'fake', name: 'Fake Small', vendor: 'Test', contextWindow: 32000, maxOutputTokens: 4096, known: false },
@@ -219,11 +221,48 @@ const capital = (w) => (w ? w[0].toUpperCase() + w.slice(1) : w);
 const readText = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch (_) { return null; } };
 
 /*
- * The prompts test/vscode/run.js sends, with the turn a model would answer each with. `t` gives a session's folder
- * (cwd), its picked options (option(id)), a fresh id for a tool call or request (id(kind)), a write that rewinding can
- * undo (write(file, text)), a subagent session (child(title)) and a turn of the agent's own after `ms` (later(ms, steps)).
+ * What the plugin's message_conversation tool returns for `asked` ({ kind, session, to, text }): the plugin's own
+ * message-tool.py among its scripts, run with the Python the extension found (launcher.json there), as the plugin runs
+ * it. The script writes Agent Plus's request and waits for its answer.
+ */
+function messageTool(asked) {
+  const hooks = path.join(process.env.OPENCODE_AGENT_PLUS_HOME || '', 'opencode-plugin', 'agent-work-plan', 'hooks');
+  let words = ['python3'];
+  try {
+    const w = JSON.parse(fs.readFileSync(path.join(hooks, 'launcher.json'), 'utf8')).row;
+    if (Array.isArray(w) && w.length && w.every((x) => typeof x === 'string' && x)) words = w;
+  } catch (_) { /* python3 */ }
+  return new Promise((resolve) => {
+    let out = '';
+    let child;
+    try {
+      child = require('child_process').spawn(words[0], [...words.slice(1), path.join(hooks, 'message-tool.py')],
+        { env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONDONTWRITEBYTECODE: '1' }, windowsHide: true });
+    } catch (e) { resolve(`Not sent: ${e.message}`); return; }
+    child.stdout.on('data', (d) => { out += d; });
+    child.on('error', (e) => resolve(`Not sent: ${e.message}`));
+    child.on('close', () => resolve(out.trim() || 'Not sent: the message script printed nothing.'));
+    child.stdin.end(JSON.stringify(asked));
+  });
+}
+
+/*
+ * The prompts test/vscode/run.js sends, with the turn a model would answer each with. `t` gives a session's id
+ * (session) and folder (cwd), its picked options (option(id)), a fresh id for a tool call or request (id(kind)), a write
+ * that rewinding can undo (write(file, text)), a subagent session (child(title)) and a turn of the agent's own after
+ * `ms` (later(ms, steps)).
  */
 const PROMPTS = [
+  /* The plugin's message_conversation tool: the call, as the window hears of it, then what the plugin's script says. */
+  [/^Use the message_conversation tool to send ([A-Za-z0-9._-]+:\S+) this message: ([\s\S]+)$/, (m, t) => {
+    const call = t.id('msg');
+    const input = { to: m[1], text: m[2] };
+    return [
+      { type: 'toolCall', id: call, name: 'message_conversation', input },
+      () => messageTool({ kind: 'send', session: t.session, ...input }).then((said) => [
+        { type: 'toolResult', id: call, content: said, isError: !/^Sent:/.test(said) }, ...streamText(/^Sent:/.test(said) ? 'Sent.' : 'It was not sent.', 12)]),
+    ];
+  }],
   [/^Retry once, then reply with only the word (\w+)\.$/, (m) => [
     { type: 'retry', attempt: 2, waitMs: 4000, error: { kind: 'throttled', message: 'Too many requests (fake backend)' } },
     { wait: 2500 },
@@ -377,6 +416,7 @@ function createOpenCode() {
     let current = '';
     let seq = 0;
     const t = {
+      session: saved.id,
       cwd: saved.cwd,
       option: (id) => picked[id] || '',
       id: (kind) => `ci-${kind}-${++seq}`,
@@ -408,12 +448,14 @@ function createOpenCode() {
       const got = received(extra);
       if (got.attachments.length) return [{ type: 'userMessage', text, attachments: got.attachments, messageId: messageId() }, ...streamText(got.lines.join('\n'), 16)];
       const from = /^\s*Sent by the (?:supervisor|steward) [^\n]* for the user:[ \t]*\r?\n([\s\S]*)$/i.exec(text);
-      const asked = from ? (from[1].trim().split(/\r?\n/).pop() || '').trim() : text.trim();
+      const peer = from ? null : messageLine.messageFrom(text);
+      const body = from ? from[1] : peer ? peer.body : null;
+      const asked = body !== null ? (body.trim().split(/\r?\n/).pop() || '').trim() : text.trim();
       for (const [re, make] of PROMPTS) {
         const m = re.exec(asked);
         if (m) return make(m, t);
       }
-      return from ? streamText('Noted; on it.', 12) : null;
+      return body !== null ? streamText('Noted; on it.', 12) : null;
     };
     Object.assign(c, {
       id: saved.id, cwd: saved.cwd, title: saved.title, status: 'idle', waitingTool: '', lastUserAt: saved.lastUserAt, lastReplyAt: saved.lastReplyAt,
