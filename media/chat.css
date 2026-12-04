@@ -56,7 +56,9 @@ button.primary {
 button.primary:hover {
   background: var(--vscode-button-hoverBackground);
 }
+/* A theme can give a secondary button no fill and draw it by its border alone, as Dark Modern does. */
 button.secondary {
+  border: 1px solid var(--vscode-button-border, transparent);
   background: var(--vscode-button-secondaryBackground);
   color: var(--vscode-button-secondaryForeground);
 }
