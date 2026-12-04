@@ -1266,7 +1266,8 @@
       case 'permission': {
         const req = item.request || {};
         const decided = !!item.decision;
-        entry.time.textContent = stamp(item.at);
+        if (decided) stampIn(entry.time, item);
+        else entry.time.textContent = stamp(item.at);
         const from = el('span', 'from-sub');
         fromSubagent(from, item.subagent);
         const lines = P.requestLines(req, decided);

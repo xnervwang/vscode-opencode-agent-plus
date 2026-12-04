@@ -412,6 +412,11 @@ body.vscode-high-contrast-light .msg.user.peer.peer-sup, body.vscode-high-contra
   border-color: transparent;
   border-left-color: var(--peer-bar, var(--vscode-descriptionForeground));
 }
+/* The pinned copy floats over the log, so its see-through fill goes over the page's background and the rows
+   scrolling under it do not show through. */
+#pinned.peer {
+  background: linear-gradient(var(--peer-bg), var(--peer-bg)), var(--page-bg);
+}
 body.vscode-high-contrast .msg.user.peer .user-box, body.vscode-high-contrast #pinned.peer,
 body.vscode-high-contrast-light .msg.user.peer .user-box, body.vscode-high-contrast-light #pinned.peer {
   border-color: var(--vscode-contrastBorder, var(--vscode-descriptionForeground));
