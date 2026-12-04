@@ -11,14 +11,14 @@
  * supervises this extension's conversations. The Codex one has only Agent Plus's channel and a conversation,
  * "Docs pass", with no colour.
  *
- * Parser fix sends Fix CI a message with the plugin's message_conversation tool: the fake backend plays the call and runs
- * the plugin's own message-tool.py, and Agent Plus confirms the call with this extension before it delivers. Then each
- * stand-in sends Fix CI one, written in Agent Plus's request folder as the shared messaging.py writes it. Fix CI's page
- * draws each as a message from its sender, not the user's: a grey row with a bar in the sender's title colour (grey with
- * none, purple for its supervisor) and a label whose title opens the sender's conversation. The pictures are taken in
- * English and Chinese, in the dark and the light theme. The turns they start are not the user's, and lastUserAt stays
- * at the user's own last message. With opencodeAgentPlus.opencode.askPermissions off, tools run without asking, so the
- * next message only goes into the message box. Each pair keeps its own count.
+ * Parser fix sends Fix CI a message with the plugin's message_conversation tool: the fake backend plays the call and
+ * runs the plugin's own message-tool.py, and Agent Plus confirms the call with this extension before it delivers. Then
+ * each stand-in sends Fix CI one by writing a request into Agent Plus's request folder, the way the shared messaging.py
+ * does. Fix CI's page draws each as a message from its sender, not the user's: a grey row with a bar in the sender's
+ * title colour (grey with none, purple for its supervisor) and a label whose title opens the sender's conversation. The
+ * pictures are taken in English and Chinese, in the dark and the light theme. The turns they start are not the user's,
+ * and lastUserAt stays at the user's own last message. With opencodeAgentPlus.opencode.askPermissions off, tools run
+ * without asking, so the next message only goes into the message box. Each pair keeps its own count.
  */
 const fs = require('fs');
 const path = require('path');

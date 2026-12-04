@@ -192,7 +192,7 @@ test('the list from an OpenCode conversation names all three, each reached on Ag
   assert.ok(!said.includes('SendMessage'), 'OpenCode cannot send on Claude Code\'s own channel');
 });
 
-test('each pair keeps its own count: three pairs at one each, then a second message adds only to its pair, in either direction', { skip: NO_PYTHON }, async (t) => {
+test('each pair keeps its own count, whichever way its messages go', { skip: NO_PYTHON }, async (t) => {
   const m = await machine(t);
   await m.sendFromHere(A, KEYS.cc, 'one');
   await m.sendFromHere(A, KEYS.codex, 'two');
@@ -238,7 +238,7 @@ test('OpenCode to OpenCode, the other way: B\'s message reaches A through the pl
   assert.equal((await m.oc.source.listConversations()).find((c) => c.sessionId === A).lastTurnByUser, false);
 });
 
-test('in an OpenCode conversation whose tools run unasked, a message from Claude Code only goes into its box, and the sender is told it waits there', { skip: NO_CORE }, async (t) => {
+test('in an OpenCode conversation that runs tools without asking, a message from Claude Code only goes into its box, and the sender is told it waits there', { skip: NO_CORE }, async (t) => {
   const m = await machine(t, { bypass: true });
   const sentBefore = m.convs[A].sent.length;
   const got = await m.sendFromThere(KEYS.cc, KEYS.a, 'Merge it.');
