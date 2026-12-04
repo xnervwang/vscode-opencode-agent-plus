@@ -355,8 +355,8 @@ function start(context, log, gate, channel) {
   }));
 
   /* For the badge on a supervisor's message: its language setting (opencodeAgentPlus.supervisorBadgeLanguage), and
-     opening the supervisor's conversation. of() and onDidChange() give the supervisors of a conversation, for drawing
-     a message one of them sent; they are followed once createStewards() below has run. */
+     opening the supervisor's conversation. of() and onDidChange() give a conversation's supervisors, for drawing a
+     message one of them sent; both work once createStewards() below has run. */
   let supervisorsOf = () => [];
   const supervisorsMoved = new Set();
   const supervisor = {
@@ -550,10 +550,10 @@ function start(context, log, gate, channel) {
   }
 
   /*
-   * Whether this window's conversations run tools without asking, for a message from another conversation. They ask
-   * first only under this extension's rules (opencodeAgentPlus.opencode.askPermissions, src/opencode/server.js
-   * asksFirst); Edit automatically still counts as asking, since it allows only edits in the project folder and asks
-   * before commands. OpenCode's own policy is not read here, and its built-in build agent runs tools unasked.
+   * Whether this window's conversations run tools without asking. They ask first only under this extension's rules
+   * (opencodeAgentPlus.opencode.askPermissions, src/opencode/server.js asksFirst); Edit automatically still counts as
+   * asking, since it allows only edits in the project folder and asks before commands. OpenCode's own policy is not
+   * read here, and its built-in build agent runs tools unasked.
    */
   const runsUnasked = () => {
     const o = settings.options();

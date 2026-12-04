@@ -187,7 +187,7 @@ function realTool(asked, answer) {
 }
 
 for (const [who, key, title] of TARGETS) {
-  test(`message_conversation to ${who}: the request names this conversation as the sender and holds the text as typed, and the model is told it was sent`,
+  test(`message_conversation to ${who}: the request carries this conversation as the sender and the text as typed, and the tool reports it sent`,
     { skip: !python && 'no Python 3' }, async () => {
       const text = 'Please rebase onto main.\n\nThanks.';
       const { said, request } = await realTool({ kind: 'send', session: SID, to: key, text },

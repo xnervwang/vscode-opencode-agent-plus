@@ -123,7 +123,7 @@ test("madeRequest confirms a request only when the conversation's own call had t
   assert.equal(await c.madeRequest(OC, 'send', 'Please rebase.', { to: `codex:${CX}`, at: at() }), true, 'the call was not used up by the refusals');
 });
 
-test('one call confirms one request, a list is never asked about, and a conversation not open here is refused at once', async () => {
+test('each call confirms only one request, a list needs no confirmation, and a conversation not open here is refused at once', async () => {
   const { c, call, at } = checks();
   call(`opencode-plus:${OC2}`, 'Done.');
   assert.equal(await c.madeRequest(OC, 'send', 'Done.', { to: `opencode-plus:${OC2}`, at: at() }), true);
@@ -166,7 +166,7 @@ for (const [who, from] of SENDERS) {
   });
 }
 
-test('where tools run unasked, a message only goes into the message box and the answer is drafted; the user\'s own text still goes in', async () => {
+test('where tools run without asking, a message only goes into the message box and the answer is drafted; the user\'s own text still goes in', async () => {
   const { source: s, conv, drafts } = await source({ messages: { bypasses: () => true } });
   const text = message(SENDERS[0][1], 'Push the tag now.');
   assert.deepEqual(await s.deliverAnswer(OC, text, { deliveryId: 'x1' }), { outcome: 'drafted' });
@@ -208,7 +208,7 @@ test("OpenCode asks before it runs tools only under this extension's rules, whic
     "the environment setting's own rules, in OpenCode 2's form");
   assert.equal(server.asksFirst({ permissions: true, env: {}, baseEnv: { OPENCODE_CONFIG_CONTENT: JSON.stringify({ model: 'x' }) } }), true);
   assert.equal(server.asksFirst({ permissions: true, env: {}, baseEnv: { OPENCODE_CONFIG_CONTENT: 'not json' } }), true, 'an unreadable one is replaced by ours');
-  /* The same answer as the configuration OpenCode is started with. */
+  /* asksFirst() agrees with the configuration OpenCode is started with. */
   for (const env of [{}, { OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: { edit: 'allow' } }) }]) {
     const launched = JSON.parse(server.acpLaunch({ bin: 'opencode', version: { major: 1 }, env, baseEnv: base, password: 'p' }).env.OPENCODE_CONFIG_CONTENT || '{}');
     const ours = JSON.stringify(launched.permission) === JSON.stringify(server.permissionConfig(1).permission);
