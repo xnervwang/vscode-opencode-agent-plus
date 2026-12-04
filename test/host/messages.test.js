@@ -135,7 +135,7 @@ test('one call confirms one request, a list is never asked about, and a conversa
   assert.ok(Date.now() - started < 200, 'without waiting');
 });
 
-test('madeRequest waits for a call that the window hears of just after the request, and takes a prefixed tool name', async () => {
+test('madeRequest waits for a call that reaches the window just after the request, and takes a prefixed tool name', async () => {
   const { c, call, at } = checks();
   const asked = c.madeRequest(OC, 'send', 'Look at the log.', { to: `claude-code:${CC}`, at: at() });
   setTimeout(() => call(`claude-code:${CC}`, 'Look at the log.', 'agent-work-plan_message_conversation'), 60);

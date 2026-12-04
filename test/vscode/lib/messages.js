@@ -77,7 +77,7 @@ async function run(t) {
   const source = await ext('const s = api.test.source; return { features: s.features, messaging: s.messaging, made: typeof s.madeRequest };');
   check(!!core && core.features.includes('messages'), "Agent Plus takes messages between conversations (its features list 'messages')", core);
   check(!!source && source.features.includes('messages') && source.messaging.generic === true && source.messaging.channels.length === 0 && source.made === 'function',
-    "this extension's source takes part on Agent Plus's channel only and confirms requests with madeRequest", source);
+    "this extension's source uses only Agent Plus's channel and confirms requests with madeRequest", source);
   if (!core || !core.features.includes('messages')) return;
   const home = await call('return process.env.AGENT_WORK_PLAN_HOME || require("path").join(require("os").homedir(), ".agent-work-plan");');
   const mail = path.join(home, 'messages');
@@ -182,7 +182,7 @@ async function run(t) {
   check(!!rc && rc.label === 'Message from Release work' && rc.source === 'claude-code' && rc.session === CC && rc.bar === l.red,
     "Release work's message has its label and a bar in its red title colour from Agent Plus's session list", rc && { label: rc.label, bar: rc.bar, red: l.red });
   check(!!rx && rx.label === 'Message from Docs pass' && rx.source === 'codex' && rx.session === CX && rx.bar === l.grey,
-    "Docs pass's message, from Codex, has its label and a grey bar, as Docs pass has no title colour", rx && { label: rx.label, bar: rx.bar });
+    "Docs pass's message, from Codex, has its label and a grey bar", rx && { label: rx.label, bar: rx.bar });
   check(!!rl && rl.sup && rl.label === 'Message from supervisor Fleet lead · not from you' && rl.bar === 'rgb(192, 132, 252)',
     "the supervisor's message has the purple bar and a label ending in 'not from you'", rl && { label: rl.label, bar: rl.bar });
   const afterAll = await listed(Y);
@@ -197,14 +197,14 @@ async function run(t) {
   check(!!zh && zh.rows[0].label === '来自 Parser fix 的消息' && zh.rows[1].label === '来自 Release work 的消息' && zh.rows[3].label === '主管 Fleet lead 发来的消息 · 不是你的话',
     'with the badge language set to chinese, every label is Chinese and the titles stay as they are', zh && zh.rows.map((r) => r.label));
   await picture('mc2-messages-chinese-dark', { features: ['message from another conversation', 'badge language'],
-    expect: 'The same four messages in Fix CI with their grey, red, grey and purple bars, now labelled "来自 Parser fix 的消息", "来自 Release work 的消息", "来自 Docs pass 的消息" and "主管 Fleet lead 发来的消息 · 不是你的话", the conversation titles in the link colour. The words of the messages are unchanged.' });
+    expect: 'The same four messages in Fix CI, now labelled "来自 Parser fix 的消息", "来自 Release work 的消息", "来自 Docs pass 的消息" and "主管 Fleet lead 发来的消息 · 不是你的话", the conversation titles in the link colour. The words of the messages are unchanged.' });
   await setting('opencodeAgentPlus', BADGE, undefined);
   await theme(LIGHT);
   const light = await until(async () => { const x = await look(yf); return x.light && x.rows.length >= 4 && x.rows[3].bar === 'rgb(124, 58, 237)' ? x : null; }, 15000);
   check(!!light && light.rows.every((r) => r.fill === 'rgba(0, 0, 0, 0.05)') && light.rows[1].bar === light.red && light.rows[0].bar === light.grey,
     "in the light theme the fill is a fainter grey, the bars keep their colours and the supervisor's is a deeper purple", light && light.rows.map((r) => [r.bar, r.fill]));
   await picture('mc3-messages-light', { features: ['message from another conversation', 'light theme'],
-    expect: 'The light theme: the four messages on a very faint grey background, the first and third with a grey bar, the second with a red one, the last with a deeper purple one, each label in grey with the conversation title in the link colour, every word readable.' });
+    expect: 'The light theme: the four messages on a very faint grey background, their bars in the same colours except the last, a deeper purple, each label in grey with the conversation title in the link colour, every word readable.' });
   await theme(DARK);
   await sleep(1000);
 
@@ -225,7 +225,7 @@ async function run(t) {
     expect: 'Fix CI with its four messages from other conversations as before, scrolled up a little, and the message box at the bottom holding the message from Release work: its first line "Message from \\"Release work\\" (claude-code:7a1d0c2e-1111-4a8b-9c41-2a6d8e0f1b01), not from the user:", which may wrap onto a second line, then "Merge the branch now." on a line of its own. The send button is lit; no turn is running and no new message has been added to the log.' });
   const refused = await request('claude-code', CC, 'And tag it.');
   check(!!refused && refused.outcome === 'notReceived' && /message box already has text/.test(refused.reason || '') && refused.count === 2,
-    'one more while the box holds it is refused with the reason, and not counted', refused);
+    'a second message while the box holds the first is refused with a reason and not counted', refused);
   await yf.press('#input', 'Enter');
   const sent = await rowsSettle(yf, 5);
   const r5 = sent && sent.rows[4];

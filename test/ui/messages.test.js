@@ -4,11 +4,8 @@
 
 'use strict';
 /*
- * A message another conversation sent through Agent Plus, in the chat tab: the view model reads its sender from the
- * whole first line (from a Claude Code, a Codex and another OpenCode conversation alike), the queue and the outline
- * name the sender, a turn started only by such a message ends without a chime, the label's words in English and Chinese
- * and for a supervisor, the colours in the page's style, the title colour kept in the conversations list, and the
- * chat panel's message box held for the user and list of supervisors.
+ * A message another conversation sent through Agent Plus, in the chat tab: how the view model, the page and the chat
+ * panel treat it, for a message from a Claude Code, a Codex and another OpenCode conversation alike.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -43,7 +40,7 @@ function run(events) {
 }
 
 for (const [who, from] of SENDERS) {
-  test(`a message from ${who} is a user item naming its sender, without the first line, and its turn is marked as the message's`, () => {
+  test(`a message from ${who} is a user item naming its sender, without the first line, and its turn is marked as started by the message`, () => {
     const s = run([
       { type: 'turnStart', turnId: 't1' },
       { type: 'userMessage', text: message(from, 'Please run the tests.\nThen report.') },
@@ -99,7 +96,7 @@ test('a message queued during a turn names its sender and leaves the queue when 
   assert.equal(C.queuedText({ text: 'Check the logs.' }), 'Check the logs.');
 });
 
-test("a turn started only by another conversation's message ends without a chime, though a request in it still chimes; the user's turns chime as before", () => {
+test("a turn started only by another conversation's message ends without a chime, though a request in it still chimes", () => {
   assert.equal(C.chimeKind({ status: 'working', pending: 0 }, { status: 'idle', pending: 0, byMessage: true }), null);
   assert.equal(C.chimeKind({ status: 'working', pending: 0 }, { status: 'working', pending: 1, waitingFor: 'permission', byMessage: true }), 'permission');
   assert.equal(C.chimeKind({ status: 'working', pending: 0 }, { status: 'idle', pending: 0, byMessage: false }), 'done');
@@ -112,9 +109,9 @@ test("the outline puts the sender's title before a message from another conversa
   assert.deepEqual(rows.map((r) => r.sender), [undefined, 'Docs pass', CX]);
 });
 
-test("the label's words: Message from <title>, and a supervisor's, which says it is not the user's, in English and in Chinese", () => {
+test("the label in English and Chinese, and a supervisor's, which says the message is not the user's", () => {
   assert.deepEqual(P.senderWords('en', 'Release work', false), { pre: 'Message from ', post: '', name: 'Release work', full: 'Message from Release work',
-    tip: 'Click to open the conversation that sent this message.' });
+    tip: "Click to open the sender's conversation." });
   assert.equal(P.senderWords('zh', 'Release work', false).full, '来自 Release work 的消息');
   assert.equal(P.senderWords('en', 'Fleet lead', true).full, 'Message from supervisor Fleet lead · not from you');
   assert.equal(P.senderWords('zh', 'Fleet lead', true).full, '主管 Fleet lead 发来的消息 · 不是你的话');
@@ -179,7 +176,7 @@ test("the page learns this conversation's supervisors when it loads and when the
   } finally { chat.dispose(); }
 });
 
-test("a message held for the user goes into the page's box without taking the focus, and the page answers drafted, busy when the box has text, or nothing in time", async () => {
+test("a message held for the user goes into the page's box without taking the focus", async () => {
   const { panel, chat } = setup();
   try {
     panel.fromPage({ type: 'ready' });

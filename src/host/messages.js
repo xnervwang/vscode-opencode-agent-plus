@@ -6,12 +6,12 @@
 /*
  * Messages between conversations (Agent Plus docs/protocol.md, "Messages between conversations"), on this extension's
  * side of sending. A conversation sends with the plugin's message_conversation tool, which has the shared messaging.py
- * write Agent Plus's request. The window that takes the request asks this source, through madeRequest(), whether the
+ * write Agent Plus's request. Before it sends, Agent Plus asks this source through madeRequest() whether the
  * conversation made that call, so that no other process on the machine can send in its name.
  *
  * This watches each conversation open in this window for the tool's calls, as src/host/retitle.js watches set_title's,
  * and confirms a request to send only when that conversation's own events hold a call with the same `to` and the same
- * text, made around the time the request was written (CALL_BEFORE_MS, CALL_AFTER_MS). Each call confirms one request.
+ * text, made around the time the request was written. Each call confirms one request.
  * A request from a conversation not open here is refused at once, since this window sees none of its calls.
  *
  * No editor API here.
@@ -26,7 +26,7 @@ const CALL_AFTER_MS = 8000;
 /* How long madeRequest() waits for the call: under the 10 seconds Agent Plus allows. */
 const CONFIRM_MS = 8000;
 const POLL_MS = 200;
-/* Calls kept per conversation, the newest. */
+/* How many of a conversation's latest calls are kept. */
 const KEPT = 16;
 
 /*
@@ -51,7 +51,7 @@ function createMessageChecks(deps = {}) {
     calls.set(id, list.slice(-KEPT));
   }
 
-  /* Watches `conversation` for the tool's calls until the returned function is called. The stored history is not read:
+  /* Watches `conversation` for the tool's calls; the function it returns stops that. The stored history is not read:
      a call in it belongs to an earlier request, which has had its answer. */
   function track(id, conversation) {
     const take = (ev) => {
@@ -64,7 +64,6 @@ function createMessageChecks(deps = {}) {
     return () => { try { if (typeof off === 'function') off(); else if (off && off.dispose) off.dispose(); } catch (_) { /* gone */ } };
   }
 
-  /* The index of a call in `id` that confirms this request, or -1. */
   function find(id, to, text, at) {
     const list = calls.get(id) || [];
     return list.findIndex((c) => c.to === to && c.text === text && (!at || (c.at >= at - CALL_BEFORE_MS && c.at <= at + CALL_AFTER_MS)));

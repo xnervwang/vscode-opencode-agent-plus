@@ -49,7 +49,7 @@ const SEND = 'claude-code-send-message';
 const KEYS = { cc: `claude-code:${CC}`, codex: `codex:${CX}`, a: `opencode-plus:${A}`, b: `opencode-plus:${B}` };
 const settle = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/* A stand-in for the backend's conversation: send(text) plays a turn with that message; call() reports a tool call. */
+/* A stand-in for the backend's conversation; call() reports a tool call. */
 function conversation() {
   const listeners = new Set();
   let t = 1000;
@@ -70,7 +70,7 @@ function conversation() {
   return c;
 }
 
-/* A stand-in source of another agent's extension, receiving on Agent Plus's channel as its source would. */
+/* A stand-in for another agent extension's source, receiving on Agent Plus's channel. */
 function standIn(id, label, channels) {
   const got = [];
   return {
@@ -95,7 +95,6 @@ async function machine(t, { bypass = false } = {}) {
   const manager = createSessionManager({ makeConversation: ({ id }) => convs[id], info: (id) => ({ title: titles[id], cwd: '/w', status: 'idle' }), isLooking: () => false });
   const checks = createMessageChecks({ isOpen: (id) => manager.has(id), confirmMs: 3000, pollMs: 25 });
   for (const id of [A, B]) { await manager.open(id); checks.track(id, convs[id]); }
-  /* The user has written once in each. */
   convs[A].send('Look at the failing job.');
   convs[B].send('Fix the parser.');
   const drafts = [];
@@ -158,7 +157,7 @@ const line = (title, key) => `Message from "${title}" (${key}), not from the use
 
 /* ---------- sending from an OpenCode conversation ---------- */
 
-test('OpenCode to Claude Code goes on Agent Plus\'s channel, as OpenCode has no SendMessage, and the first line names the sender', { skip: NO_PYTHON }, async (t) => {
+test('OpenCode to Claude Code goes on Agent Plus\'s channel, and the first line names the sender', { skip: NO_PYTHON }, async (t) => {
   const m = await machine(t);
   const said = await m.sendFromHere(A, KEYS.cc, 'The CI fix is on the branch.');
   assert.deepEqual(m.cc.got, [{ sessionId: CC, text: `${line('Fix CI', KEYS.a)}\nThe CI fix is on the branch.` }]);

@@ -637,7 +637,7 @@ ${hl}<script src="${media('kit.js')}"></script>
   }
 
   /* Resolves to 'drafted', 'busy' when the box already holds text, false when the page did not take it, or null when
-     it does not answer within `ms` ('draftMessage' { id, text } out, 'messageDrafted' { id, ok, busy } back). */
+     it does not answer within `ms`. */
   draftMessage(text, ms) {
     if (this.disposed || typeof text !== 'string' || !text) return Promise.resolve(false);
     const id = `m${++this.prefillSeq}`;

@@ -46,9 +46,8 @@
  *
  * Replies link the other conversations they mention by title or id (agentPlusKit's mentions); a click opens one.
  * A supervisor's message has a purple bar and background, and the sentences the supervisor added of its own are a
- * shade lighter. A message another conversation sent through Agent Plus is a row of its own on a grey fill, with a bar
- * in the sender's title colour (grey when it has none, purple when the sender supervises this conversation) and a
- * label naming the sender, whose title opens that conversation.
+ * shade lighter. A message another conversation sent through Agent Plus is a row of its own on a grey fill, with a
+ * coloured bar and a label naming the sender, whose title opens that conversation.
  * The rail on the right edge moves between the user's messages, and its middle button opens a list of them and of the
  * compaction points; a click scrolls to one. The Subagents button hides what subagents did and folds their progress,
  * but a subagent's request that still waits for the user stays. Both choices live in the page's state.
@@ -200,14 +199,13 @@
   const SENDER_COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'];
   /* The label on a message from another conversation, in `lang` (chosen as for the supervisor's badge): `pre` and
      `post` go on either side of `name`, the sender's title, which links to its conversation; `full` is the whole
-     label. With `supervisor`, the sender supervises this conversation, and the label says the message is not the
-     user's. */
+     label. With `supervisor` set, the label says the message is not the user's. */
   function senderWords(lang, title, supervisor) {
     const name = String(title || '').trim() || '?';
     const words = lang === 'zh'
-      ? (supervisor ? { pre: '主管 ', post: ' 发来的消息 · 不是你的话', tip: '点击打开主管的对话' } : { pre: '来自 ', post: ' 的消息', tip: '点击打开发来这条消息的对话' })
+      ? (supervisor ? { pre: '主管 ', post: ' 发来的消息 · 不是你的话', tip: '点击打开主管的对话' } : { pre: '来自 ', post: ' 的消息', tip: '点击打开发送方的对话' })
       : (supervisor ? { pre: 'Message from supervisor ', post: ' · not from you', tip: "Click to open the supervisor's conversation." }
-        : { pre: 'Message from ', post: '', tip: 'Click to open the conversation that sent this message.' });
+        : { pre: 'Message from ', post: '', tip: "Click to open the sender's conversation." });
     return { ...words, name, full: `${words.pre}${name}${words.post}` };
   }
 
@@ -381,7 +379,7 @@
   /* agentPlusKit's mention index, or null. */
   let convIx = null;
   let convRev = -1;
-  /* The conversations list the extension last sent, where a message's sender has its title colour. */
+  /* The conversations list the extension last sent; colorOf() finds a sender's title colour in it. */
   let convList = [];
   /* The supervisors of this conversation, as lower-case `<sourceId>:<sessionId>` keys ('supervisors'). */
   let supKeys = new Set();
@@ -1125,7 +1123,6 @@
     paintSenders();
   }
 
-  /* Whether sender `s` supervises this conversation. */
   const supervises = (s) => !!s && supKeys.has(`${s.sourceId}:${String(s.sessionId || '').toLowerCase()}`);
   /* The sender's title colour in the conversations list, or ''. */
   function colorOf(s) {
@@ -1142,7 +1139,7 @@
     if (color) node.dataset.peerColor = color; else delete node.dataset.peerColor;
   }
   /* The label above a message another conversation sent: "Message from <title>", or a supervisor's own words, in the
-     language of the supervisor's badge; the title is a link that opens the sender's conversation. */
+     language of the supervisor's badge. */
   function paintSender(entry) {
     const s = entry.item && entry.item.sender;
     if (!s) return;
