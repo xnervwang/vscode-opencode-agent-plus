@@ -256,7 +256,6 @@ function start(context, log, gate, channel) {
   /* The plugin's message_conversation calls, for Agent Plus's madeRequest(). */
   const messageChecks = createMessageChecks({ isOpen: (id) => !!manager && manager.has(id), log });
   subs.push(messageChecks);
-  /* The plugin's supervise_* calls, which madeRequest() looks up for a supervisor's requests. */
   const superviseChecks = createSuperviseChecks({ isOpen: (id) => !!manager && manager.has(id), log });
   subs.push(superviseChecks);
   const temps = temporary.createTemporary({ sourceId: ap.ID, log });

@@ -20,10 +20,11 @@
  *                   another conversation sent is delivered as any answer is, unless the conversation runs tools
  *                   without asking (deps.messages.bypasses): then it is only put in the message box, for the user to
  *                   send or not
- *   supervisors     listed with 'supervise' when `deps.supervise` is given: a conversation the user picks as a supervisor
- *                   acts with the plugin's supervise_* tools, and madeRequest() confirms the four request kinds by the
- *                   conversation's events (src/host/supervise.js). Notices and hand-offs come in through deliverAnswer as
- *                   any answer does, even where tools run without asking; only a message from another conversation is held there
+ *   supervisors     listed with 'supervise' when `deps.supervise` is given: a conversation the user picks as a
+ *                   supervisor acts with the plugin's supervise_* tools, and madeRequest() confirms the four request
+ *                   kinds by the conversation's events (src/host/supervise.js). Notices and hand-offs come in through
+ *                   deliverAnswer as any answer does, even where tools run without asking; only a message from another
+ *                   conversation is held there
  *   plans           the plugin's files (src/workplan); 'brief' is listed while the token mode lets the plugin keep one
  *   time zone       the one the chat pages report, the reader's even when this runs on a remote machine
  *   temporary       listed with the session list's features (src/host/session-source.js) while the Agent Plus attached

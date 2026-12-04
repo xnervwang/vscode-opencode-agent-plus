@@ -43,8 +43,8 @@ const POLL_MS = 200;
 /* Calls kept per conversation, the newest. */
 const KEPT = 16;
 
-/* The value a call gave parameter `name`, or `fallback` when it gave none; a value of another type than the default's
-   (a string where the default is undefined) gives undefined, which matches nothing. */
+/* The value a call gave parameter `name`, or `fallback` when it gave none. A value of the wrong type, such as a string
+   where the default is a boolean, gives undefined, which matches nothing. */
 function given(input, name, fallback) {
   const v = input[name];
   if (v === undefined || v === null) return fallback;

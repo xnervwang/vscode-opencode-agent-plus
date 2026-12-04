@@ -32,7 +32,7 @@ function conversation() {
   };
 }
 
-/* The checks with a clock the test moves, and one tracked conversation. */
+/* Sets up the checks with a clock the test moves, and tracks one conversation. */
 function setup(more = {}) {
   const clock = { at: 10 * 60 * 1000 };
   const open = new Set([OC]);

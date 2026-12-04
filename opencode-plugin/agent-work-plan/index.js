@@ -35,8 +35,8 @@
  *   supervisor   while one of this instance's sessions supervises other conversations (the user picked it in Claude
  *                Code Plus's Supervisor panel, which keeps the supervisors' table, stewards.json), the six supervise_*
  *                tools, each one run of supervise-tool.py with the shared supervising.py, peeking.py and steward.py;
- *                each turn of such a session also carries steward.py --key's list of what it looks after, and the
- *                supervisor skill (../skills/supervisor/SKILL.md) on its first turn as one, after a compaction and
+ *                each turn of such a session also carries the list steward.py --key prints of what it looks after, and
+ *                the supervisor skill (../skills/supervisor/SKILL.md) on its first turn as one, after a compaction and
  *                when the skill changed (stewards-told/<session id>.supervisor.json records the version it was given)
  *   events       session.compaction.ended runs resume-work-plan.py and the two notes again; session.usage.updated is recorded;
  *                session.execution.succeeded runs nudge-work-plan.py and keeps what it says as a synthetic message
@@ -533,7 +533,7 @@ const SUPERVISE_TOOLS = [
   },
   {
     name: 'supervise_relay', kind: 'relay',
-    description: "Pass the user's words on to a conversation you lead, where they arrive as the user's own message, or rename it. It returns whether it was done; do not call it again for the same message.",
+    description: "Pass the user's words on to a conversation you lead, where they arrive as the user's own message, or rename it. The result says whether it was done; do not call the tool again for the same message.",
     input: { type: 'object', required: ['to', 'text'], additionalProperties: false, properties: {
       to: KEY_PARAM,
       text: { type: 'string', description: 'The words to pass on; for action rename, the new title.' },
@@ -552,7 +552,7 @@ const SUPERVISE_TOOLS = [
   },
   {
     name: 'supervise_take_lead', kind: 'take-lead',
-    description: 'Take over a conversation another supervisor leads: with ask true first, to get the question to put to the user; then without it, once the user has said yes.',
+    description: 'Take over a conversation another supervisor leads. Call it with ask true first to get the question for the user, then again without ask once the user has said yes.',
     input: { type: 'object', required: ['key'], additionalProperties: false, properties: {
       key: KEY_PARAM,
       ask: { type: 'boolean' } } },
@@ -560,7 +560,7 @@ const SUPERVISE_TOOLS = [
   },
   {
     name: 'supervise_hand_over', kind: 'hand-over',
-    description: 'Hand a conversation you lead over to the supervisor the user agreed should take it, with a short note for that conversation.',
+    description: 'When a notice asks you to hand over a conversation you lead, pass its lead to the new supervisor with a short note for the conversation.',
     input: { type: 'object', required: ['key', 'text'], additionalProperties: false, properties: {
       key: KEY_PARAM,
       text: { type: 'string', description: 'A short note sent to the conversation before it moves to the other supervisor.' } } },

@@ -96,7 +96,7 @@ test("a message another supervisor sends for the user counts as the user's, whic
   }
 });
 
-test('the latest-reply file a supervisor of this conversation reads leaves notices and hand-offs out of what the user said', () => {
+test('notices and hand-offs stay out of what the user said in the latest-reply file this conversation\'s supervisor reads', () => {
   const r = createReplyState();
   r.take({ type: 'userMessage', text: 'Mine.', at: 10 });
   r.take({ type: 'text', delta: 'first' });

@@ -30,7 +30,6 @@ sys.path.insert(0, HERE)
 
 # Only these may be named: each reads one event and prints one hook answer.
 ALLOWED = ("inject-work-plan.py", "resume-work-plan.py", "tell-time-zone.py", "tell-reply-images.py", "tell-message-from.py")
-# Prints the list of a supervisor's conversations for the key given with --key, as plain text.
 STEWARD = "steward.py"
 
 

@@ -4,7 +4,7 @@
 
 'use strict';
 /*
- * What comes into a conversation as a message without being words the user typed (Agent Plus docs/protocol.md,
+ * Messages a conversation receives that the user did not type (Agent Plus docs/protocol.md,
  * "Notices and hand-offs" and "Messages between conversations"): a notice an extension sends a supervisor, a hand-off
  * a conversation passes to its supervisor, and a message another conversation sent through Agent Plus. Such a message
  * leaves lastUserAt alone, and a turn it starts ends with lastTurnByUser false unless the user also wrote during it.
@@ -17,7 +17,6 @@ const { isMessage } = require('./shared/message-line');
 /* How a notice or a hand-off begins; earlier builds wrote "Steward notice from ". */
 const NOTICE_HEADS = Object.freeze(['Supervisor notice from ', 'Steward notice from ', 'Handoff from ']);
 
-/* Whether `text`, leading white space aside, starts with one of NOTICE_HEADS. */
 function isNotice(text) {
   const t = typeof text === 'string' ? text.replace(/^\s+/, '') : '';
   return NOTICE_HEADS.some((h) => t.startsWith(h));

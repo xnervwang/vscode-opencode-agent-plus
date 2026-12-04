@@ -5,18 +5,17 @@
 'use strict';
 /*
  * An OpenCode conversation as a supervisor (Agent Plus docs/protocol.md, "Supervisors in any agent"), on the fake
- * backend. Two of this extension's conversations are open, "OpenCode lead" and "Docs pass", and Claude Code Plus's table
- * is written in the form its Supervisor panel uses. Agent Plus lists the source's
- * conversations with `supervises`.
+ * backend. Two of this extension's conversations are open, "OpenCode lead" and "Docs pass", and Claude Code Plus's
+ * table is written in the form its Supervisor panel uses. Agent Plus lists the source's conversations with
+ * `supervises`.
  *
- * OpenCode lead calls supervise_list and supervise_relay: the fake backend plays each call and runs the plugin's own
- * supervise-tool.py, which lists its conversations and writes the request through the shared Python. The test stands in for
- * the Claude Code Plus window that takes the request: Agent Plus's confirmRequest() checks with this extension that
+ * OpenCode lead calls supervise_list and supervise_relay; for each, the fake backend runs the plugin's own
+ * supervise-tool.py, which lists its conversations and writes the request through the shared Python. The test stands in
+ * for the Claude Code Plus window that takes the request: Agent Plus's confirmRequest() checks with this extension that
  * OpenCode lead made that call, and the window sends the message with deliver() under the supervisor's first line,
- * which names OpenCode lead by its opencode-plus key. Docs pass draws it as a message the supervisor sent for the user: the
- * purple bar and tint, the badge naming OpenCode lead, and a link that opens it. A request in OpenCode lead's name that
- * it did not make is not confirmed. A notice from Claude Code Plus reaches OpenCode lead as a message that is not the
- * user's.
+ * which names OpenCode lead by its opencode-plus key. Docs pass draws it as a message the supervisor sent for the user:
+ * the purple bar and tint, the badge naming OpenCode lead, and a link that opens it. A forged request in OpenCode
+ * lead's name is refused. A notice from Claude Code Plus reaches OpenCode lead as a message that is not the user's.
  */
 const fs = require('fs');
 const path = require('path');

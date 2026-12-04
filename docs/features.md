@@ -465,19 +465,19 @@ In the message outline on the right, a compass appears before each message from 
 
 You can pick your OpenCode Agent Plus conversation as the supervisor in Claude Code Plus's Supervisor panel. Tick the conversations you want it to supervise. Whether it leads or observes each one follows the rules in [Claude Code Plus Supervisors](#claude-code-plus-supervisors). It can supervise Claude Code, Codex and OpenCode Agent Plus conversations.
 
-You need OpenCode 2 with the work plan plugin, which requires Python. You also need Agent Plus with support for supervisors in any agent. You need Claude Code Plus installed on the same machine. It tracks which supervisor looks after each conversation.
+You need OpenCode 2 with the work plan plugin, which requires Python, Agent Plus with support for supervisors in any agent, and Claude Code Plus installed on the same machine. Claude Code Plus tracks which supervisor looks after each conversation.
 
-Each message to the supervisor's model includes the conversations it looks after and their current states. If nothing has changed since the previous message, one sentence says so. The supervisor guide comes with the first message your conversation receives as a supervisor, again after compaction and again when the guide changes. Both the state updates and the guide arrive whether work plans are on or off.
+Each message to the supervisor's model includes the conversations it looks after and their current states. If nothing has changed since the previous message, one sentence says so. The supervisor guide comes with the first message your conversation receives as a supervisor, again after compaction and again when the guide changes. This happens whether work plans are on or off.
 
-One OpenCode process serves all conversations in a VS Code window. While one OpenCode Agent Plus conversation supervises, the plugin offers six tools to all conversations in that window. If a conversation that isn't a supervisor calls one, the tool refuses and says why.
+One OpenCode process serves all conversations in a VS Code window, so while one of them supervises, the plugin offers the six tools to all of them. If a conversation that isn't a supervisor calls one, the tool refuses and says why.
 
 | Tool | Parameters | What it does |
 | --- | --- | --- |
 | `supervise_list` | None | Shows which conversations the supervisor leads or observes and each conversation's state. It changes nothing. |
 | `supervise_peek` | `key`, `said` | Shows the conversation's title, state, open plan rows and latest reply. With `said` set to `true`, it shows your latest messages there instead. |
-| `supervise_relay` | `to`, `text`, `action`, `asked` | The default action, `send`, passes your words to a conversation the supervisor leads as your own message. The `rename` action renames that conversation. `asked` is `true` only when you asked for the rename. |
+| `supervise_relay` | `to`, `text`, `action`, `asked` | The default action, `send`, passes your words to a conversation the supervisor leads as your own message. With `action` set to `rename`, it renames that conversation instead, and `asked` says whether you asked for the rename. |
 | `supervise_manage` | `op` (`take`, `drop`, `all` or `new`); `key` for `take` and `drop`; `value` (`on` or `off`) for `all` and `new` | Changes the supervisor's own list when you ask: ticks or unticks a conversation, or turns the panel's "All, including new ones" or "New conversations" option on or off. |
-| `supervise_take_lead` | `key`, `ask` | Takes over a conversation another supervisor leads. With `ask` set to `true`, it first gets the question to put to you. |
+| `supervise_take_lead` | `key`, `ask` | Takes over a conversation another supervisor leads. A first call with `ask` set to `true` gets the question the supervisor must put to you. |
 | `supervise_hand_over` | `key`, `text` | Passes the lead of a conversation the supervisor leads to the new supervisor when a notice requests the handover after you agree to the takeover or move the conversation to that supervisor in the Supervisor panel. The outgoing supervisor sends a short note to the conversation and then observes it. |
 
 `supervise_list` and `supervise_peek` read local files and need no Claude Code Plus window. The other four tools write a request for a VS Code window running Claude Code Plus to take. If none takes it within 15 seconds, the tool says so and nothing happens.
@@ -488,7 +488,7 @@ Another OpenCode Agent Plus conversation displays a message the supervisor relay
 
 An OpenCode Agent Plus supervisor cannot open a new conversation, open one that no window shows, close a conversation's tab, or archive conversations. It cannot move conversations to another supervisor for you. You can move them in the Supervisor panel. It also cannot put a suggested answer in Agent Plus's Answer view or record a title suggestion.
 
-Claude Code Plus and OpenCode Agent Plus send notices starting with `Supervisor notice from` and handoffs from conversations the supervisor leads starting with `Handoff from`. Both start turns without changing when you last wrote or triggering a reply notice or end chime. A notice approves nothing. Unlike [messages between conversations](#messages-between-conversations), both go straight to the model even [when tools run without asking](#when-tools-run-without-asking), because the extensions send them.
+Claude Code Plus and OpenCode Agent Plus send the supervisor notices that start with `Supervisor notice from`. A conversation the supervisor leads can send it a handoff beginning with `Handoff from`. A notice or handoff starts a turn without changing the time of your last message. For that turn, Agent Plus skips its usual notification that the conversation replied, and the chat plays no end-of-turn chime. A notice approves nothing. Unlike [messages between conversations](#messages-between-conversations), both go straight to the model even [when tools run without asking](#when-tools-run-without-asking), because the extensions send them.
 
 ## Messages Between Conversations
 

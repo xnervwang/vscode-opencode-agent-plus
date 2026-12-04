@@ -19,7 +19,7 @@
  * command to the background, ask a question, or start a turn of its own when its background work ends.
  * A message a supervisor sent for the user (its first line names the supervisor), and one another conversation sent
  * through Agent Plus (its first line names the sender), is answered by the prompt on its last line, or else with a short
- * reply of its own, never with the script's next turn; so is a supervisor's notice or hand-off, with a short reply.
+ * reply of its own, never with the script's next turn. A supervisor's notice or hand-off gets a short reply too.
  * Agent Plus's three-agent window test (peer-harness.js) sets OPENCODE_AGENT_PLUS_FAKE_PLAIN=1: a new session then has
  * no demo turns.
  */
@@ -273,7 +273,6 @@ const NOTICE = /^\s*(?:Supervisor notice from |Steward notice from |Handoff from
  * `ms` (later(ms, steps)).
  */
 const PROMPTS = [
-  /* The plugin's supervise_list and supervise_relay tools, for a conversation that supervises. */
   [/^Use the supervise_list tool\.$/, (m, t) => {
     const call = t.id('sup');
     return [

@@ -5,12 +5,12 @@
 'use strict';
 /*
  * An OpenCode conversation as a supervisor, through the plugin against a fake OpenCode 2 context, with the real
- * supervise-tool.py, the shared supervising.py, peeking.py and steward.py, and this machine's Python. Claude Code Plus's
- * table is written in the form its Supervisor panel uses, and the test stands in for its window: it takes each request
- * from the relay folder, has the extension's checks (src/host/supervise.js) confirm it from the call the request
- * carries, and answers. The tests cover which tools are in the set, what each passes and returns, and what each turn
- * of a supervisor carries: its list, and the supervisor skill when it has not had it since its last compaction. Skipped where no Python 3 is
- * found.
+ * supervise-tool.py, the shared supervising.py, peeking.py and steward.py, and this machine's Python. Claude Code
+ * Plus's table is written in the form its Supervisor panel uses, and the test stands in for its window: it takes each
+ * request from the relay folder, has the extension's checks (src/host/supervise.js) confirm it from the call the
+ * request carries, and answers. The tests cover which tools are in the set, what each passes and returns, and what each
+ * turn of a supervisor carries: its list, and the supervisor skill when it has not had it since its last compaction.
+ * Skipped where no Python 3 is found.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -265,7 +265,7 @@ test('each request tool writes the shared functions\' request with the caller\'s
   assert.equal(w.seen.length, before + 1);
 });
 
-test("each turn of a supervisor carries its list, and the supervisor skill on its first turn, after a compaction and once it changed", { skip: NO_PYTHON }, async (t) => {
+test("each turn of a supervisor carries its list, and the supervisor skill on its first turn, after a compaction and after the skill changes", { skip: NO_PYTHON }, async (t) => {
   const env = makeEnv(t);
   const f = fakeCtx();
   const stop = await plugin.setup(f.ctx);

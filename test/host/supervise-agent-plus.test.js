@@ -8,13 +8,12 @@
  * agent"), in four pairings: an OpenCode supervisor of a Codex and of a Claude Code conversation, and a Codex and a
  * Claude Code supervisor of an OpenCode conversation. The OpenCode side is this extension's own code: its source with
  * the supervisor checks (src/host/supervise.js), its session manager, reply file and steward module, and the plugin's
- * supervise-tool.py with the shared Python it carries. Claude Code and Codex are stand-ins, each listing
- * 'supervise' and keeping a record of its conversations' supervise_* calls, which its madeRequest looks up field by
- * field. confirmRequest() is the real one, from Agent Plus's src/confirm-request.js. The test plays the Claude Code Plus window,
- * which is not in this repository: it takes each request, asks the supervisor's agent through confirmRequest() when the
- * caller is not a Claude Code conversation (a Claude Code caller's transcript check is taken as passed), and sends what
- * it passes on with deliver().
-
+ * supervise-tool.py with the shared Python it carries. Claude Code and Codex are stand-ins, each listing 'supervise'
+ * and keeping a record of its conversations' supervise_* calls, which its madeRequest looks up field by field.
+ * confirmRequest() is the real one, from Agent Plus's src/confirm-request.js. The test plays the Claude Code Plus
+ * window, which is not in this repository: it takes each request, asks the supervisor's agent through confirmRequest()
+ * when the caller is not a Claude Code conversation (a Claude Code caller's transcript check is taken as passed), and
+ * sends what it passes on with deliver().
  *
  * The core comes from an Agent Plus checkout, AGENT_WORK_PLAN_DIR or vscode-agent-plus beside this repository as
  * build/sync-shared.js finds it, and these tests are skipped without one, or without Python 3.
@@ -90,8 +89,8 @@ function standIn(id, label, sessions) {
   return { source, typed, called: (sid, tool, params, ago = 1000) => calls.push({ sessionId: sid, tool, params, at: Date.now() - ago, via }) };
 }
 
-/* A conversation of the backend's shape: send(text) plays a turn with that message and a reply; call() reports a tool
-   call as OpenCode's events do. */
+/* A stand-in conversation. send(text) plays a turn with that message and a reply; call() reports a tool call as
+   OpenCode's events do. */
 function conversation(reply) {
   const listeners = new Set();
   let t = Date.now();
@@ -310,7 +309,7 @@ for (const c of CELLS.filter((x) => x.sup === OC_KEY)) {
     assert.deepEqual(m.taker.checked.map((x) => [x.how, x.yes]), [['confirmRequest', false]]);
   });
 
-  test(`${c.name}: supervise_peek reads the conversation's latest reply, and supervise_manage take and all on are confirmed and taken`, { skip: SKIP }, async (t) => {
+  test(`${c.name}: supervise_peek reads the conversation's latest reply, and supervise_manage take and all on are confirmed and carried out`, { skip: SKIP }, async (t) => {
     const m = await machine(t);
     const lines = (await m.tool({ kind: 'peek', key: c.key })).split('\n');
     assert.equal(lines.slice(lines.indexOf('latest reply:') + 1).join('\n'), REPLIES[c.key]);
