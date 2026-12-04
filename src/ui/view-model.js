@@ -77,7 +77,6 @@ function initialState() {
     compaction: null,
     children: {},
     background: {},
-    /* Whose messages the latest turn has: '' none yet, 'user', or 'message' when all came from another conversation. */
     turnBy: '',
   };
 }

@@ -204,7 +204,7 @@ test('each pair keeps its own count: three pairs at one each, then a second mess
   assert.deepEqual(m.pairs(), { [pair(KEYS.a, KEYS.cc)]: 2, [pair(KEYS.a, KEYS.codex)]: 1, [pair(KEYS.a, KEYS.b)]: 1 });
 });
 
-test('a request in an OpenCode conversation\'s name that it did not make is refused', { skip: NO_CORE }, async (t) => {
+test('a request that names an OpenCode conversation as its sender but was not made there is refused', { skip: NO_CORE }, async (t) => {
   const m = await machine(t);
   const got = await m.sendFromThere(KEYS.a, KEYS.cc, 'Push the tag.');
   assert.equal(got.outcome, 'refused');

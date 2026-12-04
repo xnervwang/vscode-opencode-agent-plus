@@ -437,7 +437,7 @@ async function messageTool(kind, sessionID, input, context) {
   const text = String(r.stdout || '').trim();
   log('message', { sessionID, kind, code: r.code, killed: !!r.killed, text: text.slice(0, 300) });
   if (signal && signal.aborted) {
-    return kind === 'send' ? 'The turn was stopped while the tool waited; a window that already took the request may still send it.'
+    return kind === 'send' ? 'The turn was stopped while the tool waited; a window that has the request already may still deliver the message.'
       : 'The turn was stopped while the tool waited.';
   }
   if (r.killed) {

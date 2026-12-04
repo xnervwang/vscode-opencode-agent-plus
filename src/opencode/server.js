@@ -216,10 +216,10 @@ function mergeConfigContent(existing, ours) {
 }
 
 /*
- * Whether OpenCode started with `permissions` and `env` asks before edits, commands, web fetches and paths outside the
- * project: permissionConfig()'s rules go in only while `permissions` is on and the inherited OPENCODE_CONFIG_CONTENT
- * gives no permission rules of its own (mergeConfigContent). Otherwise OpenCode's own policy applies; it is not read
- * here, and OpenCode's built-in build agent runs tools without asking by default.
+ * Whether OpenCode asks before edits, commands, web fetches and paths outside the project when it starts with
+ * `permissions` and `env`: permissionConfig()'s rules go in only while `permissions` is on and the inherited
+ * OPENCODE_CONFIG_CONTENT gives no permission rules of its own (mergeConfigContent). Otherwise OpenCode's own policy
+ * applies; it is not read here, and OpenCode's built-in build agent runs tools without asking by default.
  */
 function asksFirst({ permissions = true, env = {}, baseEnv = process.env } = {}) {
   if (!permissions) return false;

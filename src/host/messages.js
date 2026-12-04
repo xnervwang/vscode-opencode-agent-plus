@@ -12,7 +12,6 @@
  * This watches each conversation open in this window for the tool's calls, as src/host/retitle.js watches set_title's,
  * and confirms a request to send only when that conversation's own events hold a call with the same `to` and the same
  * text, made around the time the request was written. Each call confirms one request.
- * A request from a conversation not open here is refused at once, since this window sees none of its calls.
  *
  * No editor API here.
  */
@@ -26,7 +25,6 @@ const CALL_AFTER_MS = 8000;
 /* How long madeRequest() waits for the call: under the 10 seconds Agent Plus allows. */
 const CONFIRM_MS = 8000;
 const POLL_MS = 200;
-/* How many of a conversation's latest calls are kept. */
 const KEPT = 16;
 
 /*
@@ -51,7 +49,7 @@ function createMessageChecks(deps = {}) {
     calls.set(id, list.slice(-KEPT));
   }
 
-  /* Watches `conversation` for the tool's calls; the function it returns stops that. The stored history is not read:
+  /* Watches `conversation` for the tool's calls. The stored history is not read:
      a call in it belongs to an earlier request, which has had its answer. */
   function track(id, conversation) {
     const take = (ev) => {

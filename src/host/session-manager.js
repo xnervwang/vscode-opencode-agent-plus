@@ -10,9 +10,9 @@
  * titles and times. A lock (src/host/locks.js), when given, keeps a conversation to one window: each window runs its
  * own OpenCode process, and two of them driving one session would talk over each other.
  *
- * A message from another conversation (src/shared/message-line.js reads its first line) is not the user's: it leaves
- * lastUserAt alone, and a turn that had such a message and none from the user ends with lastTurnByUser false in the
- * snapshot. A turn OpenCode starts on its own, with no message, counts as the user's.
+ * A message from another conversation is not the user's: it leaves lastUserAt alone, and a turn that had such a
+ * message and none from the user ends with lastTurnByUser false in the snapshot. A turn OpenCode starts on its own,
+ * with no message, counts as the user's.
  */
 const { EventEmitter } = require('events');
 const { supervisorOf, senderOf } = require('../ui/view-model');

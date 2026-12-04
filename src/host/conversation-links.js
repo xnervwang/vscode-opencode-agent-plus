@@ -23,7 +23,6 @@ const SOURCE = 'opencode-plus';
 const LABEL = 'OpenCode Agent Plus';
 const MAX_LISTED = 2000;
 const MAX_TITLE = 300;
-/* The title colours Agent Plus's allConversations() may give an entry. */
 const COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'];
 /* openSession() waits this long for Agent Plus's list of every conversation. Agent Plus builds that list only while
    something listens. */

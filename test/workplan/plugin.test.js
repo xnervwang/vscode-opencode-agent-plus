@@ -60,7 +60,7 @@ function makeEnv({ python = process.execPath } = {}) {
   const log = path.join(root, 'scripts.jsonl');
   process.env.OPENCODE_AGENT_PLUS_HOOKS_DIR = hooks;
   process.env.OPENCODE_AGENT_PLUS_HOME = home;
-  /* Agent Plus's shared folder of this test, so that a messages folder on this machine does not add the message tools. */
+  /* This test's own Agent Plus folder, so that a messages folder on this machine does not add the message tools. */
   process.env.AGENT_WORK_PLAN_HOME = path.join(root, 'agent-plus');
   process.env.FAKE_LOG = log;
   delete process.env.OPENCODE_AGENT_PLUS_PLAN_NUDGE;

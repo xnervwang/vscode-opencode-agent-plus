@@ -156,7 +156,6 @@ function createStewards(deps) {
     return { lead: list.length ? leadOf(list[0]) : null, watched: list.length > 0 };
   }
 
-  /* Every supervisor Agent Plus names for `id`, from stewardsOf() and stewardOf(), each once. */
   function everyone(id) {
     let list = [];
     if (has('stewardList', 'stewardsOf')) {
