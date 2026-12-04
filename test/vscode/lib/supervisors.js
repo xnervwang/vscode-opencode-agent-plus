@@ -7,7 +7,9 @@
  * An OpenCode conversation as a supervisor (Agent Plus docs/protocol.md, "Supervisors in any agent"), on the fake
  * backend. Two of this extension's conversations are open, "OpenCode lead" and "Docs pass", and Claude Code Plus's table
  * is written as its Supervisor panel writes it: OpenCode lead leads Docs pass. Agent Plus lists the source's
- * conversations with `supervises`.
+ * conversations with `supervises`, and OpenCode lead with `steward` and the crown after its title, which its tab and its
+ * row in the session list have too; once the table no longer names it, all three lose the crown. No Claude Code Plus
+ * runs in the window to report a change of the table, so the session list's poll reads it again.
  *
  * OpenCode lead calls supervise_list and supervise_relay: the fake backend plays each call and runs the plugin's own
  * supervise-tool.py, which has the shared Python list its conversations and write the request. The test plays the
@@ -22,9 +24,12 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const supervisorLine = require('../../../src/shared/supervisor-line');
+const sessionList = require('./session-list');
 
 const SCHEME = 'opencodeagentplus-session:';
 const EDITOR = '#workbench\\.parts\\.editor';
+const SIDEBAR = '#workbench\\.parts\\.sidebar';
+const CROWN = '\u{1F451}';
 const KIND = { send: 'relay', rename: 'relay', take: 'manage', drop: 'manage', all: 'manage', new: 'manage', 'take-lead': 'take-lead', 'hand-over': 'hand-over' };
 const CORE = 'const e = vscode.extensions.getExtension("xnervwang.agent-plus"); const ap = (e.isActive ? e.exports : await e.activate()).agentPlus;';
 /* Agent Plus keeps allConversations() current only while something listens. */
@@ -93,6 +98,32 @@ async function run(t) {
   }, 20000);
   check(!!entries && entries.filter((c) => c.sessionId === X || c.sessionId === Y).every((c) => c.supervises === true),
     "Agent Plus's list of every conversation marks this extension's conversations as ones that can supervise", entries && entries.map((c) => [c.title, c.supervises]));
+
+  // V2b. The crown: in Agent Plus's list, on the tab and on the row of the session list, which is shown so that it polls.
+  const sl = sessionList.create({ page, call, until, sleep });
+  check(!!await sl.show(), "Agent Plus's session list opens");
+  const tabLabel = (id) => call('const t = vscode.window.tabGroups.all.flatMap((g) => g.tabs).find((x) => x.input instanceof vscode.TabInputCustom && x.input.uri.path.split("/")[1] === arg); return t ? t.label : "";', id);
+  const rowCrowns = () => sl.sl.evaluate((ids) => ids.map((id) => {
+    const r = document.querySelector(`.sl-section:not([data-key="closed"]) .sl-row[data-key='${JSON.stringify(['opencode-plus', id])}']`);
+    return r ? !!r.querySelector('.sl-crown') : null;
+  }), [X, Y]);
+  const crowns = async () => {
+    const all = await call(`${CORE} return ap.allConversations().filter((c) => c.sourceId === "opencode-plus" && (c.sessionId === arg.x || c.sessionId === arg.y))
+      .map((c) => ({ id: c.sessionId, steward: c.steward === true, title: c.title }));`, { x: X, y: Y });
+    let rows = [null, null];
+    try { rows = await rowCrowns(); } catch (_) { await sl.show().catch(() => null); }
+    return { lead: (all || []).find((c) => c.id === X) || null, docs: (all || []).find((c) => c.id === Y) || null, tabs: [await tabLabel(X), await tabLabel(Y)], rows,
+      table: await ext('return api.test.supervisors();') };
+  };
+  const crowned = await until(async () => { const c = await crowns(); return c.lead && c.lead.steward && c.tabs[0] === `OpenCode lead ${CROWN}` && c.rows[0] === true ? c : null; }, 40000)
+    || await crowns();
+  check(!!crowned.lead && crowned.lead.steward && crowned.lead.title === `OpenCode lead ${CROWN}` && !!crowned.docs && !crowned.docs.steward && !crowned.docs.title.includes(CROWN),
+    "Agent Plus lists OpenCode lead as a supervisor (steward) with the crown after its title, and Docs pass without", crowned);
+  check(crowned.tabs[0] === `OpenCode lead ${CROWN}` && !crowned.tabs[1].includes(CROWN), "OpenCode lead's tab has the crown after its title; Docs pass's has none", crowned.tabs);
+  check(crowned.rows[0] === true && crowned.rows[1] === false, "OpenCode lead's row in the session list has the crown; Docs pass's has none", crowned.rows);
+  await sl.away();
+  await shot('sv1b-supervisor-crown-side', { part: SIDEBAR, features: ['supervisor of any agent', 'supervisor crown'],
+    expect: 'The side bar shows Agent Plus\'s session list. The "OpenCode lead" row has a small crown icon after its title; the "Docs pass" row has no crown. No error and no notice.' });
 
   /* The Claude Code Plus window, played: takes each request, asks Agent Plus's confirmRequest() with the request's call
      less tool and text, plus its at and via, and for a confirmed send calls deliver() with the supervisor's first line. */
@@ -165,7 +196,7 @@ async function run(t) {
       && JSON.stringify(first.request.call) === JSON.stringify({ tool: 'supervise_relay', text: PASSED, to: docsKey, action: 'send', asked: false }),
     "the request names OpenCode lead's key as the caller, via tool, with the call as the tool got it, and Agent Plus confirms it with this extension", first && { ...first.request, confirmed: first.confirmed });
     await picture('sv1-supervisor-tools', { features: ['supervisor of any agent', 'supervise_list', 'supervise_relay'],
-      expect: 'The OpenCode lead chat tab: the user\'s "Use the supervise_list tool." with a supervise_list tool row and the reply "Listed.", then "Use the supervise_relay tool to pass opencode-plus:ses_… this message: Run the docs build." with "Reply with only the word built." on the next line, a supervise_relay tool row and the reply "Passed on.". No error notice.' });
+      expect: 'The OpenCode lead chat tab, whose title in the tab row is "OpenCode lead" with a crown after it; no other tab has a crown. On the page: the user\'s "Use the supervise_list tool." with a supervise_list tool row and the reply "Listed.", then "Use the supervise_relay tool to pass opencode-plus:ses_… this message: Run the docs build." with "Reply with only the word built." on the next line, a supervise_relay tool row and the reply "Passed on.". No error notice.' });
 
     // V5. Docs pass draws it as the supervisor's message for the user.
     const df = await frameOf(Y);
@@ -187,7 +218,7 @@ async function run(t) {
       "the supervisor's message is the user's in Docs pass: lastUserAt moves on and the turn is the user's", { before, after });
     await df.evaluate(() => { const l = document.getElementById('log'); l.scrollTop = l.scrollHeight; });
     await picture('sv2-relayed-by-opencode-supervisor', { features: ['supervisor of any agent', 'supervisor message'],
-      expect: 'The Docs pass chat tab: the user\'s "Reply with only the word ready." in a box with a blue bar and its reply "ready", then a box with a purple bar and a faint purple background: its time first, then a rounded purple badge with a small compass and "Instruction from supervisor OpenCode lead", and an underlined link "Open the supervisor ↗"; below them the two lines "Run the docs build." and "Reply with only the word built.", then the reply "built". No line starting "Sent by the supervisor".' });
+      expect: 'The Docs pass chat tab; in the tab row the OpenCode lead tab has a crown after its title and the Docs pass tab has none. On the page: the user\'s "Reply with only the word ready." in a box with a blue bar and its reply "ready", then a box with a purple bar and a faint purple background: its time first, then a rounded purple badge with a small compass and "Instruction from supervisor OpenCode lead", and an underlined link "Open the supervisor ↗"; below them the two lines "Run the docs build." and "Reply with only the word built.", then the reply "built". No line starting "Sent by the supervisor".' });
     await df.evaluate(() => { const b = [...document.querySelectorAll('#log .msg.user.supervisor .sup-open')].pop(); if (b) b.click(); });
     check(!!(await until(async () => ((await inFront()) === X ? true : null), 15000)), "the badge's link opens OpenCode lead, found by its key's agent and session id", { front: await inFront(), X });
 
@@ -211,6 +242,15 @@ async function run(t) {
     const leadAfter = await until(async () => { const r = await listed(X); return r && r.lastTurnByUser === false ? r : null; }, 15000) || await listed(X);
     check(!!sent && sent.outcome === 'submitted' && !!leadAfter && leadAfter.lastTurnByUser === false && leadAfter.lastUserAt === leadBefore.lastUserAt,
       "Claude Code Plus's notice reaches OpenCode lead through deliver(), and the turn it starts is not the user's", { sent, leadBefore, leadAfter });
+
+    // V8. Taken off the table, as the Supervisor panel writes it once nothing is ticked: the crown goes from all three.
+    const table = path.join(data, 'stewards.json');
+    fs.writeFileSync(`${table}.tmp`, JSON.stringify({ version: 5, stewards: {}, leads: {}, tickets: {} }));
+    fs.renameSync(`${table}.tmp`, table);
+    const plain = await until(async () => { const c = await crowns(); return c.lead && !c.lead.steward && !c.tabs[0].includes(CROWN) && c.rows[0] === false ? c : null; }, 40000)
+      || await crowns();
+    check(!!plain.lead && !plain.lead.steward && !plain.lead.title.includes(CROWN) && plain.tabs[0].startsWith('OpenCode lead') && !plain.tabs[0].includes(CROWN) && plain.rows[0] === false,
+      "once the table no longer names it, OpenCode lead loses the crown in Agent Plus's list, on its tab and on its row", plain);
   } finally {
     clearInterval(timer);
     await call(UNLISTEN);

@@ -22,6 +22,7 @@
  *   src/host/window-states.js     every window's open conversations, for Agent Plus's listAllConversations()
  *   src/host/reply-file.js        each conversation's latest reply beside its plan, for a steward to read
  *   src/host/steward.js           which stewards look after each conversation, and the handoffs to them
+ *   src/host/supervisor-marks.js  which conversations are supervisors, for the crown on their tabs and in Agent Plus
  *   src/host/unwatched.js         notices to a conversation's lead when a plan row waits on something outside it
  *   src/host/temporary.js         Agent Plus's temporary conversations: which tabs get an hourglass, and deleting them
  *   src/host/rewind.js            rewinding a conversation to before one of the user's messages (OpenCode 2)
@@ -68,6 +69,7 @@ const { createPlanBar } = require('./src/host/plan-bar');
 const { createWindowStates } = require('./src/host/window-states');
 const { createReplyFiles } = require('./src/host/reply-file');
 const { createStewards } = require('./src/host/steward');
+const { createSupervisorMarks } = require('./src/host/supervisor-marks');
 const { createUnwatched } = require('./src/host/unwatched');
 const { createRetitles } = require('./src/host/retitle');
 const { createMessageChecks } = require('./src/host/messages');
@@ -261,6 +263,11 @@ function start(context, log, gate, channel) {
   subs.push(superviseChecks);
   const temps = temporary.createTemporary({ sourceId: ap.ID, log });
   subs.push(temps);
+  /* Which conversations are supervisors by Claude Code Plus's table; the checks that read it again are set up with the
+     session list and the Agent Plus source below. */
+  const crowns = createSupervisorMarks({ log });
+  subs.push(crowns);
+  crowns.check();
   const plainTitle = (title) => marks.withoutMarks(title);
   const autoEdit = autoEditing.createAutoEdit({ memo: context.workspaceState });
   const interrupted = createInterrupted({ store: () => path.join(context.globalStorageUri.fsPath, 'interrupted-turns'), log });
@@ -836,12 +843,20 @@ function start(context, log, gate, channel) {
     focus: (id) => { if (link) link.focus(id); },
     busy: (id) => takeOver(id),
     ownWindow: (id) => locks.ownWindow(id),
-    label: (s) => { const t = marks.withMarks(s.title, { unseen: s.unseen, envelope: envelope.envelope(vscode) }); return temps.is(s.sessionId) ? marks.withTemporary(t) : t; },
-    titleOf: (id) => { const t = titleOf(id); return t && temps.is(id) ? marks.withTemporary(t) : t; },
+    label: (s) => {
+      const t = marks.withMarks(s.title, { steward: crowns.has(s.sessionId), unseen: s.unseen, envelope: envelope.envelope(vscode) });
+      return temps.is(s.sessionId) ? marks.withTemporary(t) : t;
+    },
+    titleOf: (id) => {
+      const t = titleOf(id);
+      if (!t) return t;
+      const crowned = crowns.has(id) ? marks.withMarks(t, { steward: true }) : t;
+      return temps.is(id) ? marks.withTemporary(crowned) : crowned;
+    },
     iconFor,
     onDidChangeLook: (fn) => {
-      const theme = envelope.onEnvelopeChange(vscode, fn), temp = temps.onDidChange(() => fn());
-      return { dispose: () => { theme.dispose(); temp.dispose(); } };
+      const theme = envelope.onEnvelopeChange(vscode, fn), temp = temps.onDidChange(() => fn()), crown = crowns.onDidChange(() => fn());
+      return { dispose: () => { theme.dispose(); temp.dispose(); crown.dispose(); } };
     },
     log,
   });
@@ -1038,6 +1053,8 @@ function start(context, log, gate, channel) {
     ours: (id) => manager.has(id),
     holder: (id) => locks.holder(id),
     otherWindows: () => windows.readAll(),
+    steward: (id) => crowns.has(id),
+    onPoll: () => crowns.check(),
     open: (id) => openSession(id),
     create: (where, opts) => newConversationId(opts),
     canRename: () => backend.canRename(),
@@ -1110,6 +1127,7 @@ function start(context, log, gate, channel) {
       draft: (id, text, deadline) => draftMessage(id, text, deadline),
     },
     supervise: { madeRequest: (id, kind, text, details) => superviseChecks.madeRequest(id, kind, text, details) },
+    steward: (id) => crowns.has(id),
     log,
   });
   subs.push(link, manager.onDidChange(() => link.changed()), plan.onDidChangeNotice(() => link.noticeChanged()),
@@ -1123,6 +1141,10 @@ function start(context, log, gate, channel) {
   subs.push(stewards, manager.onDidChange(() => stewards.opened()));
   supervisorsOf = (id) => stewards.supervisorsOf(id);
   subs.push(stewards.onDidChange(() => { for (const fn of [...supervisorsMoved]) { try { fn(); } catch (_) { /* the others still run */ } } }));
+  /* Besides the session list's poll, the table is read again when Agent Plus says the supervisors may have changed, and
+     with the window entry below every half minute, for a window whose session list is not read. */
+  subs.push(stewards.onDidChange(() => crowns.check()),
+    crowns.onDidChange(() => { link.changed(); sessionSource.changed(); stateChanged(); }));
   /* The notices already sent are kept in this extension's global storage, so a reload does not send them again. */
   const unwatched = createUnwatched({
     dir: () => workplan.planDir(),
@@ -1157,7 +1179,7 @@ function start(context, log, gate, channel) {
   const writeEntry = windowEntries.publisher(workplan.planDir(), () => ({ name: vscode.workspace.name || '',
     pageAt: pageHeardAt || undefined,
     folders: (vscode.workspace.workspaceFolders || []).map((f) => f.uri.fsPath), sessions: manager.ids().filter((id) => manager.panelOf(id)) }), { log });
-  const entryTimer = setInterval(() => writeEntry(), 30000);
+  const entryTimer = setInterval(() => { writeEntry(); crowns.check(); }, 30000);
   if (entryTimer.unref) entryTimer.unref();
   subs.push(manager.onDidChange(() => writeEntry()), vscode.window.tabGroups.onDidChangeTabs(() => writeEntry()),
     { dispose: () => { clearInterval(entryTimer); windowEntries.withdraw(workplan.planDir()); } });
@@ -1188,6 +1210,7 @@ function start(context, log, gate, channel) {
       source: link.source, locks: () => locks.held(), settings: () => settings.options(), ready: settings.ready, windowFile: windows.file,
       send: (id, text) => manager.send(id, text), rename: (id, title) => renameConversation(id, title).then(() => true), snapshot: (id) => manager.snapshot(id), replyFile: (id) => replies.fileOf(id),
       stewardFile: (id) => stewards.fileOf(id), stewardsWatching: () => stewards.watching(),
+      supervisors: () => crowns.list(),
       unwatched: { check: (at) => unwatched.check(at), file: (id) => unwatched.recordFile(id), timing: () => unwatched.timing() },
       temporary: (id) => ({ supported: temps.supported(), marked: temps.is(id), registered: temps.registered(id) }),
       told: () => told.slice(), sound: () => soundOn, links: () => links.list(), infoRows: (id) => infoRows(id), mcp: () => showMcp(), chats: () => chats.size,
