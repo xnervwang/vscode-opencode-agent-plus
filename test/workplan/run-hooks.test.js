@@ -78,3 +78,15 @@ test('the same answers as each script started alone', { skip: !python && 'no Pyt
   const texts = run(plans, ['tell-time-zone.py'], payload);
   assert.equal(texts['tell-time-zone.py'].replace(/\d\d:\d\d/, 'HH:MM'), said.replace(/\d\d:\d\d/, 'HH:MM'));
 });
+
+test('a prompt that holds a message from another conversation gets the note saying it is not the user\'s, and any other gets none', { skip: !python && 'no Python 3' }, (t) => {
+  const plans = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-runhooks-'));
+  t.after(() => fs.rmSync(plans, { recursive: true, force: true }));
+  const payload = { hook_event_name: 'UserPromptSubmit', session_id: SID, turn_id: 'msg_1', cwd: '/w', in_panel: true };
+  const from = 'Message from "Release work" (claude-code:3f2b6c1e-0000-4000-8000-0000000000cc), not from the user:';
+  const said = run(plans, ['tell-message-from.py'], { ...payload, prompt: `${from}\nPlease rebase.` })['tell-message-from.py'];
+  assert.match(said, /^You received a message from another conversation in this turn/);
+  assert.ok(said.includes('"Release work" (claude-code:3f2b6c1e-0000-4000-8000-0000000000cc)') && said.includes('the user did not write it'), said);
+  assert.equal(run(plans, ['tell-message-from.py'], { ...payload, prompt: 'Message from me: please rebase.' })['tell-message-from.py'], '');
+  assert.equal(run(plans, ['tell-message-from.py'], { hook_event_name: 'SessionStart', source: 'compact', session_id: SID })['tell-message-from.py'], '', 'nothing after a compaction');
+});
