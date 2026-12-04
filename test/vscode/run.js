@@ -42,9 +42,12 @@
  * (lib/temporary.js). A chat page whose script is missing when it opens is built again and works once the file is back
  * (lib/page-rebuild.js). On the fake backend, one of this extension's conversations messages another with the plugin's
  * message_conversation tool, stand-ins for Claude Code Plus's and Codex Plus's conversations message it too
- * (lib/messages.js). With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @ lists,
- * question forms and compaction line show only what it offers, and its tab offers Fork but not Rename. The plugin
- * writes what it does to <out>/plugin.jsonl (OPENCODE_AGENT_PLUS_PLAN_LOG).
+ * (lib/messages.js). On the fake backend too, one of this extension's conversations supervises another: it calls
+ * supervise_list and supervise_relay, the test plays the Claude Code Plus window that takes the request and has Agent
+ * Plus confirm it with this extension, and the other conversation draws the message as its supervisor's for the user
+ * (lib/supervisors.js). With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @
+ * lists, question forms and compaction line show only what it offers, and its tab offers Fork but not Rename. The
+ * plugin writes what it does to <out>/plugin.jsonl (OPENCODE_AGENT_PLUS_PLAN_LOG).
  * After its own steps, the fake run also goes through the OpenCode 2 steps: with OPENCODE_AGENT_PLUS_FAKE_DEMO=1 the fake
  * backend answers the same prompts (fake-backend.js PROMPTS), and lib/gap-ci.js reads what it recorded where OpenCode's
  * own record is read. Its plan row is a plan file the test writes; the plugin's own steps (its tool, its injection) are
@@ -163,6 +166,8 @@ const { stepLog } = require('./lib/step-log');
 function cleanEnv(home, extra) {
   const env = { ...process.env };
   for (const k of Object.keys(env)) if (/^(VSCODE_|ELECTRON_)/.test(k) || k === 'LD_LIBRARY_PATH') delete env[k];
+  /* With a home of its own the window finds Claude Code Plus's folder in it, which the supervisors step writes to. */
+  if (home) delete env.CLAUDE_CONFIG_DIR;
   const homes = !home ? {} : process.platform === 'win32'
     ? { HOME: home, USERPROFILE: home, APPDATA: path.join(home, 'AppData', 'Roaming'), LOCALAPPDATA: path.join(home, 'AppData', 'Local') }
     : { HOME: home };
@@ -2397,6 +2402,7 @@ async function main() {
     if (step('temp-conversation')) await require('./lib/temporary').run({ page, call, ext, check, shot, until, sleep });
     if (step('page-rebuild')) await require('./lib/page-rebuild').run({ page, call, ext, check, shot, until, sleep, exts: p.exts, logs: path.join(p.user, 'logs') });
     if (!real && step('messages')) await require('./lib/messages').run({ page, call, ext, check, shot, until, sleep, frameWith, front, folder: p.folder, home: p.agentHome });
+    if (!real && step('supervisors')) await require('./lib/supervisors').run({ page, call, ext, check, shot, until, sleep, frameWith, front, folder: p.folder, home: p.agentHome });
   } catch (e) {
     check(false, 'the window steps ran to their end', (e && e.stack) || String(e));
     try { await shot('99-failure', { expect: 'The window as it was when the run failed.', note: String(e && e.message) }); } catch (_) { /* no window */ }

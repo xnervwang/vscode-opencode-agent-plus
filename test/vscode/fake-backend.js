@@ -19,7 +19,7 @@
  * command to the background, ask a question, or start a turn of its own when its background work ends.
  * A message a supervisor sent for the user (its first line names the supervisor), and one another conversation sent
  * through Agent Plus (its first line names the sender), is answered by the prompt on its last line, or else with a short
- * reply of its own, never with the script's next turn.
+ * reply of its own, never with the script's next turn; so is a supervisor's notice or hand-off, with a short reply.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -221,12 +221,13 @@ const capital = (w) => (w ? w[0].toUpperCase() + w.slice(1) : w);
 const readText = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch (_) { return null; } };
 
 /*
- * What the plugin's message_conversation tool returns for `asked` ({ kind, session, to, text }): the plugin's own
- * message-tool.py among its scripts, run with the Python the extension found (launcher.json there), as the plugin runs
- * it. The script writes Agent Plus's request and waits for its answer.
+ * What one of the plugin's own scripts prints for `asked` on its standard input: `script` among the plugin's scripts,
+ * run with the Python the extension found (launcher.json there), as the plugin runs it, with `args` after it. The
+ * message and supervisor scripts write a request and wait for its answer.
  */
-function messageTool(asked) {
-  const hooks = path.join(process.env.OPENCODE_AGENT_PLUS_HOME || '', 'opencode-plugin', 'agent-work-plan', 'hooks');
+function pluginScript(script, asked, args = [], not = 'Not sent') {
+  const home = process.env.OPENCODE_AGENT_PLUS_HOME || '';
+  const hooks = path.join(home, 'opencode-plugin', 'agent-work-plan', 'hooks');
   let words = ['python3'];
   try {
     const w = JSON.parse(fs.readFileSync(path.join(hooks, 'launcher.json'), 'utf8')).row;
@@ -236,15 +237,22 @@ function messageTool(asked) {
     let out = '';
     let child;
     try {
-      child = require('child_process').spawn(words[0], [...words.slice(1), path.join(hooks, 'message-tool.py')],
+      child = require('child_process').spawn(words[0], [...words.slice(1), path.join(hooks, script), ...args],
         { env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONDONTWRITEBYTECODE: '1' }, windowsHide: true });
-    } catch (e) { resolve(`Not sent: ${e.message}`); return; }
+    } catch (e) { resolve(`${not}: ${e.message}`); return; }
     child.stdout.on('data', (d) => { out += d; });
-    child.on('error', (e) => resolve(`Not sent: ${e.message}`));
-    child.on('close', () => resolve(out.trim() || 'Not sent: the message script printed nothing.'));
+    child.on('error', (e) => resolve(`${not}: ${e.message}`));
+    child.on('close', () => resolve(out.trim() || `${not}: ${script} printed nothing.`));
     child.stdin.end(JSON.stringify(asked));
   });
 }
+/* The plugin's message_conversation tool ({ kind, session, to, text }). */
+const messageTool = (asked) => pluginScript('message-tool.py', asked);
+/* The plugin's supervise_* tools ({ kind, session, ...the tool's parameters }), with the plans folder as the plugin
+   passes it. */
+const superviseTool = (asked) => pluginScript('supervise-tool.py', asked, [path.join(process.env.OPENCODE_AGENT_PLUS_HOME || '', 'plans')], 'Not done');
+/* How a supervisor's notice or hand-off begins (src/notices.js). */
+const NOTICE = /^\s*(?:Supervisor notice from |Steward notice from |Handoff from )/;
 
 /*
  * The prompts test/vscode/run.js sends, with the turn a model would answer each with. `t` gives a session's id
@@ -253,6 +261,25 @@ function messageTool(asked) {
  * `ms` (later(ms, steps)).
  */
 const PROMPTS = [
+  /* The plugin's supervise_list and supervise_relay tools, for a conversation that supervises: the call, as the window
+     hears of it, then what the plugin's script says. */
+  [/^Use the supervise_list tool\.$/, (m, t) => {
+    const call = t.id('sup');
+    return [
+      { type: 'toolCall', id: call, name: 'supervise_list', input: {} },
+      () => superviseTool({ kind: 'list', session: t.session }).then((said) => [
+        { type: 'toolResult', id: call, content: said, isError: /^Not done/.test(said) }, ...streamText(/^Not done/.test(said) ? 'It was not listed.' : 'Listed.', 12)]),
+    ];
+  }],
+  [/^Use the supervise_relay tool to pass ([A-Za-z0-9._-]+:\S+) this message: ([\s\S]+)$/, (m, t) => {
+    const call = t.id('sup');
+    const input = { to: m[1], text: m[2] };
+    return [
+      { type: 'toolCall', id: call, name: 'supervise_relay', input },
+      () => superviseTool({ kind: 'relay', session: t.session, ...input }).then((said) => [
+        { type: 'toolResult', id: call, content: said, isError: !/^Sent/.test(said) }, ...streamText(/^Sent/.test(said) ? 'Passed on.' : 'It was not passed on.', 12)]),
+    ];
+  }],
   /* The plugin's message_conversation tool: the call, as the window hears of it, then what the plugin's script says. */
   [/^Use the message_conversation tool to send ([A-Za-z0-9._-]+:\S+) this message: ([\s\S]+)$/, (m, t) => {
     const call = t.id('msg');
@@ -447,6 +474,7 @@ function createOpenCode() {
     const answer = (text, extra) => {
       const got = received(extra);
       if (got.attachments.length) return [{ type: 'userMessage', text, attachments: got.attachments, messageId: messageId() }, ...streamText(got.lines.join('\n'), 16)];
+      if (NOTICE.test(text)) return streamText('Noted.', 12);
       const from = /^\s*Sent by the (?:supervisor|steward) [^\n]* for the user:[ \t]*\r?\n([\s\S]*)$/i.exec(text);
       const peer = from ? null : messageLine.messageFrom(text);
       const body = from ? from[1] : peer ? peer.body : null;
