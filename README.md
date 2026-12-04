@@ -65,6 +65,7 @@ In a [Remote-SSH](docs/setup.md#remote-ssh) window, the extension and OpenCode r
 | [Plan bar](docs/features.md#work-plan-and-plan-bar) | A bar above the input box shows where the plan stands. |
 | [Conversation brief](docs/features.md#conversation-brief) | Agent Plus shows a short summary and status for each conversation, both kept up to date by the model. |
 | [Messages between conversations](docs/features.md#messages-between-conversations) | The model can see which Claude Code Plus, Codex Plus and other OpenCode Agent Plus conversations it can message on this machine and send them messages; when you receive a message from another conversation, the chat shows that conversation's name and does not count the message as something you wrote. |
+| [OpenCode conversations as supervisors](docs/features.md#opencode-agent-plus-conversations-as-supervisors) | Picked as a supervisor in Claude Code Plus, an OpenCode Agent Plus conversation lists, reads and messages the conversations it looks after, and changes its list, with six tools. |
 | [Your time zone for the model](docs/setup.md#remote-ssh) | When OpenCode runs in a different time zone, OpenCode Agent Plus tells the model yours. |
 | [Token mode](docs/features.md#token-mode) | This Agent Plus setting controls which features add text to the messages OpenCode sends to the model. |
 
