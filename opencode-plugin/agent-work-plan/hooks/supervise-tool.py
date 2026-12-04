@@ -9,12 +9,11 @@ agent"): supervise_list, supervise_peek, supervise_relay, supervise_manage, supe
     supervise-tool.py <plans folder> < {"kind": "list" | "peek" | "relay" | "manage" | "take-lead" | "hand-over",
                                         "session": "<session id>", <the tool's parameters>}
 
-The plugin knows which session runs the tool and passes it in; the caller's key is "opencode-plus:<session id>". The
-input holds only the parameters the call gave, and the shared function gives the others their defaults. The given ones
-are passed on as they are, so that the request matches the call Claude Code Plus asks the extension about.
+The plugin knows which session runs the tool and passes it in; the caller's key is "opencode-plus:<session id>".
+Parameters are passed on as they are, so that the request matches the call Claude Code Plus asks the extension about.
 
-list prints steward.py's list for this supervisor as it is now, recording nothing (steward.py --list); peek prints what
-peeking.peek() gives; the four requests print supervising.describe() of the result. This file is the plugin's
+It prints, for list, this supervisor's list as it is now, recording nothing (steward.py --list); for peek,
+peeking.peek(); for the four requests, supervising.describe() of the result. This file is the plugin's
 own, not one of the scripts copied from Agent Plus.
 """
 import json
@@ -35,11 +34,10 @@ from supervising import describe, request_hand_over, request_manage, request_rel
 KINDS = ("list", "peek", "relay", "manage", "take-lead", "hand-over")
 UNREAD = "The tool could not read its request, so nothing was done."
 NOTHING_LISTED = ("No conversation is on your list now. The user ticks conversations for you in Claude Code Plus's "
-                  "Supervisor panel, or asks you here to take one (supervise_manage).")
+                  "Supervisor panel, or asks you in this conversation to take one with supervise_manage.")
 
 
 def given(asked, name, default):
-    """The call's value for parameter `name`, or `default` when it gave none."""
     v = asked.get(name)
     return default if v is None else v
 

@@ -5,9 +5,7 @@
 'use strict';
 /*
  * A supervisor's requests on this extension's side, without Agent Plus: the source lists 'supervise' and hands the four
- * request kinds to src/host/supervise.js. That confirms a request only from the conversation's own supervise_* call:
- * the call's parameters, defaults filled in, equal the request's, `details` holds exactly the tool's parameters besides
- * `at` and `via`, `via` is 'tool', and the call was seen from 5 minutes before the request to 8 seconds after it.
+ * request kinds to src/host/supervise.js, which confirms a request only from the conversation's own supervise_* call.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -104,7 +102,7 @@ test('the call is seen from 5 minutes before the request to 8 seconds after it, 
   assert.equal(await ask(t, 'hand-over'), true, 'exactly 5 minutes old');
 });
 
-test('madeRequest waits for a call the window hears of after the request, takes a prefixed tool name, and stops following on request', async () => {
+test('madeRequest waits for a call that arrives after the request, takes a prefixed tool name, and stops watching once told to', async () => {
   const t = setup({ confirmMs: 400, pollMs: 10 });
   const waiting = ask(t, 'relay');
   setTimeout(() => t.conv.call('agent-work-plan_supervise_relay', CASES.relay.input), 60);
@@ -115,7 +113,7 @@ test('madeRequest waits for a call the window hears of after the request, takes 
   assert.equal(await ask(t, 'relay'), false);
 });
 
-test("a conversation not open here, 'send', an unknown kind or a tool of another name is refused at once", async () => {
+test("requests are refused at once for a conversation not open here, for 'send', for an unknown kind and for a tool of another name", async () => {
   const t = setup({ confirmMs: 2000 });
   t.conv.call('supervise_relay', CASES.relay.input);
   t.conv.call('message_conversation', { to: CX, text: 'Run the tests.' });

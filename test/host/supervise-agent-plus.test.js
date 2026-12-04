@@ -6,18 +6,15 @@
 /*
  * Supervisors across agents with an OpenCode conversation on one side (Agent Plus docs/protocol.md, "Supervisors in any
  * agent"), in four pairings: an OpenCode supervisor of a Codex and of a Claude Code conversation, and a Codex and a
- * Claude Code supervisor of an OpenCode conversation. This side is this extension's own code: its source with the
- * supervisor checks (src/host/supervise.js), its session manager, reply file and steward module, and the plugin's
- * supervise-tool.py with the shared Python as the plugin carries it. Claude Code and Codex are stand-ins, each listing
+ * Claude Code supervisor of an OpenCode conversation. The OpenCode side is this extension's own code: its source with
+ * the supervisor checks (src/host/supervise.js), its session manager, reply file and steward module, and the plugin's
+ * supervise-tool.py with the shared Python it carries. Claude Code and Codex are stand-ins, each listing
  * 'supervise' and keeping a record of its conversations' supervise_* calls, which its madeRequest looks up field by
- * field. confirmRequest() is Agent Plus's own (its src/confirm-request.js). The test plays the Claude Code Plus window,
+ * field. confirmRequest() is the real one, from Agent Plus's src/confirm-request.js. The test plays the Claude Code Plus window,
  * which is not in this repository: it takes each request, asks the supervisor's agent through confirmRequest() when the
  * caller is not a Claude Code conversation (a Claude Code caller's transcript check is taken as passed), and sends what
  * it passes on with deliver().
- *
- * Each pairing checks that a notice or a hand-off reaches the supervisor, that a message passed on is confirmed and a
- * forged one is not, that the supervisor's peek reads the conversation's latest reply, and that a supervise_manage take
- * changes the supervisor's list.
+
  *
  * The core comes from an Agent Plus checkout, AGENT_WORK_PLAN_DIR or vscode-agent-plus beside this repository as
  * build/sync-shared.js finds it, and these tests are skipped without one, or without Python 3.
@@ -240,7 +237,7 @@ async function machine(t) {
   const timer = setInterval(() => { pump().catch(() => {}); }, 30);
   t.after(() => { clearInterval(timer); checks.dispose(); replies.dispose && replies.dispose(); stewards.dispose(); });
 
-  /* The plugin's supervise-tool.py for this extension's supervisor, as its tools run it. */
+  /* Runs the plugin's supervise-tool.py as the OpenCode supervisor's tools do. */
   const tool = (asked) => new Promise((resolve) => {
     const child = cp.spawn(python[0], [...python.slice(1), path.join(HOOKS, 'supervise-tool.py'), plans], { env, windowsHide: true });
     let out = '';
@@ -372,7 +369,7 @@ for (const c of CELLS.filter((x) => x.sup !== OC_KEY)) {
     assert.deepEqual([s.lastUserAt > 0, s.lastTurnByUser], [true, undefined], "the user's words, through the supervisor");
   });
 
-  test(`${c.name}: the supervisor's peek reads the reply file this extension writes beside its plan, the plan not written yet`, { skip: SKIP }, async (t) => {
+  test(`${c.name}: the supervisor's peek reads the reply file this extension writes beside the plan, before the plan exists`, { skip: SKIP }, async (t) => {
     const m = await machine(t);
     await m.convs[sid].send(`Look at ${c.title}.`);
     await settle(50);

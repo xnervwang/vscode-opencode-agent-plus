@@ -46,7 +46,7 @@
  * "off"), OPENCODE_AGENT_PLUS_PLAN_LOG (a file to append a JSON line to for each thing done, for tests),
  * OPENCODE_AGENT_PLUS_HANDOFF_WAIT_MS (for tests: a wait for steward_handoff shorter than its usual 45000 ms),
  * OPENCODE_AGENT_PLUS_RETITLE_WAIT_MS (for tests: each of set_title's two waits, shorter than its usual 15000 and 10000 ms),
- * CLAUDE_CONFIG_DIR (where Claude Code Plus's data folder is, ~/.claude by default, as the shared steward_table.py finds it).
+ * CLAUDE_CONFIG_DIR (where Claude Code Plus's data folder is, ~/.claude by default).
  */
 const childProcess = require('child_process');
 const crypto = require('crypto');
@@ -209,7 +209,7 @@ async function hookTexts(scripts, payload, key = '') {
 }
 
 const STEWARD_SCRIPT = 'steward.py';
-/* What steward.py --key prints for supervisor `key`, run on its own, or ''. */
+/* steward.py --key for supervisor `key` when run-hooks.py cannot run it; '' when it fails too. */
 async function stewardText(key) {
   if (!key) return '';
   const r = await runScript(STEWARD_SCRIPT, ['--key', key, plansDir()], '');
@@ -484,7 +484,7 @@ async function messageTool(kind, sessionID, input, context) {
  * One OpenCode process serves every conversation of its window and sends the tools' descriptions with every request,
  * so the tools are registered for all of them while any one supervises, and a session that does not supervise gets a
  * refusal instead. The skill is the model's guide to the role; it is too long for a tool description, so it
- * comes with the supervisor's turn, once and again after a compaction or a change of it.
+ * comes with the supervisor's turns instead (skillNote()).
  */
 const SOURCE_ID = 'opencode-plus';
 const CLAUDE_DATA = 'agent-work-plan-claude-code-extras';
@@ -528,7 +528,7 @@ const SUPERVISE_TOOLS = [
     description: "Read one conversation you look after: its title, state, open plan rows and latest reply. Set said to true to read the user's latest messages there instead.",
     input: { type: 'object', required: ['key'], additionalProperties: false, properties: {
       key: KEY_PARAM,
-      said: { type: 'boolean', description: "True for the user's latest messages in that conversation instead of its latest reply." } } },
+      said: { type: 'boolean' } } },
     fields: ['key', 'said'],
   },
   {
@@ -555,7 +555,7 @@ const SUPERVISE_TOOLS = [
     description: 'Take over a conversation another supervisor leads: with ask true first, to get the question to put to the user; then without it, once the user has said yes.',
     input: { type: 'object', required: ['key'], additionalProperties: false, properties: {
       key: KEY_PARAM,
-      ask: { type: 'boolean', description: 'True to get the question to put to the user before you take over.' } } },
+      ask: { type: 'boolean' } } },
     fields: ['key', 'ask'],
   },
   {
@@ -568,7 +568,7 @@ const SUPERVISE_TOOLS = [
   },
 ];
 
-/* Only the parameters the call gave go to supervise-tool.py, which gives the others their defaults. */
+/* Only the parameters given in the call go to supervise-tool.py; it fills in the defaults of the others. */
 async function superviseTool(tool, sessionID, input, context) {
   if (!SESSION.test(String(sessionID || ''))) return `Not done: this conversation's id (${sessionID}) is not an OpenCode session id.`;
   if (!supervises(sessionID)) return NOT_SUPERVISOR;
@@ -625,8 +625,7 @@ function skillNote(sessionID) {
     try { fs.unlinkSync(tmp); } catch (_) { /* never written */ }
     log('told', { sessionID, error: String((e && e.message) || e) });
   }
-  return `You are a supervisor: follow the supervisor skill below (version ${skill.version}). It is given again `
-    + `after a compaction and whenever it changes.\n\n${skill.text}`;
+  return `You are a supervisor: follow the supervisor skill below (version ${skill.version}).\n\n${skill.text}`;
 }
 
 const usable = (s) => !!s && typeof s === 'object' && typeof s.sourceId === 'string' && !!s.sourceId && typeof s.sessionId === 'string' && !!s.sessionId;

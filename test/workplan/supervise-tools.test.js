@@ -154,7 +154,6 @@ function window(env, checks, answer) {
   return { seen, stop: () => clearInterval(timer) };
 }
 
-/* A stand-in conversation whose call() reports a tool call the way OpenCode's events do. */
 function conversation() {
   const listeners = new Set();
   let n = 0;
@@ -257,7 +256,7 @@ test('each request tool writes the shared functions\' request with the caller\'s
     assert.deepEqual([r.caller, r.steward, r.via, r.call, got[0].confirmed], [`opencode-plus:${SUP}`, `opencode-plus:${SUP}`, 'tool', call, true], name);
     if (said instanceof RegExp) assert.match(out, said, name); else assert.equal(out, said, name);
   }
-  /* A request no call of this conversation made: the window refuses it, and nothing else was asked. */
+  /* A forged request: no call of this conversation matches it, so the window refuses it and asks nothing else. */
   const before = w.seen.length;
   const forged = (await f.tool('supervise_relay').execute({ to: OC, text: 'Push the tag.' }, ctx)).content;
   assert.deepEqual([forged, w.seen.slice(before).map((s) => s.confirmed)], ['Not sent: OpenCode Agent Plus has no record of that call.', [false]]);
@@ -273,7 +272,7 @@ test("each turn of a supervisor carries its list, and the supervisor skill on it
   t.after(stop);
   const skill = fs.readFileSync(SKILL, 'utf8');
   const version = require('crypto').createHash('sha1').update(fs.readFileSync(SKILL)).digest('hex').slice(0, 8);
-  const HEAD = `You are a supervisor: follow the supervisor skill below (version ${version}). It is given again after a compaction and whenever it changes.`;
+  const HEAD = `You are a supervisor: follow the supervisor skill below (version ${version}).`;
   const body = skill.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^<!--[^\n]*-->\n/m, '').trim();
   const first = await turn(f, SUP);
   assert.match(first, /^<system-update>\n/);

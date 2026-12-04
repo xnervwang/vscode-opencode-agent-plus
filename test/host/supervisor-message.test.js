@@ -96,7 +96,7 @@ test("a supervisor the conversation no longer has is found in Agent Plus's list 
   assert.deepEqual(opened.core, [{ sourceId: 'codex', sessionId: SUP, title: 'Fleet lead', cwd: '/w' }]);
 });
 
-test("with the agent the first line names, the badge opens that agent's conversation, not another agent's of the same id", async () => {
+test("the badge opens the conversation of the agent the first line names, even when another agent has a conversation with the same id", async () => {
   const c = core();
   const id = 'ses_SupervisorOpen1';
   c.stewards = [{ sourceId: 'codex', sessionId: id, title: 'Not it', open: true, lead: false }, { sourceId: 'opencode-plus', sessionId: id, title: 'OpenCode lead', open: true, lead: true }];

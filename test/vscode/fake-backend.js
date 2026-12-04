@@ -21,7 +21,7 @@
  * through Agent Plus (its first line names the sender), is answered by the prompt on its last line, or else with a short
  * reply of its own, never with the script's next turn; so is a supervisor's notice or hand-off, with a short reply.
  * Agent Plus's three-agent window test (peer-harness.js) sets OPENCODE_AGENT_PLUS_FAKE_PLAIN=1: a new session then has
- * no demo turns, so a message no prompt answers gets the short reply a conversation gives once its script is used up.
+ * no demo turns.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -273,8 +273,7 @@ const NOTICE = /^\s*(?:Supervisor notice from |Steward notice from |Handoff from
  * `ms` (later(ms, steps)).
  */
 const PROMPTS = [
-  /* The plugin's supervise_list and supervise_relay tools, for a conversation that supervises: the call, as the window
-     hears of it, then what the plugin's script says. */
+  /* The plugin's supervise_list and supervise_relay tools, for a conversation that supervises. */
   [/^Use the supervise_list tool\.$/, (m, t) => {
     const call = t.id('sup');
     return [
@@ -521,7 +520,7 @@ function createOpenCode() {
       setModel: (m) => { model = typeof m === 'string' ? m : m.id; const db = read(); if (db.sessions[saved.id]) { db.sessions[saved.id].model = model; write(db); } },
     });
     /* For a test that has the model act by itself (test/vscode/peer-harness.js): plays the turn PROMPTS has for
-       `prompt` without a user message, the way a model calls a tool in the middle of its own work. */
+       `prompt` without a user message. */
     const own = globalThis.__opencodeAgentPlusFakeOwnTurn || (globalThis.__opencodeAgentPlusFakeOwnTurn = new Map());
     own.set(saved.id, (prompt) => {
       for (const [re, make] of PROMPTS) {

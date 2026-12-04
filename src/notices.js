@@ -7,9 +7,10 @@
  * What comes into a conversation as a message without being words the user typed (Agent Plus docs/protocol.md,
  * "Notices and hand-offs" and "Messages between conversations"): a notice an extension sends a supervisor, a hand-off
  * a conversation passes to its supervisor, and a message another conversation sent through Agent Plus. Such a message
- * leaves lastUserAt alone, and a turn it starts with nothing from the user ends with lastTurnByUser false.
+ * leaves lastUserAt alone, and a turn it starts ends with lastTurnByUser false unless the user also wrote during it.
  *
- * A message a supervisor sent for the user, under its own first line (src/shared/supervisor-line.js), is the user's.
+ * A supervisor's message for the user, which starts with the line src/shared/supervisor-line.js reads, counts as the
+ * user's.
  */
 const { isMessage } = require('./shared/message-line');
 
@@ -22,7 +23,6 @@ function isNotice(text) {
   return NOTICE_HEADS.some((h) => t.startsWith(h));
 }
 
-/* Whether `text` is any of the three kinds above, none of them words the user typed. */
 const notTyped = (text) => isNotice(text) || isMessage(typeof text === 'string' ? text : '');
 
 module.exports = { NOTICE_HEADS, isNotice, notTyped };

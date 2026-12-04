@@ -6,11 +6,11 @@
 /*
  * An OpenCode conversation as a supervisor (Agent Plus docs/protocol.md, "Supervisors in any agent"), on the fake
  * backend. Two of this extension's conversations are open, "OpenCode lead" and "Docs pass", and Claude Code Plus's table
- * is written in the form its Supervisor panel uses, with OpenCode lead leading Docs pass. Agent Plus lists the source's
+ * is written in the form its Supervisor panel uses. Agent Plus lists the source's
  * conversations with `supervises`.
  *
  * OpenCode lead calls supervise_list and supervise_relay: the fake backend plays each call and runs the plugin's own
- * supervise-tool.py, which has the shared Python list its conversations and write the request. The test stands in for
+ * supervise-tool.py, which lists its conversations and writes the request through the shared Python. The test stands in for
  * the Claude Code Plus window that takes the request: Agent Plus's confirmRequest() checks with this extension that
  * OpenCode lead made that call, and the window sends the message with deliver() under the supervisor's first line,
  * which names OpenCode lead by its opencode-plus key. Docs pass draws it as a message the supervisor sent for the user: the
@@ -44,7 +44,7 @@ async function run(t) {
   const core = await call(`${CORE} return { features: ap.features, version: ap.version };`);
   const source = await ext('const s = api.test.source; return { features: s.features, made: typeof s.madeRequest };');
   check(!!core && core.features.includes('supervise') && core.features.includes('confirmRequest'),
-    "Agent Plus lists supervisors of any agent ('supervise') and confirms their requests ('confirmRequest')", core);
+    "Agent Plus lists the 'supervise' and 'confirmRequest' features", core);
   check(!!source && source.features.includes('supervise') && source.made === 'function',
     "this extension's source lists 'supervise' and confirms requests with madeRequest", source);
   if (!core || !core.features.includes('confirmRequest')) return;
@@ -94,9 +94,6 @@ async function run(t) {
   check(!!entries && entries.filter((c) => c.sessionId === X || c.sessionId === Y).every((c) => c.supervises === true),
     "Agent Plus's list of every conversation marks this extension's conversations with supervises: true", entries && entries.map((c) => [c.title, c.supervises]));
 
-  /* In place of the Claude Code Plus window: takes each request, asks Agent Plus's confirmRequest() with the fields of
-     the request's call other than tool and text, together with its at and via, and for a confirmed send calls deliver()
-     with the supervisor's first line. */
   const taker = { seen: [], busy: false };
   const carry = async (r) => {
     const { tool, text, ...rest } = r.call || {};
@@ -161,14 +158,14 @@ async function run(t) {
     await idle(lf);
     const first = taker.seen[0];
     check(!!said && said === "Sent: it reached the conversation as the user's message.",
-      'supervise_relay says the message reached Docs pass as the user\'s', said);
+      'supervise_relay reports that the message reached Docs pass as the user\'s message', said);
     check(!!first && first.request.caller === leadKey && first.request.via === 'tool' && first.request.action === 'send' && first.confirmed
       && JSON.stringify(first.request.call) === JSON.stringify({ tool: 'supervise_relay', text: PASSED, to: docsKey, action: 'send', asked: false }),
     "the request has OpenCode lead's key as its caller, via tool and the tool's call as given, and Agent Plus confirms it with this extension", first && { ...first.request, confirmed: first.confirmed });
     await picture('sv1-supervisor-tools', { features: ['supervisor of any agent', 'supervise_list', 'supervise_relay'],
       expect: 'The OpenCode lead chat tab: the user\'s "Use the supervise_list tool." with a supervise_list tool row and the reply "Listed.", then "Use the supervise_relay tool to pass opencode-plus:ses_… this message: Run the docs build." with "Reply with only the word built." on the next line, a supervise_relay tool row and the reply "Passed on.". No error notice.' });
 
-    // V5. Docs pass draws it as the supervisor's message for the user.
+    // V5. How Docs pass draws the message.
     const df = await frameOf(Y);
     const look = () => df.evaluate(() => {
       const m = [...document.querySelectorAll('#log .msg.user.supervisor')].pop();

@@ -24,8 +24,8 @@
 
 /* The tool's name as the conversation reports the call; OpenCode may put a prefix before a plugin's tool. */
 const TOOL = /(?:^|[_.:/-])(supervise_(?:relay|manage|take_lead|hand_over))$/;
-/* Each kind's tool, whether its `text` is the tool's `text` parameter (otherwise it is ''), and its other parameters
-   with their defaults; `undefined` marks one the tool requires. */
+/* Per kind: its tool, whether the request's `text` comes from the tool's `text` parameter (else it is ''), and the
+   tool's other parameters with their defaults (`undefined` for a required one). */
 const KINDS = Object.freeze({
   relay: Object.freeze({ tool: 'supervise_relay', text: true, fields: Object.freeze({ to: undefined, action: 'send', asked: false }) }),
   manage: Object.freeze({ tool: 'supervise_manage', text: false, fields: Object.freeze({ op: undefined, key: '', value: '' }) }),
@@ -89,7 +89,6 @@ function createSuperviseChecks(deps = {}) {
     return () => { try { if (typeof off === 'function') off(); else if (off && off.dispose) off.dispose(); } catch (_) { /* gone */ } };
   }
 
-  /* Whether `call` is a call of `spec`'s tool with `text` and the fields of `details`. */
   function matches(spec, call, text, details) {
     if (call.tool !== spec.tool) return false;
     if (spec.text ? given(call.input, 'text', undefined) !== text : text !== '') return false;

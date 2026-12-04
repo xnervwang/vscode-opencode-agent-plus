@@ -4,7 +4,7 @@
 
 'use strict';
 /*
- * What an OpenCode conversation that supervises receives: notices from the extensions and hand-offs from the
+ * What a supervising OpenCode conversation receives: notices from the extensions and hand-offs from the
  * conversations it looks after, which are not the user's words (src/notices.js), and the messages another supervisor
  * passes on for the user, whose first line names that supervisor by its key (src/shared/supervisor-line.js), a Claude
  * Code session id or `<sourceId>:<sessionId>` for a Codex or OpenCode supervisor.
@@ -51,7 +51,6 @@ test('notices and hand-offs are recognized by how they begin, after any leading 
   }
 });
 
-/* A stand-in for the backend's conversation, whose send(text) plays a turn with that message. */
 function conversation() {
   const listeners = new Set();
   let t = 1000;

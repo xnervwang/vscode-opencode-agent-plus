@@ -206,7 +206,7 @@ test('a turn the model begins by itself calls supervise_manage and supervise_pee
   await oc.dispose();
 });
 
-test('with OPENCODE_AGENT_PLUS_FAKE_PLAIN=1 a new session has no demo turn, so a message no prompt answers gets one short reply', async () => {
+test('with OPENCODE_AGENT_PLUS_FAKE_PLAIN=1 a new session has no demo turn, so an unmatched message gets one short reply', async () => {
   process.env.OPENCODE_AGENT_PLUS_FAKE_PLAIN = '1';
   try {
     const oc = createOpenCode();
