@@ -163,8 +163,8 @@ async function run(t) {
   const r1 = l && l.rows[0];
   check(!!r1 && r1.label === 'Message from Parser fix' && r1.source === 'opencode-plus' && r1.session === X && r1.body === 'Please rebase onto main before the review.'
     && !l.line && r1.timeFirst, "Fix CI shows Parser fix's message on a row of its own, the first line left out, the time first and a label naming the sender", l);
-  check(!!r1 && r1.bar === l.grey && r1.barWidth === '3px' && r1.fill === 'rgba(128, 128, 128, 0.12)' && !r1.sup,
-    'with no title colour the bar is the grey of description text, 3 pixels wide, on a grey fill', r1 && { bar: r1.bar, grey: l.grey, width: r1.barWidth, fill: r1.fill });
+  check(!!r1 && r1.bar === l.grey && Math.abs(parseFloat(r1.barWidth) - 3) < 0.5 && r1.fill === 'rgba(128, 128, 128, 0.12)' && !r1.sup,
+    'with no title colour the bar is the grey of description text, 3 pixels wide (as the system rounds it), on a grey fill', r1 && { bar: r1.bar, grey: l.grey, width: r1.barWidth, fill: r1.fill });
   const afterOne = await listed(Y);
   check(!!afterOne && afterOne.lastTurnByUser === false && afterOne.lastUserAt === userAt,
     "the turn the message started is not the user's, and lastUserAt is still the user's own message", { afterOne, userAt });
