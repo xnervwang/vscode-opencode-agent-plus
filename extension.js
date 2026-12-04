@@ -536,15 +536,15 @@ function start(context, log, gate, channel) {
 
   /*
    * A message from another conversation for conversation `id` when it runs tools without asking: it goes into the
-   * message box of its chat tab here, unsent, without bringing the tab forward or taking the focus. A box that holds a
-   * draft of the user's is left alone, since the message has to start the box for its first line to count.
+   * message box of its chat tab here, unsent, without bringing the tab forward or taking the focus. A box that already
+   * holds text is left alone: the chat recognizes the message's first line only at the top of the box.
    */
   async function draftMessage(id, text, deadline) {
     const chat = [...chats].find((c) => !c.disposed && c.conversation && c.conversation.id === id) || null;
     if (!chat) return { outcome: 'notReceived', reason: 'the conversation has no chat tab in this window' };
     const r = await chat.draftMessage(text, Math.max(0, deadline - Date.now()));
     if (r === 'drafted') return { outcome: 'drafted' };
-    if (r === 'busy') return { outcome: 'notReceived', reason: "its message box holds a draft of its user's, and the message is not put in beside it" };
+    if (r === 'busy') return { outcome: 'notReceived', reason: 'its message box already has text in it' };
     if (r === null) return { outcome: 'uncertain', reason: 'the chat page did not answer within the deadline' };
     return { outcome: 'notReceived', reason: 'the chat page did not take the text' };
   }
@@ -552,10 +552,9 @@ function start(context, log, gate, channel) {
   /*
    * Whether this window's conversations run tools without asking, for a message from another conversation. They ask
    * first only under this extension's rules (opencodeAgentPlus.opencode.askPermissions, src/opencode/server.js
-   * asksFirst), which ask before every edit, command, web fetch and path outside the project; Edit automatically, which
-   * allows edits inside the folder and still asks before commands, keeps that. With the rules off, OpenCode's own
-   * policy applies, which this does not read and whose built-in build agent runs tools unasked, so that counts as
-   * running them unasked: Claude Code too holds a message it cannot place for its user.
+   * asksFirst); Edit automatically still counts as asking, since it allows only edits in the project folder and asks
+   * before commands. OpenCode's own policy is not read here, and its built-in build agent runs tools unasked, so a
+   * conversation under that policy counts as running them unasked.
    */
   const runsUnasked = () => {
     const o = settings.options();

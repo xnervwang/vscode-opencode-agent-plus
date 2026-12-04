@@ -5,11 +5,10 @@
 'use strict';
 /*
  * Messages between conversations through Agent Plus's own core (its src/messages.js), with this extension's source and
- * stand-ins registered as Agent Plus docs/protocol.md has Claude Code Plus's and Codex Plus's: Claude Code's with its
- * SendMessage channel besides Agent Plus's, Codex's with Agent Plus's only. Each pair of agents that includes this one is
- * tried in both directions: the channel chosen, the first line typed into the receiver, what the sender's model is told,
- * the count each pair keeps, and on the receiving side the sender the page is given, lastUserAt and lastTurnByUser. A
- * message sent from this extension's side goes through the plugin's real message-tool.py.
+ * stand-ins for Claude Code Plus and Codex Plus registered as Agent Plus docs/protocol.md describes them: the Claude
+ * Code one has its SendMessage channel as well as Agent Plus's, the Codex one only Agent Plus's. Each pair of agents
+ * that includes this one is tried in both directions. A message sent from this extension's side goes through the
+ * plugin's real message-tool.py.
  *
  * The core comes from an Agent Plus checkout, AGENT_WORK_PLAN_DIR or vscode-agent-plus beside this repository as
  * build/sync-shared.js finds it, and these tests are skipped without one; the ones that send from here also need Python 3.
@@ -50,7 +49,7 @@ const SEND = 'claude-code-send-message';
 const KEYS = { cc: `claude-code:${CC}`, codex: `codex:${CX}`, a: `opencode-plus:${A}`, b: `opencode-plus:${B}` };
 const settle = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/* A conversation of the backend's shape: send(text) plays a turn with that message; call() reports a tool call. */
+/* A stand-in for the backend's conversation: send(text) plays a turn with that message; call() reports a tool call. */
 function conversation() {
   const listeners = new Set();
   let t = 1000;
@@ -96,7 +95,7 @@ async function machine(t, { bypass = false } = {}) {
   const manager = createSessionManager({ makeConversation: ({ id }) => convs[id], info: (id) => ({ title: titles[id], cwd: '/w', status: 'idle' }), isLooking: () => false });
   const checks = createMessageChecks({ isOpen: (id) => manager.has(id), confirmMs: 3000, pollMs: 25 });
   for (const id of [A, B]) { await manager.open(id); checks.track(id, convs[id]); }
-  /* Each has one message of the user's. */
+  /* The user has written once in each. */
   convs[A].send('Look at the failing job.');
   convs[B].send('Fix the parser.');
   const drafts = [];
@@ -159,7 +158,7 @@ const line = (title, key) => `Message from "${title}" (${key}), not from the use
 
 /* ---------- sending from an OpenCode conversation ---------- */
 
-test('OpenCode to Claude Code: on Agent Plus\'s channel, OpenCode having no SendMessage, with the first line naming the sender', { skip: NO_PYTHON }, async (t) => {
+test('OpenCode to Claude Code goes on Agent Plus\'s channel, as OpenCode has no SendMessage, and the first line names the sender', { skip: NO_PYTHON }, async (t) => {
   const m = await machine(t);
   const said = await m.sendFromHere(A, KEYS.cc, 'The CI fix is on the branch.');
   assert.deepEqual(m.cc.got, [{ sessionId: CC, text: `${line('Fix CI', KEYS.a)}\nThe CI fix is on the branch.` }]);
@@ -167,7 +166,7 @@ test('OpenCode to Claude Code: on Agent Plus\'s channel, OpenCode having no Send
   assert.deepEqual(m.pairs(), { [[KEYS.cc, KEYS.a].sort().join(' & ')]: 1 });
 });
 
-test('OpenCode to Codex: on Agent Plus\'s channel, with the first line naming the sender', { skip: NO_PYTHON }, async (t) => {
+test('OpenCode to Codex goes on Agent Plus\'s channel, and the first line names the sender', { skip: NO_PYTHON }, async (t) => {
   const m = await machine(t);
   const said = await m.sendFromHere(A, KEYS.codex, 'Docs need the new flag.');
   assert.deepEqual(m.codex.got, [{ sessionId: CX, text: `${line('Fix CI', KEYS.a)}\nDocs need the new flag.` }]);
@@ -188,7 +187,7 @@ test('the list from an OpenCode conversation names all three, each reached on Ag
   const m = await machine(t);
   const said = await runTool({ kind: 'list', session: A }, m.home);
   for (const [title, key] of [['Release work', KEYS.cc], ['Docs pass', KEYS.codex], ['Parser fix', KEYS.b]]) {
-    assert.ok(said.includes(`"${title}" (${key})`) && said.includes(`send with message_conversation with to set to ${key}`), `${title}: ${said}`);
+    assert.ok(said.includes(`"${title}" (${key})`) && said.includes(`send with message_conversation to ${key}`), `${title}: ${said}`);
   }
   assert.ok(!said.includes(KEYS.a), 'not itself');
   assert.ok(!said.includes('SendMessage'), 'OpenCode cannot send on Claude Code\'s own channel');
@@ -240,7 +239,7 @@ test('OpenCode to OpenCode, the other way: B\'s message reaches A through the pl
   assert.equal((await m.oc.source.listConversations()).find((c) => c.sessionId === A).lastTurnByUser, false);
 });
 
-test('in an OpenCode conversation whose tools run unasked, a message from Claude Code only goes into its box, and the sender hears so', { skip: NO_CORE }, async (t) => {
+test('in an OpenCode conversation whose tools run unasked, a message from Claude Code only goes into its box, and the sender is told it waits there', { skip: NO_CORE }, async (t) => {
   const m = await machine(t, { bypass: true });
   const sentBefore = m.convs[A].sent.length;
   const got = await m.sendFromThere(KEYS.cc, KEYS.a, 'Merge it.');

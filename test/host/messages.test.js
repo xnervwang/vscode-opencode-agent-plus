@@ -147,7 +147,7 @@ test('madeRequest waits for a call that the window hears of just after the reque
 /* ---------- a message another conversation sent ---------- */
 
 for (const [who, from] of SENDERS) {
-  test(`a message from ${who} goes in as input when tools ask first; it is not the user's, nor is the turn it starts`, async () => {
+  test(`a message from ${who} goes in as input when tools ask first; neither it nor the turn it starts counts as the user's`, async () => {
     const { source: s, manager, conv, drafts } = await source();
     conv.send('Reply with only the word one.');
     const before = manager.snapshot(OC).lastUserAt;
@@ -178,10 +178,10 @@ test('where tools run unasked, a message only goes into the message box and the 
   assert.deepEqual(await s.deliverAnswer(OC, 'Message from me: hello', { deliveryId: 'x3' }), { outcome: 'submitted' }, 'a line that only begins the same way is the user\'s');
 });
 
-test('a message held for the user: a box with a draft in it, a page that fails, an answer of the wrong shape, and when it cannot be told', async () => {
+test('a message held for the user is refused while the box has text or the page fails, uncertain on an answer of the wrong shape, and held when the setting cannot be read', async () => {
   const text = message(SENDERS[1][1], 'Hello.');
-  const busy = await source({ messages: { bypasses: () => true, draft: async () => ({ outcome: 'notReceived', reason: "its message box holds a draft of its user's" }) } });
-  assert.deepEqual(await busy.source.deliverAnswer(OC, text), { outcome: 'notReceived', reason: "its message box holds a draft of its user's" });
+  const busy = await source({ messages: { bypasses: () => true, draft: async () => ({ outcome: 'notReceived', reason: 'its message box already has text in it' }) } });
+  assert.deepEqual(await busy.source.deliverAnswer(OC, text), { outcome: 'notReceived', reason: 'its message box already has text in it' });
   const broken = await source({ messages: { bypasses: () => true, draft: async () => { throw new Error('page gone'); } } });
   assert.deepEqual(await broken.source.deliverAnswer(OC, text), { outcome: 'notReceived', reason: 'page gone' });
   const odd = await source({ messages: { bypasses: () => true, draft: async () => ({ outcome: 'submitted' }) } });

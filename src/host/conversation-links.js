@@ -14,7 +14,8 @@
  * extension's conversations opens in this window unless another window has it open. Without Agent Plus, only this
  * extension's conversations are linked, and open here.
  *
- * An entry keeps the title colour Agent Plus gives it, which the page draws a message from that conversation in.
+ * An entry keeps the title colour Agent Plus gives it, for the bar the page draws beside a message from that
+ * conversation.
  *
  * Nothing is read unless a chat page is open and the setting is on. No editor API here. openSession() is the exception:
  * the badge on a supervisor's message opens the supervisor by its id alone, setting or not (see there).
@@ -23,7 +24,7 @@ const SOURCE = 'opencode-plus';
 const LABEL = 'OpenCode Agent Plus';
 const MAX_LISTED = 2000;
 const MAX_TITLE = 300;
-/* The title colours Agent Plus's allConversations() may give an entry, which the page draws a message's sender in. */
+/* The title colours Agent Plus's allConversations() may give an entry. */
 const COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'];
 /* openSession() waits this long for Agent Plus's list of every conversation. Agent Plus builds that list only while
    something listens. */

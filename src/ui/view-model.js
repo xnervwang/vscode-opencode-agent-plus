@@ -34,8 +34,8 @@
  * The model reads that line. A user item for such a message carries `supervisor: { sessionId, title }`, with the words
  * after the line as its `text`; its entry in the queue carries the same.
  *
- * A message another conversation sent through Agent Plus starts with the line src/shared/message-line.js parses, whole;
- * it is not the user's. Its user item carries `sender: { sourceId, sessionId, title }`, with the words after the line
+ * A message another conversation sent through Agent Plus starts with the whole line that src/shared/message-line.js
+ * parses; it is not the user's. Its user item carries `sender: { sourceId, sessionId, title }`, with the words after the line
  * as its `text`, and so does its entry in the queue. head().byMessage is true while the latest turn has such a
  * message and none the user typed, so the page plays no chime when it ends.
  */

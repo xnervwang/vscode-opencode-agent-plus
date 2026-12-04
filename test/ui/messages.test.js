@@ -6,7 +6,7 @@
 /*
  * A message another conversation sent through Agent Plus, in the chat tab: the view model reads its sender from the
  * whole first line (from a Claude Code, a Codex and another OpenCode conversation alike), the queue and the outline
- * name the sender, a turn only such a message started ends without a chime, the label's words in English and Chinese
+ * name the sender, a turn started only by such a message ends without a chime, the label's words in English and Chinese
  * and for a supervisor, the colours in the page's style, the title colour kept in the conversations list, and the
  * chat panel's message box held for the user and list of supervisors.
  */
@@ -99,7 +99,7 @@ test('a message queued during a turn names its sender and leaves the queue when 
   assert.equal(C.queuedText({ text: 'Check the logs.' }), 'Check the logs.');
 });
 
-test("a turn only a message started ends with no chime, a request in it still chimes, and the user's turn chimes as before", () => {
+test("a turn started only by another conversation's message ends without a chime, though a request in it still chimes; the user's turns chime as before", () => {
   assert.equal(C.chimeKind({ status: 'working', pending: 0 }, { status: 'idle', pending: 0, byMessage: true }), null);
   assert.equal(C.chimeKind({ status: 'working', pending: 0 }, { status: 'working', pending: 1, waitingFor: 'permission', byMessage: true }), 'permission');
   assert.equal(C.chimeKind({ status: 'working', pending: 0 }, { status: 'idle', pending: 0, byMessage: false }), 'done');
@@ -177,7 +177,7 @@ test("the page learns this conversation's supervisors when it loads and when the
   } finally { chat.dispose(); }
 });
 
-test("a message held for the user goes into the page's box, and the page's answer says whether the box was empty", async () => {
+test("a message held for the user goes into the page's box without taking the focus, and the page answers drafted, busy when the box has text, or nothing in time", async () => {
   const { panel, chat } = setup();
   try {
     panel.fromPage({ type: 'ready' });

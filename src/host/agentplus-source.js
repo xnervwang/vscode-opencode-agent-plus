@@ -38,7 +38,7 @@ const SCHEME = 'opencodeagentplus-session';
 const EXTENSION_ID = `${brand.publisher}.${brand.packageName}`;
 /* Agent Plus waits ten seconds for a prefill and takes no answer as 'uncertain'; this answers a little before that. */
 const PREFILL_MS = 9500;
-/* How long a message for a conversation that runs tools without asking may take to reach its message box. */
+/* How long draft() may take to put a message in the box. */
 const DRAFT_MS = 9500;
 
 /* The session id of an opencodeagentplus-session:/<id> URI, or ''. */
@@ -156,7 +156,7 @@ function createAgentPlusSource(deps) {
   const bypasses = (sessionId) => {
     try { return typeof messages.bypasses === 'function' ? messages.bypasses(sessionId) !== false : true; } catch (_) { return true; }
   };
-  /* Puts a message in the conversation's box unsent; resolves to an answer by DRAFT_MS and never rejects. */
+  /* deps.messages.draft(), answered by DRAFT_MS; never rejects. */
   function draft(sessionId, text) {
     if (typeof messages.draft !== 'function') return Promise.resolve({ outcome: 'notReceived', reason: 'this window cannot hold a message for its user to send' });
     const deadline = Date.now() + DRAFT_MS;

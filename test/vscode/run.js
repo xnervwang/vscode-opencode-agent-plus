@@ -42,7 +42,7 @@
  * (lib/temporary.js). A chat page whose script is missing when it opens is built again and works once the file is back
  * (lib/page-rebuild.js). On the fake backend, one of this extension's conversations messages another with the plugin's
  * message_conversation tool, stand-ins for Claude Code Plus's and Codex Plus's conversations message it too, and the
- * page draws each as a message from its sender, held in the message box once OpenCode's own rules run tools unasked
+ * page draws each as a message from its sender, held in the message box once tools run without asking
  * (lib/messages.js). With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @
  * lists, question forms and compaction line show only what it offers, and its tab offers Fork but not Rename. The
  * plugin writes what it does to <out>/plugin.jsonl (OPENCODE_AGENT_PLUS_PLAN_LOG).

@@ -198,14 +198,15 @@
 
   /* The title colours a conversation may have in Agent Plus's list; the page's style gives each its theme colour. */
   const SENDER_COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'];
-  /* The label on a message another conversation sent, in `lang` as the supervisor's badge is: `pre` and `post` go on
-     either side of `name`, the sender's title, which links to its conversation; `full` is the whole label. With
-     `supervisor`, the sender supervises this conversation, and the label says the message is not the user's. */
+  /* The label on a message from another conversation, in `lang` (chosen as for the supervisor's badge): `pre` and
+     `post` go on either side of `name`, the sender's title, which links to its conversation; `full` is the whole
+     label. With `supervisor`, the sender supervises this conversation, and the label says the message is not the
+     user's. */
   function senderWords(lang, title, supervisor) {
     const name = String(title || '').trim() || '?';
     const words = lang === 'zh'
-      ? (supervisor ? { pre: '主管 ', post: ' 发来的消息 · 不是你的话', tip: '点击打开发来这条消息的主管对话' } : { pre: '来自 ', post: ' 的消息', tip: '点击打开发来这条消息的对话' })
-      : (supervisor ? { pre: 'Message from supervisor ', post: ' · not from you', tip: "Click to open the supervisor's conversation that sent this message." }
+      ? (supervisor ? { pre: '主管 ', post: ' 发来的消息 · 不是你的话', tip: '点击打开主管的对话' } : { pre: '来自 ', post: ' 的消息', tip: '点击打开发来这条消息的对话' })
+      : (supervisor ? { pre: 'Message from supervisor ', post: ' · not from you', tip: "Click to open the supervisor's conversation." }
         : { pre: 'Message from ', post: '', tip: 'Click to open the conversation that sent this message.' });
     return { ...words, name, full: `${words.pre}${name}${words.post}` };
   }
@@ -1124,7 +1125,7 @@
     paintSenders();
   }
 
-  /* Whether `s`, a message's sender, supervises this conversation. */
+  /* Whether sender `s` supervises this conversation. */
   const supervises = (s) => !!s && supKeys.has(`${s.sourceId}:${String(s.sessionId || '').toLowerCase()}`);
   /* The sender's title colour in the conversations list, or ''. */
   function colorOf(s) {
@@ -2866,8 +2867,8 @@
       input.setSelectionRange(want.length, want.length);
       api.postMessage({ type: 'prefilled', id: m.id, ok: !!m.text && input.value === want && input.value.endsWith(m.text) });
     } else if (m.type === 'draftMessage') {
-      /* A message from another conversation, for the user to send: it has to start the box for its first line to count,
-         so a box with text in it is left as it is. The focus stays where it is. */
+      /* A message from another conversation, for the user to send. The chat recognizes its first line only at the top
+         of the box, so a box with text in it is not touched, and the focus does not move. */
       const text = typeof m.text === 'string' ? m.text : '';
       if (input.value.trim()) {
         api.postMessage({ type: 'messageDrafted', id: m.id, ok: false, busy: true });

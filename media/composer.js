@@ -176,7 +176,7 @@
 
   /* The chime for a change from head `was` to `now` ({ status, pending, waitingFor }): 'permission' or 'question' for a
      new request, 'done' for a turn going idle. Null otherwise, and for the first head after a reset. */
-  /* A turn that only another conversation's message started ends without a chime (`byMessage`), as Agent Plus sends no
+  /* A turn started only by another conversation's message ends without a chime (`byMessage`), as Agent Plus sends no
      notice for its reply; a request in it still chimes, since it waits for the user. */
   function chimeKind(was, now) {
     if (!was || !now) return null;

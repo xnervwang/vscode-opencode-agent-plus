@@ -436,8 +436,14 @@ async function messageTool(kind, sessionID, input, context) {
   if (r.missing) return `${not}: the plugin's scripts folder is missing here.`;
   const text = String(r.stdout || '').trim();
   log('message', { sessionID, kind, code: r.code, killed: !!r.killed, text: text.slice(0, 300) });
-  if (signal && signal.aborted) return 'The turn was stopped while the tool waited; a window that already took the request may still send it.';
-  if (r.killed) return `Unclear whether it was ${kind === 'send' ? 'sent' : 'listed'}: the tool did not finish within ${MESSAGE_TIMEOUT_MS / 1000} seconds. Do not send it again.`;
+  if (signal && signal.aborted) {
+    return kind === 'send' ? 'The turn was stopped while the tool waited; a window that already took the request may still send it.'
+      : 'The turn was stopped while the tool waited.';
+  }
+  if (r.killed) {
+    return kind === 'send' ? `Unclear whether it was sent: the tool did not finish within ${MESSAGE_TIMEOUT_MS / 1000} seconds. Do not send it again.`
+      : `Not listed: the tool did not finish within ${MESSAGE_TIMEOUT_MS / 1000} seconds.`;
+  }
   return text || `${not}: the message command failed (exit ${r.code}).`;
 }
 
@@ -689,8 +695,8 @@ async function setup(ctx) {
   const nudgeMode = () => (['note', 'resume', 'off'].includes(process.env.OPENCODE_AGENT_PLUS_PLAN_NUDGE) ? process.env.OPENCODE_AGENT_PLUS_PLAN_NUDGE : 'note');
 
   /* The plan tools are there only while plans are on; set_title always is. steward_handoff is in the set only
-     while some session seen here has a steward file, so that its description is sent only while a session can use it,
-     and the two message tools only while Agent Plus takes messages on this machine (messagesOn).
+     while some session seen here has a steward file, so that its description is sent only while a session can use it.
+     The two message tools are there only while Agent Plus takes messages on this machine (messagesOn).
      A change applies to the requests made after it and registers the whole set again. */
   let tools = null;
   let toolsSet = '';
