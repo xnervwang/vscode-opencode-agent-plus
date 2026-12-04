@@ -84,7 +84,7 @@ test('a turn in which the user also wrote counts as the user\'s, and the next tu
   assert.equal(vm.head(next).byMessage, false);
 });
 
-test('a message queued during a turn names its sender and leaves the queue when its userMessage comes', () => {
+test('a message queued during a turn names its sender, and leaves the queue once its userMessage event arrives', () => {
   const text = message(SENDERS[2][1], 'Check the logs.');
   let s = run([{ type: 'turnStart', turnId: 't1' }, { type: 'userMessage', text: 'start' }]);
   s = vm.reduce(s, { type: 'ui.queued', text }, 5000);

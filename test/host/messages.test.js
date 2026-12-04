@@ -89,7 +89,7 @@ test("with deps.messages the source lists 'messages', sends on Agent Plus's chan
   assert.equal('messaging' in plain.source || 'madeRequest' in plain.source, false);
 });
 
-test('madeRequest answers true only for true, and never rejects', async () => {
+test('the source\'s madeRequest is true only when the check says true, and never rejects', async () => {
   for (const [given, want] of [[true, true], [false, false], ['yes', false], [undefined, false]]) {
     const { source: s } = await source({ messages: { madeRequest: async () => given } });
     assert.equal(await s.madeRequest(OC, 'send', 'x', {}), want, String(given));
@@ -241,7 +241,7 @@ test('the stewards module names every supervisor of a conversation and says when
 
 /* ---------- the user's words elsewhere ---------- */
 
-test("the latest-reply file a supervisor reads leaves a message from another conversation out of what the user said", () => {
+test("a message from another conversation stays out of what the user said in the latest-reply file a supervisor reads", () => {
   const { createReplyState } = require('../../src/host/reply-file');
   const r = createReplyState();
   r.take({ type: 'userMessage', text: 'Mine.', at: 10 });
