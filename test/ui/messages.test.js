@@ -131,6 +131,8 @@ test("the page's style: a grey fill and a 3 pixel bar, each title colour from th
   assert.match(css, /\.msg\.user\.peer\.peer-sup, [^{]*\{\n {2}--peer-bar: #c084fc;/);
   assert.match(css, /body\.vscode-light \.msg\.user\.peer\.peer-sup, [^{]*\{\n {2}--peer-bar: #7c3aed;/);
   assert.match(css, /\.msg\.user\.peer \.user-box, #pinned\.peer \{\n {2}background: var\(--peer-bg\);\n {2}border-color: transparent;\n {2}border-left-color: var\(--peer-bar, var\(--vscode-descriptionForeground\)\);/);
+  assert.match(css, /\n#pinned\.peer \{\n {2}background: linear-gradient\(var\(--peer-bg\), var\(--peer-bg\)\), var\(--page-bg\);/,
+    'the pinned copy, which floats over the log, has the page background under its fill');
   const want = { red: 'charts-red', blue: 'charts-blue', green: 'charts-green', yellow: 'charts-yellow', purple: 'charts-purple', orange: 'charts-orange',
     pink: 'terminal-ansiBrightMagenta', cyan: 'terminal-ansiCyan' };
   assert.deepEqual([...P.SENDER_COLORS].sort(), Object.keys(want).sort());
