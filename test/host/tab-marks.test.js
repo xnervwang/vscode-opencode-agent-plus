@@ -121,7 +121,7 @@ test('a supervisor\'s tab: the crown after the title and before the envelope of 
     assert.strictEqual(panel.title, 'Report');
     write({ [`opencode-plus:${A}`]: { manages: ['3f2b6c1e-0000-4000-8000-00000000000a'] } });
     assert.strictEqual(crowns.check(), true);
-    assert.strictEqual(panel.title, 'Report \u{1F451}', 'the crown after the title once the table names it');
+    assert.strictEqual(panel.title, 'Report \u{1F451}', 'the table names it, so the title ends with a crown');
     convs[0].fire({ type: 'turnStart', at: 1 });
     convs[0].fire({ type: 'turnEnd', reason: 'endTurn', at: 2 });
     assert.strictEqual(panel.title, 'Report \u{1F451} \u{1F4E9}', 'the envelope of an unread reply comes last');
