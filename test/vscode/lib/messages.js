@@ -18,7 +18,8 @@
  * the dark and the light theme; the turns they start are not the user's, and lastUserAt stays the user's own. With
  * opencodeAgentPlus.opencode.askPermissions off, OpenCode's own rules run tools unasked, so the next message only goes
  * into the message box, another is refused while the box holds it, and the one in the box, sent with Enter, is drawn as
- * its sender's. Each pair keeps its own count.
+ * its sender's. One that comes during a turn waits in the queue under its sender's name, and scrolled past, a message's
+ * copy pinned over the log has its sender's bar. Each pair keeps its own count.
  */
 const fs = require('fs');
 const path = require('path');
@@ -233,13 +234,57 @@ async function run(t) {
   check(!!afterHeld && afterHeld.lastUserAt === userAt, 'sending it from the box does not make it the user\'s', { afterHeld, userAt });
   await setting('opencodeAgentPlus', 'opencode.askPermissions', undefined);
 
-  // M8. The count of each pair.
+  // M8. During a turn, a message from another conversation waits in the queue under its sender's name.
+  await yf.fill('#input', 'Wait 10 seconds, then reply with only the word later.');
+  await yf.press('#input', 'Enter');
+  const working = await until(() => yf.evaluate(() => document.body.dataset.status === 'working' || null), 20000);
+  const queuedAnswer = request('codex', CX, 'Check the docs once this turn is over.');
+  const chips = () => yf.evaluate(() => [...document.querySelectorAll('#queued .chip')].map((c) => {
+    const from = c.querySelector('.chip-from');
+    return { peer: c.classList.contains('chip-peer'), from: from ? from.textContent : '', tip: from ? from.title : '',
+      text: (c.querySelector('.chip-text') || {}).textContent || '', edge: getComputedStyle(c).boxShadow, fill: getComputedStyle(c).backgroundColor };
+  }));
+  const chip = await until(async () => (await chips()).find((c) => c.peer) || null, 15000);
+  const grey = (await look(yf)).grey;
+  check(!!working && !!chip && chip.from === 'Docs pass' && chip.tip === 'Message from Docs pass' && chip.text === 'Check the docs once this turn is over.'
+    && chip.fill === 'rgba(128, 128, 128, 0.12)' && chip.edge.includes(grey),
+  "during a turn Docs pass's message waits in the queue with its name, on a grey fill with a grey edge", { working: !!working, chip, grey });
+  await picture('mc5-message-queued', { features: ['message from another conversation', 'queue'],
+    expect: 'A turn is running in Fix CI: a stop button shows at the right end of the message box. Just above the message box one queued row on a faint grey background with a thin grey edge on its left: "Queued", then "Docs pass" in grey and the words "Check the docs once this turn is over.". The message box is empty.' });
+  const fromQueue = await queuedAnswer;
+  const later = await rowsSettle(yf, 6);
+  const r6 = later && later.rows[5];
+  check(!!fromQueue && fromQueue.outcome === 'submitted' && fromQueue.count === 1 && !!r6 && r6.label === 'Message from Docs pass' && r6.body === 'Check the docs once this turn is over.',
+    "once the turn is over, the queued message is drawn as from Docs pass, counted from one again after the user's own message", { fromQueue, r6 });
+
+  // M9. Scrolled past a message from another conversation, its copy pinned over the log has its sender's bar and fill.
+  const past = await yf.evaluate(() => {
+    const log = document.getElementById('log');
+    const box = [...log.querySelectorAll('.msg.user.peer .user-box')][1];
+    if (!box) return null;
+    const below = box.getBoundingClientRect().bottom - log.getBoundingClientRect().top + log.scrollTop;
+    if (below + 2 + log.clientHeight > log.scrollHeight) return { fits: false };
+    log.scrollTop = below + 2;
+    return { fits: true, text: box.querySelector('.bubble').textContent, bar: getComputedStyle(box).borderLeftColor, fill: getComputedStyle(box).backgroundColor };
+  });
+  const pinned = past && past.fits ? await until(() => yf.evaluate(() => {
+    const p = document.getElementById('pinned');
+    return p && !p.hidden && p.getClientRects().length && p.classList.contains('peer')
+      ? { text: p.querySelector('.pinned-text').textContent, bar: getComputedStyle(p).borderLeftColor, fill: getComputedStyle(p).backgroundColor,
+        image: getComputedStyle(p).backgroundImage, color: p.dataset.peerColor || '' } : null;
+  }), 5000) : null;
+  check(!!pinned && pinned.text === past.text && pinned.bar === past.bar && pinned.color === 'red' && pinned.image.includes(past.fill) && /^rgb\(/.test(pinned.fill),
+    "scrolled past Release work's message, the copy pinned over the log has its red bar and its grey fill over the page's background", { past, pinned });
+  await picture('mc6-message-pinned', { features: ['message from another conversation', 'pinned prompt'],
+    expect: 'Fix CI scrolled so that Release work\'s first message has just gone above the top of the log. Pinned over the top of the log is a copy of it: its time and "The release notes are ready for review." on a faint grey background with a red bar on its left, as the message itself has, not the blue of the user\'s own messages; nothing of the rows under it shows through it. Below it the reply "Noted; on it." and the next messages.' });
+
+  // M10. The count of each pair.
   let pairs = {};
   try { pairs = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(mail, 'pairs.json'), 'utf8')).pairs.map((p) => [[p.a, p.b].sort().join(' & '), p.n])); } catch (_) { /* none */ }
   const pair = (a, b) => [a, b].sort().join(' & ');
   check(pairs[pair(`opencode-plus:${X}`, `opencode-plus:${Y}`)] === 1 && pairs[pair(`claude-code:${CC}`, `opencode-plus:${Y}`)] === 2
     && pairs[pair(`codex:${CX}`, `opencode-plus:${Y}`)] === 1 && pairs[pair(`claude-code:${LEAD}`, `opencode-plus:${Y}`)] === 1,
-  'each pair keeps its own count: one each, and two for Release work, whose refused message was given back', pairs);
+  "each pair keeps its own count: one each, two for Release work, whose refused message was given back, and one for Docs pass, counted again after the user's message", pairs);
 
   await call(DISPOSE);
   fs.rmSync(colours, { force: true });
