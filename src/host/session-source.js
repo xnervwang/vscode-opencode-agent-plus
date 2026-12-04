@@ -107,8 +107,9 @@ const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n /
  *   canDownload()    optional: whether OpenCode can be downloaded for this platform
  *   commands         { download, logs }: the commands the notice's buttons run
  *   noted(records)   optional: called with OpenCode's records each time they are read for the list
- *   steward(id)      optional: whether the conversation is a supervisor now, which the list marks with a crown
- *   onPoll()         optional: called at each look at OpenCode's database, every DB_POLL_MS while the list reads rows
+ *   steward(id)      optional: true for a supervisor, whose row then has `steward: true`
+ *   onPoll()         optional: called before each poll of OpenCode's database, every DB_POLL_MS once the list has
+ *                    read rows
  *   now, setInterval, clearInterval, log
  */
 function createSessionSource(deps) {

@@ -4,18 +4,18 @@
 
 'use strict';
 /*
- * This extension's module for Agent Plus's three-agent window test (Agent Plus test/vscode/peers.js and the README beside
- * it, which say what a module gives): pass it with --opencode-plus. It installs this extension, packed from this
- * repository, and loads peer-helper/ as a development extension, which puts the fake backend of the window tests
- * (fake-backend.js) behind it: the runner starts the window with no OPENCODE_* variables, so the helper takes them from
- * env.json in this module's control folder, which a setting names, and serves that folder as helper/ does for run.js.
+ * This extension's module for Agent Plus's three-agent window test, passed with --opencode-plus (Agent Plus's
+ * test/vscode/peers.js and peers/README.md say what a module gives). It installs this extension, packed from this
+ * repository, and loads peer-helper/ as a development extension so that the extension runs on the fake backend of the
+ * window tests (fake-backend.js); peer-helper/extension.js says how it gets the environment for that. start() writes
+ * that environment to env.json in the control folder that settings() names.
  *
- * A conversation's model is the fake backend's: send() has it play, as turns it begins by itself, the ones it plays for
- * "Use the list_conversations tool." and then "Use the message_conversation tool to send <key> this message: <text>",
- * and the backend plays each call and runs the plugin's own message-tool.py, as run.js's messages step has it. Nothing
- * is typed into the sender: a message the user typed would start the count of messages in a row again. What the tool
- * returned is read from the backend's record. The page is read for the rest: the newest message from another
- * conversation, its label and bar, and the message box. A new conversation has no demo turns
+ * Each conversation runs on the fake backend's model. send() has that model start two turns by itself: the turns the
+ * backend plays for "Use the list_conversations tool." and for "Use the message_conversation tool to send <key> this
+ * message: <text>". The backend makes each call by running the plugin's own message-tool.py, as in run.js's messages
+ * step. Nothing is typed into the sender, because a message the user typed would start the count of messages in a row
+ * again. What the tool returned is read from the backend's record; the rest is read from the page: the newest message
+ * from another conversation, its label and bar, and the message box. A new conversation has no demo turns
  * (OPENCODE_AGENT_PLUS_FAKE_PLAIN), so what say() types gets a short reply.
  *
  * For a conversation acting as a supervisor (Agent Plus's docs/protocol.md, "Supervisors in any agent"), manage(),
@@ -33,7 +33,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const SOURCE = 'opencode-plus';
 const ID = 'xnervwang.opencode-agent-plus';
 const SCHEME = 'opencodeagentplus-session:';
-/* How a conversation of this extension sends on Agent Plus's channel, as the list says it (hooks/message-tool.py HOW). */
+/* The words a list row uses to say how to send to a conversation of this extension (hooks/message-tool.py HOW). */
 const HOW = (key) => `send with message_conversation to ${key}`;
 
 const idOf = (key) => {
@@ -124,7 +124,7 @@ async function say(f, text) {
 async function tool(page, handle, id, prompt, re) {
   const before = results(handle, id).length;
   const played = await handle.call('const own = globalThis.__opencodeAgentPlusFakeOwnTurn; const go = own && own.get(arg.id); return go ? go(arg.prompt) : false;', { id, prompt });
-  if (!played) throw new Error(`the fake backend has no turn for ${SOURCE}:${id} to play for: ${prompt}`);
+  if (!played) throw new Error(`the fake backend of ${SOURCE}:${id} has no turn for the prompt: ${prompt}`);
   const got = await until(() => results(handle, id).slice(before).find((r) => re.test(r)) || null, 100000, 300);
   const f = await pageOf(page, handle, id).catch(() => null);
   if (f) await idle(f).catch(() => null);
@@ -136,7 +136,7 @@ const NOTICE = /^\s*(?:Supervisor notice from |Steward notice from |Handoff from
 /* What each supervisor's tool returns, as supervise-tool.py prints it: describe()'s words for a request, peek()'s text. */
 const SAID = /^(?:Sent|Not sent|Not done|Done|Unclear|Queued|source: |title: )/;
 
-/* The answer send() gives for what message_conversation returned (shared messaging.py describe()). */
+/* Maps what message_conversation returned (the shared messaging.py describe()) to the answer send() gives. */
 function outcomeOf(said) {
   if (/^Sent: /.test(said)) return { outcome: 'submitted', reason: '' };
   if (/^Not sent yet: the message is in the input box/.test(said)) return { outcome: 'drafted', reason: '' };
@@ -168,7 +168,8 @@ module.exports = {
     return { dir, agentHome, call, ext, out: opts.out };
   },
 
-  /* The fake backend's model, so that a first conversation does not ask which model to use, as run.js has it. */
+  /* Points the helper at the control folder, and picks the fake backend's model so that the first conversation does
+     not ask which model to use. */
   settings: (handle) => ({ 'opencodeAgentPlusPeerTest.control': handle.dir, 'opencodeAgentPlus.model': 'fake/fake-small' }),
 
   /* The fake backend runs in the window, which the runner closes. */
@@ -183,7 +184,7 @@ module.exports = {
     await handle.call('await vscode.commands.executeCommand("notifications.clearAll"); return true;').catch(() => {});
   },
 
-  /* A new conversation with one message of the user's, so that it is listed, titled `title`. */
+  /* Opens a new conversation titled `title`, with one message from the user so that it is listed. */
   open: async (page, handle, title) => {
     const known = new Set(await handle.call('return vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => t.input instanceof vscode.TabInputCustom && t.input.viewType === "opencodeAgentPlus.chat").map((t) => t.input.uri.path.split("/")[1]);'));
     const before = new Set(await chatFrames(page, false));
@@ -213,7 +214,7 @@ module.exports = {
     return { ...outcomeOf(said), via: 'generic' };
   },
 
-  /* The newest message from another conversation on `key`'s page, a supervisor's sent for the user included. */
+  /* The newest message on `key`'s page from another conversation or from a supervisor for the user. */
   lastReceived: async (page, handle, key) => {
     const f = await pageOf(page, handle, idOf(key));
     return f.evaluate(() => {
@@ -242,7 +243,7 @@ module.exports = {
     await sleep(500);
   },
 
-  /* As the user would: types `text` into the conversation's message box and waits for the turn it starts to end. */
+  /* Types `text` into `key`'s message box as its user would, with say() above. */
   say: async (page, handle, key, text) => {
     const f = await pageOf(page, handle, idOf(key));
     await idle(f);

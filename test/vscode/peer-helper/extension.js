@@ -6,9 +6,10 @@
 /*
  * Loaded as a development extension by test/vscode/peer-harness.js, the module through which Agent Plus's three-agent
  * window test drives this extension. That runner starts the window with no OPENCODE_* variables in its environment, so
- * this reads the ones the module wants from env.json in the folder its setting names, and puts them in the extension
- * host's environment as it activates, which is at once: this extension activates once startup has finished, and reads
- * them then. The folder is then served as ../helper serves the one OPENCODE_AGENT_PLUS_UI_CONTROL names.
+ * this helper reads the ones the module wants from env.json in the folder that its setting names, and sets them in the
+ * extension host's environment. It activates at once ("*"), before OpenCode Agent Plus, which activates when startup
+ * has finished and reads them then. It then points OPENCODE_AGENT_PLUS_UI_CONTROL at the folder and starts ../helper,
+ * which serves it as it serves run.js's.
  */
 const fs = require('fs');
 const path = require('path');

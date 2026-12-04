@@ -4,13 +4,13 @@
 
 'use strict';
 /*
- * Which of this extension's conversations are supervisors, for the crown after their titles: on their chat tabs
- * (src/shared/title-marks.js withMarks) and, through `steward: true`, in Agent Plus's lists (its docs/protocol.md,
- * Conversations and Session). The supervisors' table is Claude Code Plus's stewards.json (Agent Plus's
- * docs/protocol.md, "Conversation keys and the supervisors' table"). A conversation is a supervisor when the table has
- * an entry under its key, opencode-plus:<session id>, that looks after a conversation or has "All, including new ones"
- * or "New conversations" on, as steward_table.is_steward decides in the work plan plugin. Tables older than version 5
- * cannot name another agent's conversation as a supervisor.
+ * Finds which of this extension's conversations are supervisors. Their chat tabs get a crown after the title
+ * (src/shared/title-marks.js withMarks), and Agent Plus's lists get `steward: true` for them, which Agent Plus draws as
+ * the same crown (its docs/protocol.md, Conversations and Session). The supervisors' table is Claude Code Plus's
+ * stewards.json (Agent Plus's docs/protocol.md, "Conversation keys and the supervisors' table"). A conversation is a
+ * supervisor when the table has an entry under its key, opencode-plus:<session id>, that looks after a conversation or
+ * has "All, including new ones" or "New conversations" on, as steward_table.is_steward decides in the work plan plugin.
+ * Tables older than version 5 cannot name another agent's conversation as a supervisor.
  *
  * Nothing here watches the file. check() reads it again only when its size, modification time or inode changed; a
  * file that does not parse, such as one caught while it is being replaced, leaves the supervisors as they were and is
@@ -26,7 +26,7 @@ const FILE = 'stewards.json';
 const PREFIX = 'opencode-plus:';
 const FIRST_VERSION = 5;
 
-/* Where Claude Code Plus keeps the table, found as steward_table.claude_data_dir finds it. */
+/* Where Claude Code Plus keeps the table, by the same rule as steward_table.claude_data_dir. */
 function tablePath(env = process.env) {
   const base = env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
   return path.join(base, 'plugins', 'data', DATA_NAME, FILE);
@@ -57,7 +57,7 @@ function createSupervisorMarks({ file = tablePath(), log = () => {} } = {}) {
   const moved = new Set();
   const say = (line) => { try { log(line); } catch (_) { /* not logged */ } };
 
-  /* Reads the table again if the file changed; true when the set of supervisors changed, and then its listeners are told. */
+  /* Reads the table again if the file changed; returns true, and tells the listeners, when the supervisors changed. */
   function check() {
     if (gone) return false;
     let now = '';
@@ -78,7 +78,7 @@ function createSupervisorMarks({ file = tablePath(), log = () => {} } = {}) {
     stamp = now;
     if (next.size === ids.size && [...next].every((id) => ids.has(id))) return false;
     ids = next;
-    say(ids.size ? `supervisors here by Claude Code Plus's table: ${[...ids].join(', ')}` : 'no conversation here is a supervisor by Claude Code Plus\'s table');
+    say(ids.size ? `supervisors in Claude Code Plus's table: ${[...ids].join(', ')}` : 'no supervisors in Claude Code Plus\'s table');
     for (const fn of [...moved]) { try { fn(); } catch (e) { say(`a supervisor marks listener failed: ${(e && e.message) || e}`); } }
     return true;
   }

@@ -4,10 +4,10 @@
 
 'use strict';
 /*
- * The extension with Claude Code Plus's supervisors' table naming one of its conversations a supervisor: the crown after
- * the title on its tab and `steward: true` in what Agent Plus lists; both follow the table when Agent Plus says the
- * supervisors may have changed, and at the session list's poll without that. The crown's place before the envelope is
- * in tab-marks.test.js.
+ * Runs the extension with a supervisors' table that makes one of its conversations a supervisor. Its tab shows the
+ * crown after the title and Agent Plus lists it with `steward: true`; both follow the table when Agent Plus reports a
+ * change of supervisors, and at the session list's poll when nothing reports it. tab-marks.test.js checks the crown's
+ * place before the envelope.
  */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -32,8 +32,8 @@ const CLAUDE_ID = '3f2b6c1e-0000-4000-8000-00000000000a';
 const TABLE = path.join(CLAUDE_HOME, 'plugins', 'data', 'agent-work-plan-claude-code-extras', 'stewards.json');
 const memento = (m) => ({ get: (k, d) => (m.has(k) ? m.get(k) : d), update: async (k, v) => { m.set(k, v); }, keys: () => [...m.keys()] });
 
-/* Agent Plus with the supervisors' members: no source here names a supervisor of these conversations, and tell() plays
-   Claude Code Plus's onDidChangeStewards after a change of the table. */
+/* A fake Agent Plus with the supervisor members. No source here names a supervisor of these conversations; tell() fires
+   onDidChangeStewards as Claude Code Plus does after it changes the table. */
 const listeners = new Set();
 const core = {
   version: '1.16.0',
@@ -72,7 +72,7 @@ const writeTable = (body) => {
   fs.renameSync(tmp, TABLE);
 };
 
-test('a supervisor\'s tab and its rows in Agent Plus have the crown while the table names it, and lose it once it does not', async () => {
+test('a supervisor\'s tab and its rows in Agent Plus have the crown only while the table names it', async () => {
   const api = extension.activate(context);
   await api.test.registered;
   assert.strictEqual(api.test.agentPlus.accepted, true);
@@ -98,12 +98,12 @@ test('a supervisor\'s tab and its rows in Agent Plus have the crown while the ta
   writeTable({ version: 5, stewards: { [`opencode-plus:${id}`]: { manages: [CLAUDE_ID], at: Date.now(), title: 'Lead' } }, leads: {}, tickets: {} });
   const before = changes, sessionsBefore = sessionChanges;
   core.tell();
-  assert.strictEqual(panel.title, `New conversation ${CROWN}`, 'the crown after the title, at Agent Plus\'s change');
+  assert.strictEqual(panel.title, `New conversation ${CROWN}`, 'the crown after the title once Agent Plus reports the change');
   assert.deepStrictEqual(api.test.supervisors(), [id]);
   assert.strictEqual((await mine()).steward, true, 'listed with steward true');
   assert.strictEqual((await mine()).title, 'New conversation');
   assert.ok(changes > before, 'Agent Plus is told to read the list again');
-  assert.ok(sessionChanges > sessionsBefore, 'and the session list');
+  assert.ok(sessionChanges > sessionsBefore, 'the session list is told to read its rows again');
   const rows = (await source.listSessions({ folders: [cwd] })).sessions;
   assert.strictEqual(rows.find((r) => r.sessionId === id).steward, true, 'its session list row has steward true');
 
@@ -116,7 +116,7 @@ test('a supervisor\'s tab and its rows in Agent Plus have the crown while the ta
   assert.ok(!('steward' in await mine()));
   assert.deepStrictEqual(api.test.supervisors(), []);
 
-  // A change Agent Plus does not report is caught at the session list's next look at OpenCode's database.
+  // A change Agent Plus does not report is caught at the session list's next poll.
   writeTable({ version: 5, stewards: { [`opencode-plus:${id}`]: { manages: [], newSince: Date.now(), at: Date.now() } }, leads: {}, tickets: {} });
   assert.ok(await until(() => panel.title === `${named} ${CROWN}`, 8000), `New conversations on, found by the poll: ${panel.title}`);
 

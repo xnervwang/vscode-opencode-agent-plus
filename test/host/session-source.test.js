@@ -201,7 +201,7 @@ test('the scan and the database are watched once the list reads rows, and a chan
   assert.equal(fired, before + 1, 'a turn that began elsewhere is announced');
 });
 
-test('rows: a supervisor has steward true, which the list draws as a crown; the poll of the database tells onPoll first', async () => {
+test('rows: a supervisor\'s row has steward true, and each poll of the database calls onPoll', async () => {
   const supervisors = new Set(['ses_a']);
   let polled = 0;
   const { source, timers } = setup({ records: [rec('ses_a'), rec('ses_b')], steward: (id) => supervisors.has(id), onPoll: () => { polled++; } });

@@ -4,8 +4,8 @@
 
 'use strict';
 /*
- * Tests for src/host/supervisor-marks.js: which of this extension's conversations Claude Code Plus's supervisors' table
- * makes supervisors, and reading the table again when it changes.
+ * Tests for src/host/supervisor-marks.js: which conversations the supervisors' table makes supervisors, and reading the
+ * table again when the file changes.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -20,7 +20,7 @@ const Z = 'ses_0b30fc9f72497c16cccc';
 const CLAUDE = '3f2b6c1e-0000-4000-8000-00000000000a';
 const key = (id) => `opencode-plus:${id}`;
 
-test('a conversation is a supervisor while its entry looks after a conversation, has All or New conversations on; not with none of them', () => {
+test('a conversation is a supervisor only while its entry looks after a conversation or has All or New conversations on', () => {
   const table = { version: 5, stewards: {
     [key(X)]: { manages: [key(Y)], at: 1 },
     [key(Y)]: { manages: [], all: true, at: 2 },
@@ -52,7 +52,7 @@ test('a table before version 5 names no supervisor of another agent; version 5 a
   assert.deepEqual([...supervisorsIn({ version: 5, stewards })], [X]);
   assert.deepEqual([...supervisorsIn({ version: 6, stewards })], [X], 'a later version is read for what this build understands');
   const claudeOnly = { version: 4, stewards: { [CLAUDE]: { manages: [key(X)] } } };
-  assert.deepEqual([...supervisorsIn(claudeOnly)], [], 'a conversation a Claude Code supervisor looks after is no supervisor itself');
+  assert.deepEqual([...supervisorsIn(claudeOnly)], [], 'a conversation that a Claude Code supervisor looks after is not a supervisor');
 });
 
 test('the table is found in CLAUDE_CONFIG_DIR, or under ~/.claude', () => {
@@ -82,8 +82,8 @@ test('check() reads the table again when it changes, tells its listeners when th
   assert.equal(told, 1);
 
   write('{"version": 5, "stewards": {');
-  assert.equal(marks.check(), false, 'a file that does not parse');
-  assert.equal(marks.has(X), true, 'leaves the supervisors as they were');
+  assert.equal(marks.check(), false, 'check() is false for a file that does not parse');
+  assert.equal(marks.has(X), true, 'a file that does not parse leaves the supervisors as they were');
   assert.equal(told, 1);
 
   write({ version: 5, stewards: { [key(X)]: { manages: [key(Y)] }, [key(Z)]: { manages: [], newSince: 5 } } });
