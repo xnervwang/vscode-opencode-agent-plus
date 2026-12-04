@@ -202,6 +202,8 @@ test('what the model is told when the message waits in a box or is refused at th
     const [, key, title] = TARGETS[0];
     const drafted = await realTool({ kind: 'send', session: SID, to: key, text: 'x' }, () => ({ outcome: 'drafted', to: key, title, count: 2, max: 5 }));
     assert.match(drafted.said, /^Not sent yet: the message is in the input box of "Release work" \(claude-code:[^)]+\), and its user decides whether to send it\./);
+    const named = await realTool({ kind: 'send', session: SID, to: key, text: 'x' }, () => ({ outcome: 'submitted', to: key, title: '发布 work', count: 1, max: 5 }));
+    assert.match(named.said, /^Sent: "发布 work" \(claude-code:[^)]+\) has the message\./);
     const limit = await realTool({ kind: 'send', session: SID, to: key, text: 'x' }, () => ({ outcome: 'refused', reason: 'this conversation and "Release work" have sent each other 5 messages in a row', to: key, title, count: 5, max: 5 }));
     assert.equal(limit.said, 'Not sent: this conversation and "Release work" have sent each other 5 messages in a row.');
     const listed = await realTool({ kind: 'list', session: SID }, () => ({ outcome: 'listed', max: 5,
