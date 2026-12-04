@@ -534,7 +534,7 @@ test('with run-hooks.py there, one Python process answers for the plan and the n
   assert.equal(ev.metadata.agentWorkPlan, '<system-update>\nPLAN msg_1\n\nZONE\n</system-update>');
   const runs = env.runs();
   assert.deepEqual(runs.map((r) => r.name), ['run-hooks.py']);
-  assert.deepEqual(runs[0].args, [env.plans, 'inject-work-plan.py', 'tell-time-zone.py', 'tell-reply-images.py']);
+  assert.deepEqual(runs[0].args, [env.plans, 'inject-work-plan.py', 'tell-time-zone.py', 'tell-reply-images.py', 'tell-message-from.py']);
   await stop();
 });
 

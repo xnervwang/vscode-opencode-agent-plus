@@ -1,5 +1,5 @@
 {
-  "core": "3a9e61fefea234c6af43d8e00eaea9b74fcf4616",
+  "core": "99300108f19b2c9621c799e1462b45e2b8b36d2c",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -99,7 +99,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_agent.py",
       "from": "shared/plugin/opencode/plan_agent.py",
-      "sha256": "ced6c65a19a22de16097b526473e9563c88b38b63f8ae7e1d52c3671c6d10479"
+      "sha256": "628d8c177874ecd32a25986229942dff013ba11f71c4fca6a808e5a3d69a35f9"
     },
     {
       "path": "src/shared/title-marks.js",
@@ -136,6 +136,27 @@
       "from": "shared/plugin/skills/retitle/SKILL.md",
       "fill": "shared/plugin/opencode/retitle-skill.txt",
       "sha256": "b2d9c6de420978fe674d58013ed3253e2fc07c8deb773260f26738018359d744"
+    },
+    {
+      "path": "src/shared/message-line.js",
+      "from": "src/message-line.js",
+      "sha256": "f449a2bcdb87d071ba12e9caef7fcc9131f10a7848ceeffef923d10f9e5db01e"
+    },
+    {
+      "path": "opencode-plugin/agent-work-plan/hooks/messaging.py",
+      "from": "shared/plugin/hooks/messaging.py",
+      "sha256": "833f5dd19ef57ed05c14258da28c0f23cd6cb271b15c839f4d422ca9a34a253a"
+    },
+    {
+      "path": "opencode-plugin/agent-work-plan/hooks/tell-message-from.py",
+      "from": "shared/plugin/hooks/tell-message-from.py",
+      "sha256": "a9894c64f1d34cdfe689e5cb06a034992fc38164320ade6a265eb5334deaf9cd"
+    },
+    {
+      "path": "opencode-plugin/skills/messages/SKILL.md",
+      "from": "shared/plugin/skills/messages/SKILL.md",
+      "fill": "shared/plugin/opencode/messages-skill.txt",
+      "sha256": "0797f7d41e19777b0f6e4d8371a084d58b3d0b4c4a772f7befd1a884a0cd53c6"
     }
   ]
 }

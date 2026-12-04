@@ -13,8 +13,9 @@
  * event as JSON on standard input. Without Python or those scripts nothing is injected and the tools say why.
  *
  *   prompt       the text inject-work-plan.py gives for this turn, with the notes from tell-time-zone.py and
- *                tell-reply-images.py (which run by their own settings in config.json, whether or not the plan is on),
- *                kept in the user message's metadata; run-hooks.py runs the three in one Python process
+ *                tell-reply-images.py (which run by their own settings in config.json, whether or not the plan is on)
+ *                and from tell-message-from.py (on a message another conversation sent through Agent Plus), kept in
+ *                the user message's metadata; run-hooks.py runs them in one Python process
  *   context      the text kept with each user message is added back to every request, so the request prefix never
  *                changes
  *   compaction   the same, plus the plan file, in the summary request
@@ -57,8 +58,9 @@ const MAX_SESSIONS = 64;
 const EVENTS = ['session.compaction.ended', 'session.usage.updated', 'session.execution.succeeded'];
 /* Runs several scripts on one event in one Python process; without it each runs in its own. */
 const RUNNER = 'run-hooks.py';
-/* Notes that run on a user message and after a compaction, besides the plan; each has its own setting. */
-const NOTES = ['tell-time-zone.py', 'tell-reply-images.py'];
+/* Notes that run on a user message and after a compaction, besides the plan. The first two have their own settings;
+   tell-message-from.py has none, since it says nothing unless the message came from another conversation. */
+const NOTES = ['tell-time-zone.py', 'tell-reply-images.py', 'tell-message-from.py'];
 
 const home = () => process.env.OPENCODE_AGENT_PLUS_HOME || path.join(os.homedir(), '.opencode-agent-plus');
 const plansDir = () => path.join(home(), 'plans');
@@ -85,15 +87,16 @@ function enabled() {
   return typeof given.enabled === 'boolean' ? given.enabled : true;
 }
 
-/* Which of the notes config.json leaves on: tellTimeZone on and replyImages off when not written, both off once the
-   extension is uninstalled everywhere (as plan_common.settings decides). */
+/* Which of the notes config.json leaves on: tellTimeZone on and replyImages off when not written, the note on a message
+   from another conversation always, and none once the extension is uninstalled everywhere (as plan_common.settings
+   decides). */
 function notesOn() {
   let given;
-  try { given = JSON.parse(fs.readFileSync(path.join(plansDir(), 'config.json'), 'utf8')); } catch (_) { return [NOTES[0]]; }
-  if (!given || typeof given !== 'object') return [NOTES[0]];
+  try { given = JSON.parse(fs.readFileSync(path.join(plansDir(), 'config.json'), 'utf8')); } catch (_) { given = {}; }
+  if (!given || typeof given !== 'object') given = {};
   const markers = Array.isArray(given.extensionMarkers) ? given.extensionMarkers.filter((m) => typeof m === 'string' && path.isAbsolute(m)) : [];
   if (markers.length && !markers.some((m) => { try { return fs.statSync(m).isDirectory(); } catch (_) { return false; } })) return [];
-  return NOTES.filter((n) => (n === NOTES[0] ? given.tellTimeZone !== false : given.replyImages === true));
+  return NOTES.filter((n) => (n === NOTES[0] ? given.tellTimeZone !== false : n === NOTES[1] ? given.replyImages === true : true));
 }
 
 /* How Python is started: launcher.json beside the scripts (the full path of the Python the extension found), else
