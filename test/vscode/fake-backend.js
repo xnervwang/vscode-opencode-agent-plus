@@ -20,6 +20,8 @@
  * A message a supervisor sent for the user (its first line names the supervisor), and one another conversation sent
  * through Agent Plus (its first line names the sender), is answered by the prompt on its last line, or else with a short
  * reply of its own, never with the script's next turn; so is a supervisor's notice or hand-off, with a short reply.
+ * With OPENCODE_AGENT_PLUS_FAKE_PLAIN=1, as Agent Plus's three-agent window test has it (peer-harness.js), a new
+ * session has no script of demo turns, so a message no prompt answers gets the one short reply a script ends with.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -251,6 +253,16 @@ const messageTool = (asked) => pluginScript('message-tool.py', asked);
 /* The plugin's supervise_* tools ({ kind, session, ...the tool's parameters }), with the plans folder as the plugin
    passes it. */
 const superviseTool = (asked) => pluginScript('supervise-tool.py', asked, [path.join(process.env.OPENCODE_AGENT_PLUS_HOME || '', 'plans')], 'Not done');
+/* The turn for a call of the plugin's supervise_<kind> tool with `input`: the call, then what the plugin's script says,
+   an error unless it matches `good`. */
+const supervising = (t, kind, input, good) => {
+  const call = t.id('sup');
+  return [
+    { type: 'toolCall', id: call, name: `supervise_${kind}`, input },
+    () => superviseTool({ kind, session: t.session, ...input }).then((said) => [
+      { type: 'toolResult', id: call, content: said, isError: !good.test(said) }, ...streamText(good.test(said) ? 'Done.' : 'It was not done.', 12)]),
+  ];
+};
 /* How a supervisor's notice or hand-off begins (src/notices.js). */
 const NOTICE = /^\s*(?:Supervisor notice from |Steward notice from |Handoff from )/;
 
@@ -280,6 +292,11 @@ const PROMPTS = [
         { type: 'toolResult', id: call, content: said, isError: !/^Sent/.test(said) }, ...streamText(/^Sent/.test(said) ? 'Passed on.' : 'It was not passed on.', 12)]),
     ];
   }],
+  /* The plugin's supervise_manage and supervise_peek tools, the same way, for Agent Plus's three-agent window test
+     (peer-harness.js): a change of the supervisor's list, and its look at one conversation. */
+  [/^Use the supervise_manage tool to (take|drop) (\S+)\.$/, (m, t) => supervising(t, 'manage', { op: m[1], key: m[2] }, /^Done/)],
+  [/^Use the supervise_manage tool to turn (all|new) (on|off)\.$/, (m, t) => supervising(t, 'manage', { op: m[1], value: m[2] }, /^Done/)],
+  [/^Use the supervise_peek tool to read (\S+)\.$/, (m, t) => supervising(t, 'peek', { key: m[1] }, /^(?!Not done)/)],
   /* The plugin's list_conversations tool, the same way. */
   [/^Use the list_conversations tool\.$/, (m, t) => {
     const call = t.id('msg');
@@ -444,7 +461,8 @@ function createOpenCode() {
     /* OpenCode 2 loads a session on the effort its last turn ran with, as a recorded session/load answer shows. */
     const picked = { mode: 'build', effort: saved.variant || 'default' };
     const messageId = () => `msg_${crypto.randomBytes(8).toString('hex')}`;
-    const c = createFakeConversation({ turns: saved.events.length ? [] : demoTurns(), stepMs: 60, messageId,
+    const plain = process.env.OPENCODE_AGENT_PLUS_FAKE_PLAIN === '1';
+    const c = createFakeConversation({ turns: saved.events.length || plain ? [] : demoTurns(), stepMs: 60, messageId,
       turnStart: () => (picked.effort !== 'default' ? { effort: picked.effort } : {}) });
     let model = saved.model || MODELS[0].id;
     let asking = 0;

@@ -183,3 +183,41 @@ test('the question prompt shows a form and replies with the choice', async () =>
   assert.match(texts(c), /Blue$/);
   await oc.dispose();
 });
+
+test('a turn the model begins by itself calls supervise_manage and supervise_peek with the parameters its prompt gives, and the plugin script answers each', async () => {
+  const oc = createOpenCode();
+  const c = await oc.createSession(folder());
+  const own = globalThis.__opencodeAgentPlusFakeOwnTurn.get(c.id);
+  const asked = [['Use the supervise_manage tool to drop codex:th-1.', 'supervise_manage', { op: 'drop', key: 'codex:th-1' }],
+    ['Use the supervise_manage tool to turn all on.', 'supervise_manage', { op: 'all', value: 'on' }],
+    ['Use the supervise_peek tool to read claude-code:0199d000-1111-4222-8333-444455556666.', 'supervise_peek', { key: 'claude-code:0199d000-1111-4222-8333-444455556666' }]];
+  for (const [prompt, name, input] of asked) {
+    const from = c.events.length;
+    assert.equal(own(prompt), true, prompt);
+    const result = await until(() => c.events.slice(from).find((e) => e.type === 'toolResult'), 15000);
+    await c.idle();
+    const call = c.events.slice(from).find((e) => e.type === 'toolCall');
+    assert.deepEqual([call.name, call.input], [name, input]);
+    /* No plugin is installed under this HOME, so the script cannot run and its answer is an error. */
+    assert.match(String(result.content), /^Not done: /);
+    assert.equal(result.isError, true);
+  }
+  assert.equal(own('Use the supervise_manage tool to rename codex:th-1.'), false);
+  await oc.dispose();
+});
+
+test('with OPENCODE_AGENT_PLUS_FAKE_PLAIN=1 a new session has no demo turn, so a message no prompt answers gets one short reply', async () => {
+  process.env.OPENCODE_AGENT_PLUS_FAKE_PLAIN = '1';
+  try {
+    const oc = createOpenCode();
+    const c = await oc.createSession(folder());
+    await c.send('Typed by the user directly: look at the slow test as well.');
+    await c.idle();
+    assert.deepEqual(c.events.filter((e) => e.type === 'toolCall' || e.type === 'permission'), []);
+    assert.equal(c.events.filter((e) => e.type === 'turnEnd').length, 1);
+    assert.ok(texts(c).length > 0);
+    await oc.dispose();
+  } finally {
+    delete process.env.OPENCODE_AGENT_PLUS_FAKE_PLAIN;
+  }
+});

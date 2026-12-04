@@ -15,7 +15,14 @@
  * and the backend plays each call and runs the plugin's own message-tool.py, as run.js's messages step has it. Nothing
  * is typed into the sender: a message the user typed would start the count of messages in a row again. What the tool
  * returned is read from the backend's record. The page is read for the rest: the newest message from another
- * conversation, its label and bar, and the message box.
+ * conversation, its label and bar, and the message box. A new conversation has no demo turns
+ * (OPENCODE_AGENT_PLUS_FAKE_PLAIN), so what say() types gets a short reply.
+ *
+ * For a conversation acting as a supervisor (Agent Plus's docs/protocol.md, "Supervisors in any agent"), manage(),
+ * relay() and peek() have its model call supervise_manage, supervise_relay or supervise_peek the same way, in a turn of
+ * its own, and the backend runs the plugin's supervise-tool.py; each resolves to what the tool returned. lastNotice()
+ * reads the newest notice or hand-off on its page, which the page draws as a message in the log. say() types into a
+ * conversation's message box as its user would and waits for the turn to end.
  */
 const cp = require('child_process');
 const fs = require('fs');
@@ -124,6 +131,11 @@ async function tool(page, handle, id, prompt, re) {
   return got || '';
 }
 
+/* How a notice to a supervisor, or a hand-off to one, begins (src/notices.js). */
+const NOTICE = /^\s*(?:Supervisor notice from |Steward notice from |Handoff from )/;
+/* What each supervisor's tool returns, as supervise-tool.py prints it: describe()'s words for a request, peek()'s text. */
+const SAID = /^(?:Sent|Not sent|Not done|Done|Unclear|Queued|source: |title: )/;
+
 /* The answer send() gives for what message_conversation returned (shared messaging.py describe()). */
 function outcomeOf(said) {
   if (/^Sent: /.test(said)) return { outcome: 'submitted', reason: '' };
@@ -150,7 +162,7 @@ module.exports = {
     fs.mkdirSync(dir, { recursive: true });
     const agentHome = path.join(opts.home, '.opencode-agent-plus');
     fs.writeFileSync(path.join(dir, 'env.json'), JSON.stringify({ OPENCODE_AGENT_PLUS_TEST_BACKEND: path.join(__dirname, 'fake-backend.js'),
-      OPENCODE_AGENT_PLUS_TEST_CONTROL: '1', OPENCODE_AGENT_PLUS_HOME: agentHome }));
+      OPENCODE_AGENT_PLUS_TEST_CONTROL: '1', OPENCODE_AGENT_PLUS_HOME: agentHome, OPENCODE_AGENT_PLUS_FAKE_PLAIN: '1' }));
     const call = caller(dir);
     const ext = (body, arg, ms) => call(`const e = vscode.extensions.getExtension(${JSON.stringify(ID)}); const api = e.isActive ? e.exports : await e.activate(); ${body}`, arg, ms);
     return { dir, agentHome, call, ext, out: opts.out };
@@ -181,7 +193,11 @@ module.exports = {
     const f = await chatFrame(page, 30000, before);
     if (!f) throw new Error('the new conversation\'s page did not show');
     await say(f, 'Reply with only the word ready.');
-    await handle.ext('return api.test.rename(arg.id, arg.title);', { id, title });
+    /* As the user renames it in a session list, so that its title record, which a supervisor's peek reads, has the
+       title too. */
+    const renamed = await handle.ext('return api.test.source.runSessionAction("rename", [arg.id], { title: arg.title });', { id, title });
+    const r = renamed && Array.isArray(renamed.results) ? renamed.results[0] : null;
+    if (!r || r.outcome !== 'done') throw new Error(`open: renaming the new conversation "${title}" gave ${JSON.stringify(renamed)}`);
     await until(async () => ((await handle.ext('return api.test.source.listConversations();')) || []).some((c) => c.sessionId === id && c.title === title) || null, 15000, 300);
     return `${SOURCE}:${id}`;
   },
@@ -224,5 +240,33 @@ module.exports = {
     await handle.call('await vscode.workspace.getConfiguration("opencodeAgentPlus").update("opencode.askPermissions", arg.off ? false : undefined, vscode.ConfigurationTarget.Global); return true;',
       { off: value === false });
     await sleep(500);
+  },
+
+  /* As the user would: types `text` into the conversation's message box and waits for the turn it starts to end. */
+  say: async (page, handle, key, text) => {
+    const f = await pageOf(page, handle, idOf(key));
+    await idle(f);
+    if (!await say(f, text)) throw new Error(`say: the turn ${text.slice(0, 60)} started in ${key} did not end in 60 s`);
+  },
+
+  /* supervise_manage: `op` take or drop with the conversation `key`, or all or new with `key` on or off. */
+  manage: (page, handle, supKey, key, op) => {
+    const id = idOf(supKey);
+    if (op === 'take' || op === 'drop') return tool(page, handle, id, `Use the supervise_manage tool to ${op} ${key}.`, SAID);
+    if (op === 'all' || op === 'new') return tool(page, handle, id, `Use the supervise_manage tool to turn ${op} ${key}.`, SAID);
+    throw new Error(`manage: op is take, drop, all or new, not ${JSON.stringify(op)}`);
+  },
+  /* supervise_relay: passes `text` on to `key` for the user. */
+  relay: (page, handle, supKey, key, text) => tool(page, handle, idOf(supKey), `Use the supervise_relay tool to pass ${key} this message: ${text}`, SAID),
+  /* supervise_peek: the title, state, plan and latest reply of `key`. */
+  peek: (page, handle, supKey, key) => tool(page, handle, idOf(supKey), `Use the supervise_peek tool to read ${key}.`, SAID),
+  /* The newest notice or hand-off drawn on the supervisor's page, as its text, or null. */
+  lastNotice: async (page, handle, supKey) => {
+    const f = await pageOf(page, handle, idOf(supKey));
+    return f.evaluate((source) => {
+      const re = new RegExp(source);
+      const texts = [...document.querySelectorAll('#log .msg.user .bubble')].map((b) => b.textContent).filter((t) => re.test(t));
+      return texts.length ? texts[texts.length - 1].trim() : null;
+    }, NOTICE.source);
   },
 };
