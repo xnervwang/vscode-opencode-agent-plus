@@ -8,7 +8,7 @@
  * window test drives this extension. That runner starts the window with no OPENCODE_* variables in its environment, so
  * this helper reads the ones the module wants from env.json in the folder that its setting names, and sets them in the
  * extension host's environment. It activates at once ("*"), before OpenCode Agent Plus, which activates when startup
- * has finished and reads them then. It then points OPENCODE_AGENT_PLUS_UI_CONTROL at the folder and starts ../helper,
+ * has finished and reads them then. It points OPENCODE_AGENT_PLUS_UI_CONTROL at the folder and starts ../helper,
  * which serves it as it serves run.js's.
  */
 const fs = require('fs');

@@ -492,7 +492,7 @@ Claude Code Plus and OpenCode Agent Plus send the supervisor notices that start 
 
 ### A Supervisor's Crown
 
-While your OpenCode Agent Plus conversation is a supervisor, its chat tab shows a crown after the title. Its row in Agent Plus's Conversations list also shows the crown after the title. On the chat tab, the crown comes before the envelope that marks an unread reply.
+While your OpenCode Agent Plus conversation is a supervisor, its chat tab shows a crown after the title. Its row in Agent Plus's Conversations list also shows the crown. On the chat tab, the crown comes before the envelope that marks an unread reply.
 
 In Claude Code Plus's Supervisor panel, your conversation is a supervisor as long as you have at least one other conversation ticked for it or one of its switches is on ("All, including new ones" or "New conversations"). When a panel change starts or ends supervision, the chat tab and the list row reflect the new status within a few seconds.
 

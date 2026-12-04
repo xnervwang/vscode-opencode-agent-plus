@@ -7,22 +7,19 @@
  * This extension's module for Agent Plus's three-agent window test, passed with --opencode-plus (Agent Plus's
  * test/vscode/peers.js and peers/README.md say what a module gives). It installs this extension, packed from this
  * repository, and loads peer-helper/ as a development extension so that the extension runs on the fake backend of the
- * window tests (fake-backend.js); peer-helper/extension.js says how it gets the environment for that. start() writes
- * that environment to env.json in the control folder that settings() names.
+ * window tests (fake-backend.js); peer-helper/extension.js says how it gets the environment for that.
  *
  * Each conversation runs on the fake backend's model. send() has that model start two turns by itself: the turns the
  * backend plays for "Use the list_conversations tool." and for "Use the message_conversation tool to send <key> this
  * message: <text>". The backend makes each call by running the plugin's own message-tool.py, as in run.js's messages
  * step. Nothing is typed into the sender, because a message the user typed would start the count of messages in a row
- * again. What the tool returned is read from the backend's record; the rest is read from the page: the newest message
- * from another conversation, its label and bar, and the message box. A new conversation has no demo turns
- * (OPENCODE_AGENT_PLUS_FAKE_PLAIN), so what say() types gets a short reply.
+ * again. A new conversation has no demo turns (OPENCODE_AGENT_PLUS_FAKE_PLAIN), so what say() types gets a short reply.
  *
  * For a conversation acting as a supervisor (Agent Plus's docs/protocol.md, "Supervisors in any agent"), manage(),
  * relay() and peek() have its model call supervise_manage, supervise_relay or supervise_peek the same way, in a turn of
  * its own, and the backend runs the plugin's supervise-tool.py; each resolves to what the tool returned. lastNotice()
- * reads the newest notice or hand-off on its page, which the page draws as a message in the log. say() types into a
- * conversation's message box as its user would and waits for the turn to end.
+ * reads the newest notice or hand-off on its page. say() types into a conversation's message box as its user would and
+ * waits for the turn to end.
  */
 const cp = require('child_process');
 const fs = require('fs');
@@ -105,7 +102,7 @@ async function pageOf(page, handle, id) {
     return true;`, id);
   await until(async () => ((await inFront(handle)) === id ? true : null), 10000);
   const f = await chatFrame(page);
-  if (!f) throw new Error(`the page of ${SOURCE}:${id} did not show`);
+  if (!f) throw new Error(`the page of ${SOURCE}:${id} did not come to the front`);
   return f;
 }
 const inFront = (handle) => handle.call('const t = vscode.window.tabGroups.activeTabGroup.activeTab; return t && t.input instanceof vscode.TabInputCustom && t.input.viewType === "opencodeAgentPlus.chat" ? t.input.uri.path.split("/")[1] : "";');
@@ -180,7 +177,7 @@ module.exports = {
     const up = await until(() => fs.readdirSync(handle.dir).some((n) => /^host-\d+\.json$/.test(n)), 60000, 250);
     if (!up) throw new Error('the peer helper did not start in the extension host');
     const has = await until(async () => { try { return await handle.ext('return !!(api && api.test && api.test.source);', null, 20000); } catch (_) { return false; } }, 60000, 500);
-    if (!has) throw new Error('OpenCode Agent Plus did not start with its test members: the peer helper may have activated after it');
+    if (!has) throw new Error('OpenCode Agent Plus has no api.test, so it likely activated before the peer helper set its environment');
     await handle.call('await vscode.commands.executeCommand("notifications.clearAll"); return true;').catch(() => {});
   },
 
@@ -192,10 +189,10 @@ module.exports = {
     const id = await until(async () => { const x = await inFront(handle); return x && !known.has(x) ? x : null; }, 30000, 300);
     if (!id) throw new Error('no new OpenCode Agent Plus conversation came to the front');
     const f = await chatFrame(page, 30000, before);
-    if (!f) throw new Error('the new conversation\'s page did not show');
+    if (!f) throw new Error('the new conversation\'s page did not open');
     await say(f, 'Reply with only the word ready.');
-    /* As the user renames it in a session list, so that its title record, which a supervisor's peek reads, has the
-       title too. */
+    /* Renamed the way the user renames it in a session list, which also writes the title record that a supervisor's
+       peek reads. */
     const renamed = await handle.ext('return api.test.source.runSessionAction("rename", [arg.id], { title: arg.title });', { id, title });
     const r = renamed && Array.isArray(renamed.results) ? renamed.results[0] : null;
     if (!r || r.outcome !== 'done') throw new Error(`open: renaming the new conversation "${title}" gave ${JSON.stringify(renamed)}`);
@@ -243,11 +240,10 @@ module.exports = {
     await sleep(500);
   },
 
-  /* Types `text` into `key`'s message box as its user would, with say() above. */
   say: async (page, handle, key, text) => {
     const f = await pageOf(page, handle, idOf(key));
     await idle(f);
-    if (!await say(f, text)) throw new Error(`say: the turn ${text.slice(0, 60)} started in ${key} did not end in 60 s`);
+    if (!await say(f, text)) throw new Error(`say: ${key} did not finish the turn for ${text.slice(0, 60)} within 60 s`);
   },
 
   /* supervise_manage: `op` take or drop with the conversation `key`, or all or new with `key` on or off. */
@@ -261,7 +257,7 @@ module.exports = {
   relay: (page, handle, supKey, key, text) => tool(page, handle, idOf(supKey), `Use the supervise_relay tool to pass ${key} this message: ${text}`, SAID),
   /* supervise_peek: the title, state, plan and latest reply of `key`. */
   peek: (page, handle, supKey, key) => tool(page, handle, idOf(supKey), `Use the supervise_peek tool to read ${key}.`, SAID),
-  /* The newest notice or hand-off drawn on the supervisor's page, as its text, or null. */
+  /* The text of the newest notice or hand-off on the supervisor's page, or null. */
   lastNotice: async (page, handle, supKey) => {
     const f = await pageOf(page, handle, idOf(supKey));
     return f.evaluate((source) => {

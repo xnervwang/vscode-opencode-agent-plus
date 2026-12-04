@@ -6,10 +6,10 @@
 /*
  * An OpenCode conversation as a supervisor (Agent Plus docs/protocol.md, "Supervisors in any agent"), on the fake
  * backend. Two of this extension's conversations are open, "OpenCode lead" and "Docs pass", and Claude Code Plus's
- * table is written in the form its Supervisor panel uses: OpenCode lead leads Docs pass. Agent Plus lists the source's
- * conversations with `supervises`, and OpenCode lead with `steward` and the crown after its title, which its tab and
- * its row in the session list have too; once the table no longer names it, all three lose the crown. No Claude Code
- * Plus runs in the window to report a change of the table, so the session list's poll reads it again.
+ * table is written in the form its Supervisor panel uses, with Docs pass ticked for OpenCode lead. Agent Plus lists the
+ * source's conversations with `supervises`, and OpenCode lead with `steward` and the crown after its title, which its
+ * tab and its row in the session list have too; once the table no longer names it, all three lose the crown. No Claude
+ * Code Plus runs in the window to report a change of the table, so the session list's poll reads it again.
  *
  * OpenCode lead calls supervise_list and supervise_relay; for each, the fake backend runs the plugin's own
  * supervise-tool.py, which lists its conversations and writes the request through the shared Python. The test stands in
@@ -98,7 +98,7 @@ async function run(t) {
   check(!!entries && entries.filter((c) => c.sessionId === X || c.sessionId === Y).every((c) => c.supervises === true),
     "Agent Plus's list of every conversation marks this extension's conversations with supervises: true", entries && entries.map((c) => [c.title, c.supervises]));
 
-  // V2b. The crown: in Agent Plus's list, on the tab and on the row of the session list.
+  // V2b. The crown.
   const sl = sessionList.create({ page, call, until, sleep });
   check(!!await sl.show(), "Agent Plus's session list opens");
   const tabLabel = (id) => call('const t = vscode.window.tabGroups.all.flatMap((g) => g.tabs).find((x) => x.input instanceof vscode.TabInputCustom && x.input.uri.path.split("/")[1] === arg); return t ? t.label : "";', id);
@@ -195,7 +195,7 @@ async function run(t) {
       && JSON.stringify(first.request.call) === JSON.stringify({ tool: 'supervise_relay', text: PASSED, to: docsKey, action: 'send', asked: false }),
     "the request has OpenCode lead's key as its caller, via tool and the tool's call as given, and Agent Plus confirms it with this extension", first && { ...first.request, confirmed: first.confirmed });
     await picture('sv1-supervisor-tools', { features: ['supervisor of any agent', 'supervise_list', 'supervise_relay'],
-      expect: 'The OpenCode lead chat tab. In the tab row its title "OpenCode lead" has a crown after it, and no other tab has one. The page shows the user\'s "Use the supervise_list tool." with a supervise_list tool row and the reply "Listed.", then "Use the supervise_relay tool to pass opencode-plus:ses_… this message: Run the docs build." with "Reply with only the word built." on the next line, a supervise_relay tool row and the reply "Passed on.". No error notice.' });
+      expect: 'The OpenCode lead chat tab. Its title "OpenCode lead" has a crown after it, and no other tab has one. The page shows the user\'s "Use the supervise_list tool." with a supervise_list tool row and the reply "Listed.", then "Use the supervise_relay tool to pass opencode-plus:ses_… this message: Run the docs build." with "Reply with only the word built." on the next line, a supervise_relay tool row and the reply "Passed on.". No error notice.' });
 
     // V5. How Docs pass draws the message.
     const df = await frameOf(Y);
@@ -217,7 +217,7 @@ async function run(t) {
       "in Docs pass the supervisor's message counts as the user's: lastUserAt moves on and lastTurnByUser is not false", { before, after });
     await df.evaluate(() => { const l = document.getElementById('log'); l.scrollTop = l.scrollHeight; });
     await picture('sv2-relayed-by-opencode-supervisor', { features: ['supervisor of any agent', 'supervisor message'],
-      expect: 'The Docs pass chat tab. In the tab row only the OpenCode lead tab has a crown after its title. The page shows the user\'s "Reply with only the word ready." in a box with a blue bar and its reply "ready". Below them, a box with a purple bar and a faint purple background starts with its time, a rounded purple badge with a small compass and "Instruction from supervisor OpenCode lead", and an underlined link "Open the supervisor ↗"; under these are the two lines "Run the docs build." and "Reply with only the word built.", and after the box comes the reply "built". No line starting "Sent by the supervisor".' });
+      expect: 'The Docs pass chat tab. Only the OpenCode lead tab has a crown after its title. The page shows the user\'s "Reply with only the word ready." in a box with a blue bar and its reply "ready". Below them, a box with a purple bar and a faint purple background starts with its time, a rounded purple badge with a small compass and "Instruction from supervisor OpenCode lead", and an underlined link "Open the supervisor ↗"; under these are the two lines "Run the docs build." and "Reply with only the word built.", and after the box comes the reply "built". No line starting "Sent by the supervisor".' });
     await df.evaluate(() => { const b = [...document.querySelectorAll('#log .msg.user.supervisor .sup-open')].pop(); if (b) b.click(); });
     check(!!(await until(async () => ((await inFront()) === X ? true : null), 15000)), "the badge's link opens OpenCode lead, found by its key's agent and session id", { front: await inFront(), X });
 

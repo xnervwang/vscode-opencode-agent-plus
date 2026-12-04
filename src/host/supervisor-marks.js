@@ -5,12 +5,12 @@
 'use strict';
 /*
  * Finds which of this extension's conversations are supervisors. Their chat tabs get a crown after the title
- * (src/shared/title-marks.js withMarks), and Agent Plus's lists get `steward: true` for them, which Agent Plus draws as
- * the same crown (its docs/protocol.md, Conversations and Session). The supervisors' table is Claude Code Plus's
- * stewards.json (Agent Plus's docs/protocol.md, "Conversation keys and the supervisors' table"). A conversation is a
- * supervisor when the table has an entry under its key, opencode-plus:<session id>, that looks after a conversation or
- * has "All, including new ones" or "New conversations" on, as steward_table.is_steward decides in the work plan plugin.
- * Tables older than version 5 cannot name another agent's conversation as a supervisor.
+ * (src/shared/title-marks.js withMarks), and Agent Plus's lists get `steward: true` for them (its docs/protocol.md,
+ * Conversations and Session). The supervisors' table is Claude Code Plus's stewards.json (Agent Plus's
+ * docs/protocol.md, "Conversation keys and the supervisors' table"). A conversation is a supervisor when the table has
+ * an entry under its key, opencode-plus:<session id>, that looks after a conversation or has "All, including new ones"
+ * or "New conversations" on, as steward_table.is_steward decides in the work plan plugin. Tables older than version 5
+ * cannot name another agent's conversation as a supervisor.
  *
  * Nothing here watches the file. check() reads it again only when its size, modification time or inode changed; a
  * file that does not parse, such as one caught while it is being replaced, leaves the supervisors as they were and is
@@ -57,7 +57,6 @@ function createSupervisorMarks({ file = tablePath(), log = () => {} } = {}) {
   const moved = new Set();
   const say = (line) => { try { log(line); } catch (_) { /* not logged */ } };
 
-  /* Reads the table again if the file changed; returns true, and tells the listeners, when the supervisors changed. */
   function check() {
     if (gone) return false;
     let now = '';

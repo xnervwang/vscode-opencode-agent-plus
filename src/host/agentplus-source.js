@@ -145,7 +145,7 @@ function emitter() {
  *                      resolves to { outcome, reason? } by `deadline`, a Date.now() value
  *   supervise          optional, and needed for the 'supervise' feature: { madeRequest(sessionId, kind, text, details) }
  *                      for the kinds relay, manage, take-lead and hand-over (src/host/supervise.js)
- *   steward(sessionId) optional: true while that conversation is a supervisor (src/host/supervisor-marks.js)
+ *   steward(sessionId) optional: true while that conversation is a supervisor
  *   log(line)          optional
  */
 function createAgentPlusSource(deps) {
@@ -201,7 +201,6 @@ function createAgentPlusSource(deps) {
   const hiddenId = (id) => { try { return deps.hidden ? deps.hidden(id) === true : false; } catch (_) { return false; } };
   const stewardOf = (id) => { try { return deps.steward ? deps.steward(id) === true : false; } catch (_) { return false; } };
   const own = () => deps.manager.list().filter((x) => !hiddenId(x.sessionId)).map((x) => toConversation(x, stewardOf(x.sessionId)));
-  /* Another window's report, with the crown as this window reads the table. */
   const crowned = (c) => {
     const out = { ...c };
     delete out.steward;

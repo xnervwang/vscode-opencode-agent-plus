@@ -126,13 +126,13 @@ test('listConversations and listAllConversations give a supervisor steward true 
   const list = await source.listConversations();
   assert.strictEqual(list.find((c) => c.sessionId === A).steward, true);
   assert.strictEqual(list.find((c) => c.sessionId === A).title, 'Lead', 'the title goes without the crown, which Agent Plus draws');
-  assert.ok(!('steward' in list.find((c) => c.sessionId === B)), 'a conversation that is no supervisor has no steward field');
+  assert.ok(!('steward' in list.find((c) => c.sessionId === B)), 'a conversation that is not a supervisor has no steward field');
   supervisors.add(C);
   const all = await source.listAllConversations();
   assert.deepStrictEqual(all.map((c) => [c.sessionId, c.steward === true]), [[A, true], [B, false], [C, true]],
     'steward in another window\'s report follows this window\'s reading of the table');
   assert.ok(!('steward' in all[1]));
-  assert.strictEqual(far[1].steward, true, 'the report read is not changed');
+  assert.strictEqual(far[1].steward, true, 'the other window\'s report is left as it was');
   const thrown = make(fakeManager(rows), { steward: () => { throw new Error('unreadable'); } }).source;
   assert.ok((await thrown.listConversations()).every((c) => !('steward' in c)), 'a failing check lists no supervisor');
   assert.deepStrictEqual(ap.toConversation({ sessionId: A, title: 'x' }, true).steward, true);

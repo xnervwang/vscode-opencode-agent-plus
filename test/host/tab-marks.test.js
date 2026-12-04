@@ -88,7 +88,7 @@ test('a title that already carries an envelope or a crown shows without them, an
   assert.strictEqual(panel.title, 'Report draft \u{1F4E9}', 'a stopped turn leaves the earlier unread reply unread');
 });
 
-test('a supervisor\'s tab: the crown after the title and before the envelope of an unread reply, coming and going with the table', async () => {
+test('a supervisor\'s tab: the crown after the title and before the envelope of an unread reply', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-crown-'));
   const table = path.join(dir, 'stewards.json');
   const crowns = createSupervisorMarks({ file: table });
@@ -133,7 +133,7 @@ test('a supervisor\'s tab: the crown after the title and before the envelope of 
     assert.strictEqual(panel.title, 'Report \u{1F451} \u{1F4E9}');
     panel.setActive(false);
     panel.setActive(true);
-    assert.strictEqual(panel.title, 'Report \u{1F451}', 'the reply seen: the crown stays');
+    assert.strictEqual(panel.title, 'Report \u{1F451}', 'once the reply is seen, the crown stays');
     temporary = true;
     write({ [`opencode-plus:${A}`]: { manages: [], newSince: 1 } });
     crowns.check();
