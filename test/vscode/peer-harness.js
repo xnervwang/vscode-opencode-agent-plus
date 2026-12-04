@@ -34,7 +34,7 @@ const SOURCE = 'opencode-plus';
 const ID = 'xnervwang.opencode-agent-plus';
 const SCHEME = 'opencodeagentplus-session:';
 /* How a conversation of this extension sends on Agent Plus's channel, as the list says it (hooks/message-tool.py HOW). */
-const HOW = (key) => `send with message_conversation with to set to ${key}`;
+const HOW = (key) => `send with message_conversation to ${key}`;
 
 const idOf = (key) => {
   if (typeof key !== 'string' || !key.startsWith(`${SOURCE}:`)) throw new Error(`${key} is not a conversation of ${SOURCE}`);
@@ -205,7 +205,7 @@ module.exports = {
   /* The fake model lists the conversations it can reach, then sends as the row for `toKey` says. */
   send: async (page, handle, fromKey, toKey, text) => {
     const id = idOf(fromKey);
-    const listed = await tool(page, handle, id, 'Use the list_conversations tool.', /^(Conversations this one can message|No other conversation|Not )/);
+    const listed = await tool(page, handle, id, 'Use the list_conversations tool.', /^(Other conversations on this machine|No other conversation|Not )/);
     const row = listed.split('\n').find((l) => l.includes(`(${toKey})`)) || '';
     if (!row) return { outcome: 'refused', via: '', reason: listed || 'the list did not come back' };
     if (!row.includes(HOW(toKey))) return { outcome: 'refused', via: '', reason: row };
