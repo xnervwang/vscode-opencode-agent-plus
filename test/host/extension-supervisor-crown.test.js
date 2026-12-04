@@ -94,7 +94,7 @@ test('a supervisor\'s tab and its rows in Agent Plus have the crown only while t
   assert.ok(!('steward' in await mine()));
   const cwd = (await mine()).cwd;
 
-  // Claude Code Plus makes it a supervisor: it looks after a Claude Code conversation.
+  // The table makes it the supervisor of a Claude Code conversation.
   writeTable({ version: 5, stewards: { [`opencode-plus:${id}`]: { manages: [CLAUDE_ID], at: Date.now(), title: 'Lead' } }, leads: {}, tickets: {} });
   const before = changes, sessionsBefore = sessionChanges;
   core.tell();
@@ -116,7 +116,6 @@ test('a supervisor\'s tab and its rows in Agent Plus have the crown only while t
   assert.ok(!('steward' in await mine()));
   assert.deepStrictEqual(api.test.supervisors(), []);
 
-  // A change Agent Plus does not report is caught at the session list's next poll.
   writeTable({ version: 5, stewards: { [`opencode-plus:${id}`]: { manages: [], newSince: Date.now(), at: Date.now() } }, leads: {}, tickets: {} });
   assert.ok(await until(() => panel.title === `${named} ${CROWN}`, 8000), `New conversations on, found by the poll: ${panel.title}`);
 

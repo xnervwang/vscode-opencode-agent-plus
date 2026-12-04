@@ -3,10 +3,7 @@
 // All rights reserved.
 
 'use strict';
-/*
- * Tests for src/host/supervisor-marks.js: which conversations the supervisors' table makes supervisors, and reading the
- * table again when the file changes.
- */
+/* Tests for src/host/supervisor-marks.js. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -47,8 +44,8 @@ test('only this extension\'s keys count, and a broken entry is left out', () => 
 test('a table before version 5 names no supervisor of another agent; version 5 and later do', () => {
   const stewards = { [key(X)]: { manages: [CLAUDE] } };
   assert.deepEqual([...supervisorsIn({ version: 4, stewards })], [], 'version 4 has only Claude Code supervisors');
-  assert.deepEqual([...supervisorsIn({ stewards })], [], 'nor one without a version');
-  assert.deepEqual([...supervisorsIn({ version: '5', stewards })], [], 'nor one whose version is not a number');
+  assert.deepEqual([...supervisorsIn({ stewards })], [], 'a table without a version names none');
+  assert.deepEqual([...supervisorsIn({ version: '5', stewards })], [], 'a table whose version is not a number names none');
   assert.deepEqual([...supervisorsIn({ version: 5, stewards })], [X]);
   assert.deepEqual([...supervisorsIn({ version: 6, stewards })], [X], 'a later version is read for what this build understands');
   const claudeOnly = { version: 4, stewards: { [CLAUDE]: { manages: [key(X)] } } };
@@ -60,7 +57,7 @@ test('the table is found in CLAUDE_CONFIG_DIR, or under ~/.claude', () => {
   assert.equal(tablePath({}), path.join(os.homedir(), '.claude', 'plugins', 'data', 'agent-work-plan-claude-code-extras', 'stewards.json'));
 });
 
-test('check() reads the table again when it changes, tells its listeners when the supervisors change, and keeps them through a file that does not parse', () => {
+test('check() reads the table again when it changes, tells its listeners when the supervisors change, and keeps the supervisors when the file does not parse', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oap-crowns-'));
   const file = path.join(dir, 'stewards.json');
   const lines = [];
@@ -97,7 +94,7 @@ test('check() reads the table again when it changes, tells its listeners when th
   assert.equal(told, 3);
 
   write({ version: 5, stewards: { [key(Z)]: { manages: [], newSince: 5, title: 'Renamed' } } });
-  assert.equal(marks.check(), false, 'a change that leaves the same supervisors tells nobody');
+  assert.equal(marks.check(), false, 'a change that leaves the same supervisors does not call the listeners');
   assert.equal(told, 3);
 
   fs.unlinkSync(file);

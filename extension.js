@@ -262,8 +262,6 @@ function start(context, log, gate, channel) {
   subs.push(superviseChecks);
   const temps = temporary.createTemporary({ sourceId: ap.ID, log });
   subs.push(temps);
-  /* The checks that read the table again are set up below: the session list's onPoll, Agent Plus's change of
-     supervisors (stewards.onDidChange) and the window entry's timer. */
   const crowns = createSupervisorMarks({ log });
   subs.push(crowns);
   crowns.check();
