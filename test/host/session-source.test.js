@@ -210,7 +210,7 @@ test('rows: a supervisor\'s row has steward true, and each poll of the database 
   assert.ok(!('steward' in sessions.find((s) => s.sessionId === 'ses_b')));
   const poll = timers.find((t) => t.ms === 3000);
   await poll.fn();
-  assert.equal(polled, 1, 'onPoll ran once for one poll');
+  assert.equal(polled, 1);
   supervisors.clear();
   ({ sessions } = await source.listSessions({ folders: ['/w/p'] }));
   assert.ok(sessions.every((s) => !('steward' in s)), 'off the table, no crown');

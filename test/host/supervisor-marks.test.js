@@ -47,7 +47,7 @@ test('a table before version 5 names no supervisor of another agent; version 5 a
   assert.deepEqual([...supervisorsIn({ stewards })], [], 'a table without a version names none');
   assert.deepEqual([...supervisorsIn({ version: '5', stewards })], [], 'a table whose version is not a number names none');
   assert.deepEqual([...supervisorsIn({ version: 5, stewards })], [X]);
-  assert.deepEqual([...supervisorsIn({ version: 6, stewards })], [X], 'version 6 is read as far as this build understands it');
+  assert.deepEqual([...supervisorsIn({ version: 6, stewards })], [X]);
   const claudeOnly = { version: 4, stewards: { [CLAUDE]: { manages: [key(X)] } } };
   assert.deepEqual([...supervisorsIn(claudeOnly)], [], 'a conversation that a Claude Code supervisor looks after is not a supervisor');
 });
