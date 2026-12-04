@@ -96,6 +96,19 @@ test("a supervisor the conversation no longer has is found in Agent Plus's list 
   assert.deepEqual(opened.core, [{ sourceId: 'codex', sessionId: SUP, title: 'Fleet lead', cwd: '/w' }]);
 });
 
+test("with the agent the first line names, the badge opens that agent's conversation, not another agent's of the same id", async () => {
+  const c = core();
+  const id = 'ses_SupervisorOpen1';
+  c.stewards = [{ sourceId: 'codex', sessionId: id, title: 'Not it', open: true, lead: false }, { sourceId: 'opencode-plus', sessionId: id, title: 'OpenCode lead', open: true, lead: true }];
+  const own = [{ id, title: 'OpenCode lead', cwd: '/w', lastActiveAt: 1 }];
+  const { l, opened } = makeLinks(c, own);
+  assert.equal(await l.openSession(id, { from: A, sourceId: 'opencode-plus' }), 'here');
+  assert.deepEqual(opened.own, [id]);
+  assert.equal(await l.openSession(id, { from: A, sourceId: 'codex' }), 'agentPlus');
+  assert.deepEqual(opened.core, [{ sourceId: 'codex', sessionId: id, title: 'Not it', cwd: '' }]);
+  assert.equal(await l.openSession(id, { from: A, sourceId: 'claude-code', waitMs: 20 }), 'nowhere', 'no Claude Code conversation of that id');
+});
+
 test("a supervisor that is one of this extension's conversations opens here, and openSession() returns 'nowhere' when nothing lists it", async () => {
   const own = [{ id: 'ses_supervisor00001', title: 'OpenCode lead', cwd: '/w', lastActiveAt: 1 }];
   const { l, opened } = makeLinks(core(), own);
