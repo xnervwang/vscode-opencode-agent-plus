@@ -637,7 +637,7 @@ async function main() {
       check(!!extIcon && extIcon.width === 256 && extIcon.height === 256, 'the Extensions view lists OpenCode Agent Plus with its 256 by 256 icon', extIcon);
       await page.mouse.move(800, 600);
       await shot('01b-extensions-view-icon', { features: ['extension icon'],
-        expect: 'The Extensions view in the side bar, searched for "@installed OpenCode Agent Plus", lists OpenCode Agent Plus with its icon at the left of the row: a rounded indigo square with a white document outline holding three list rows (the first with a green tick), and a white circle at its left edge holding the OpenCode mark (an upright rectangular frame with the lower two thirds of its inside filled faintly). The icon is sharp, not stretched or cut off, and its rounded corners show the side bar behind them.',
+        expect: 'The Extensions view in the side bar, searched for "@installed OpenCode Agent Plus", lists OpenCode Agent Plus with its icon at the left of the row: a rounded indigo square with a white document outline holding three list rows (the first with a green tick), and at its left edge a circle with a white ring, filled with the same indigo as the square, holding the OpenCode mark (an upright rectangular frame with the lower two thirds of its inside filled faintly). The icon is sharp, not stretched or cut off, and its rounded corners show the side bar behind them.',
         part: '#workbench\\.parts\\.sidebar' });
       await call('await vscode.commands.executeCommand("workbench.extensions.search", ""); await vscode.commands.executeCommand("workbench.view.extension.agentPlusSessions"); return true;');
     }
