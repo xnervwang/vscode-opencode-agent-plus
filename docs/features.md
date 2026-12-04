@@ -471,18 +471,20 @@ Each message to the supervisor's model includes the conversations it looks after
 
 One OpenCode process serves all conversations in a VS Code window. While one OpenCode Agent Plus conversation supervises, the plugin offers six tools to all conversations in that window. If a conversation that isn't a supervisor calls one, the tool refuses and says why.
 
-- `supervise_list` takes no arguments. It shows which conversations the supervisor leads or observes and each conversation's state. It changes nothing.
-- `supervise_peek` takes `key` and `said`. It shows the conversation's title, state, open plan rows and latest reply. With `said` set to `true`, it shows your latest messages there instead.
-- `supervise_relay` takes `to`, `text`, `action` and `asked`. The default action, `send`, passes your words to a conversation the supervisor leads as your own message. The `rename` action renames that conversation. `asked` is `true` only when you asked for the rename.
-- `supervise_manage` changes the supervisor's own list when you ask. It takes `op` (`take`, `drop`, `all` or `new`), `key` and `value` (`on` or `off`).
-- `supervise_take_lead` takes `key` and `ask` to take over a conversation another supervisor leads. With `ask` set to `true`, it first gets the question to put to you.
-- `supervise_hand_over` takes `key` and `text`. It hands a conversation the supervisor leads to the supervisor you agreed should take it, with a short note for the conversation.
+| Tool | Parameters | What it does |
+| --- | --- | --- |
+| `supervise_list` | None | Shows which conversations the supervisor leads or observes and each conversation's state. It changes nothing. |
+| `supervise_peek` | `key`, `said` | Shows the conversation's title, state, open plan rows and latest reply. With `said` set to `true`, it shows your latest messages there instead. |
+| `supervise_relay` | `to`, `text`, `action`, `asked` | The default action, `send`, passes your words to a conversation the supervisor leads as your own message. The `rename` action renames that conversation. `asked` is `true` only when you asked for the rename. |
+| `supervise_manage` | `op` (`take`, `drop`, `all` or `new`); `key` for `take` and `drop`; `value` (`on` or `off`) for `all` and `new` | Changes the supervisor's own list when you ask. |
+| `supervise_take_lead` | `key`, `ask` | Takes over a conversation another supervisor leads. With `ask` set to `true`, it first gets the question to put to you. |
+| `supervise_hand_over` | `key`, `text` | Hands a conversation the supervisor leads to the supervisor you agreed should take it, with a short note for the conversation. |
 
 `supervise_list` and `supervise_peek` read local files and need no Claude Code Plus window. The other four tools write a request for a VS Code window running Claude Code Plus to take. If none takes it within 15 seconds, the tool says so and nothing happens.
 
-Before acting, Claude Code Plus asks Agent Plus to confirm the request with OpenCode Agent Plus. Only a window showing the supervisor's conversation can confirm, and only if it saw that conversation call the same tool with the same arguments in the 5 minutes before the request. Otherwise the request is refused, so another program on the machine cannot act in the supervisor's name.
+Before acting, Claude Code Plus asks Agent Plus to confirm the request with OpenCode Agent Plus. Only a window that has the supervisor's conversation open can confirm, and only if it saw that conversation call the same tool with the same arguments in the 5 minutes before the request. Otherwise the request is refused, so another program on the machine cannot act in the supervisor's name.
 
-A relayed message starts with `Sent by the supervisor "<title>" (opencode-plus:<session id>) for the user:`. Another OpenCode Agent Plus conversation displays it as described in [Messages from a Supervisor](#messages-from-a-supervisor). Its link opens the supervisor's conversation.
+Another OpenCode Agent Plus conversation displays a message the supervisor relays as described in [Messages from a Supervisor](#messages-from-a-supervisor).
 
 Only a Claude Code supervisor can open a new conversation or one no window shows, close a conversation's tab, archive conversations, or move conversations to another supervisor. Only Claude Code supervisors can put a suggested answer in Agent Plus's Answer view or record a title suggestion.
 

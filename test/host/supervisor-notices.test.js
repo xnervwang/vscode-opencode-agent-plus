@@ -38,7 +38,7 @@ const KEYS = [
   ['an OpenCode supervisor', 'opencode-plus:ses_0000000000SuperVisor02', 'opencode-plus', 'ses_0000000000SuperVisor02'],
 ];
 
-test('a notice and a hand-off are told by how they begin, after leading white space; the user\'s words and a supervisor\'s for the user are not', () => {
+test('notices and hand-offs are recognized by how they begin, after any leading white space; the user\'s words and a supervisor\'s message for the user are not', () => {
   assert.deepEqual(NOTICE_HEADS, ['Supervisor notice from ', 'Steward notice from ', 'Handoff from ']);
   for (const [why, text] of NOTICES) {
     assert.equal(isNotice(text), true, why);
@@ -51,7 +51,7 @@ test('a notice and a hand-off are told by how they begin, after leading white sp
   }
 });
 
-/* A conversation of the backend's shape: send(text) plays a turn with that message. */
+/* A stand-in for the backend's conversation, whose send(text) plays a turn with that message. */
 function conversation() {
   const listeners = new Set();
   let t = 1000;
@@ -107,7 +107,7 @@ test('the latest-reply file a supervisor of this conversation reads leaves notic
   assert.deepEqual([body.said.map((x) => x.text), body.lastUserAt, body.reply], [['Mine.'], 10, 'second']);
 });
 
-test('the page plays no chime for a turn a notice started, and draws the notice as before, as a message with its words', () => {
+test('the page plays no chime for a turn a notice started, and draws the notice as an ordinary message with its words', () => {
   let s = vm.initialState();
   let t = 1000;
   const step = (ev) => { t += 10; s = vm.reduce(s, ev, t); };

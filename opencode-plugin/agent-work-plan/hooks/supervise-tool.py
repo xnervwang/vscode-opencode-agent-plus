@@ -9,12 +9,12 @@ agent"): supervise_list, supervise_peek, supervise_relay, supervise_manage, supe
     supervise-tool.py <plans folder> < {"kind": "list" | "peek" | "relay" | "manage" | "take-lead" | "hand-over",
                                         "session": "<session id>", <the tool's parameters>}
 
-The plugin knows which session runs the tool and passes it in; the caller's key is "opencode-plus:<session id>". A
-parameter the call left out is not in the input, and gets the default of the shared function. The others are passed on
-as they are, so that the request matches the call Claude Code Plus asks the extension about.
+The plugin knows which session runs the tool and passes it in; the caller's key is "opencode-plus:<session id>". The
+input holds only the parameters the call gave, and the shared function gives the others their defaults. The given ones
+are passed on as they are, so that the request matches the call Claude Code Plus asks the extension about.
 
 list prints steward.py's list for this supervisor as it is now, recording nothing (steward.py --list); peek prints what
-peeking.peek() gives; the four requests print what supervising.describe() says of the result. This file is the plugin's
+peeking.peek() gives; the four requests print supervising.describe() of the result. This file is the plugin's
 own, not one of the scripts copied from Agent Plus.
 """
 import json
@@ -33,7 +33,7 @@ from peeking import peek  # noqa: E402
 from supervising import describe, request_hand_over, request_manage, request_relay, request_take_lead  # noqa: E402
 
 KINDS = ("list", "peek", "relay", "manage", "take-lead", "hand-over")
-UNREAD = "Not done: the tool's request could not be read."
+UNREAD = "The tool could not read its request, so nothing was done."
 NOTHING_LISTED = ("No conversation is on your list now. The user ticks conversations for you in Claude Code Plus's "
                   "Supervisor panel, or asks you here to take one (supervise_manage).")
 

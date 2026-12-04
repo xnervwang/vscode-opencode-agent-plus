@@ -293,7 +293,8 @@ function createAgentPlusSource(deps) {
     source.messaging = Object.freeze({ generic: true, channels: Object.freeze([]) });
   }
   if (messages || supervise) {
-    /* 'send' is a message's, the others a supervisor's. Never rejects; anything but true refuses the request. */
+    /* 'send' goes to deps.messages and the four supervisor kinds to deps.supervise. Never rejects; anything but true
+       refuses the request. */
     source.madeRequest = (sessionId, kind, text, details) => Promise.resolve()
       .then(() => {
         const by = kind === 'send' ? messages : supervise;

@@ -12,12 +12,12 @@
  * can act in its name.
  *
  * This watches each conversation open in this window for the four tools' calls, as src/host/messages.js watches
- * message_conversation's, and confirms a request only when that conversation's own events hold a call of the tool for
- * `kind` whose parameters, defaults filled in, are `text` and the fields of `details` but `at` and `via`, string for
- * string. `details` must hold exactly those fields besides `at` and `via`, and `via` must be 'tool': this conversation
- * has no command line. The call must have been seen from CALL_BEFORE_MS before the request was written to
- * CALL_AFTER_MS after it, the time this window saw the call standing for when it was made. Each call confirms one
- * request. A request from a conversation not open here is refused at once: no record of it is seen here.
+ * message_conversation's. A request is confirmed only by a call of its kind's tool in that conversation's own events
+ * whose parameters, with defaults filled in, equal `text` and the other fields of `details` string for string. Besides
+ * `at` and `via`, `details` holds exactly the tool's parameters, and `via` is 'tool', since this conversation has no
+ * command line. The time this window saw the call stands for when it was made, and must lie between CALL_BEFORE_MS
+ * before the request was written and CALL_AFTER_MS after. Each call confirms one request. A conversation not open here
+ * has no calls recorded, so its requests are refused at once.
  *
  * No editor API here.
  */
@@ -89,7 +89,7 @@ function createSuperviseChecks(deps = {}) {
     return () => { try { if (typeof off === 'function') off(); else if (off && off.dispose) off.dispose(); } catch (_) { /* gone */ } };
   }
 
-  /* Whether `call` is the one `kind`'s request with `text` and `details` names. */
+  /* Whether `call` is a call of `spec`'s tool with `text` and the fields of `details`. */
   function matches(spec, call, text, details) {
     if (call.tool !== spec.tool) return false;
     if (spec.text ? given(call.input, 'text', undefined) !== text : text !== '') return false;
@@ -110,7 +110,6 @@ function createSuperviseChecks(deps = {}) {
     return want === got ? '' : `the fields ${got || '(none)'}, not ${want}`;
   }
 
-  /* The index of a call in `id` that confirms this request, or -1. */
   function find(id, spec, text, details) {
     const at = details.at;
     const list = calls.get(id) || [];
@@ -118,8 +117,7 @@ function createSuperviseChecks(deps = {}) {
   }
 
   /* Agent Plus's madeRequest(sessionId, kind, text, details) for the four kinds above: resolves to true once a matching
-     call is seen, and to false for any other kind or shape, for a conversation not open here, or when none is seen
-     within confirmMs. */
+     call is seen, and otherwise to false, at the latest after confirmMs. */
   async function madeRequest(id, kind, text, details) {
     const spec = Object.prototype.hasOwnProperty.call(KINDS, kind) ? KINDS[kind] : null;
     if (!spec || typeof id !== 'string' || typeof text !== 'string' || !open(id)) return false;

@@ -5,9 +5,9 @@
 'use strict';
 /*
  * A supervisor's requests on this extension's side, without Agent Plus: the source lists 'supervise' and hands the four
- * request kinds to src/host/supervise.js, which confirms one only from the conversation's own supervise_* call with the
- * same parameters, defaults filled in, the fields of `details` being exactly the tool's parameters, `via` 'tool', and
- * the call seen from 5 minutes before the request to 8 seconds after it.
+ * request kinds to src/host/supervise.js. That confirms a request only from the conversation's own supervise_* call:
+ * the call's parameters, defaults filled in, equal the request's, `details` holds exactly the tool's parameters besides
+ * `at` and `via`, `via` is 'tool', and the call was seen from 5 minutes before the request to 8 seconds after it.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -72,7 +72,7 @@ test('each of the four kinds is confirmed by a call of its tool with the same pa
   assert.equal(await ask(t, 'manage', { details: { op: 'all', key: '', value: 'on' } }), true, 'all on, no key given');
 });
 
-test('a text one character off, another value, a field missing or added, via command, or a value of the wrong type confirms nothing', async () => {
+test('nothing is confirmed when the text is one character off, a value differs, a field is missing or added, via is command, or a value has the wrong type', async () => {
   const t = setup();
   t.conv.call('supervise_relay', { to: CX, text: 'Run the tests.' });
   t.conv.call('supervise_take_lead', { key: CC, ask: 'true' });

@@ -15,8 +15,9 @@
  * caller is not a Claude Code conversation (a Claude Code caller's transcript check is taken as passed), and sends what
  * it passes on with deliver().
  *
- * For each pairing: a notice or a hand-off reaches the supervisor, a message passed on is confirmed and a forged one is
- * not, the supervisor's peek reads the conversation's latest reply, and a change of the supervisor's list is taken.
+ * Each pairing checks that a notice or a hand-off reaches the supervisor, that a message passed on is confirmed and a
+ * forged one is not, that the supervisor's peek reads the conversation's latest reply, and that a supervise_manage take
+ * changes the supervisor's list.
  *
  * The core comes from an Agent Plus checkout, AGENT_WORK_PLAN_DIR or vscode-agent-plus beside this repository as
  * build/sync-shared.js finds it, and these tests are skipped without one, or without Python 3.
@@ -74,7 +75,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const split = (key) => { const i = key.indexOf(':'); return i < 0 ? ['claude-code', key] : [key.slice(0, i), key.slice(i + 1)]; };
 const settle = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/* A stand-in for Claude Code Plus's or Codex Plus's source, as Agent Plus's own cross-agent test has them. */
+/* A stand-in for Claude Code Plus's or Codex Plus's source, like those in Agent Plus's own cross-agent test. */
 function standIn(id, label, sessions) {
   const calls = [], typed = [];
   const via = id === 'claude-code' ? 'command' : 'tool';
@@ -173,7 +174,7 @@ async function machine(t) {
   let n = 0;
   const deliver = ({ sourceId, sessionId, text }) => registry.get(sourceId).deliverAnswer(sessionId, text, { deliveryId: `d${++n}` });
 
-  /* Claude Code Plus's stewardsOf() from its table, as Agent Plus passes it on to this extension's steward module. */
+  /* stewardsOf() as Agent Plus gives it to this extension's steward module, read from Claude Code Plus's table. */
   const stewardsOf = (sourceId, sessionId) => {
     const key = sourceId === 'claude-code' ? sessionId : `${sourceId}:${sessionId}`;
     const lead = (table.leads[key] || {}).lead;
@@ -186,7 +187,7 @@ async function machine(t) {
   stewards.attach({ features: ['stewardList', 'stewardLead', 'deliver'], stewardsOf, onDidChangeStewards: (fn) => { moved.add(fn); return { dispose: () => moved.delete(fn) }; }, deliver });
   const stewardsMoved = () => { for (const fn of [...moved]) fn(); };
 
-  /* The Claude Code Plus window, played. */
+  /* In place of the Claude Code Plus window that takes the requests. */
   const taker = { on: true, busy: false, seen: [], checked: [] };
   const carry = async (r) => {
     const kind = KIND[r.action];
@@ -247,7 +248,7 @@ async function machine(t) {
     child.on('close', () => resolve(out.trim()));
     child.stdin.end(JSON.stringify({ session: OC_SUP, ...asked }));
   });
-  /* The shared Python as another agent's plugin carries it: the same files. */
+  /* The shared Python called directly, as another agent's plugin calls the same files. */
   const py = (code, args = []) => new Promise((resolve) => {
     const child = cp.spawn(python[0], [...python.slice(1), '-B', '-c', `import json, sys\nsys.path.insert(0, ${JSON.stringify(HOOKS)})\n${code}`, ...args], { env, windowsHide: true });
     let out = '', err = '';
@@ -271,7 +272,7 @@ const last = (conv) => vm.reduceAll(conv.events).items.filter((i) => i.kind === 
 /* ---------- an OpenCode supervisor ---------- */
 
 for (const c of CELLS.filter((x) => x.sup === OC_KEY)) {
-  test(`${c.name}: Claude Code Plus's notice reaches the OpenCode supervisor through deliver(), also where its tools run unasked, and is not the user's`, { skip: SKIP }, async (t) => {
+  test(`${c.name}: Claude Code Plus's notice reaches the OpenCode supervisor through deliver(), even when its tools run without asking, and is not the user's`, { skip: SKIP }, async (t) => {
     const m = await machine(t);
     m.state.bypass = true;
     await m.convs[OC_SUP].send('Keep an eye on them.');
@@ -353,7 +354,7 @@ for (const c of CELLS.filter((x) => x.sup !== OC_KEY)) {
     assert.ok(typed[0][1].endsWith('\nThis belongs to the release work.'));
   });
 
-  test(`${c.name}: a message the supervisor passes on is typed in as the user's, drawn under the supervisor's badge, also where tools run unasked; a forged one is refused`, { skip: SKIP }, async (t) => {
+  test(`${c.name}: a message the supervisor passes on is typed in as the user's, drawn under the supervisor's badge, even when tools run without asking; a forged one is refused`, { skip: SKIP }, async (t) => {
     const m = await machine(t);
     m.state.bypass = true;
     const stand = supSource === 'codex' ? m.codex : m.cc;
@@ -380,7 +381,7 @@ for (const c of CELLS.filter((x) => x.sup !== OC_KEY)) {
       ['source: OpenCode Agent Plus', m.convs[sid].events.filter((e) => e.type === 'text').pop().delta, false]);
   });
 
-  test(`${c.name}: the supervisor's supervise_manage take is taken, and this extension then names that supervisor as the lead`, { skip: SKIP }, async (t) => {
+  test(`${c.name}: the supervisor's supervise_manage take is carried out, and this extension then names that supervisor as the lead`, { skip: SKIP }, async (t) => {
     const m = await machine(t);
     const other = Object.keys(m.convs).find((k) => k !== sid && k !== OC_SUP);
     const otherKey = `opencode-plus:${other}`;

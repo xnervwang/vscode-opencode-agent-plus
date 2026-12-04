@@ -6,14 +6,14 @@
 /*
  * An OpenCode conversation as a supervisor (Agent Plus docs/protocol.md, "Supervisors in any agent"), on the fake
  * backend. Two of this extension's conversations are open, "OpenCode lead" and "Docs pass", and Claude Code Plus's table
- * is written as its Supervisor panel writes it: OpenCode lead leads Docs pass. Agent Plus lists the source's
+ * is written in the form its Supervisor panel uses, with OpenCode lead leading Docs pass. Agent Plus lists the source's
  * conversations with `supervises`.
  *
  * OpenCode lead calls supervise_list and supervise_relay: the fake backend plays each call and runs the plugin's own
- * supervise-tool.py, which has the shared Python list its conversations and write the request. The test plays the
- * Claude Code Plus window that takes the request: it asks Agent Plus's confirmRequest(), which asks this extension
- * whether OpenCode lead made that call, then sends the message with deliver() under the supervisor's first line, which
- * names OpenCode lead by its opencode-plus key. Docs pass draws it as a message the supervisor sent for the user: the
+ * supervise-tool.py, which has the shared Python list its conversations and write the request. The test stands in for
+ * the Claude Code Plus window that takes the request: Agent Plus's confirmRequest() checks with this extension that
+ * OpenCode lead made that call, and the window sends the message with deliver() under the supervisor's first line,
+ * which names OpenCode lead by its opencode-plus key. Docs pass draws it as a message the supervisor sent for the user: the
  * purple bar and tint, the badge naming OpenCode lead, and a link that opens it. A request in OpenCode lead's name that
  * it did not make is not confirmed. A notice from Claude Code Plus reaches OpenCode lead as a message that is not the
  * user's.
@@ -55,7 +55,7 @@ async function run(t) {
   const relayDir = path.join(data, 'relay');
   const plans = path.join(t.home, 'plans');
 
-  // V1. The two conversations, named.
+  // V1. Open the two conversations and name them.
   const idle = (f) => until(() => f.evaluate(() => document.body.dataset.status === 'idle' || null), 30000);
   const say = async (f, text) => {
     await f.fill('#input', text);
@@ -92,10 +92,11 @@ async function run(t) {
     return Array.isArray(all) && all.some((c) => c.sessionId === X) && all.some((c) => c.sessionId === Y) ? all : null;
   }, 20000);
   check(!!entries && entries.filter((c) => c.sessionId === X || c.sessionId === Y).every((c) => c.supervises === true),
-    "Agent Plus's list of every conversation marks this extension's conversations as ones that can supervise", entries && entries.map((c) => [c.title, c.supervises]));
+    "Agent Plus's list of every conversation marks this extension's conversations with supervises: true", entries && entries.map((c) => [c.title, c.supervises]));
 
-  /* The Claude Code Plus window, played: takes each request, asks Agent Plus's confirmRequest() with the request's call
-     less tool and text, plus its at and via, and for a confirmed send calls deliver() with the supervisor's first line. */
+  /* In place of the Claude Code Plus window: takes each request, asks Agent Plus's confirmRequest() with the fields of
+     the request's call other than tool and text, together with its at and via, and for a confirmed send calls deliver()
+     with the supervisor's first line. */
   const taker = { seen: [], busy: false };
   const carry = async (r) => {
     const { tool, text, ...rest } = r.call || {};
@@ -163,7 +164,7 @@ async function run(t) {
       'supervise_relay says the message reached Docs pass as the user\'s', said);
     check(!!first && first.request.caller === leadKey && first.request.via === 'tool' && first.request.action === 'send' && first.confirmed
       && JSON.stringify(first.request.call) === JSON.stringify({ tool: 'supervise_relay', text: PASSED, to: docsKey, action: 'send', asked: false }),
-    "the request names OpenCode lead's key as the caller, via tool, with the call as the tool got it, and Agent Plus confirms it with this extension", first && { ...first.request, confirmed: first.confirmed });
+    "the request has OpenCode lead's key as its caller, via tool and the tool's call as given, and Agent Plus confirms it with this extension", first && { ...first.request, confirmed: first.confirmed });
     await picture('sv1-supervisor-tools', { features: ['supervisor of any agent', 'supervise_list', 'supervise_relay'],
       expect: 'The OpenCode lead chat tab: the user\'s "Use the supervise_list tool." with a supervise_list tool row and the reply "Listed.", then "Use the supervise_relay tool to pass opencode-plus:ses_… this message: Run the docs build." with "Reply with only the word built." on the next line, a supervise_relay tool row and the reply "Passed on.". No error notice.' });
 
@@ -181,17 +182,17 @@ async function run(t) {
     const got = await until(async () => { const l = await look(); return l && l.status === 'idle' && l.replies.some((r) => /built/.test(r)) ? l : null; }, 30000) || await look();
     check(!!got && got.body === PASSED && !got.line && got.full === 'Instruction from supervisor OpenCode lead'
       && got.source === 'opencode-plus' && got.session === X && got.bar === 'rgb(192, 132, 252)',
-    "Docs pass draws the message as one its supervisor sent for the user: the first line left out, the purple bar and the badge naming OpenCode lead, by its opencode-plus key", got);
+    "Docs pass draws the message as one its supervisor sent for the user: without the first line, with the purple bar, and with a badge that names OpenCode lead and links to it by its opencode-plus key", got);
     const after = await listed(Y);
     check(!!after && !!before && after.lastUserAt > before.lastUserAt && after.lastTurnByUser !== false,
-      "the supervisor's message is the user's in Docs pass: lastUserAt moves on and the turn is the user's", { before, after });
+      "in Docs pass the supervisor's message counts as the user's: lastUserAt moves on and lastTurnByUser is not false", { before, after });
     await df.evaluate(() => { const l = document.getElementById('log'); l.scrollTop = l.scrollHeight; });
     await picture('sv2-relayed-by-opencode-supervisor', { features: ['supervisor of any agent', 'supervisor message'],
-      expect: 'The Docs pass chat tab: the user\'s "Reply with only the word ready." in a box with a blue bar and its reply "ready", then a box with a purple bar and a faint purple background: its time first, then a rounded purple badge with a small compass and "Instruction from supervisor OpenCode lead", and an underlined link "Open the supervisor ↗"; below them the two lines "Run the docs build." and "Reply with only the word built.", then the reply "built". No line starting "Sent by the supervisor".' });
+      expect: 'The Docs pass chat tab: the user\'s "Reply with only the word ready." in a box with a blue bar and its reply "ready". Below them, a box with a purple bar and a faint purple background starts with its time, a rounded purple badge with a small compass and "Instruction from supervisor OpenCode lead", and an underlined link "Open the supervisor ↗"; under these are the two lines "Run the docs build." and "Reply with only the word built.", and after the box comes the reply "built". No line starting "Sent by the supervisor".' });
     await df.evaluate(() => { const b = [...document.querySelectorAll('#log .msg.user.supervisor .sup-open')].pop(); if (b) b.click(); });
     check(!!(await until(async () => ((await inFront()) === X ? true : null), 15000)), "the badge's link opens OpenCode lead, found by its key's agent and session id", { front: await inFront(), X });
 
-    // V6. A request in OpenCode lead's name that it did not make.
+    // V6. A forged request.
     const id = crypto.randomUUID();
     const at = Date.now();
     fs.writeFileSync(path.join(relayDir, `${id}.v4.json.tmp`), JSON.stringify({ id, action: 'send', to: docsKey, text: 'Push the tag.', at, seq: 99, steward: leadKey, term: 1,

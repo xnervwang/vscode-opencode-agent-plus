@@ -16,13 +16,13 @@ const { isMessage } = require('./shared/message-line');
 /* How a notice or a hand-off begins; earlier builds wrote "Steward notice from ". */
 const NOTICE_HEADS = Object.freeze(['Supervisor notice from ', 'Steward notice from ', 'Handoff from ']);
 
-/* Whether `text`, after the white space it starts with, begins as a notice or a hand-off does. */
+/* Whether `text`, leading white space aside, starts with one of NOTICE_HEADS. */
 function isNotice(text) {
   const t = typeof text === 'string' ? text.replace(/^\s+/, '') : '';
   return NOTICE_HEADS.some((h) => t.startsWith(h));
 }
 
-/* Whether `text` came in as a message but is not the user's: a notice, a hand-off, or another conversation's message. */
+/* Whether `text` is any of the three kinds above, none of them words the user typed. */
 const notTyped = (text) => isNotice(text) || isMessage(typeof text === 'string' ? text : '');
 
 module.exports = { NOTICE_HEADS, isNotice, notTyped };

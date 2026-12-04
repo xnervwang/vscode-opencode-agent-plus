@@ -20,8 +20,8 @@
  * A message a supervisor sent for the user (its first line names the supervisor), and one another conversation sent
  * through Agent Plus (its first line names the sender), is answered by the prompt on its last line, or else with a short
  * reply of its own, never with the script's next turn; so is a supervisor's notice or hand-off, with a short reply.
- * With OPENCODE_AGENT_PLUS_FAKE_PLAIN=1, as Agent Plus's three-agent window test has it (peer-harness.js), a new
- * session has no script of demo turns, so a message no prompt answers gets the one short reply a script ends with.
+ * Agent Plus's three-agent window test (peer-harness.js) sets OPENCODE_AGENT_PLUS_FAKE_PLAIN=1: a new session then has
+ * no demo turns, so a message no prompt answers gets the short reply a conversation gives once its script is used up.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -223,9 +223,9 @@ const capital = (w) => (w ? w[0].toUpperCase() + w.slice(1) : w);
 const readText = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch (_) { return null; } };
 
 /*
- * What one of the plugin's own scripts prints for `asked` on its standard input: `script` among the plugin's scripts,
- * run with the Python the extension found (launcher.json there), as the plugin runs it, with `args` after it. The
- * message and supervisor scripts write a request and wait for its answer.
+ * Runs the plugin's own `script` with `args`, `asked` on its standard input, under the Python the extension found
+ * (launcher.json beside the scripts) as the plugin does, and resolves to what it prints. The message and supervisor
+ * scripts write a request and wait for its answer.
  */
 function pluginScript(script, asked, args = [], not = 'Not sent') {
   const home = process.env.OPENCODE_AGENT_PLUS_HOME || '';
@@ -292,12 +292,11 @@ const PROMPTS = [
         { type: 'toolResult', id: call, content: said, isError: !/^Sent/.test(said) }, ...streamText(/^Sent/.test(said) ? 'Passed on.' : 'It was not passed on.', 12)]),
     ];
   }],
-  /* The plugin's supervise_manage and supervise_peek tools, the same way, for Agent Plus's three-agent window test
-     (peer-harness.js): a change of the supervisor's list, and its look at one conversation. */
+  /* The plugin's supervise_manage and supervise_peek tools, played the same way, for Agent Plus's three-agent window
+     test (peer-harness.js). */
   [/^Use the supervise_manage tool to (take|drop) (\S+)\.$/, (m, t) => supervising(t, 'manage', { op: m[1], key: m[2] }, /^Done/)],
   [/^Use the supervise_manage tool to turn (all|new) (on|off)\.$/, (m, t) => supervising(t, 'manage', { op: m[1], value: m[2] }, /^Done/)],
   [/^Use the supervise_peek tool to read (\S+)\.$/, (m, t) => supervising(t, 'peek', { key: m[1] }, /^(?!Not done)/)],
-  /* The plugin's list_conversations tool, the same way. */
   [/^Use the list_conversations tool\.$/, (m, t) => {
     const call = t.id('msg');
     return [
@@ -521,8 +520,8 @@ function createOpenCode() {
       getModel: () => model,
       setModel: (m) => { model = typeof m === 'string' ? m : m.id; const db = read(); if (db.sessions[saved.id]) { db.sessions[saved.id].model = model; write(db); } },
     });
-    /* For a test that has the model act by itself (test/vscode/peer-harness.js): the turn PROMPTS has for `prompt`, played
-       as one the agent begins, with no user message, as a model sending a message in the middle of its work. */
+    /* For a test that has the model act by itself (test/vscode/peer-harness.js): plays the turn PROMPTS has for
+       `prompt` without a user message, the way a model calls a tool in the middle of its own work. */
     const own = globalThis.__opencodeAgentPlusFakeOwnTurn || (globalThis.__opencodeAgentPlusFakeOwnTurn = new Map());
     own.set(saved.id, (prompt) => {
       for (const [re, make] of PROMPTS) {

@@ -32,7 +32,7 @@
  *   messages     list_conversations and message_conversation, while Agent Plus takes messages between conversations
  *                on this machine: each one run of message-tool.py, which writes Agent Plus's request in its shared
  *                folder (AGENT_WORK_PLAN_HOME, ~/.agent-work-plan by default) and says what came of it
- *   supervisor   while a session this instance has seen supervises other conversations (the user picked it in Claude
+ *   supervisor   while one of this instance's sessions supervises other conversations (the user picked it in Claude
  *                Code Plus's Supervisor panel, which keeps the supervisors' table, stewards.json), the six supervise_*
  *                tools, each one run of supervise-tool.py with the shared supervising.py, peeking.py and steward.py;
  *                each turn of such a session also carries steward.py --key's list of what it looks after, and the
@@ -183,7 +183,7 @@ async function hookText(script, payload) {
 }
 
 /* The additionalContext of each script in `scripts` for `payload`, as { name: text }. With `key`, steward.py among
-   them runs as `steward.py --key <key>` and its plain output is its text. */
+   them runs as `steward.py --key <key>`, which prints plain text rather than a hook answer. */
 async function hookTexts(scripts, payload, key = '') {
   const dir = hooksDir();
   if (dir && fs.existsSync(path.join(dir, RUNNER))) {
@@ -481,9 +481,9 @@ async function messageTool(kind, sessionID, input, context) {
  * caller's key. A request goes to a VS Code window running Claude Code Plus, which asks this extension, through Agent
  * Plus, whether this conversation made that call (src/host/supervise.js in the extension).
  *
- * The tools are in the set while a session this instance has seen supervises: one OpenCode process serves every
- * conversation of its window, and their descriptions are sent with every request. A session that does not supervise
- * gets a refusal instead. The skill is the model's guide to the role; it is too long for a tool description, so it
+ * One OpenCode process serves every conversation of its window and sends the tools' descriptions with every request,
+ * so the tools are registered for all of them while any one supervises, and a session that does not supervise gets a
+ * refusal instead. The skill is the model's guide to the role; it is too long for a tool description, so it
  * comes with the supervisor's turn, once and again after a compaction or a change of it.
  */
 const SOURCE_ID = 'opencode-plus';
@@ -513,19 +513,19 @@ const SUPERVISE_SCRIPT = 'supervise-tool.py';
 /* supervising.py waits up to 15 seconds for a window to take a request and then 50 more for a relay's answer, 25 for
    the others'. */
 const SUPERVISE_TIMEOUT_MS = { relay: 75000, manage: 50000, 'take-lead': 50000, 'hand-over': 50000 };
-const NOT_SUPERVISOR = 'Not done: this conversation is not a supervisor now. The user makes it one in Claude Code Plus\'s '
-  + 'Supervisor panel, by picking it as the supervisor and ticking conversations for it.';
+const NOT_SUPERVISOR = 'Not done: this conversation is not a supervisor now. To make it one, the user picks it as the '
+  + 'supervisor in Claude Code Plus\'s Supervisor panel and ticks conversations for it.';
 const KEY_PARAM = { type: 'string', description: 'The conversation\'s key, <source id>:<session id>, or a Claude Code session id, exactly as supervise_list gives it.' };
 const SUPERVISE_TOOLS = [
   {
     name: 'supervise_list', kind: 'list',
-    description: 'List the conversations you look after as a supervisor, whether you lead or observe each, and how each stands now. It takes no arguments and changes nothing.',
+    description: 'List the conversations you look after as a supervisor, with whether you lead or observe each one and its current state. It takes no arguments and changes nothing.',
     input: { type: 'object', additionalProperties: false, properties: {} },
     fields: [],
   },
   {
     name: 'supervise_peek', kind: 'peek',
-    description: "Read one conversation you look after: its title, state, open plan rows and latest reply, or with said true the user's latest messages there.",
+    description: "Read one conversation you look after: its title, state, open plan rows and latest reply. Set said to true to read the user's latest messages there instead.",
     input: { type: 'object', required: ['key'], additionalProperties: false, properties: {
       key: KEY_PARAM,
       said: { type: 'boolean', description: "True for the user's latest messages in that conversation instead of its latest reply." } } },
@@ -536,7 +536,7 @@ const SUPERVISE_TOOLS = [
     description: "Pass the user's words on to a conversation you lead, where they arrive as the user's own message, or rename it. It returns whether it was done; do not call it again for the same message.",
     input: { type: 'object', required: ['to', 'text'], additionalProperties: false, properties: {
       to: KEY_PARAM,
-      text: { type: 'string', description: 'The words to pass on, or with action rename the new title.' },
+      text: { type: 'string', description: 'The words to pass on; for action rename, the new title.' },
       action: { type: 'string', enum: ['send', 'rename'], description: "'send' (the default) or 'rename'." },
       asked: { type: 'boolean', description: 'With action rename: true only when the user asked for this rename.' } } },
     fields: ['to', 'text', 'action', 'asked'],
@@ -555,7 +555,7 @@ const SUPERVISE_TOOLS = [
     description: 'Take over a conversation another supervisor leads: with ask true first, to get the question to put to the user; then without it, once the user has said yes.',
     input: { type: 'object', required: ['key'], additionalProperties: false, properties: {
       key: KEY_PARAM,
-      ask: { type: 'boolean', description: 'True to get the question to ask the user first.' } } },
+      ask: { type: 'boolean', description: 'True to get the question to put to the user before you take over.' } } },
     fields: ['key', 'ask'],
   },
   {
@@ -563,13 +563,12 @@ const SUPERVISE_TOOLS = [
     description: 'Hand a conversation you lead over to the supervisor the user agreed should take it, with a short note for that conversation.',
     input: { type: 'object', required: ['key', 'text'], additionalProperties: false, properties: {
       key: KEY_PARAM,
-      text: { type: 'string', description: 'A short note the conversation is sent first.' } } },
+      text: { type: 'string', description: 'A short note sent to the conversation before it moves to the other supervisor.' } } },
     fields: ['key', 'text'],
   },
 ];
 
-/* What a supervise_* tool returns to the model: supervise-tool.py's words, or why it could not run. Only the
-   parameters the call gave go to the script, which gives the others their defaults. */
+/* Only the parameters the call gave go to supervise-tool.py, which gives the others their defaults. */
 async function superviseTool(tool, sessionID, input, context) {
   if (!SESSION.test(String(sessionID || ''))) return `Not done: this conversation's id (${sessionID}) is not an OpenCode session id.`;
   if (!supervises(sessionID)) return NOT_SUPERVISOR;
@@ -583,8 +582,16 @@ async function superviseTool(tool, sessionID, input, context) {
   if (r.missing) return "Not done: the plugin's scripts folder is missing here.";
   const text = String(r.stdout || '').trim();
   log('supervise', { sessionID, tool: tool.name, code: r.code, killed: !!r.killed, text: text.slice(0, 300) });
-  if (signal && signal.aborted) return 'The turn was stopped while the tool waited; a window that already took the request may still carry it out.';
-  if (r.killed) return `Unclear whether it was done: the tool did not finish within ${Math.round(timeout / 1000)} seconds. Do not call it again for the same thing.`;
+  /* supervise_list and supervise_peek write no request. */
+  const reads = tool.kind === 'list' || tool.kind === 'peek';
+  if (signal && signal.aborted) {
+    return reads ? 'The turn was stopped while the tool waited.'
+      : 'The turn was stopped while the tool waited; a window that already took the request may still carry it out.';
+  }
+  if (r.killed) {
+    return reads ? `Not done: the tool did not finish within ${Math.round(timeout / 1000)} seconds.`
+      : `Unclear whether it was done: the tool did not finish within ${Math.round(timeout / 1000)} seconds. Do not call it again for the same thing.`;
+  }
   return text || `Not done: the supervisor command failed (exit ${r.code}).`;
 }
 
@@ -618,8 +625,8 @@ function skillNote(sessionID) {
     try { fs.unlinkSync(tmp); } catch (_) { /* never written */ }
     log('told', { sessionID, error: String((e && e.message) || e) });
   }
-  return `You are a supervisor: follow the supervisor skill below (version ${skill.version}); it comes again after a `
-    + `compaction and when it changes.\n\n${skill.text}`;
+  return `You are a supervisor: follow the supervisor skill below (version ${skill.version}). It is given again `
+    + `after a compaction and whenever it changes.\n\n${skill.text}`;
 }
 
 const usable = (s) => !!s && typeof s === 'object' && typeof s.sourceId === 'string' && !!s.sourceId && typeof s.sessionId === 'string' && !!s.sessionId;
@@ -935,7 +942,6 @@ async function setup(ctx) {
     s.resume = '';
     s.resumeNotes = '';
     const on = enabled();
-    /* A supervisor's list comes with every turn of it, plans on or off. */
     const supervisor = settingsNow().installed && supervises(sessionID);
     const scripts = [...(on ? ['inject-work-plan.py'] : []), ...notesOn(), ...(supervisor ? [STEWARD_SCRIPT] : [])];
     /* Nothing on: no Python at all. */

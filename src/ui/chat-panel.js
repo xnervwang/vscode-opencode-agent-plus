@@ -998,7 +998,7 @@ ${hl}<script src="${media('kit.js')}"></script>
         const sessionId = String(msg.sessionId || '').slice(0, 200);
         if (!sessionId || !this.supervisor || typeof this.supervisor.open !== 'function') break;
         const title = String(msg.title || '').slice(0, 200);
-        /* The agent of the supervisor's key, which the first line names; '' for a page of an older build. */
+        /* The agent part of the supervisor's key on the message's first line; a page of an older build sends none. */
         const sourceId = /^[a-z0-9][a-z0-9-]{0,63}$/.test(String(msg.sourceId || '')) ? String(msg.sourceId) : '';
         const own = typeof this.conversation.id === 'string' ? this.conversation.id : '';
         Promise.resolve().then(() => this.supervisor.open(sessionId, title, own, sourceId)).then((r) => {

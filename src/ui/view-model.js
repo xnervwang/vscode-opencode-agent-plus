@@ -39,8 +39,8 @@
  * A message another conversation sent through Agent Plus starts with the whole line that src/shared/message-line.js
  * parses; it is not the user's. Its user item and its entry in the queue carry `sender: { sourceId, sessionId,
  * title }`, with the words after the line as `text`. head().byMessage is true while the latest turn has such a
- * message, or a supervisor's notice or hand-off (src/notices.js), and none the user typed, so the page plays no chime
- * when it ends.
+ * message or a supervisor's notice or hand-off (src/notices.js) and nothing the user typed; the page then plays no
+ * chime when the turn ends.
  */
 const messageLine = require('../shared/message-line');
 const supervisorLine = require('../shared/supervisor-line');

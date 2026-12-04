@@ -6,10 +6,10 @@
 /*
  * An OpenCode conversation as a supervisor, through the plugin against a fake OpenCode 2 context, with the real
  * supervise-tool.py, the shared supervising.py, peeking.py and steward.py, and this machine's Python. Claude Code Plus's
- * table is written as its Supervisor panel writes it, and the test plays its window: it takes each request from the
- * relay folder, has the extension's checks (src/host/supervise.js) confirm it from the call as the request carries it,
- * and answers. Which tools are in the set, what each passes and returns, and what each turn of a supervisor carries:
- * its list, and the supervisor skill when it has not had it since its last compaction. Skipped where no Python 3 is
+ * table is written in the form its Supervisor panel uses, and the test stands in for its window: it takes each request
+ * from the relay folder, has the extension's checks (src/host/supervise.js) confirm it from the call the request
+ * carries, and answers. The tests cover which tools are in the set, what each passes and returns, and what each turn
+ * of a supervisor carries: its list, and the supervisor skill when it has not had it since its last compaction. Skipped where no Python 3 is
  * found.
  */
 const test = require('node:test');
@@ -119,9 +119,9 @@ async function turn(f, sessionID, text = 'How are they doing?') {
 }
 
 /*
- * Claude Code Plus's window, played: it takes each request by renaming it, asks `checks` (the extension's, through
- * madeRequest as Agent Plus's confirmRequest() would) with the request's call less tool and text, plus its at and via,
- * and answers with `answer(request)` when confirmed.
+ * Stands in for Claude Code Plus's window: it takes each request by renaming it, asks `checks` (the extension's,
+ * through madeRequest as Agent Plus's confirmRequest() would) with the fields of the request's call other than tool and
+ * text, together with the request's at and via, and answers with `answer(request)` when confirmed.
  */
 function window(env, checks, answer) {
   const seen = [];
@@ -154,7 +154,7 @@ function window(env, checks, answer) {
   return { seen, stop: () => clearInterval(timer) };
 }
 
-/* A conversation as the extension follows it: call() reports the tool call the way OpenCode's events do. */
+/* A stand-in conversation whose call() reports a tool call the way OpenCode's events do. */
 function conversation() {
   const listeners = new Set();
   let n = 0;
@@ -162,7 +162,7 @@ function conversation() {
     call(name, input) { for (const fn of [...listeners]) fn({ type: 'toolCall', id: `c${++n}`, name, input }); } };
 }
 
-test('the six tools are in the set only while a session seen here supervises, plans on or off; one that does not supervise is refused', { skip: NO_PYTHON }, async (t) => {
+test('the six tools are registered only while a session seen here supervises, whether plans are on or off, and a session that does not supervise is refused', { skip: NO_PYTHON }, async (t) => {
   const env = makeEnv(t);
   env.table({});
   const f = fakeCtx();
@@ -179,7 +179,7 @@ test('the six tools are in the set only while a session seen here supervises, pl
     supervise_manage: ['op', 'key', 'value'], supervise_take_lead: ['key', 'ask'], supervise_hand_over: ['key', 'text'] });
   for (const n of SIX) {
     const out = await f.tool(n).execute({ key: OC, to: OC, text: 'x', op: 'take' }, { sessionID: OTHER });
-    assert.match(out.content, /^Not done: this conversation is not a supervisor now\. The user makes it one in Claude Code Plus's Supervisor panel/, n);
+    assert.match(out.content, /^Not done: this conversation is not a supervisor now\. To make it one, the user picks it as the supervisor in Claude Code Plus's Supervisor panel/, n);
   }
   assert.equal(fs.existsSync(env.relay), false, 'a session that does not supervise writes no request');
   env.config({ enabled: false });
@@ -190,7 +190,7 @@ test('the six tools are in the set only while a session seen here supervises, pl
   assert.deepEqual(f.live().map((x) => x.name), ['set_title'], 'no longer a supervisor');
 });
 
-test('supervise_list and supervise_peek run the shared Python, and the list changes nothing the next turn compares with', { skip: NO_PYTHON }, async (t) => {
+test('supervise_list and supervise_peek run the shared Python, and supervise_list does not change what the next turn\'s list is compared with', { skip: NO_PYTHON }, async (t) => {
   const env = makeEnv(t);
   const f = fakeCtx();
   const stop = await plugin.setup(f.ctx);
@@ -214,7 +214,7 @@ test('supervise_list and supervise_peek run the shared Python, and the list chan
   assert.match((await f.tool('supervise_peek').execute({ key: 'not a key' }, ctx)).content, /^Not done: not a key is neither a Claude Code session id nor a key/);
 });
 
-test('the four request tools write what the shared functions write, the caller\'s key, via tool and the call as given, which the extension confirms', { skip: NO_PYTHON }, async (t) => {
+test('each request tool writes the shared functions\' request with the caller\'s key, via tool and the call as given, and the extension confirms it', { skip: NO_PYTHON }, async (t) => {
   const env = makeEnv(t);
   const f = fakeCtx();
   const stop = await plugin.setup(f.ctx);
@@ -273,7 +273,7 @@ test("each turn of a supervisor carries its list, and the supervisor skill on it
   t.after(stop);
   const skill = fs.readFileSync(SKILL, 'utf8');
   const version = require('crypto').createHash('sha1').update(fs.readFileSync(SKILL)).digest('hex').slice(0, 8);
-  const HEAD = `You are a supervisor: follow the supervisor skill below (version ${version}); it comes again after a compaction and when it changes.`;
+  const HEAD = `You are a supervisor: follow the supervisor skill below (version ${version}). It is given again after a compaction and whenever it changes.`;
   const body = skill.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^<!--[^\n]*-->\n/m, '').trim();
   const first = await turn(f, SUP);
   assert.match(first, /^<system-update>\n/);
