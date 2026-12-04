@@ -161,7 +161,7 @@ test('OpenCode to Claude Code goes on Agent Plus\'s channel, and the first line 
   const m = await machine(t);
   const said = await m.sendFromHere(A, KEYS.cc, 'The CI fix is on the branch.');
   assert.deepEqual(m.cc.got, [{ sessionId: CC, text: `${line('Fix CI', KEYS.a)}\nThe CI fix is on the branch.` }]);
-  assert.equal(said, `Sent: "Release work" (${KEYS.cc}) has the message. That is 1 of the 5 messages in a row the two of you may send before the user writes in either.`);
+  assert.equal(said, `Sent: "Release work" (${KEYS.cc}) has the message. That is message 1 of the 5 the two conversations may send in a row.`);
   assert.deepEqual(m.pairs(), { [[KEYS.cc, KEYS.a].sort().join(' & ')]: 1 });
 });
 
@@ -169,7 +169,7 @@ test('OpenCode to Codex goes on Agent Plus\'s channel, and the first line names 
   const m = await machine(t);
   const said = await m.sendFromHere(A, KEYS.codex, 'Docs need the new flag.');
   assert.deepEqual(m.codex.got, [{ sessionId: CX, text: `${line('Fix CI', KEYS.a)}\nDocs need the new flag.` }]);
-  assert.equal(said, `Sent: "Docs pass" (${KEYS.codex}) has the message. That is 1 of the 5 messages in a row the two of you may send before the user writes in either.`);
+  assert.equal(said, `Sent: "Docs pass" (${KEYS.codex}) has the message. That is message 1 of the 5 the two conversations may send in a row.`);
 });
 
 test('OpenCode to OpenCode: typed into the other conversation, which keeps its lastUserAt and reports the turn as not the user\'s', { skip: NO_PYTHON }, async (t) => {
@@ -177,7 +177,7 @@ test('OpenCode to OpenCode: typed into the other conversation, which keeps its l
   const before = m.manager.snapshot(B).lastUserAt;
   const said = await m.sendFromHere(A, KEYS.b, 'Can you rebase?');
   assert.deepEqual(m.convs[B].sent.slice(-1), [`${line('Fix CI', KEYS.a)}\nCan you rebase?`]);
-  assert.equal(said, `Sent: "Parser fix" (${KEYS.b}) has the message. That is 1 of the 5 messages in a row the two of you may send before the user writes in either.`);
+  assert.equal(said, `Sent: "Parser fix" (${KEYS.b}) has the message. That is message 1 of the 5 the two conversations may send in a row.`);
   const row = (await m.oc.source.listConversations()).find((c) => c.sessionId === B);
   assert.deepEqual([row.lastUserAt, row.lastTurnByUser], [before, false]);
 });

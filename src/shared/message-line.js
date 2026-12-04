@@ -11,10 +11,10 @@
  *   Message from "<title>" (<sourceId>:<sessionId>), not from the user:
  *
  * Agent Plus puts it before the text it delivers, and each feature extension uses parse() to tell such a message from
- * one the user typed: for its page, for the hint to the model, and for lastUserAt. Only the whole line counts; a
- * message the user typed may well begin "Message from". shared/plugin/hooks/messaging.py keeps the same rules for the
- * plugins' Python, and the tests hold the two to one set of examples. Both count characters as code points and use no
- * regular expression class for white space, whose members differ between JavaScript and Python.
+ * one the user typed. Only the whole line counts; a user's own message may well begin "Message from".
+ * shared/plugin/hooks/messaging.py keeps the same rules in Python, and the tests check the two against one set of
+ * examples. Both count code points and avoid regular expression classes for white space, whose members differ between
+ * JavaScript and Python.
  */
 
 const PREFIX = 'Message from "';
@@ -22,9 +22,8 @@ const MIDDLE = '" (';
 const SUFFIX = '), not from the user:';
 const MAX_TITLE = 200;
 const MAX_ID = 200;
-/* The source ids Agent Plus can name in the line. */
 const SOURCE = /^[A-Za-z0-9._-]{1,64}$/;
-/* The marks the extensions draw with a title (src/title-marks.js), each with an optional variation selector. */
+/* The marks of src/title-marks.js, each with an optional variation selector. */
 const MARKS = /(?:\u{1F451}|\u{1F6CE}|\u{1F4E9}|\u2709|\u23F3)[\uFE0E\uFE0F]?/gu;
 
 const points = (s) => Array.from(s);
@@ -32,17 +31,12 @@ const points = (s) => Array.from(s);
 const breaks = (c) => { const n = c.codePointAt(0); return n < 0x20 || n === 0x7f || n === 0x85 || n === 0x2028 || n === 0x2029; };
 const trimSpaces = (s) => s.replace(/^ +| +$/g, '');
 
-/* A session id the line can carry: 1 to MAX_ID code points, no control character, no space at either end. */
 function usableSession(id) {
   if (typeof id !== 'string' || !id) return false;
   const p = points(id);
   return p.length <= MAX_ID && !p.some(breaks) && id[0] !== ' ' && id[id.length - 1] !== ' ';
 }
 
-/*
- * `title` as the line carries it: marks taken out, control characters and line breaks made spaces, '"' made "'", runs
- * of spaces made one, the ends trimmed, cut to MAX_TITLE code points. An empty result gives `sessionId` instead.
- */
 function cleanTitle(title, sessionId = '') {
   let s = String(title == null ? '' : title).replace(MARKS, ' ');
   s = points(s).map((c) => (breaks(c) ? ' ' : c === '"' ? "'" : c)).join('');
@@ -51,23 +45,18 @@ function cleanTitle(title, sessionId = '') {
   return s || String(sessionId || '');
 }
 
-/* The first line for a message from conversation (sourceId, sessionId) titled `title`; '' when either id cannot be
-   named in it. */
+/* The first line for a message from conversation (sourceId, sessionId) titled `title`; '' when either id does not fit
+   in it. */
 function firstLine({ title, sourceId, sessionId } = {}) {
   if (typeof sourceId !== 'string' || !SOURCE.test(sourceId) || !usableSession(sessionId)) return '';
   return `${PREFIX}${cleanTitle(title, sessionId)}${MIDDLE}${sourceId}:${sessionId}${SUFFIX}`;
 }
 
-/* `text` with the first line before it, or '' when there is no first line to give. */
 function compose({ title, sourceId, sessionId, text }) {
   const line = firstLine({ title, sourceId, sessionId });
   return line ? `${line}\n${String(text == null ? '' : text)}` : '';
 }
 
-/*
- * { title, sourceId, sessionId, key } when `line` is a first line in full, else null. One carriage return at its end
- * is let through, for text whose lines end in CR LF.
- */
 function parse(line) {
   if (typeof line !== 'string') return null;
   const s = line.endsWith('\r') ? line.slice(0, -1) : line;
@@ -85,7 +74,6 @@ function parse(line) {
   return { title, sourceId, sessionId, key: `${sourceId}:${sessionId}` };
 }
 
-/* The parse() of the first line of `text` with `body`, the rest after that line, or null. */
 function messageFrom(text) {
   if (typeof text !== 'string') return null;
   const end = text.indexOf('\n');
@@ -93,10 +81,8 @@ function messageFrom(text) {
   return got ? Object.assign(got, { body: end < 0 ? '' : text.slice(end + 1) }) : null;
 }
 
-/* Whether `text` is a message another conversation sent, by its first line. */
 const isMessage = (text) => messageFrom(text) !== null;
 
-/* The parse() of every line of `text` that is a first line, for text that may hold several messages. */
 function messagesIn(text) {
   return typeof text === 'string' ? text.split('\n').map(parse).filter(Boolean) : [];
 }

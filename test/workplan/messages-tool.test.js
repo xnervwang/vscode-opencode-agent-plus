@@ -193,7 +193,7 @@ for (const [who, key, title] of TARGETS) {
       const { said, request } = await realTool({ kind: 'send', session: SID, to: key, text },
         () => ({ outcome: 'submitted', reason: '', to: key, title, count: 1, max: 5 }));
       assert.deepEqual({ ...request, key: 'k', at: 0 }, { format: 1, kind: 'send', from: { sourceId: 'opencode-plus', sessionId: SID }, via: 'tool', to: key, text, key: 'k', at: 0 });
-      assert.equal(said, `Sent: "${title}" (${key}) has the message. That is 1 of the 5 messages in a row the two of you may send before the user writes in either.`);
+      assert.equal(said, `Sent: "${title}" (${key}) has the message. That is message 1 of the 5 the two conversations may send in a row.`);
     });
 }
 
@@ -201,12 +201,12 @@ test('what the model is told when the message waits in a box or is refused at th
   { skip: !python && 'no Python 3' }, async () => {
     const [, key, title] = TARGETS[0];
     const drafted = await realTool({ kind: 'send', session: SID, to: key, text: 'x' }, () => ({ outcome: 'drafted', to: key, title, count: 2, max: 5 }));
-    assert.match(drafted.said, /^Not sent yet: the message is in the input box of "Release work" \(claude-code:[^)]+\), and its user sends it from there or not at all\./);
+    assert.match(drafted.said, /^Not sent yet: the message is in the input box of "Release work" \(claude-code:[^)]+\), and its user decides whether to send it\./);
     const limit = await realTool({ kind: 'send', session: SID, to: key, text: 'x' }, () => ({ outcome: 'refused', reason: 'this conversation and "Release work" have sent each other 5 messages in a row', to: key, title, count: 5, max: 5 }));
     assert.equal(limit.said, 'Not sent: this conversation and "Release work" have sent each other 5 messages in a row.');
     const listed = await realTool({ kind: 'list', session: SID }, () => ({ outcome: 'listed', max: 5,
       conversations: [{ key, title, agent: 'Claude Code Plus', open: true, running: true, channel: 'agent-plus' }] }));
-    assert.equal(listed.said, ['Conversations this one can message (1):',
+    assert.equal(listed.said, ['Other conversations on this machine (1):',
       `- "Release work" (${key}), Claude Code Plus, open in a VS Code window: send with message_conversation to ${key}`,
       'Two conversations may send each other at most 5 messages in a row; the count starts again when the user writes in either.'].join('\n'));
     const bad = cp.spawnSync(python[0], [...python.slice(1), path.join(HOOKS, 'message-tool.py')], { input: 'not json', encoding: 'utf8' });
