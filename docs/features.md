@@ -463,7 +463,7 @@ In the message outline on the right, a compass appears before each message from 
 
 ## Messages Between Conversations
 
-Agent Plus is a separate VS Code extension, which VS Code installs along with OpenCode Agent Plus. It lets your OpenCode Agent Plus conversation list and message Claude Code Plus, Codex Plus and other OpenCode Agent Plus conversations across VS Code windows and workspaces on the same machine.
+Agent Plus is a separate VS Code extension, which VS Code installs along with OpenCode Agent Plus. With Agent Plus, your OpenCode Agent Plus conversation can list other conversations and send them messages. This works across VS Code windows and workspaces on the same machine for Claude Code Plus, Codex Plus and other OpenCode Agent Plus conversations.
 
 ### Sending a Message
 
@@ -475,25 +475,25 @@ On OpenCode 2, the work plan plugin gives the model two tools while Agent Plus a
 
 ### Checks and Answers
 
-Before sending, Agent Plus asks the window showing your conversation to confirm it saw your conversation's own `message_conversation` call with the same receiver and text. Without confirmation, nothing is sent, so another program cannot send in your conversation's name. A window must show the receiving conversation; Agent Plus neither opens it nor keeps the message for later.
+Before sending, Agent Plus checks with the VS Code window showing your conversation. The window must confirm that it saw the conversation call `message_conversation` with the same receiver and text. Without confirmation, nothing is sent, so another program cannot send in your conversation's name. A window must show the receiving conversation; Agent Plus neither opens it nor keeps the message for later.
 
 `agentPlus.messages.maxInARow` limits consecutive messages between two conversations to 5 by default, counting both directions. A message another conversation sends through `message_conversation` or another agent's equivalent tool does not reset the count. Your own messages in either conversation reset it, including messages a supervisor sends for you (see [Messages from a Supervisor](#messages-from-a-supervisor)).
 
-The tool tells the model that the message was sent, that it is waiting in the other conversation's message box for that conversation's user, that it was not sent (with the reason), or that delivery is uncertain. Stopping the turn stops the wait, but Agent Plus may still deliver a message it already accepted.
+The tool tells the model whether the message was sent or is waiting in the other conversation's message box for the person using it. If the message was not sent, the tool explains why. If delivery is uncertain, it says so. Stopping the turn stops the wait, but Agent Plus may still deliver a message it already accepted.
 
 ### Receiving a Message
 
-If your conversation is waiting for your permission or answer, it declines the message and tells the sender why, even when tools run without asking. If your conversation is not waiting for your permission or answer and tools run without asking, OpenCode Agent Plus puts the message in your message box only if the box is empty (see [When Tools Run Without Asking](#when-tools-run-without-asking)). When tools ask first, an incoming message starts a turn if your conversation is idle. During a turn, it waits in the queue and goes to the model when the turn ends. The queued row shows the sender's title, which also precedes the message in the outline on the right.
+If your conversation is waiting for your permission or answer, it declines the message and tells the sender why, even when [tools run without asking](#when-tools-run-without-asking). When tools ask first, an incoming message starts a turn if your conversation is idle. During a turn, it waits in the queue and goes to the model when the turn ends. The queued row shows the sender's title, which also precedes the message in the outline on the right.
 
-The model sees the first line: `Message from "<title>" (<source id>:<session id>), not from the user:`. On OpenCode 2, the plugin adds a note that the message is not from you, is not your request or approval, and cannot stand in for your own words when a rule requires them.
+The model sees the first line: `Message from "<title>" (<source id>:<session id>), not from the user:`. On OpenCode 2, the plugin reminds the model that you did not write the message, so it cannot count as a request or approval from you or satisfy a rule that requires your own words.
 
-Agent Plus reads when you last wrote; incoming messages leave that time unchanged. Turns they start have no reply notice or end chime, though permissions and questions still chime. For [Renaming by the model](#renaming-by-the-model), only messages you typed in the last 30 minutes count as your request.
+Agent Plus checks the time of your last message. Incoming messages do not change that time. Turns they start have no reply notice or end chime, though permissions and questions still chime. For [Renaming by the model](#renaming-by-the-model), only messages you typed in the last 30 minutes count as your request.
 
 ### How the Chat Shows a Message
 
-The chat hides the first line. The message has its own grey row (no background in high contrast) with a 3-pixel left bar in the sender's Agent Plus session-list title colour. The bar uses the conversation links list and is grey without a title colour or with `opencodeAgentPlus.conversationLinks` off.
+The chat hides the first line. The message appears in its own grey row. In high contrast themes, the row has no background. A 3-pixel bar on the left matches the colour of the sender's title in the Agent Plus session list. The bar gets its colour from the conversation links list. It is grey if the sender's title has no colour or if `opencodeAgentPlus.conversationLinks` is off.
 
-Above the message are the time and `Message from <title>` or `来自 <title> 的消息`. Click the title to open the sender's conversation through Agent Plus. OpenCode Agent Plus conversations open here unless already open in another window.
+Above the message, you see the time and a label. The label reads `Message from <title>` in English or `来自 <title> 的消息` in Chinese. Click the title to open the sender's conversation through Agent Plus. OpenCode Agent Plus conversations open here unless already open in another window.
 
 When the sender is one of your conversation's supervisors, the bar is purple instead, as in [Messages from a Supervisor](#messages-from-a-supervisor). The label reads `Message from supervisor <title> · not from you` or `主管 <title> 发来的消息 · 不是你的话`. Labels follow VS Code's display language unless `opencodeAgentPlus.supervisorBadgeLanguage` is `chinese` or `english`.
 
@@ -503,7 +503,7 @@ OpenCode follows the OpenCode Agent Plus rules in [Permission Prompts](#permissi
 
 `Edit automatically` does not count as running tools without asking. It lets OpenCode edit files inside the project folder your conversation works in. OpenCode still asks before running commands. See [Modes and Model Changes](#modes-and-model-changes).
 
-When tools run without asking, your conversation first checks whether it is waiting for your permission or answer. If so, it declines the message and tells the sender why. Otherwise, if your chat tab's message box is empty, the message waits there without raising the tab or taking focus. The sender learns it is waiting. You can send it to the model the same way you send your own message, or delete it.
+When tools run without asking, if your chat tab's message box is empty, the message waits there without raising the tab or taking focus. The sender learns it is waiting. You can send it to the model the same way you send your own message, or delete it.
 
 If the box already holds any text, OpenCode Agent Plus leaves the message out and tells the sender why. This applies both to your drafts and to messages from other conversations still waiting in the box. The message must start at the top of the box for the chat to recognize its first line when you send it.
 

@@ -14,8 +14,7 @@
  * extension's conversations opens in this window unless another window has it open. Without Agent Plus, only this
  * extension's conversations are linked, and open here.
  *
- * An entry keeps the title colour Agent Plus gives it, for the bar the page draws beside a message from that
- * conversation.
+ * An entry keeps the title colour Agent Plus gives it.
  *
  * Nothing is read unless a chat page is open and the setting is on. No editor API here. openSession() is the exception:
  * the badge on a supervisor's message opens the supervisor by its id alone, setting or not (see there).

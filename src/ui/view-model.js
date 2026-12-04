@@ -35,8 +35,8 @@
  * after the line as its `text`; its entry in the queue carries the same.
  *
  * A message another conversation sent through Agent Plus starts with the whole line that src/shared/message-line.js
- * parses; it is not the user's. Its user item carries `sender: { sourceId, sessionId, title }`, with the words after the line
- * as its `text`, and so does its entry in the queue. head().byMessage is true while the latest turn has such a
+ * parses; it is not the user's. Its user item and its entry in the queue carry `sender: { sourceId, sessionId,
+ * title }`, with the words after the line as `text`. head().byMessage is true while the latest turn has such a
  * message and none the user typed, so the page plays no chime when it ends.
  */
 const messageLine = require('../shared/message-line');
@@ -77,7 +77,7 @@ function initialState() {
     compaction: null,
     children: {},
     background: {},
-    /* Who gave the latest turn its messages: '' none yet, 'user', or 'message' for another conversation only. */
+    /* Whose messages the latest turn has: '' none yet, 'user', or 'message' when all came from another conversation. */
     turnBy: '',
   };
 }

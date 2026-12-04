@@ -695,8 +695,8 @@ async function setup(ctx) {
   const nudgeMode = () => (['note', 'resume', 'off'].includes(process.env.OPENCODE_AGENT_PLUS_PLAN_NUDGE) ? process.env.OPENCODE_AGENT_PLUS_PLAN_NUDGE : 'note');
 
   /* The plan tools are there only while plans are on; set_title always is. steward_handoff is in the set only
-     while some session seen here has a steward file, so that its description is sent only while a session can use it.
-     The two message tools are there only while Agent Plus takes messages on this machine (messagesOn).
+     while some session seen here has a steward file, so that its description is sent only while a session can use it,
+     and the two message tools only while Agent Plus takes messages on this machine (messagesOn).
      A change applies to the requests made after it and registers the whole set again. */
   let tools = null;
   let toolsSet = '';

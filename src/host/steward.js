@@ -285,7 +285,7 @@ function createStewards(deps) {
       tell();
       return true;
     },
-    /* The supervisors Agent Plus names for conversation `id`, as `<sourceId>:<sessionId>` keys; none before attach(). */
+    /* everyone(id) as `<sourceId>:<sessionId>` keys; none before attach(). */
     supervisorsOf(id) {
       if (!core || gone || typeof id !== 'string' || !id) return [];
       return everyone(id).map((s) => `${s.sourceId}:${s.sessionId}`);

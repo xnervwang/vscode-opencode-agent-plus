@@ -200,7 +200,7 @@ for (const [who, key, title] of TARGETS) {
     });
 }
 
-test('what the model is told when the message waits in a box or is refused at the limit, of a list, and of a request the script cannot read',
+test('what the model is told when the message waits in a box or is refused at the limit',
   { skip: !python && 'no Python 3' }, async () => {
     const [, key, title] = TARGETS[0];
     const drafted = await realTool({ kind: 'send', session: SID, to: key, text: 'x' }, () => ({ outcome: 'drafted', to: key, title, count: 2, max: 5 }));
@@ -213,5 +213,5 @@ test('what the model is told when the message waits in a box or is refused at th
       `- "Release work" (${key}), Claude Code Plus, open in a VS Code window: send with message_conversation to ${key}`,
       'Two conversations may send each other at most 5 messages in a row; the count starts again when the user writes in either.'].join('\n'));
     const bad = cp.spawnSync(python[0], [...python.slice(1), path.join(HOOKS, 'message-tool.py')], { input: 'not json', encoding: 'utf8' });
-    assert.deepEqual([bad.status, bad.stdout.trim()], [2, "Not done: the tool's request could not be read."]);
+    assert.deepEqual([bad.status, bad.stdout.trim()], [2, 'The tool could not read its request, so nothing was done.']);
   });

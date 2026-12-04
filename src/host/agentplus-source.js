@@ -16,7 +16,7 @@
  *                   answered in its window, while the sender takes it as delivered
  *   messages        listed with 'messages' when `deps.messages` is given. Sending is through Agent Plus's own channel
  *                   only (`messaging` has no channel of its own), with the plugin's message_conversation tool, and
- *                   madeRequest() confirms a call by the conversation's events (src/host/messages.js). A message
+ *                   madeRequest() looks for the call in the conversation's own events (src/host/messages.js). A message
  *                   another conversation sent, by its first line (src/shared/message-line.js), is delivered as any
  *                   answer is, unless the conversation runs tools without asking (deps.messages.bypasses): then it is
  *                   only put in the message box, for the user to send or not
@@ -132,9 +132,8 @@ function emitter() {
  *   timeZone()         optional: the reader's IANA time zone, or ''
  *   sessions           optional: the session list's members (src/host/session-source.js)
  *   messages           optional, and needed for the 'messages' feature: { madeRequest(sessionId, kind, text, details)
- *                      (src/host/messages.js), bypasses(sessionId), draft(sessionId, text, deadline) }. bypasses() says
- *                      whether the conversation runs tools without asking; draft() puts a message in its box unsent
- *                      and resolves to { outcome, reason? } by `deadline`, a Date.now() value
+ *                      (src/host/messages.js), bypasses(sessionId), draft(sessionId, text, deadline) }; draft()
+ *                      resolves to { outcome, reason? } by `deadline`, a Date.now() value
  *   log(line)          optional
  */
 function createAgentPlusSource(deps) {
@@ -156,9 +155,8 @@ function createAgentPlusSource(deps) {
   const bypasses = (sessionId) => {
     try { return typeof messages.bypasses === 'function' ? messages.bypasses(sessionId) !== false : true; } catch (_) { return true; }
   };
-  /* deps.messages.draft(), answered by DRAFT_MS; never rejects. */
   function draft(sessionId, text) {
-    if (typeof messages.draft !== 'function') return Promise.resolve({ outcome: 'notReceived', reason: 'this window cannot hold a message for its user to send' });
+    if (typeof messages.draft !== 'function') return Promise.resolve({ outcome: 'notReceived', reason: 'this window cannot put the message in its message box' });
     const deadline = Date.now() + DRAFT_MS;
     let timer = null;
     const late = new Promise((resolve) => { timer = setTimeout(() => resolve({ outcome: 'uncertain', reason: 'this window took too long' }), DRAFT_MS); });
@@ -173,9 +171,9 @@ function createAgentPlusSource(deps) {
     if (!deps.manager.has(sessionId)) return { outcome: 'notReceived', reason: 'the conversation is not open in this window' };
     const busy = waitReason(typeof deps.manager.snapshot === 'function' ? deps.manager.snapshot(sessionId) : null);
     if (busy) return { outcome: 'notReceived', reason: busy };
-    /* Another conversation's message is not the user's, and in a conversation whose tools run unasked nothing would
-       stand between it and what it asks for, so there the user sends it or not, as Claude Code holds such a message
-       for a session that bypasses permission prompts. */
+    /* Another conversation's message is not the user's. Where tools run unasked nothing would stop what it asks for,
+       so the user decides whether to send it; Claude Code holds such a message the same way when a session bypasses
+       permission prompts. */
     if (messages && isMessage(String(text)) && bypasses(sessionId)) return draft(sessionId, String(text));
     try {
       if (typeof deps.deliver === 'function') deps.deliver(sessionId, String(text));

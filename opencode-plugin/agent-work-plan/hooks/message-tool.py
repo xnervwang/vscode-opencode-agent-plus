@@ -26,7 +26,7 @@ from messaging import describe, request_message  # noqa: E402
 
 # How a conversation of this plugin sends a message on Agent Plus's channel.
 HOW = "message_conversation to %s"
-UNREAD = "Not done: the tool's request could not be read."
+UNREAD = "The tool could not read its request, so nothing was done."
 
 
 def main():
