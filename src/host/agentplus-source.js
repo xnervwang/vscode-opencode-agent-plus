@@ -14,6 +14,12 @@
  *   answers         sent as a user message; a turn in progress queues it, so it counts as submitted. One waiting for
  *                   an approval or for an answer to a form is refused: the message would only go once the user has
  *                   answered in its window, while the sender takes it as delivered
+ *   messages        listed with 'messages' when `deps.messages` is given. Sending is through Agent Plus's own channel
+ *                   only (`messaging` has no channel of its own), with the plugin's message_conversation tool, and
+ *                   madeRequest() confirms a call by the conversation's events (src/host/messages.js). A message
+ *                   another conversation sent, by its first line (src/shared/message-line.js), is delivered as any
+ *                   answer is, unless the conversation runs tools without asking (deps.messages.bypasses): then it is
+ *                   only put in the message box, for the user to send or not
  *   plans           the plugin's files (src/workplan); 'brief' is listed while the token mode lets the plugin keep one
  *   time zone       the one the chat pages report, the reader's even when this runs on a remote machine
  *   temporary       listed with the session list's features (src/host/session-source.js) while the Agent Plus attached
@@ -22,6 +28,7 @@
 const path = require('path');
 const vscode = require('vscode');
 const brand = require('../brand');
+const { isMessage } = require('../shared/message-line');
 
 const PROTOCOL = 1;
 const ID = 'opencode-plus';
@@ -31,6 +38,8 @@ const SCHEME = 'opencodeagentplus-session';
 const EXTENSION_ID = `${brand.publisher}.${brand.packageName}`;
 /* Agent Plus waits ten seconds for a prefill and takes no answer as 'uncertain'; this answers a little before that. */
 const PREFILL_MS = 9500;
+/* How long a message for a conversation that runs tools without asking may take to reach its message box. */
+const DRAFT_MS = 9500;
 
 /* The session id of an opencodeagentplus-session:/<id> URI, or ''. */
 function sessionOfUri(uri) {
@@ -72,6 +81,7 @@ function toConversation(s) {
   };
   if (s.lastUserAt > 0) out.lastUserAt = s.lastUserAt;
   if (s.lastReplyAt > 0) out.lastReplyAt = s.lastReplyAt;
+  if (s.lastTurnByUser === false) out.lastTurnByUser = false;
   if (out.activity === 'waiting') {
     const tool = s.waitingFor && typeof s.waitingFor.tool === 'string' ? s.waitingFor.tool.slice(0, 80) : '';
     out.waitingFor = s.waitingFor && s.waitingFor.kind === 'question' ? { kind: 'question' } : tool ? { kind: 'permission', tool } : { kind: 'permission' };
@@ -121,6 +131,10 @@ function emitter() {
  *   allConversations() optional: every window's conversations on this machine
  *   timeZone()         optional: the reader's IANA time zone, or ''
  *   sessions           optional: the session list's members (src/host/session-source.js)
+ *   messages           optional, and needed for the 'messages' feature: { madeRequest(sessionId, kind, text, details)
+ *                      (src/host/messages.js), bypasses(sessionId), draft(sessionId, text, deadline) }. bypasses() says
+ *                      whether the conversation runs tools without asking; draft() puts a message in its box unsent
+ *                      and resolves to { outcome, reason? } by `deadline`, a Date.now() value
  *   log(line)          optional
  */
 function createAgentPlusSource(deps) {
@@ -136,11 +150,33 @@ function createAgentPlusSource(deps) {
   };
   const trusted = () => { try { return deps.trusted ? deps.trusted() !== false : true; } catch (_) { return false; } };
 
+  const messages = deps.messages && typeof deps.messages === 'object' ? deps.messages : null;
+  /* Whether conversation `sessionId` runs tools without asking (deps.messages.bypasses); when that cannot be told, it
+     counts as running them unasked. */
+  const bypasses = (sessionId) => {
+    try { return typeof messages.bypasses === 'function' ? messages.bypasses(sessionId) !== false : true; } catch (_) { return true; }
+  };
+  /* Puts a message in the conversation's box unsent; resolves to an answer by DRAFT_MS and never rejects. */
+  function draft(sessionId, text) {
+    if (typeof messages.draft !== 'function') return Promise.resolve({ outcome: 'notReceived', reason: 'this window cannot hold a message for its user to send' });
+    const deadline = Date.now() + DRAFT_MS;
+    let timer = null;
+    const late = new Promise((resolve) => { timer = setTimeout(() => resolve({ outcome: 'uncertain', reason: 'this window took too long' }), DRAFT_MS); });
+    const doing = Promise.resolve().then(() => messages.draft(sessionId, text, deadline)).then(
+      (r) => (r && ['drafted', 'notReceived', 'uncertain'].includes(r.outcome) ? r : { outcome: 'uncertain', reason: 'an unexpected answer from this window\'s chat tab' }),
+      (e) => ({ outcome: 'notReceived', reason: String((e && e.message) || e).slice(0, 200) }));
+    return Promise.race([doing, late]).finally(() => clearTimeout(timer));
+  }
+
   async function deliver(sessionId, text) {
     if (!trusted()) return { outcome: 'notReceived', reason: 'the workspace is not trusted' };
     if (!deps.manager.has(sessionId)) return { outcome: 'notReceived', reason: 'the conversation is not open in this window' };
     const busy = waitReason(typeof deps.manager.snapshot === 'function' ? deps.manager.snapshot(sessionId) : null);
     if (busy) return { outcome: 'notReceived', reason: busy };
+    /* Another conversation's message is not the user's, and in a conversation whose tools run unasked nothing would
+       stand between it and what it asks for, so there the user sends it or not, as Claude Code holds such a message
+       for a session that bypasses permission prompts. */
+    if (messages && isMessage(String(text)) && bypasses(sessionId)) return draft(sessionId, String(text));
     try {
       if (typeof deps.deliver === 'function') deps.deliver(sessionId, String(text));
       else deps.manager.send(sessionId, String(text));
@@ -157,7 +193,8 @@ function createAgentPlusSource(deps) {
   const source = {
     protocol: PROTOCOL,
     get features() {
-      return ['shows', 'openHere', ...(briefOn() ? ['brief'] : []), ...(canPrefill ? ['prefill'] : []), ...(deps.sessions ? deps.sessions.features : [])];
+      return ['shows', 'openHere', ...(briefOn() ? ['brief'] : []), ...(canPrefill ? ['prefill'] : []), ...(messages ? ['messages'] : []),
+        ...(deps.sessions ? deps.sessions.features : [])];
     },
     id: ID,
     label: brand.displayName,
@@ -245,6 +282,16 @@ function createAgentPlusSource(deps) {
     },
   };
 
+  if (messages) {
+    /* The plugin's tools write requests on Agent Plus's channel; OpenCode has no channel of its own between
+       conversations. */
+    source.messaging = Object.freeze({ generic: true, channels: Object.freeze([]) });
+    /* Never rejects; anything but true refuses the request. */
+    source.madeRequest = (sessionId, kind, text, details) => Promise.resolve()
+      .then(() => (typeof messages.madeRequest === 'function' ? messages.madeRequest(sessionId, kind, text, details) : false))
+      .then((r) => r === true, () => false);
+  }
+
   if (deps.sessions) {
     const s = deps.sessions;
     source.onDidChangeSessions = s.onDidChangeSessions;
@@ -307,4 +354,4 @@ async function register(source, { log = () => {} } = {}) {
   return { accepted: false, code, reason, registration: null };
 }
 
-module.exports = { createAgentPlusSource, register, toConversation, stateOf, waitReason, sessionOfUri, uriOf, tabName, nameOfUri, isChatTab, PROTOCOL, ID, CORE_ID, VIEW_TYPE, SCHEME, EXTENSION_ID };
+module.exports = { createAgentPlusSource, register, toConversation, stateOf, waitReason, sessionOfUri, uriOf, tabName, nameOfUri, isChatTab, PROTOCOL, ID, CORE_ID, VIEW_TYPE, SCHEME, EXTENSION_ID, DRAFT_MS };

@@ -29,6 +29,9 @@
  *                steward_handoff writes <session id>.handoff-<key>.json there, which the extension sends to the lead
  *                with Agent Plus's deliver(), and reads the .result.json it writes back (src/host/steward.js in the
  *                extension)
+ *   messages     list_conversations and message_conversation, while Agent Plus takes messages between conversations
+ *                on this machine: each one run of message-tool.py, which writes Agent Plus's request in its shared
+ *                folder (AGENT_WORK_PLAN_HOME, ~/.agent-work-plan by default) and says what came of it
  *   events       session.compaction.ended runs resume-work-plan.py and the two notes again; session.usage.updated is recorded;
  *                session.execution.succeeded runs nudge-work-plan.py and keeps what it says as a synthetic message
  *
@@ -112,8 +115,9 @@ function launcher(dir) {
 const MISSING_SCRIPTS = 'The work plan\'s scripts folder is missing here, so nothing was written.';
 const MISSING_PYTHON = 'The work plan needs Python 3, which was not found on this machine, so nothing was written.';
 
-/* One run of a shared script. Resolves { stdout, stderr, code } or { missing } and never rejects. */
-function runScript(script, args, input) {
+/* One run of a shared script, stopped after `timeout` ms or when `signal` aborts. Resolves { stdout, stderr, code,
+ * killed } or { missing } and never rejects. */
+function runScript(script, args, input, { timeout = PYTHON_TIMEOUT_MS, signal = null } = {}) {
   const dir = hooksDir();
   const file = dir ? path.join(dir, script) : '';
   if (!file || !fs.existsSync(file)) return Promise.resolve({ missing: MISSING_SCRIPTS });
@@ -123,7 +127,7 @@ function runScript(script, args, input) {
     let child;
     try {
       child = childProcess.execFile(words[0], [...words.slice(1), file, ...args],
-        { env, timeout: PYTHON_TIMEOUT_MS, maxBuffer: OUTPUT_LIMIT, windowsHide: true, encoding: 'utf8' },
+        { env, timeout, maxBuffer: OUTPUT_LIMIT, windowsHide: true, encoding: 'utf8' },
         (err, stdout, stderr) => {
           if (err && err.code === 'ENOENT') return resolve({ missing: MISSING_PYTHON });
           const code = err ? (typeof err.code === 'number' ? err.code : 1) : 0;
@@ -131,6 +135,10 @@ function runScript(script, args, input) {
         });
     } catch (e) {
       return resolve({ missing: MISSING_PYTHON });
+    }
+    if (signal && typeof signal.addEventListener === 'function') {
+      const stop = () => { try { child.kill(); } catch (_) { /* gone */ } };
+      if (signal.aborted) stop(); else signal.addEventListener('abort', stop, { once: true });
     }
     child.on('error', () => { /* reported through the callback */ });
     if (child.stdin) {
@@ -381,6 +389,58 @@ async function retitle(sessionID, input, context) {
   return `Unclear whether it was renamed: a VS Code window took the request but gave no answer within ${Math.round((wait + claimedWait) / 1000)} seconds.`;
 }
 
+/* list_conversations and message_conversation: Agent Plus's messages between conversations (its docs/protocol.md,
+   "Messages between conversations"). message-tool.py has the shared messaging.py write the request, naming this
+   session as the sender, and prints what came of it. The tools are in the set while Agent Plus has made its messages
+   folder on this machine, which it does once a window of it takes such requests. message_conversation's description
+   is the shared messages skill, ../skills/messages/SKILL.md beside the plugin, as set_title's is the retitle skill. */
+function messagesGuide() {
+  let text = '';
+  try { text = fs.readFileSync(path.join(__dirname, '..', 'skills', 'messages', 'SKILL.md'), 'utf8'); } catch (_) { return ''; }
+  return text.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^<!--[^\n]*-->\n/m, '').trim();
+}
+const LIST_TOOL = {
+  name: 'list_conversations',
+  description: 'List the other conversations on this machine that this conversation can message through Agent Plus, each with its key. It takes no arguments.',
+  input: { type: 'object', additionalProperties: false, properties: {} },
+};
+const MESSAGE_TOOL = {
+  name: 'message_conversation',
+  description: ('Send a message to another conversation on this machine through Agent Plus. It returns whether the message got '
+    + 'there; do not call it again for the same message.\n\n' + messagesGuide()).trim(),
+  input: { type: 'object', required: ['to', 'text'], additionalProperties: false, properties: {
+    to: { type: 'string', description: 'The key of the conversation, <source id>:<session id>, as list_conversations gives it.' },
+    text: { type: 'string', description: 'The message, at most 19000 characters.' } } },
+};
+const MESSAGE_SCRIPT = 'message-tool.py';
+/* messaging.request_message() waits up to 15 seconds for a window to take the request and 50 more for its answer. */
+const MESSAGE_TIMEOUT_MS = 75000;
+const agentPlusHome = () => process.env.AGENT_WORK_PLAN_HOME || path.join(os.homedir(), '.agent-work-plan');
+const messagesOn = () => {
+  try { return fs.statSync(path.join(agentPlusHome(), 'messages')).isDirectory() && !!hooksDir() && fs.existsSync(path.join(hooksDir(), MESSAGE_SCRIPT)); } catch (_) { return false; }
+};
+
+/* What list_conversations (`kind` 'list') or message_conversation ('send') returns: message-tool.py's words, or why it
+   could not run. Stopping the turn stops the wait; a request a window has already taken still goes. */
+async function messageTool(kind, sessionID, input, context) {
+  const not = kind === 'send' ? 'Not sent' : 'Not listed';
+  if (!SESSION.test(String(sessionID || ''))) return `${not}: this conversation's id (${sessionID}) is not an OpenCode session id.`;
+  const asked = { kind, session: sessionID };
+  if (kind === 'send') {
+    asked.to = input && typeof input.to === 'string' ? input.to : '';
+    asked.text = input && typeof input.text === 'string' ? input.text : '';
+  }
+  const signal = context && context.abort && typeof context.abort.aborted === 'boolean' ? context.abort : null;
+  const r = await runScript(MESSAGE_SCRIPT, [], JSON.stringify(asked), { timeout: MESSAGE_TIMEOUT_MS, signal });
+  if (r.missing === MISSING_PYTHON) return `${not}: messages need Python 3, which was not found on this machine.`;
+  if (r.missing) return `${not}: the plugin's scripts folder is missing here.`;
+  const text = String(r.stdout || '').trim();
+  log('message', { sessionID, kind, code: r.code, killed: !!r.killed, text: text.slice(0, 300) });
+  if (signal && signal.aborted) return 'The turn was stopped while the tool waited; a window that already took the request may still send it.';
+  if (r.killed) return `Unclear whether it was ${kind === 'send' ? 'sent' : 'listed'}: the tool did not finish within ${MESSAGE_TIMEOUT_MS / 1000} seconds. Do not send it again.`;
+  return text || `${not}: the message command failed (exit ${r.code}).`;
+}
+
 const usable = (s) => !!s && typeof s === 'object' && typeof s.sourceId === 'string' && !!s.sourceId && typeof s.sessionId === 'string' && !!s.sessionId;
 const titleOf = (t) => (typeof t === 'string' ? t.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE) : '');
 
@@ -629,7 +689,8 @@ async function setup(ctx) {
   const nudgeMode = () => (['note', 'resume', 'off'].includes(process.env.OPENCODE_AGENT_PLUS_PLAN_NUDGE) ? process.env.OPENCODE_AGENT_PLUS_PLAN_NUDGE : 'note');
 
   /* The plan tools are there only while plans are on; set_title always is. steward_handoff is in the set only
-     while some session seen here has a steward file, so that its description is sent only while a session can use it.
+     while some session seen here has a steward file, so that its description is sent only while a session can use it,
+     and the two message tools only while Agent Plus takes messages on this machine (messagesOn).
      A change applies to the requests made after it and registers the whole set again. */
   let tools = null;
   let toolsSet = '';
@@ -638,7 +699,8 @@ async function setup(ctx) {
     toolsBusy = toolsBusy.then(async () => {
       const on = enabled();
       const watched = on && state.ids().some(hasSteward);
-      const want = on ? (watched ? 'plan+steward+title' : 'plan+title') : 'title';
+      const messages = messagesOn();
+      const want = (on ? (watched ? 'plan+steward+title' : 'plan+title') : 'title') + (messages ? '+messages' : '');
       const canAdd = !!ctx.tool && typeof ctx.tool.transform === 'function';
       if (want === toolsSet || (want && !canAdd && !tools)) return;
       if (tools) {
@@ -659,10 +721,16 @@ async function setup(ctx) {
             editor.add({ name: STEWARD_TOOL.name, description: STEWARD_TOOL.description, input: STEWARD_TOOL.input, options: { codemode: false },
               execute: async (input, context) => ({ content: await handoff(context && context.sessionID, input, context) }) });
           }
+          if (messages) {
+            editor.add({ name: LIST_TOOL.name, description: LIST_TOOL.description, input: LIST_TOOL.input, options: { codemode: false },
+              execute: async (input, context) => ({ content: await messageTool('list', context && context.sessionID, input, context) }) });
+            editor.add({ name: MESSAGE_TOOL.name, description: MESSAGE_TOOL.description, input: MESSAGE_TOOL.input, options: { codemode: false },
+              execute: async (input, context) => ({ content: await messageTool('send', context && context.sessionID, input, context) }) });
+          }
         });
         toolsSet = want;
       }
-      log('tools', { registered: !!tools, plan: !!tools && on, steward: !!tools && watched });
+      log('tools', { registered: !!tools, plan: !!tools && on, steward: !!tools && watched, messages: !!tools && messages });
     }).catch((e) => log('tools-error', { error: String(e && e.message || e) }));
     return toolsBusy;
   };

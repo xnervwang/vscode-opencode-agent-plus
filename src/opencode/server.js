@@ -216,6 +216,21 @@ function mergeConfigContent(existing, ours) {
 }
 
 /*
+ * Whether OpenCode started with `permissions` and `env` asks before edits, commands, web fetches and paths outside the
+ * project: permissionConfig()'s rules go in only while `permissions` is on and the inherited OPENCODE_CONFIG_CONTENT
+ * gives no permission rules of its own (mergeConfigContent). Otherwise OpenCode's own policy applies, whose built-in
+ * build agent runs tools without asking unless the user's configuration says otherwise, which is not read here.
+ */
+function asksFirst({ permissions = true, env = {}, baseEnv = process.env } = {}) {
+  if (!permissions) return false;
+  const inherited = { ...baseEnv, ...env }.OPENCODE_CONFIG_CONTENT;
+  if (!inherited) return true;
+  let given = null;
+  try { given = JSON.parse(inherited); } catch (_) { return true; }
+  return !(given && typeof given === 'object' && !Array.isArray(given) && ('permission' in given || 'permissions' in given));
+}
+
+/*
  * What to run: { command, args, env }. `permissions: false` leaves OpenCode's own policy alone. `config` is more inline
  * configuration (a plugin, rules of its own) in the dialect of this version line, merged over ours. Autoupdate is off:
  * 1.x would otherwise fetch 2.x in the background and the next start would speak another dialect.
@@ -283,6 +298,7 @@ module.exports = {
   findOpenCode,
   parseVersion,
   permissionConfig,
+  asksFirst,
   asksQuestions,
   QUESTIONS_FROM,
   mergeConfigContent,

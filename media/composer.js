@@ -176,10 +176,12 @@
 
   /* The chime for a change from head `was` to `now` ({ status, pending, waitingFor }): 'permission' or 'question' for a
      new request, 'done' for a turn going idle. Null otherwise, and for the first head after a reset. */
+  /* A turn that only another conversation's message started ends without a chime (`byMessage`), as Agent Plus sends no
+     notice for its reply; a request in it still chimes, since it waits for the user. */
   function chimeKind(was, now) {
     if (!was || !now) return null;
     if ((now.pending || 0) > (was.pending || 0)) return now.waitingFor === 'question' ? 'question' : 'permission';
-    return was.status !== 'idle' && now.status === 'idle' ? 'done' : null;
+    return was.status !== 'idle' && now.status === 'idle' && now.byMessage !== true ? 'done' : null;
   }
 
   /* The ring is outlined once 15% of the window or less is left. */
@@ -231,8 +233,10 @@
       if (it.kind === 'user') {
         n += 1;
         const words = String(it.text || '').replace(/\s+/g, ' ').trim();
-        /* The page draws a compass before a supervisor's message in the outline. */
+        /* The page draws a compass before a supervisor's message in the outline, and the sender's title before a
+           message another conversation sent. */
         out.push({ id: it.id, kind: 'user', n, at: it.at || 0, ...(it.supervisor ? { supervisor: true } : {}),
+          ...(it.sender ? { sender: String(it.sender.title || it.sender.sessionId || '') } : {}),
           label: words.length > OUTLINE_CHARS ? `${words.slice(0, OUTLINE_CHARS - 1)}…` : words || '(no text)' });
       } else if (it.kind === 'compaction') {
         out.push({ id: it.id, kind: 'compaction', at: it.at || 0, label: COMPACTION_WORDS[it.status] || 'Compacted' });

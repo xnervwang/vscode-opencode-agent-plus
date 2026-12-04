@@ -17,8 +17,8 @@
  * shortened; then title-record.js's rules apply:
  *
  *   asked     the user asked for this rename: the user's latest message typed here (not a supervisor's, not one a plugin
- *             added) is at most ASKED_MS old, else it is refused. Only the width is checked, and the rename is recorded
- *             as the user's.
+ *             added, not one another conversation sent through Agent Plus) is at most ASKED_MS old, else it is refused.
+ *             Only the width is checked, and the rename is recorded as the user's.
  *   suggest   nothing is renamed: a title that passes the width and stale-word checks goes into the conversation's
  *             suggestions (outcome `suggested`), and one already there is refused.
  *   neither   the record of who set the current title (not the user's, and not renamed by the conversation or a
@@ -31,6 +31,7 @@
 const fs = require('fs');
 const path = require('path');
 const { supervisorOf } = require('../ui/view-model');
+const { isMessage } = require('../shared/message-line');
 const titles = require('./title-record');
 
 const FORMAT = 1;
@@ -71,7 +72,7 @@ function cleanTitle(title, strip) {
 }
 
 /* `synthetic` marks a message a plugin added. */
-const typed = (ev) => !!ev && ev.type === 'userMessage' && ev.synthetic !== true && !supervisorOf(ev.text);
+const typed = (ev) => !!ev && ev.type === 'userMessage' && ev.synthetic !== true && !supervisorOf(ev.text) && !isMessage(ev.text);
 
 /*
  * deps:

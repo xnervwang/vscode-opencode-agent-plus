@@ -14,6 +14,8 @@
  * extension's conversations opens in this window unless another window has it open. Without Agent Plus, only this
  * extension's conversations are linked, and open here.
  *
+ * An entry keeps the title colour Agent Plus gives it, which the page draws a message from that conversation in.
+ *
  * Nothing is read unless a chat page is open and the setting is on. No editor API here. openSession() is the exception:
  * the badge on a supervisor's message opens the supervisor by its id alone, setting or not (see there).
  */
@@ -21,6 +23,8 @@ const SOURCE = 'opencode-plus';
 const LABEL = 'OpenCode Agent Plus';
 const MAX_LISTED = 2000;
 const MAX_TITLE = 300;
+/* The title colours Agent Plus's allConversations() may give an entry, which the page draws a message's sender in. */
+const COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'];
 /* openSession() waits this long for Agent Plus's list of every conversation. Agent Plus builds that list only while
    something listens. */
 const OPEN_WAIT_MS = 5000;
@@ -30,8 +34,10 @@ const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 function entryOf(c, sourceId = '', label = '') {
   if (!c || typeof c.sessionId !== 'string' || !c.sessionId || c.sessionId.length > 200) return null;
   const at = typeof c.lastActiveAt === 'number' ? c.lastActiveAt : Date.parse(c.lastActiveAt || '');
-  return { sourceId: text(c.sourceId, 80) || sourceId, label: text(c.label, 80) || label, sessionId: c.sessionId, title: text(c.title, MAX_TITLE),
+  const out = { sourceId: text(c.sourceId, 80) || sourceId, label: text(c.label, 80) || label, sessionId: c.sessionId, title: text(c.title, MAX_TITLE),
     cwd: text(c.cwd, 1000), lastActiveAt: Number.isFinite(at) && at > 0 ? at : 0 };
+  if (COLORS.includes(c.color)) out.color = c.color;
+  return out;
 }
 
 /* `lists` joined, each conversation once (the first one listed wins). */
@@ -79,7 +85,7 @@ function createConversationLinks(deps) {
     && typeof core.allConversations === 'function' && typeof core.onDidChangeAllConversations === 'function');
   const recompute = () => {
     const next = entries(coreList, ownList);
-    const k = JSON.stringify(next.map((e) => [e.sourceId, e.sessionId, e.title, e.cwd]));
+    const k = JSON.stringify(next.map((e) => [e.sourceId, e.sessionId, e.title, e.cwd, e.color || '']));
     list = next;
     if (k !== key) { key = k; rev++; fire(); }
   };
@@ -183,4 +189,4 @@ function createConversationLinks(deps) {
   };
 }
 
-module.exports = { createConversationLinks, entries, ownEntries, SOURCE, LABEL, MAX_LISTED, OPEN_WAIT_MS };
+module.exports = { createConversationLinks, entries, ownEntries, SOURCE, LABEL, MAX_LISTED, OPEN_WAIT_MS, COLORS };

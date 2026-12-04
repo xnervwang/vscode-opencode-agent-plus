@@ -376,6 +376,77 @@ body.vscode-high-contrast .msg.user.supervisor .sup-own {
   text-decoration: underline dashed var(--sup);
   text-underline-offset: 3px;
 }
+
+/* A message another conversation sent through Agent Plus, which is not the user's: a grey fill (none in a high contrast
+   theme), a 3 pixel bar in the sender's title colour, grey when it has none, and the time first, then a label naming
+   the sender, whose title opens its conversation. From a supervisor of this conversation the bar is the purple of its
+   messages for the user. chat.js sets data-peer-color, and peer-sup for a supervisor. */
+.msg.user.peer, .chip.chip-peer, #pinned.peer {
+  --peer-bg: rgba(128, 128, 128, .12);
+}
+body.vscode-light .msg.user.peer, body.vscode-light .chip.chip-peer, body.vscode-light #pinned.peer {
+  --peer-bg: rgba(0, 0, 0, .05);
+}
+body.vscode-high-contrast .msg.user.peer, body.vscode-high-contrast .chip.chip-peer, body.vscode-high-contrast #pinned.peer,
+body.vscode-high-contrast-light .msg.user.peer, body.vscode-high-contrast-light .chip.chip-peer, body.vscode-high-contrast-light #pinned.peer {
+  --peer-bg: transparent;
+}
+[data-peer-color="red"] { --peer-bar: var(--vscode-charts-red, var(--vscode-descriptionForeground)); }
+[data-peer-color="blue"] { --peer-bar: var(--vscode-charts-blue, var(--vscode-descriptionForeground)); }
+[data-peer-color="green"] { --peer-bar: var(--vscode-charts-green, var(--vscode-descriptionForeground)); }
+[data-peer-color="yellow"] { --peer-bar: var(--vscode-charts-yellow, var(--vscode-descriptionForeground)); }
+[data-peer-color="purple"] { --peer-bar: var(--vscode-charts-purple, var(--vscode-descriptionForeground)); }
+[data-peer-color="orange"] { --peer-bar: var(--vscode-charts-orange, var(--vscode-descriptionForeground)); }
+/* The theme has no chart colours for these two. */
+[data-peer-color="pink"] { --peer-bar: var(--vscode-terminal-ansiBrightMagenta, var(--vscode-descriptionForeground)); }
+[data-peer-color="cyan"] { --peer-bar: var(--vscode-terminal-ansiCyan, var(--vscode-descriptionForeground)); }
+.msg.user.peer.peer-sup, .chip.chip-peer.peer-sup, #pinned.peer.peer-sup {
+  --peer-bar: #c084fc;
+}
+body.vscode-light .msg.user.peer.peer-sup, body.vscode-light .chip.chip-peer.peer-sup, body.vscode-light #pinned.peer.peer-sup,
+body.vscode-high-contrast-light .msg.user.peer.peer-sup, body.vscode-high-contrast-light .chip.chip-peer.peer-sup, body.vscode-high-contrast-light #pinned.peer.peer-sup {
+  --peer-bar: #7c3aed;
+}
+.msg.user.peer .user-box, #pinned.peer {
+  background: var(--peer-bg);
+  border-color: transparent;
+  border-left-color: var(--peer-bar, var(--vscode-descriptionForeground));
+}
+body.vscode-high-contrast .msg.user.peer .user-box, body.vscode-high-contrast #pinned.peer,
+body.vscode-high-contrast-light .msg.user.peer .user-box, body.vscode-high-contrast-light #pinned.peer {
+  border-color: var(--vscode-contrastBorder, var(--vscode-descriptionForeground));
+  border-left-color: var(--peer-bar, var(--vscode-descriptionForeground));
+}
+.msg.user.peer .meta {
+  float: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 8px;
+  margin: 1px 0 4px;
+  line-height: 19.5px;
+}
+.peer-from {
+  min-width: 0;
+  font-size: var(--small);
+  color: var(--vscode-descriptionForeground);
+  overflow-wrap: anywhere;
+}
+a.peer-name {
+  color: var(--vscode-textLink-foreground);
+  text-decoration: none;
+  cursor: pointer;
+}
+a.peer-name:hover {
+  text-decoration: underline;
+}
+a.peer-name:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}
+.outline-from {
+  color: var(--muted);
+}
 .time, .figures {
   font-family: var(--mono);
   font-size: var(--small);
@@ -1615,6 +1686,13 @@ body.vscode-light .rail-btn {
   white-space: nowrap;
   font-size: var(--small);
   color: var(--sup-badge-fg);
+}
+.chip.chip-peer {
+  background: var(--peer-bg);
+  box-shadow: inset 3px 0 0 var(--peer-bar, var(--vscode-descriptionForeground));
+}
+.chip.chip-peer .chip-from {
+  color: var(--vscode-descriptionForeground);
 }
 #note {
   margin-bottom: 4px;

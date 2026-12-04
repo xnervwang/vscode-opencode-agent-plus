@@ -36,6 +36,7 @@
  *   src/host/detached.js          commands a conversation started that left OpenCode and are still running (Linux)
  *   src/host/agent-map.js         the chat tab's agent map: what a conversation started that still runs
  *   src/host/agent-stop.js        the agent map's Stop button for those processes (Linux)
+ *   src/host/messages.js          whether a conversation open here made the request to message another one
  *
  * OPENCODE_AGENT_PLUS_TEST_BACKEND, an absolute path to a module shaped like src/opencode/index.js, stands in for OpenCode in
  * the window tests; OPENCODE_AGENT_PLUS_TEST_CONTROL makes activate() return a few internals for them.
@@ -69,6 +70,7 @@ const { createReplyFiles } = require('./src/host/reply-file');
 const { createStewards } = require('./src/host/steward');
 const { createUnwatched } = require('./src/host/unwatched');
 const { createRetitles } = require('./src/host/retitle');
+const { createMessageChecks } = require('./src/host/messages');
 const { createTitleRecords, cleanTitle } = require('./src/host/title-record');
 const workplan = require('./src/workplan');
 const rewinding = require('./src/host/rewind');
@@ -250,6 +252,9 @@ function start(context, log, gate, channel) {
   };
 
   const replies = createReplyFiles({ dir: () => workplan.planDir(), log });
+  /* The plugin's message_conversation calls, for Agent Plus's madeRequest(). */
+  const messageChecks = createMessageChecks({ isOpen: (id) => !!manager && manager.has(id), log });
+  subs.push(messageChecks);
   const temps = temporary.createTemporary({ sourceId: ap.ID, log });
   subs.push(temps);
   const plainTitle = (title) => marks.withoutMarks(title);
@@ -278,6 +283,7 @@ function start(context, log, gate, channel) {
       conv.on(onAuth);
       replies.track(id, conv, events);
       retitles.track(id, conv, events);
+      messageChecks.track(id, conv);
       return conv;
     },
     isLooking: (id) => {
@@ -349,10 +355,15 @@ function start(context, log, gate, channel) {
   }));
 
   /* For the badge on a supervisor's message: its language setting (opencodeAgentPlus.supervisorBadgeLanguage), and
-     opening the supervisor's conversation. */
+     opening the supervisor's conversation. of() and onDidChange() give the supervisors of a conversation, for drawing
+     a message one of them sent; they are followed once createStewards() below has run. */
+  let supervisorsOf = () => [];
+  const supervisorsMoved = new Set();
   const supervisor = {
     badge: () => ({ mode: String(vscode.workspace.getConfiguration(brand.prefix).get('supervisorBadgeLanguage') || 'auto'), ui: vscode.env.language }),
     open: (sessionId, title, from) => links.openSession(sessionId, { from }),
+    of: (id) => supervisorsOf(id),
+    onDidChange: (fn) => { supervisorsMoved.add(fn); return { dispose: () => supervisorsMoved.delete(fn) }; },
   };
   subs.push(vscode.workspace.onDidChangeConfiguration((e) => {
     if (e.affectsConfiguration(`${brand.prefix}.supervisorBadgeLanguage`)) for (const c of chats) c.postSupervisorBadge();
@@ -522,6 +533,34 @@ function start(context, log, gate, channel) {
     if (ok === false) return { outcome: 'notReceived', reason: 'the chat page did not take the text' };
     return { outcome: 'uncertain', reason: 'the chat page did not answer within the deadline' };
   }
+
+  /*
+   * A message from another conversation for conversation `id` when it runs tools without asking: it goes into the
+   * message box of its chat tab here, unsent, without bringing the tab forward or taking the focus. A box that holds a
+   * draft of the user's is left alone, since the message has to start the box for its first line to count.
+   */
+  async function draftMessage(id, text, deadline) {
+    const chat = [...chats].find((c) => !c.disposed && c.conversation && c.conversation.id === id) || null;
+    if (!chat) return { outcome: 'notReceived', reason: 'the conversation has no chat tab in this window' };
+    const r = await chat.draftMessage(text, Math.max(0, deadline - Date.now()));
+    if (r === 'drafted') return { outcome: 'drafted' };
+    if (r === 'busy') return { outcome: 'notReceived', reason: "its message box holds a draft of its user's, and the message is not put in beside it" };
+    if (r === null) return { outcome: 'uncertain', reason: 'the chat page did not answer within the deadline' };
+    return { outcome: 'notReceived', reason: 'the chat page did not take the text' };
+  }
+
+  /*
+   * Whether this window's conversations run tools without asking, for a message from another conversation. They ask
+   * first only under this extension's rules (opencodeAgentPlus.opencode.askPermissions, src/opencode/server.js
+   * asksFirst), which ask before every edit, command, web fetch and path outside the project; Edit automatically, which
+   * allows edits inside the folder and still asks before commands, keeps that. With the rules off, OpenCode's own
+   * policy applies, which this does not read and whose built-in build agent runs tools unasked, so that counts as
+   * running them unasked: Claude Code too holds a message it cannot place for its user.
+   */
+  const runsUnasked = () => {
+    const o = settings.options();
+    return !require('./src/opencode/server').asksFirst({ permissions: o.permissions !== false, env: o.env });
+  };
 
   /* Fork from here: OpenCode copies the history before the user message `target` into a new conversation, which opens
      in a tab of its own with that message in its box. */
@@ -1062,9 +1101,15 @@ function start(context, log, gate, channel) {
     allConversations: () => windows.readAll(),
     timeZone: () => timeZone,
     sessions: sessionSource,
+    messages: {
+      madeRequest: (id, kind, text, details) => messageChecks.madeRequest(id, kind, text, details),
+      bypasses: () => runsUnasked(),
+      draft: (id, text, deadline) => draftMessage(id, text, deadline),
+    },
     log,
   });
-  subs.push(link, manager.onDidChange(() => link.changed()), plan.onDidChangeNotice(() => link.noticeChanged()));
+  subs.push(link, manager.onDidChange(() => link.changed()), plan.onDidChangeNotice(() => link.noticeChanged()),
+    manager.onDidChange(() => messageChecks.forget(manager.ids())));
   const stewards = createStewards({
     dir: () => workplan.planDir(),
     ids: () => manager.ids(),
@@ -1072,6 +1117,8 @@ function start(context, log, gate, channel) {
     log,
   });
   subs.push(stewards, manager.onDidChange(() => stewards.opened()));
+  supervisorsOf = (id) => stewards.supervisorsOf(id);
+  subs.push(stewards.onDidChange(() => { for (const fn of [...supervisorsMoved]) { try { fn(); } catch (_) { /* the others still run */ } } }));
   /* The notices already sent are kept in this extension's global storage, so a reload does not send them again. */
   const unwatched = createUnwatched({
     dir: () => workplan.planDir(),

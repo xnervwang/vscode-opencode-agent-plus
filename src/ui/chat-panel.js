@@ -58,18 +58,20 @@
  *   foldLines  () => the opencodeAgentPlus.foldedMessageLines setting, how many lines of a long message of the user's or a
  *              supervisor's the page shows before it folds the rest; postFold() sends it to the page as 'fold' { lines }
  *              when the page loads and when the setting changes
- *   supervisor { badge(): { mode, ui }, open(sessionId, title, conversationId) }: badge() gives the language setting of
- *              the badge on a supervisor's message (auto, chinese or english) and VS Code's display language, sent to
- *              the page as 'supervisorBadge' by postSupervisorBadge() when it loads and when the setting changes;
- *              open() opens the supervisor's conversation for 'openSupervisor' { sessionId, title } and resolves to
- *              'nowhere' when nothing lists it
+ *   supervisor { badge(): { mode, ui }, open(sessionId, title, conversationId), of(conversationId), onDidChange(fn) }:
+ *              badge() gives the language setting of the badge on a supervisor's message (auto, chinese or english)
+ *              and VS Code's display language, sent to the page as 'supervisorBadge' by postSupervisorBadge() when it
+ *              loads and when the setting changes; open() opens the supervisor's conversation for 'openSupervisor'
+ *              { sessionId, title } and resolves to 'nowhere' when nothing lists it; of() gives the keys of the
+ *              conversation's supervisors, sent as 'supervisors' { keys } when the page loads and on onDidChange
  *
  * delivered(text) is called for a message that reaches the conversation without the page, such as one Agent Plus
  * delivers for a supervisor: while a turn runs, the page shows it queued, like a message sent from the box.
  *
  * compose({ refs, draft }) puts @ references or a draft into the message box, after any text already there, and
  * focuses it; before the page has loaded, it waits. prefill(text, ms) does the same when Agent Plus asks, and
- * resolves with the page's answer ('prefill' { id, text } out, 'prefilled' { id, ok } back).
+ * resolves with the page's answer ('prefill' { id, text } out, 'prefilled' { id, ok } back). draftMessage(text, ms)
+ * puts a message from another conversation in an empty box without taking the focus.
  *
  * The plan bar's fragment brings its own style element, so the page's policy lets inline styles in. A diff opened from
  * a permission card gets Allow once, Allow in this project and Deny in its editor's title bar (see answerFromDiff);
@@ -317,6 +319,9 @@ class ChatPanel {
     if (this.permissionMode && typeof this.permissionMode.onDidChange === 'function') {
       this.subs.push(toOff(this.permissionMode.onDidChange(() => { if (this.ready) this.postPermissionMode(); })));
     }
+    if (this.supervisor && typeof this.supervisor.onDidChange === 'function') {
+      this.subs.push(toOff(this.supervisor.onDidChange(() => this.postSupervisors())));
+    }
   }
 
   html(webview, mdDir, iconDir, hlDir) {
@@ -543,6 +548,8 @@ ${hl}<script src="${media('kit.js')}"></script>
     this.postComposer();
     this.postPermissionMode();
     this.postSupervisorBadge();
+    this.supervisorsSent = '';
+    this.postSupervisors();
     this.postFold();
     if (this.models || this.modelsError) this.postModels();
     else this.loadModels();
@@ -571,6 +578,20 @@ ${hl}<script src="${media('kit.js')}"></script>
     try { n = this.foldLines ? this.foldLines() : null; } catch (_) { n = null; }
     const v = typeof n === 'number' || (typeof n === 'string' && n.trim()) ? Math.round(Number(n)) : NaN;
     this.post({ type: 'fold', lines: Number.isFinite(v) ? Math.min(50, Math.max(2, v)) : 8 });
+  }
+
+  /* The supervisors of this conversation as `<sourceId>:<sessionId>` keys, for a message one of them sent through
+     Agent Plus ('supervisors' { keys }); sent when the page loads and when they change. */
+  postSupervisors() {
+    if (!this.ready || this.disposed) return;
+    let keys = [];
+    const id = this.conversation && typeof this.conversation.id === 'string' ? this.conversation.id : '';
+    try { keys = this.supervisor && typeof this.supervisor.of === 'function' && id ? this.supervisor.of(id) : []; } catch (_) { keys = []; }
+    keys = (Array.isArray(keys) ? keys : []).filter((k) => typeof k === 'string' && k.length <= 300).slice(0, 50);
+    const sent = JSON.stringify(keys);
+    if (sent === this.supervisorsSent) return;
+    this.supervisorsSent = sent;
+    this.post({ type: 'supervisors', keys });
   }
 
   postSupervisorBadge() {
@@ -611,6 +632,20 @@ ${hl}<script src="${media('kit.js')}"></script>
       const timer = setTimeout(() => { this.prefills.delete(id); resolve(null); }, Math.max(0, ms));
       this.prefills.set(id, (ok) => { clearTimeout(timer); this.prefills.delete(id); resolve(ok === true); });
       const msg = { type: 'prefill', id, text };
+      if (this.ready) this.post(msg); else this.waiting.push(msg);
+    });
+  }
+
+  /* Puts a message from another conversation in the page's message box, unsent, leaving the focus where it is
+     ('draftMessage' { id, text } out, 'messageDrafted' { id, ok, busy } back). Resolves to 'drafted', 'busy' when the
+     box already holds text, false when the page did not take it, or null when it does not answer within `ms`. */
+  draftMessage(text, ms) {
+    if (this.disposed || typeof text !== 'string' || !text) return Promise.resolve(false);
+    const id = `m${++this.prefillSeq}`;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => { this.prefills.delete(id); resolve(null); }, Math.max(0, ms));
+      this.prefills.set(id, (r) => { clearTimeout(timer); this.prefills.delete(id); resolve(r === 'drafted' || r === 'busy' ? r : false); });
+      const msg = { type: 'draftMessage', id, text };
       if (this.ready) this.post(msg); else this.waiting.push(msg);
     });
   }
@@ -892,6 +927,11 @@ ${hl}<script src="${media('kit.js')}"></script>
       case 'prefilled': {
         const done = typeof msg.id === 'string' ? this.prefills.get(msg.id) : null;
         if (done) done(msg.ok === true);
+        break;
+      }
+      case 'messageDrafted': {
+        const done = typeof msg.id === 'string' ? this.prefills.get(msg.id) : null;
+        if (done) done(msg.ok === true ? 'drafted' : msg.busy === true ? 'busy' : false);
         break;
       }
       case 'scriptNotDelivered':

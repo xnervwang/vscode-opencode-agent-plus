@@ -17,15 +17,16 @@
  *               questionErrors { requestId, errors }, planBar { summary }, sound { shown, on }, info { rows, error? },
  *               image { id, ok, dataUrl | reason }, draft { text }, conversations { rev, list, self }, composer
  *               { ctrlEnter, attachFile, attachSelection }, permissionMode { shown, auto }, compose { refs, draft },
- *               prefill { id, text }, focus, agentMap { shown, me, background, detached, runs, subagents }, stopWork
- *               { key, ok }, view { focus, pin, toggle }, paths { results: [{ path, ok }] }, supervisorBadge { mode, ui };
- *               each carries the extension host's `now`.
+ *               prefill { id, text }, draftMessage { id, text }, focus, agentMap { shown, me, background, detached, runs,
+ *               subagents }, stopWork { key, ok }, view { focus, pin, toggle }, paths { results: [{ path, ok }] },
+ *               supervisorBadge { mode, ui }, supervisors { keys }; each carries the extension host's `now`.
  * Messages out: ready { tz }, send { text, images?, files?, ranges?, selections?, context? }, abort, permission, question
  *               { requestId, action, values }, viewDiff, setModel, setOption, reloadModels, connectProvider, copy,
  *               openLink, findFiles { query, seq }, addSelection, planBarOpen { part: 'plan' | 'answer' }, rewind
  *               { itemId }, forkFrom { itemId }, info, setSound { on }, image { id, src }, background, stopWork { key },
  *               openConversation { sourceId, sessionId }, setPermissionMode { mode }, checkPaths { paths },
- *               openFile { path, line, col }, setFocusView { on }, prefilled { id, ok }, openSupervisor { sessionId, title }.
+ *               openFile { path, line, col }, setFocusView { on }, prefilled { id, ok }, messageDrafted { id, ok, busy },
+ *               openSupervisor { sessionId, title }.
  *
  * With each message the page sends the editor's selection, or else the file open in the editor (the composer settings
  * say which), shown lit on the pill under the box; the pill's × leaves it out of this message, and a click on a selection
@@ -45,7 +46,9 @@
  *
  * Replies link the other conversations they mention by title or id (agentPlusKit's mentions); a click opens one.
  * A supervisor's message has a purple bar and background, and the sentences the supervisor added of its own are a
- * shade lighter.
+ * shade lighter. A message another conversation sent through Agent Plus is a row of its own on a grey fill, with a bar
+ * in the sender's title colour (grey when it has none, purple when the sender supervises this conversation) and a
+ * label naming the sender, whose title opens that conversation.
  * The rail on the right edge moves between the user's messages, and its middle button opens a list of them and of the
  * compaction points; a click scrolls to one. The Subagents button hides what subagents did and folds their progress,
  * but a subagent's request that still waits for the user stays. Both choices live in the page's state.
@@ -193,6 +196,20 @@
       open: 'Open the supervisor ↗', tip: `An instruction from ${name ? `supervisor ${name}` : 'a supervisor'} to this conversation. Click to open the supervisor's conversation.` };
   }
 
+  /* The title colours a conversation may have in Agent Plus's list; the page's style gives each its theme colour. */
+  const SENDER_COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'];
+  /* The label on a message another conversation sent, in `lang` as the supervisor's badge is: `pre` and `post` go on
+     either side of `name`, the sender's title, which links to its conversation; `full` is the whole label. With
+     `supervisor`, the sender supervises this conversation, and the label says the message is not the user's. */
+  function senderWords(lang, title, supervisor) {
+    const name = String(title || '').trim() || '?';
+    const words = lang === 'zh'
+      ? (supervisor ? { pre: '主管 ', post: ' 发来的消息 · 不是你的话', tip: '点击打开发来这条消息的主管对话' } : { pre: '来自 ', post: ' 的消息', tip: '点击打开发来这条消息的对话' })
+      : (supervisor ? { pre: 'Message from supervisor ', post: ' · not from you', tip: "Click to open the supervisor's conversation that sent this message." }
+        : { pre: 'Message from ', post: '', tip: 'Click to open the conversation that sent this message.' });
+    return { ...words, name, full: `${words.pre}${name}${words.post}` };
+  }
+
   /* The lines of a permission request, as Claude Code lays one out: the question naming the tool, the call on a line
      of its own (a command in monospace), the command's description, and any other detail. An answered request is one
      row whose title says what was asked. */
@@ -249,7 +266,7 @@
     return height > lines * lineHeight + 1;
   }
 
-  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, requestLines, questionAsking, foldedRequests, childEnded, childLastShown, foldLines, folds, HIGHLIGHT_MAX, FOLDS_KEPT };
+  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, childLastShown, foldLines, folds, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -363,6 +380,10 @@
   /* agentPlusKit's mention index, or null. */
   let convIx = null;
   let convRev = -1;
+  /* The conversations list the extension last sent, where a message's sender has its title colour. */
+  let convList = [];
+  /* The supervisors of this conversation, as lower-case `<sourceId>:<sessionId>` keys ('supervisors'). */
+  let supKeys = new Set();
   /* The list of the user's messages and the subagent filter, as the user last left them in this page. */
   const kept = api.getState() || {};
   let outlineOpen = kept.outline === true;
@@ -1100,7 +1121,54 @@
   }
   function paintSupervisors() {
     for (const entry of nodes.values()) if (entry.sup || (entry.item && entry.item.supervisor)) paintSupervisor(entry);
+    paintSenders();
+  }
+
+  /* Whether `s`, a message's sender, supervises this conversation. */
+  const supervises = (s) => !!s && supKeys.has(`${s.sourceId}:${String(s.sessionId || '').toLowerCase()}`);
+  /* The sender's title colour in the conversations list, or ''. */
+  function colorOf(s) {
+    const id = String((s && s.sessionId) || '').toLowerCase();
+    const e = convList.find((c) => c && c.sourceId === s.sourceId && typeof c.sessionId === 'string' && c.sessionId.toLowerCase() === id);
+    return e && P.SENDER_COLORS.includes(e.color) ? e.color : '';
+  }
+  /* The class and colour of a box that holds a message from `s`: its bar is purple for a supervisor, else in the
+     sender's title colour, else grey. */
+  function markSender(node, s) {
+    const sup = supervises(s);
+    node.classList.toggle('peer-sup', sup);
+    const color = sup ? '' : colorOf(s);
+    if (color) node.dataset.peerColor = color; else delete node.dataset.peerColor;
+  }
+  /* The label above a message another conversation sent: "Message from <title>", or a supervisor's own words, in the
+     language of the supervisor's badge; the title is a link that opens the sender's conversation. */
+  function paintSender(entry) {
+    const s = entry.item && entry.item.sender;
+    if (!s) return;
+    if (!entry.peer) {
+      const box = el('span', 'peer-from');
+      const pre = el('span', 'peer-pre'), name = el('a', 'peer-name'), post = el('span', 'peer-post');
+      name.href = '#';
+      box.append(pre, name, post);
+      entry.meta.appendChild(box);
+      entry.peer = { box, pre, name, post };
+    }
+    const lang = supLang();
+    const w = P.senderWords(lang, s.title, supervises(s));
+    const p = entry.peer;
+    p.box.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    p.pre.textContent = w.pre;
+    p.name.textContent = w.name;
+    p.post.textContent = w.post;
+    p.name.dataset.source = s.sourceId;
+    p.name.dataset.session = s.sessionId;
+    p.name.title = w.tip;
+    markSender(entry.el, s);
+  }
+  function paintSenders() {
+    for (const entry of nodes.values()) if (entry.item && entry.item.sender) paintSender(entry);
     if (head) paintQueued(head);
+    if (view.pin) schedulePin();
   }
 
   function setOpen(entry, open) {
@@ -1118,12 +1186,20 @@
         if (item.turn != null && item.at) turnSent.set(item.turn, item.at);
         showRewind(entry);
         entry.el.classList.toggle('supervisor', !!item.supervisor);
+        entry.el.classList.toggle('peer', !!item.sender);
         if (item.supervisor) {
           paintSupervisor(entry);
           entry.body.replaceChildren(...P.supervisorParts(item.text).map((part) => (part.own ? el('span', 'sup-own', part.text) : document.createTextNode(part.text))));
         } else {
           if (entry.sup) { entry.sup.box.remove(); entry.sup = null; }
           entry.body.textContent = item.text;
+        }
+        if (item.sender) paintSender(entry);
+        else if (entry.peer) {
+          entry.peer.box.remove();
+          entry.peer = null;
+          entry.el.classList.remove('peer-sup');
+          delete entry.el.dataset.peerColor;
         }
         entry.att.replaceChildren(...(item.attachments || []).map((a) => el('span', `att att-${a.kind}`, a.kind === 'image' ? 'Image' : a.kind === 'selection' ? `Selection ${a.name}` : a.name)));
         entry.att.hidden = !(item.attachments && item.attachments.length);
@@ -1376,9 +1452,11 @@
     const key = `${rev}\n${self.sessionId || ''}`;
     if (key === convRev) return;
     convRev = key;
+    convList = list;
     convIx = KIT && typeof KIT.mentionIndex === 'function' && list.length ? KIT.mentionIndex(list, { sourceId: self.sourceId, sessionId: self.sessionId, title: head ? head.title : '' }) : null;
     if (convIx && !convIx.size) convIx = null;
     for (const e of nodes.values()) if (e.item && (e.item.kind === 'text' || e.item.kind === 'reasoning') && e.text) scheduleRender(e);
+    paintSenders();
   }
 
   /* ---------- the rail, the list of your messages and the subagent filter ---------- */
@@ -1421,6 +1499,7 @@
       if (r.kind === 'user') {
         const text = el('span', 'outline-text', r.label);
         if (r.supervisor) text.prepend(compass(), ' ');
+        if (r.sender) text.prepend(el('span', 'outline-from', `${r.sender}: `));
         row.append(el('span', 'outline-n', r.at ? stamp(r.at) : `${r.n}`), text);
       }
       else row.append(el('span', 'outline-text', r.label));
@@ -1510,6 +1589,9 @@
       pinTime.textContent = stamp(e.item.at);
       if (pinText.textContent !== e.item.text) pinText.textContent = e.item.text;
       pinEl.classList.toggle('supervisor', !!e.item.supervisor);
+      pinEl.classList.toggle('peer', !!e.item.sender);
+      if (e.item.sender) markSender(pinEl, e.item.sender);
+      else { pinEl.classList.remove('peer-sup'); delete pinEl.dataset.peerColor; }
     };
     /* The room the pin needs: its height with the message it would show (one line or two, so measured with that
        text in it), its 8px from the top, and a line of that message's turn below it; with less, the next message is
@@ -1589,7 +1671,7 @@
 
   function paintQueued(h) {
     queuedEl.replaceChildren(...(h.queued || []).map((q) => {
-      const row = el('div', q.supervisor ? 'chip chip-sup' : 'chip');
+      const row = el('div', q.supervisor ? 'chip chip-sup' : q.sender ? 'chip chip-peer' : 'chip');
       const words = C.queuedText(q);
       const text = el('span', 'chip-text', words);
       text.title = words;
@@ -1600,6 +1682,12 @@
         from.append(compass(), document.createTextNode(` ${w.short}`));
         from.title = w.full;
         row.append(from);
+      } else if (q.sender) {
+        const w = P.senderWords(supLang(), q.sender.title, supervises(q.sender));
+        const from = el('span', 'chip-from', w.name);
+        from.title = w.full;
+        row.append(from);
+        markSender(row, q.sender);
       }
       row.append(text);
       return row;
@@ -1650,7 +1738,7 @@
   /* ---------- chimes ---------- */
 
   function chimeFor(h) {
-    const now = { status: h.status, pending: h.pending || 0, waitingFor: h.waitingFor };
+    const now = { status: h.status, pending: h.pending || 0, waitingFor: h.waitingFor, byMessage: h.byMessage === true };
     const was = heard;
     heard = now;
     const kind = C.chimeKind(was, now);
@@ -2567,6 +2655,12 @@
       api.postMessage({ type: 'openConversation', sourceId: conv.dataset.source || '', sessionId: conv.dataset.session || '' });
       return;
     }
+    const peer = target.closest('a.peer-name');
+    if (peer) {
+      e.preventDefault();
+      if (peer.dataset.session) api.postMessage({ type: 'openConversation', sourceId: peer.dataset.source || '', sessionId: peer.dataset.session });
+      return;
+    }
     const sup = target.closest('.sup-badge, .sup-open');
     const from = sup && sup.closest('.sup-from');
     if (from && from.dataset.session) {
@@ -2728,6 +2822,9 @@
     } else if (m.type === 'supervisorBadge') {
       supBadge = { mode: ['auto', 'chinese', 'english'].includes(m.mode) ? m.mode : 'auto', ui: typeof m.ui === 'string' ? m.ui : '' };
       paintSupervisors();
+    } else if (m.type === 'supervisors') {
+      supKeys = new Set((Array.isArray(m.keys) ? m.keys : []).filter((k) => typeof k === 'string').map((k) => k.toLowerCase()));
+      paintSenders();
     } else if (m.type === 'planBar') {
       const wasAtBottom = stick;
       applyPlanBar(m.summary && typeof m.summary === 'object' ? m.summary : null);
@@ -2768,6 +2865,19 @@
       input.focus();
       input.setSelectionRange(want.length, want.length);
       api.postMessage({ type: 'prefilled', id: m.id, ok: !!m.text && input.value === want && input.value.endsWith(m.text) });
+    } else if (m.type === 'draftMessage') {
+      /* A message from another conversation, for the user to send: it has to start the box for its first line to count,
+         so a box with text in it is left as it is. The focus stays where it is. */
+      const text = typeof m.text === 'string' ? m.text : '';
+      if (input.value.trim()) {
+        api.postMessage({ type: 'messageDrafted', id: m.id, ok: false, busy: true });
+      } else {
+        input.value = text;
+        autosize();
+        saveDraft();
+        paintSend();
+        api.postMessage({ type: 'messageDrafted', id: m.id, ok: !!text && input.value === text });
+      }
     } else if (m.type === 'draftText') {
       api.postMessage({ type: 'draftText', id: m.id, text: input.value });
     } else if (m.type === 'focus') {

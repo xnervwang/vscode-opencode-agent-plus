@@ -10,14 +10,16 @@
  *
  *   { format: 1, at, lastUserAt, said: [{ text, at }], reply }
  *
- * `said` is the user's latest messages, oldest first; `reply` is the text the conversation wrote after the user's last
+ * `said` is the user's latest messages, oldest first; `reply` is the text the conversation wrote after its latest
  * message (no reasoning, no tool output), its parts joined by a blank line and cut to its last MAX_REPLY_CHARS. Text a
- * plugin added for the model (a synthetic userMessage) is not the user's. For a conversation opened from history the
- * state is first built from its stored events, and written at once when one of its turns has ended. Deleting the
- * conversation deletes the file (src/workplan removePlan).
+ * plugin added for the model (a synthetic userMessage) is not the user's, nor is a message another conversation sent
+ * through Agent Plus (src/shared/message-line.js), which starts a new reply but stays out of `said` and `lastUserAt`.
+ * For a conversation opened from history the state is first built from its stored events, and written at once when
+ * one of its turns has ended. Deleting the conversation deletes the file (src/workplan removePlan).
  */
 const fs = require('fs');
 const path = require('path');
+const { isMessage } = require('../shared/message-line');
 
 const FORMAT = 1;
 const SUFFIX = '.reply.json';
@@ -40,9 +42,12 @@ function createReplyState() {
       if (ev.type === 'userMessage') {
         if (ev.synthetic === true) return false;
         const at = Number(ev.at) || 0;
-        st.said.push({ text: cutSaid(String(ev.text || '')), at });
-        while (st.said.length > MAX_SAID) st.said.shift();
-        st.lastUserAt = at;
+        const text = String(ev.text || '');
+        if (!isMessage(text)) {
+          st.said.push({ text: cutSaid(text), at });
+          while (st.said.length > MAX_SAID) st.said.shift();
+          st.lastUserAt = at;
+        }
         st.reply = '';
         st.joinNext = false;
         return false;

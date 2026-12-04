@@ -122,6 +122,9 @@ function createStewards(deps) {
   let timer = null;
   let gone = false;
   const busy = new Set();
+  /* Listeners of onDidChange: told when Agent Plus's supervisors may have changed. */
+  const moved = new Set();
+  const tell = () => { for (const fn of [...moved]) { try { fn(); } catch (e) { log(`a supervisors listener failed: ${(e && e.message) || e}`); } } };
 
   const openIds = () => { try { return new Set(deps.ids()); } catch (_) { return new Set(); } };
   const has = (feature, method) => Array.isArray(core.features) && core.features.includes(feature) && typeof core[method] === 'function';
@@ -151,6 +154,21 @@ function createStewards(deps) {
       return { lead: null, watched: list.length > 0 };
     }
     return { lead: list.length ? leadOf(list[0]) : null, watched: list.length > 0 };
+  }
+
+  /* Every supervisor Agent Plus names for `id`: stewardsOf()'s entries, and stewardOf()'s answer when that list does
+     not have it. */
+  function everyone(id) {
+    let list = [];
+    if (has('stewardList', 'stewardsOf')) {
+      try { const got = core.stewardsOf(SOURCE_ID, id); list = Array.isArray(got) ? got.slice(0, MAX_LISTED).filter(usable) : []; } catch (_) { list = []; }
+    }
+    if (has('stewards', 'stewardOf')) {
+      let s = null;
+      try { s = core.stewardOf(SOURCE_ID, id); } catch (_) { s = null; }
+      if (usable(s) && !list.some((e) => same(e, s))) list.push(s);
+    }
+    return list;
   }
 
   /* Writes or removes the file of `id` when the answer differs from the last one; `force` touches it anyway. */
@@ -263,10 +281,17 @@ function createStewards(deps) {
           || (agentPlus.features.includes('stewards') && typeof agentPlus.stewardOf === 'function'));
       if (!ok) { log("this Agent Plus lists neither 'stewardList' nor 'stewards'"); return false; }
       core = agentPlus;
-      try { sub = core.onDidChangeStewards(() => refresh(true)); } catch (e) { log(`onDidChangeStewards: ${(e && e.message) || e}`); }
+      try { sub = core.onDidChangeStewards(() => { refresh(true); tell(); }); } catch (e) { log(`onDidChangeStewards: ${(e && e.message) || e}`); }
       refresh(true);
+      tell();
       return true;
     },
+    /* The supervisors Agent Plus names for conversation `id`, as `<sourceId>:<sessionId>` keys; none before attach(). */
+    supervisorsOf(id) {
+      if (!core || gone || typeof id !== 'string' || !id) return [];
+      return everyone(id).map((s) => `${s.sourceId}:${s.sessionId}`);
+    },
+    onDidChange(fn) { moved.add(fn); return { dispose: () => moved.delete(fn) }; },
     /* Call when the conversations open here change. */
     opened() { refresh(false); },
     refresh: () => refresh(true),
@@ -279,6 +304,7 @@ function createStewards(deps) {
       follow();
       if (sub) { try { sub.dispose(); } catch (_) { /* gone */ } sub = null; }
       core = null;
+      moved.clear();
     },
   };
 }

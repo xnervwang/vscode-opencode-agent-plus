@@ -33,7 +33,13 @@
  * A message that a supervisor conversation sent for the user starts with a line naming the supervisor (supervisorOf).
  * The model reads that line. A user item for such a message carries `supervisor: { sessionId, title }`, with the words
  * after the line as its `text`; its entry in the queue carries the same.
+ *
+ * A message another conversation sent through Agent Plus starts with the line src/shared/message-line.js parses, whole;
+ * it is not the user's. Its user item carries `sender: { sourceId, sessionId, title }`, with the words after the line
+ * as its `text`, and so does its entry in the queue. head().byMessage is true while the latest turn has such a
+ * message and none the user typed, so the page plays no chime when it ends.
  */
+const messageLine = require('../shared/message-line');
 
 const MAX_SHOWN = 20000;
 /* OpenCode's tools that start a subagent. */
@@ -71,6 +77,8 @@ function initialState() {
     compaction: null,
     children: {},
     background: {},
+    /* Who gave the latest turn its messages: '' none yet, 'user', or 'message' for another conversation only. */
+    turnBy: '',
   };
 }
 
@@ -84,6 +92,13 @@ function supervisorOf(text) {
   const m = SUPERVISOR_LINE.exec((nl < 0 ? t : t.slice(0, nl)).replace(/\r$/, ''));
   if (!m) return null;
   return { sessionId: m[2], title: String(m[1] || '').replace(/\s+/g, ' ').trim().slice(0, 200), body: nl < 0 ? '' : t.slice(nl + 1) };
+}
+
+/* { sourceId, sessionId, title, body } when the first line of `text` is the whole line Agent Plus puts before a
+   message from another conversation, `body` being the words after it; else null. */
+function senderOf(text) {
+  const m = messageLine.messageFrom(typeof text === 'string' ? text : '');
+  return m ? { sourceId: m.sourceId, sessionId: m.sessionId, title: m.title, body: m.body } : null;
 }
 
 /* ---------- formatting, shared with the tests ---------- */
@@ -683,7 +698,7 @@ function reduce(s, ev, now) {
       if (typeof ev.modelId === 'string' && ev.modelId && (!s.model || s.model.id !== ev.modelId)) {
         s = { ...s, model: { id: ev.modelId, name: ev.modelId, vendor: '', contextWindow: 0 } };
       }
-      s = startTurn(s, ev.turnId, at, ev.effort);
+      s = { ...startTurn(s, ev.turnId, at, ev.effort), turnBy: '' };
       /* A turn the agent began itself has no user message to explain the reply that follows. */
       if (ev.unsolicited === true) s = append(s, { kind: 'notice', turn: s.turn.id, at, level: 'info', text: UNSOLICITED_NOTE }).s;
       return s;
@@ -696,12 +711,15 @@ function reduce(s, ev, now) {
       const qi = queued.findIndex((q) => (q.sent != null ? q.sent : q.text).trim() === text.trim());
       if (qi >= 0) queued = [...queued.slice(0, qi), ...queued.slice(qi + 1)];
       const from = supervisorOf(text);
-      const item = { kind: 'user', turn: s.turn ? s.turn.id : null, at, text: from ? from.body : text };
+      const peer = from ? null : senderOf(text);
+      const item = { kind: 'user', turn: s.turn ? s.turn.id : null, at, text: from ? from.body : peer ? peer.body : text };
       if (from) item.supervisor = { sessionId: from.sessionId, title: from.title };
+      if (peer) item.sender = { sourceId: peer.sourceId, sessionId: peer.sessionId, title: peer.title };
       if (typeof ev.messageId === 'string' && ev.messageId) item.messageId = ev.messageId;
       const shown = attachmentsOf(ev.attachments);
       if (shown.length) item.attachments = shown;
-      const r = append({ ...s, queued, lastAt: at }, item);
+      const turnBy = peer && s.turnBy !== 'user' ? 'message' : 'user';
+      const r = append({ ...s, queued, lastAt: at, turnBy }, item);
       return r.s;
     }
 
@@ -901,8 +919,11 @@ function reduce(s, ev, now) {
       if (!text.trim() && !images && !selections) return s;
       const qseq = s.qseq + 1;
       const from = supervisorOf(text);
+      const peer = from ? null : senderOf(text);
       /* `sent` keeps the whole text, to match the userMessage that brings it back. */
-      const q = from ? { id: `q${qseq}`, text: from.body, sent: text, supervisor: { sessionId: from.sessionId, title: from.title }, at } : { id: `q${qseq}`, text, at };
+      const q = from ? { id: `q${qseq}`, text: from.body, sent: text, supervisor: { sessionId: from.sessionId, title: from.title }, at }
+        : peer ? { id: `q${qseq}`, text: peer.body, sent: text, sender: { sourceId: peer.sourceId, sessionId: peer.sessionId, title: peer.title }, at }
+          : { id: `q${qseq}`, text, at };
       if (images) q.images = images;
       if (selections) q.selections = selections;
       return { ...s, qseq, queued: [...s.queued, q] };
@@ -1028,6 +1049,7 @@ function head(s) {
     pending: Object.keys(s.pending).length,
     background: backgroundOf(s),
     waitingFor: Object.keys(s.pending).some((k) => (s.items[indexOf(s.pending[k])] || {}).kind === 'question') ? 'question' : 'permission',
+    byMessage: s.turnBy === 'message',
   };
 }
 
@@ -1067,4 +1089,5 @@ module.exports = {
   todosOf,
   fileOf,
   supervisorOf,
+  senderOf,
 };

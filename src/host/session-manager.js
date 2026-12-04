@@ -9,9 +9,13 @@
  * starts from the session object's own fields; after that its AgentEvents update it, and later session lists bring only
  * titles and times. A lock (src/host/locks.js), when given, keeps a conversation to one window: each window runs its
  * own OpenCode process, and two of them driving one session would talk over each other.
+ *
+ * A message another conversation sent through Agent Plus (its first line is the one src/shared/message-line.js parses)
+ * is not the user's: it leaves lastUserAt alone, and a turn that had such a message and none from the user ends with
+ * lastTurnByUser false in the snapshot. A turn OpenCode starts on its own, with no message, counts as the user's.
  */
 const { EventEmitter } = require('events');
-const { supervisorOf } = require('../ui/view-model');
+const { supervisorOf, senderOf } = require('../ui/view-model');
 
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/;
 
@@ -110,6 +114,7 @@ function createSessionManager(deps) {
       detached: e.detached,
     };
     if (e.state === 'waiting') out.waitingFor = e.waitingKind === 'question' ? { kind: 'question' } : { kind: 'permission', tool: e.waitingTool || '' };
+    if (e.lastTurnByUser === false) out.lastTurnByUser = false;
     return out;
   }
 
@@ -123,17 +128,22 @@ function createSessionManager(deps) {
     const at = num(ev.at) || now();
     switch (ev.type) {
       case 'turnStart':
-        e.state = 'working'; e.lastActiveAt = at; break;
-      case 'userMessage':
+        e.state = 'working'; e.lastActiveAt = at; e.turnUser = false; e.turnPeer = false; break;
+      case 'userMessage': {
         if (ev.synthetic === true) return;
-        e.lastUserAt = at; e.lastActiveAt = at;
+        const peer = senderOf(ev.text);
+        if (peer) e.turnPeer = true;
+        else { e.lastUserAt = at; e.turnUser = true; }
+        e.lastActiveAt = at;
         if (!e.title && typeof ev.text === 'string') {
-          /* The title skips the first line of a supervisor's message, which names the supervisor. */
+          /* The title skips the first line of a supervisor's message, which names the supervisor, and of a message
+             from another conversation. */
           const from = supervisorOf(ev.text);
-          const words = (from ? from.body : ev.text).trim();
+          const words = (from ? from.body : peer ? peer.body : ev.text).trim();
           if (words) e.title = words.split('\n')[0].slice(0, 80);
         }
         break;
+      }
       case 'permission':
         e.asking.set(ev.requestId, { tool: (ev.request && ev.request.tool) || '', kind: 'permission' });
         e.state = 'waiting'; e.waitingTool = (ev.request && ev.request.tool) || ''; e.waitingKind = 'permission'; break;
@@ -148,6 +158,7 @@ function createSessionManager(deps) {
       case 'turnEnd':
         e.asking.clear(); e.waitingTool = ''; e.waitingKind = '';
         e.state = 'stopped'; e.lastActiveAt = at;
+        e.lastTurnByUser = !(e.turnPeer && !e.turnUser);
         if (ev.reason !== 'aborted') { e.lastReplyAt = at; e.unseen = !looking(e.id); }
         break;
       case 'title':
@@ -192,6 +203,7 @@ function createSessionManager(deps) {
         title: typeof info.title === 'string' ? info.title : '',
         lastUserAt: num(info.lastUserAt), lastReplyAt: num(info.lastReplyAt),
         lastActiveAt: num(info.lastActiveAt) || num(info.createdAt) || now(),
+        lastTurnByUser: true, turnUser: false, turnPeer: false,
         unsub: () => {},
       };
       e.unsub = subscribe(conversation, (ev) => onEvent(e, ev));
