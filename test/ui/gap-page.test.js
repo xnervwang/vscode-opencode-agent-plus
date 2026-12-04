@@ -346,6 +346,7 @@ test('the page: thinking starts folded, a todo list starts open, an edit row ope
   assert.match(CSS, /\.diff-rows \{\s*max-height: 360px;\s*overflow: auto;/);
   assert.match(CSS, /button\.q-submit\.idle \{\s*background: var\(--vscode-button-secondaryBackground, var\(--pill\)\);[^}]*opacity: 0\.6;/, 'idle, Submit is a faded secondary button');
   assert.match(CSS, /\.question \.perm-actions button\.q-submit \{\s*width: auto;/, 'a button beside Cancel, not a row as wide as the own-answer box');
+  assert.match(CSS, /\nbutton\.secondary \{\s*border: 1px solid var\(--vscode-button-border, transparent\);/, "a secondary button such as Copy all has the theme's button border");
   for (const sel of ['.diff-row.d-add', '.diff-row.d-del', '.todo-completed .todo-text', '.todo-cancelled', '#pinned']) assert.ok(CSS.includes(sel), sel);
 });
 
