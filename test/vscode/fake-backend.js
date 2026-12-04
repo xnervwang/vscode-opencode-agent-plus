@@ -280,6 +280,15 @@ const PROMPTS = [
         { type: 'toolResult', id: call, content: said, isError: !/^Sent/.test(said) }, ...streamText(/^Sent/.test(said) ? 'Passed on.' : 'It was not passed on.', 12)]),
     ];
   }],
+  /* The plugin's list_conversations tool, the same way. */
+  [/^Use the list_conversations tool\.$/, (m, t) => {
+    const call = t.id('msg');
+    return [
+      { type: 'toolCall', id: call, name: 'list_conversations', input: {} },
+      () => messageTool({ kind: 'list', session: t.session }).then((said) => [
+        { type: 'toolResult', id: call, content: said, isError: /^Not /.test(said) }, ...streamText(/^Not /.test(said) ? 'It was not listed.' : 'Listed.', 12)]),
+    ];
+  }],
   /* The plugin's message_conversation tool: the call, as the window hears of it, then what the plugin's script says. */
   [/^Use the message_conversation tool to send ([A-Za-z0-9._-]+:\S+) this message: ([\s\S]+)$/, (m, t) => {
     const call = t.id('msg');
@@ -493,6 +502,16 @@ function createOpenCode() {
       checkBackground: () => {},
       getModel: () => model,
       setModel: (m) => { model = typeof m === 'string' ? m : m.id; const db = read(); if (db.sessions[saved.id]) { db.sessions[saved.id].model = model; write(db); } },
+    });
+    /* For a test that has the model act by itself (test/vscode/peer-harness.js): the turn PROMPTS has for `prompt`, played
+       as one the agent begins, with no user message, as a model sending a message in the middle of its work. */
+    const own = globalThis.__opencodeAgentPlusFakeOwnTurn || (globalThis.__opencodeAgentPlusFakeOwnTurn = new Map());
+    own.set(saved.id, (prompt) => {
+      for (const [re, make] of PROMPTS) {
+        const m = re.exec(prompt);
+        if (m) { c.start(make(m, t)); return true; }
+      }
+      return false;
     });
     c.on((ev) => {
       const db = read();

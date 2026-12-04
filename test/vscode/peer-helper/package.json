@@ -1,0 +1,22 @@
+{
+  "name": "opencode-agent-plus-peer-helper",
+  "publisher": "opencode-agent-plus-tests",
+  "version": "0.0.0",
+  "private": true,
+  "engines": { "vscode": "^1.96.0" },
+  "capabilities": { "untrustedWorkspaces": { "supported": true } },
+  "activationEvents": ["*"],
+  "main": "./extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "OpenCode Agent Plus (peer test helper)",
+      "properties": {
+        "opencodeAgentPlusPeerTest.control": {
+          "type": "string",
+          "default": "",
+          "description": "The folder through which test/vscode/peer-harness.js drives OpenCode Agent Plus in the three-agent window test."
+        }
+      }
+    }
+  }
+}
