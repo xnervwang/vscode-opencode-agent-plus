@@ -33,11 +33,11 @@
  *                on this machine: each one run of message-tool.py, which writes Agent Plus's request in its shared
  *                folder (AGENT_WORK_PLAN_HOME, ~/.agent-work-plan by default) and says what came of it
  *   supervisor   while one of this instance's sessions supervises other conversations (the user picked it in Claude
- *                Code Plus's Supervisor panel, which keeps the supervisors' table, stewards.json), the six supervise_*
- *                tools, each one run of supervise-tool.py with the shared supervising.py, peeking.py and steward.py;
- *                each turn of such a session also carries the list steward.py --key prints of what it looks after, and
- *                the supervisor skill (../skills/supervisor/SKILL.md) on its first turn as one, after a compaction and
- *                when the skill changed (stewards-told/<session id>.supervisor.json records the version it was given)
+ *                Code Plus's Supervisor panel), the six supervise_* tools, each one run of supervise-tool.py with the
+ *                shared supervising.py, peeking.py and steward.py; each turn of such a session also carries the list
+ *                steward.py --key prints of what it looks after, and the supervisor skill
+ *                (../skills/supervisor/SKILL.md) on its first turn as one, after a compaction and when the skill
+ *                changed (stewards-told/<session id>.supervisor.json records the version it was given)
  *   events       session.compaction.ended runs resume-work-plan.py and the two notes again; session.usage.updated is recorded;
  *                session.execution.succeeded runs nudge-work-plan.py and keeps what it says as a synthetic message
  *
@@ -533,7 +533,7 @@ const SUPERVISE_TOOLS = [
   },
   {
     name: 'supervise_relay', kind: 'relay',
-    description: "Pass the user's words on to a conversation you lead, where they arrive as the user's own message, or rename it. The result says whether it was done; do not call the tool again for the same message.",
+    description: "Pass the user's words on to a conversation you lead, where they arrive as the user's own message; with action rename, rename it instead. The result says whether it was done; do not call the tool again for the same message.",
     input: { type: 'object', required: ['to', 'text'], additionalProperties: false, properties: {
       to: KEY_PARAM,
       text: { type: 'string', description: 'The words to pass on; for action rename, the new title.' },

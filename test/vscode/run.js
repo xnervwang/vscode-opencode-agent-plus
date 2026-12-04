@@ -44,8 +44,8 @@
  * message_conversation tool, stand-ins for Claude Code Plus's and Codex Plus's conversations message it too
  * (lib/messages.js). On the fake backend too, one of this extension's conversations supervises another: it calls
  * supervise_list and supervise_relay, the test plays the Claude Code Plus window that takes the request and has Agent
- * Plus confirm it with this extension, and the other conversation draws the message as its supervisor's for the user
- * (lib/supervisors.js). With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @
+ * Plus confirm it with this extension, and the other conversation shows it as a message its supervisor sent for the
+ * user (lib/supervisors.js). With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @
  * lists, question forms and compaction line show only what it offers, and its tab offers Fork but not Rename. The
  * plugin writes what it does to <out>/plugin.jsonl (OPENCODE_AGENT_PLUS_PLAN_LOG).
  * After its own steps, the fake run also goes through the OpenCode 2 steps: with OPENCODE_AGENT_PLUS_FAKE_DEMO=1 the fake

@@ -253,8 +253,8 @@ const messageTool = (asked) => pluginScript('message-tool.py', asked);
 /* The plugin's supervise_* tools ({ kind, session, ...the tool's parameters }), with the plans folder as the plugin
    passes it. */
 const superviseTool = (asked) => pluginScript('supervise-tool.py', asked, [path.join(process.env.OPENCODE_AGENT_PLUS_HOME || '', 'plans')], 'Not done');
-/* The turn for a call of the plugin's supervise_<kind> tool with `input`: the call, then what the plugin's script says,
-   an error unless it matches `good`. */
+/* The turn for supervise_<kind> with `input`: the tool call, then the plugin script's answer, an error unless it
+   matches `good`. */
 const supervising = (t, kind, input, good) => {
   const call = t.id('sup');
   return [

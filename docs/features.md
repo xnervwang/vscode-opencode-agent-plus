@@ -447,7 +447,7 @@ check.
 
 When your lead supervisor sends a message through Agent Plus, it goes straight into your OpenCode Agent Plus conversation as a user message. It skips the message box, so anything you have typed there stays as you left it. If a turn is running, the message waits in the queue like one you send during a turn. The queued row shows a compass and the supervisor's name, and the message goes to the model when the turn ends.
 
-The message starts with an English line: `Sent by the supervisor "<title>" (<key>) for the user:`. For a Claude Code supervisor, the key is the supervisor's session id. For a Codex or OpenCode Agent Plus supervisor, it is `<source id>:<session id>`, for example `opencode-plus:ses_...`. The model gets this line, and it stays in the conversation's record. The chat page hides the line and shows the message with a purple bar and a faint purple background.
+The message starts with an English line: `Sent by the supervisor "<title>" (<key>) for the user:`. The key is the supervisor's session id for a Claude Code supervisor, and `<source id>:<session id>` for a Codex or OpenCode Agent Plus supervisor, for example `opencode-plus:ses_...`. The model gets this line, and it stays in the conversation's record. The chat page hides the line and shows the message with a purple bar and a faint purple background.
 
 The time appears in the same column as the time on your own messages. After the time, you see a badge that starts with a compass, and a link. In Chinese, the badge reads `主管「<supervisor's conversation title>」的指示` and the link reads `打开主管 ↗`. In English, they read `Instruction from supervisor <title>` and `Open the supervisor ↗`.
 
@@ -467,7 +467,7 @@ You can pick your OpenCode Agent Plus conversation as the supervisor in Claude C
 
 You need OpenCode 2 with the work plan plugin, which requires Python, Agent Plus with support for supervisors in any agent, and Claude Code Plus installed on the same machine. Claude Code Plus tracks which supervisor looks after each conversation.
 
-Each message to the supervisor's model includes the conversations it looks after and their current states. If nothing has changed since the previous message, one sentence says so. The supervisor guide comes with the first message your conversation receives as a supervisor, again after compaction and again when the guide changes. This happens whether work plans are on or off.
+Each message to the supervisor's model includes the conversations it looks after and their current states. If nothing has changed since the previous message, one sentence says so. The supervisor guide comes with the first message your conversation receives as a supervisor, after each compaction and whenever the guide changes. This happens whether work plans are on or off.
 
 One OpenCode process serves all conversations in a VS Code window, so while one of them supervises, the plugin offers the six tools to all of them. If a conversation that isn't a supervisor calls one, the tool refuses and says why.
 
@@ -488,7 +488,7 @@ Another OpenCode Agent Plus conversation displays a message the supervisor relay
 
 An OpenCode Agent Plus supervisor cannot open a new conversation, open one that no window shows, close a conversation's tab, or archive conversations. It cannot move conversations to another supervisor for you. You can move them in the Supervisor panel. It also cannot put a suggested answer in Agent Plus's Answer view or record a title suggestion.
 
-Claude Code Plus and OpenCode Agent Plus send the supervisor notices that start with `Supervisor notice from`. A conversation the supervisor leads can send it a handoff beginning with `Handoff from`. A notice or handoff starts a turn without changing the time of your last message. For that turn, Agent Plus skips its usual notification that the conversation replied, and the chat plays no end-of-turn chime. A notice approves nothing. Unlike [messages between conversations](#messages-between-conversations), both go straight to the model even [when tools run without asking](#when-tools-run-without-asking), because the extensions send them.
+Claude Code Plus and OpenCode Agent Plus send the supervisor notices that start with `Supervisor notice from`. A conversation the supervisor leads can send it a handoff beginning with `Handoff from`. A notice or handoff starts a turn without changing the time of your last message. For that turn, Agent Plus skips its usual notification that the conversation replied, and the chat plays no end-of-turn chime. A notice approves nothing. Unlike [messages between conversations](#messages-between-conversations), notices and handoffs go straight to the model even [when tools run without asking](#when-tools-run-without-asking), because the extensions send them.
 
 ## Messages Between Conversations
 

@@ -13,7 +13,7 @@
  * confirmRequest() is the real one, from Agent Plus's src/confirm-request.js. The test plays the Claude Code Plus
  * window, which is not in this repository: it takes each request, asks the supervisor's agent through confirmRequest()
  * when the caller is not a Claude Code conversation (a Claude Code caller's transcript check is taken as passed), and
- * sends what it passes on with deliver().
+ * delivers the message with deliver().
  *
  * The core comes from an Agent Plus checkout, AGENT_WORK_PLAN_DIR or vscode-agent-plus beside this repository as
  * build/sync-shared.js finds it, and these tests are skipped without one, or without Python 3.

@@ -67,7 +67,7 @@ function conversation() {
   return c;
 }
 
-test("a turn a notice or a hand-off starts is not the user's: lastTurnByUser false, lastUserAt and the title left alone", async () => {
+test("a turn a notice or a hand-off starts does not count as the user's: lastTurnByUser is false, and lastUserAt and the title stay as they were", async () => {
   for (const [why, text] of NOTICES) {
     const conv = conversation();
     const manager = createSessionManager({ makeConversation: () => conv, info: () => ({ title: '', cwd: '/w', status: 'idle' }), isLooking: () => false });

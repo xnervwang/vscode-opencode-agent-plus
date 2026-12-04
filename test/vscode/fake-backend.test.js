@@ -184,7 +184,7 @@ test('the question prompt shows a form and replies with the choice', async () =>
   await oc.dispose();
 });
 
-test('a turn the model begins by itself calls supervise_manage and supervise_peek with the parameters its prompt gives, and the plugin script answers each', async () => {
+test('a turn the model begins by itself calls supervise_manage and supervise_peek with the parameters from its prompt, and each call gets the plugin script\'s answer', async () => {
   const oc = createOpenCode();
   const c = await oc.createSession(folder());
   const own = globalThis.__opencodeAgentPlusFakeOwnTurn.get(c.id);
