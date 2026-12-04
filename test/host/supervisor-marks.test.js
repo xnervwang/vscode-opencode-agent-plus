@@ -106,7 +106,7 @@ test('check() reads the table again when it changes, tells its listeners when th
   write({ version: 5, stewards: { [key(X)]: { all: true } } });
   sub.dispose();
   assert.equal(marks.check(), true);
-  assert.equal(told, 4, 'a listener that was disposed is not told');
+  assert.equal(told, 4, 'a disposed listener is not called');
   marks.dispose();
   fs.unlinkSync(file);
   assert.equal(marks.check(), false, 'nothing is read once disposed');
