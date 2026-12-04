@@ -73,7 +73,7 @@ test("only the whole first line counts; a supervisor's message for the user and 
   assert.equal(vm.senderOf(' ' + line.firstLine(SENDERS[1][1])), null, 'a space before it is not the line');
 });
 
-test('a turn where the user also wrote is the user\'s, and the next turn starts unmarked', () => {
+test('a turn in which the user also wrote counts as the user\'s, and the next turn starts unmarked', () => {
   const s = run([
     { type: 'turnStart', turnId: 't1' },
     { type: 'userMessage', text: message(SENDERS[1][1], 'Hi.') },

@@ -218,7 +218,7 @@ async function run(t) {
   yf = await frameOf(Y);
   const held = await request('claude-code', CC, 'Merge the branch now.');
   const box = await until(async () => { const x = await look(yf); return x.input ? x : null; }, 10000);
-  check(!!held && held.outcome === 'drafted' && held.count === 2, 'with OpenCode\'s own rules, the message is only put in the message box, and Agent Plus says so', held);
+  check(!!held && held.outcome === 'drafted' && held.count === 2, 'with OpenCode\'s own rules, the message only goes into the message box and the answer says it was drafted', held);
   check(!!box && box.input === `Message from "Release work" (claude-code:${CC}), not from the user:\nMerge the branch now.` && box.rows.length === 4 && box.status === 'idle',
     'the box holds the message with its first line, and nothing was sent', box && { input: box.input, rows: box.rows.length, status: box.status });
   await picture('mc4-message-held-in-box', { features: ['message from another conversation', 'tools run unasked'],
@@ -230,7 +230,7 @@ async function run(t) {
   const sent = await rowsSettle(yf, 5);
   const r5 = sent && sent.rows[4];
   check(!!r5 && r5.label === 'Message from Release work' && r5.body === 'Merge the branch now.' && sent.input === '',
-    'sent from the box with Enter, the message is drawn as from Release work', r5);
+    'sent from the box with Enter, the message is shown with Release work as its sender', r5);
   const afterHeld = await listed(Y);
   check(!!afterHeld && afterHeld.lastUserAt === userAt, 'sending it from the box does not make it the user\'s', { afterHeld, userAt });
   await setting('opencodeAgentPlus', 'opencode.askPermissions', undefined);

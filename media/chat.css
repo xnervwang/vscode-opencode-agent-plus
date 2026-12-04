@@ -378,7 +378,7 @@ body.vscode-high-contrast .msg.user.supervisor .sup-own {
 }
 
 /* A message from another conversation. chat.js sets data-peer-color to the sender's title colour, and peer-sup when
-   the sender supervises this conversation; the bar is then the purple of a supervisor's messages for the user. */
+   the sender supervises this conversation. */
 .msg.user.peer, .chip.chip-peer, #pinned.peer {
   --peer-bg: rgba(128, 128, 128, .12);
 }

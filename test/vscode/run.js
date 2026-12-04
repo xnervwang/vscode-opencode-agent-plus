@@ -42,10 +42,9 @@
  * (lib/temporary.js). A chat page whose script is missing when it opens is built again and works once the file is back
  * (lib/page-rebuild.js). On the fake backend, one of this extension's conversations messages another with the plugin's
  * message_conversation tool, stand-ins for Claude Code Plus's and Codex Plus's conversations message it too, and the
- * page draws each as a message from its sender, held in the message box once tools run without asking
- * (lib/messages.js). With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @
- * lists, question forms and compaction line show only what it offers, and its tab offers Fork but not Rename. The
- * plugin writes what it does to <out>/plugin.jsonl (OPENCODE_AGENT_PLUS_PLAN_LOG).
+ * page draws each as a message from its sender (lib/messages.js). With OpenCode 1 the notice that the work plan
+ * needs OpenCode 2 is shown once, the / and @ lists, question forms and compaction line show only what it offers, and
+ * its tab offers Fork but not Rename. The plugin writes what it does to <out>/plugin.jsonl (OPENCODE_AGENT_PLUS_PLAN_LOG).
  * After its own steps, the fake run also goes through the OpenCode 2 steps: with OPENCODE_AGENT_PLUS_FAKE_DEMO=1 the fake
  * backend answers the same prompts (fake-backend.js PROMPTS), and lib/gap-ci.js reads what it recorded where OpenCode's
  * own record is read. Its plan row is a plan file the test writes; the plugin's own steps (its tool, its injection) are

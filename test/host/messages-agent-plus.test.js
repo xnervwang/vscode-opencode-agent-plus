@@ -215,7 +215,7 @@ test('a request that names an OpenCode conversation as its sender but was not ma
 /* ---------- receiving in an OpenCode conversation ---------- */
 
 for (const [who, key, title] of [['Claude Code', KEYS.cc, 'Release work'], ['Codex', KEYS.codex, 'Docs pass']]) {
-  test(`${who} to OpenCode: typed in with its first line, drawn as from ${title}, not counted as the user's`, { skip: NO_CORE }, async (t) => {
+  test(`${who} to OpenCode: typed in with its first line, shown with ${title} as its sender, not counted as the user's`, { skip: NO_CORE }, async (t) => {
     const m = await machine(t);
     const before = m.manager.snapshot(A).lastUserAt;
     const got = await m.sendFromThere(key, KEYS.a, 'Please run the tests.');
@@ -229,7 +229,7 @@ for (const [who, key, title] of [['Claude Code', KEYS.cc, 'Release work'], ['Cod
   });
 }
 
-test('OpenCode to OpenCode, the other way: B\'s message reaches A through the plugin\'s script, drawn as from Parser fix', { skip: NO_PYTHON }, async (t) => {
+test('OpenCode to OpenCode, the other way: B\'s message reaches A through the plugin\'s script, shown with Parser fix as its sender', { skip: NO_PYTHON }, async (t) => {
   const m = await machine(t);
   const said = await m.sendFromHere(B, KEYS.a, 'Done with the parser.');
   assert.match(said, /^Sent: "Fix CI" /);

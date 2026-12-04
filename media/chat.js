@@ -198,8 +198,8 @@
   /* The title colours Agent Plus's list may give a conversation. */
   const SENDER_COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'];
   /* The label on a message from another conversation, in `lang` (chosen as for the supervisor's badge): `pre` and
-     `post` go on either side of `name`, the sender's title, which links to its conversation; `full` is the whole
-     label. With `supervisor` set, the label says the message is not the user's. */
+     `post` go on either side of `name`, the sender's title; `full` is the whole label. With `supervisor` set, the
+     label says the message is not the user's. */
   function senderWords(lang, title, supervisor) {
     const name = String(title || '').trim() || '?';
     const words = lang === 'zh'
@@ -379,7 +379,6 @@
   /* agentPlusKit's mention index, or null. */
   let convIx = null;
   let convRev = -1;
-  /* The conversations list the extension last sent. */
   let convList = [];
   /* The supervisors of this conversation, as lower-case `<sourceId>:<sessionId>` keys ('supervisors'). */
   let supKeys = new Set();

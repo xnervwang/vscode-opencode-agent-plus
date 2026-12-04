@@ -553,8 +553,7 @@ function start(context, log, gate, channel) {
    * Whether this window's conversations run tools without asking, for a message from another conversation. They ask
    * first only under this extension's rules (opencodeAgentPlus.opencode.askPermissions, src/opencode/server.js
    * asksFirst); Edit automatically still counts as asking, since it allows only edits in the project folder and asks
-   * before commands. OpenCode's own policy is not read here, and its built-in build agent runs tools unasked, so a
-   * conversation under that policy counts as running them unasked.
+   * before commands. OpenCode's own policy is not read here, and its built-in build agent runs tools unasked.
    */
   const runsUnasked = () => {
     const o = settings.options();
