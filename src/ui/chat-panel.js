@@ -636,9 +636,8 @@ ${hl}<script src="${media('kit.js')}"></script>
     });
   }
 
-  /* Puts a message from another conversation in the page's message box, unsent, leaving the focus where it is
-     ('draftMessage' { id, text } out, 'messageDrafted' { id, ok, busy } back). Resolves to 'drafted', 'busy' when the
-     box already holds text, false when the page did not take it, or null when it does not answer within `ms`. */
+  /* Resolves to 'drafted', 'busy' when the box already holds text, false when the page did not take it, or null when
+     it does not answer within `ms` ('draftMessage' { id, text } out, 'messageDrafted' { id, ok, busy } back). */
   draftMessage(text, ms) {
     if (this.disposed || typeof text !== 'string' || !text) return Promise.resolve(false);
     const id = `m${++this.prefillSeq}`;

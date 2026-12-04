@@ -17,7 +17,7 @@
  * shortened; then title-record.js's rules apply:
  *
  *   asked     the user asked for this rename: the user's latest message typed here (not a supervisor's, not one a plugin
- *             added, not one another conversation sent through Agent Plus) is at most ASKED_MS old, else it is refused.
+ *             added, not one from another conversation) is at most ASKED_MS old, else it is refused.
  *             Only the width is checked, and the rename is recorded as the user's.
  *   suggest   nothing is renamed: a title that passes the width and stale-word checks goes into the conversation's
  *             suggestions (outcome `suggested`), and one already there is refused.

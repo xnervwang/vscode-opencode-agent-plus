@@ -9,7 +9,7 @@ Plus plugin's list_conversations and message_conversation tools.
     message-tool.py < {"kind": "list" | "send", "session": "<session id>", "to": "<key>", "text": "<message>"}
 
 The plugin knows which session runs the tool and passes it in. messaging.request_message() writes the request and waits
-for the answer, and this prints what messaging.describe() says of it, which the tool returns to the model. Agent Plus
+for the answer; messaging.describe() turns the answer into the text the tool returns to the model. Agent Plus
 asks the extension whether that session made the call with that text before it sends anything. The text is passed on
 as it is, so that it matches the call. This file is the plugin's own, not one of the scripts copied from Agent Plus.
 """
@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from messaging import describe, request_message  # noqa: E402
 
 # How a conversation of this plugin sends a message on Agent Plus's channel.
-HOW = "message_conversation with to set to %s"
+HOW = "message_conversation to %s"
 UNREAD = "Not done: the tool's request could not be read."
 
 

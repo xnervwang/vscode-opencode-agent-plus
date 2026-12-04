@@ -6,17 +6,18 @@
 /*
  * Messages between conversations through Agent Plus, on the fake backend. Two of this extension's conversations are
  * open, "Parser fix" and "Fix CI", and stand-ins for Claude Code Plus's and Codex Plus's sources are registered as the
- * protocol has them: Claude Code's with its SendMessage channel besides Agent Plus's, with a conversation "Release work"
- * that has a red title colour in Agent Plus's session list and one "Fleet lead" that supervises this extension's
- * conversations; Codex's with Agent Plus's channel only and a conversation "Docs pass" with no colour.
+ * protocol describes them. The Claude Code one has its SendMessage channel as well as Agent Plus's, and two
+ * conversations: "Release work", with a red title colour in Agent Plus's session list, and "Fleet lead", which
+ * supervises this extension's conversations. The Codex one has only Agent Plus's channel and a conversation,
+ * "Docs pass", with no colour.
  *
  * Parser fix sends Fix CI a message with the plugin's message_conversation tool: the fake backend plays the call and runs
  * the plugin's own message-tool.py, and Agent Plus confirms the call with this extension before it delivers. Then each
  * stand-in sends Fix CI one, written in Agent Plus's request folder as the shared messaging.py writes it. Fix CI's page
  * draws each as a message from its sender, not the user's: a grey row with a bar in the sender's title colour (grey with
  * none, purple for its supervisor) and a label whose title opens the sender's conversation, in English and Chinese, in
- * the dark and the light theme; the turns they start are not the user's, and lastUserAt stays the user's own. With
- * opencodeAgentPlus.opencode.askPermissions off, OpenCode's own rules run tools unasked, so the next message only goes
+ * the dark and the light theme. The turns they start are not the user's, and lastUserAt stays at the user's own last
+ * message. With opencodeAgentPlus.opencode.askPermissions off, tools run without asking, so the next message only goes
  * into the message box, another is refused while the box holds it, and the one in the box, sent with Enter, is drawn as
  * its sender's. One that comes during a turn waits in the queue under its sender's name, and scrolled past, a message's
  * copy pinned over the log has its sender's bar. Each pair keeps its own count.
@@ -158,14 +159,14 @@ async function run(t) {
     return ev ? ev.content : null;
   }, 70000);
   check(!!result && result.startsWith(`Sent: "Fix CI" (opencode-plus:${Y}) has the message. That is 1 of the 5 messages in a row`),
-    'Parser fix sends with message_conversation: Agent Plus confirms the call with this extension, delivers on its own channel, and the tool says it was sent', { result, said });
+    'Parser fix\'s message_conversation call is confirmed with this extension and delivered on Agent Plus\'s channel, and the tool says it was sent', { result, said });
   let yf = await frameOf(Y);
   let l = yf ? await rowsSettle(yf, 1) : null;
   const r1 = l && l.rows[0];
   check(!!r1 && r1.label === 'Message from Parser fix' && r1.source === 'opencode-plus' && r1.session === X && r1.body === 'Please rebase onto main before the review.'
     && !l.line && r1.timeFirst, "Fix CI shows Parser fix's message on a row of its own, the first line left out, the time first and a label naming the sender", l);
   check(!!r1 && r1.bar === l.grey && Math.abs(parseFloat(r1.barWidth) - 3) < 0.5 && r1.fill === 'rgba(128, 128, 128, 0.12)' && !r1.sup,
-    'with no title colour the bar is the grey of description text, 3 pixels wide (as the system rounds it), on a grey fill', r1 && { bar: r1.bar, grey: l.grey, width: r1.barWidth, fill: r1.fill });
+    'with no title colour the bar is a 3 pixel line (as the system rounds it) in the grey of description text, and the row has a grey fill', r1 && { bar: r1.bar, grey: l.grey, width: r1.barWidth, fill: r1.fill });
   const afterOne = await listed(Y);
   check(!!afterOne && afterOne.lastTurnByUser === false && afterOne.lastUserAt === userAt,
     "the turn the message started is not the user's, and lastUserAt is still the user's own message", { afterOne, userAt });
@@ -181,14 +182,14 @@ async function run(t) {
   check(!!rc && rc.label === 'Message from Release work' && rc.source === 'claude-code' && rc.session === CC && rc.bar === l.red,
     "Release work's message has its label and a bar in its red title colour from Agent Plus's session list", rc && { label: rc.label, bar: rc.bar, red: l.red });
   check(!!rx && rx.label === 'Message from Docs pass' && rx.source === 'codex' && rx.session === CX && rx.bar === l.grey,
-    "Docs pass's message, from Codex, has its label and a grey bar, having no title colour", rx && { label: rx.label, bar: rx.bar });
+    "Docs pass's message, from Codex, has its label and a grey bar, as Docs pass has no title colour", rx && { label: rx.label, bar: rx.bar });
   check(!!rl && rl.sup && rl.label === 'Message from supervisor Fleet lead · not from you' && rl.bar === 'rgb(192, 132, 252)',
-    "the supervisor's message has the purple bar and the label that says it is not the user's", rl && { label: rl.label, bar: rl.bar });
+    "the supervisor's message has the purple bar and a label ending in 'not from you'", rl && { label: rl.label, bar: rl.bar });
   const afterAll = await listed(Y);
   check(!!afterAll && afterAll.lastTurnByUser === false && afterAll.lastUserAt === userAt, 'none of them counts as the user\'s', { afterAll, userAt });
   await yf.evaluate(() => { const l2 = document.getElementById('log'); l2.scrollTop = l2.scrollHeight; });
   await picture('mc1-messages-english-dark', { features: ['messages between conversations', 'message from another conversation'],
-    expect: 'The Fix CI chat tab. Near the top, the user\'s own "Reply with only the word ready." in a box with a blue bar and its reply "ready". Below it four messages, each on a row of its own with a faint grey background and a thin bar on its left, each followed by the reply "Noted; on it.": first, with a grey bar, a small grey label "Message from Parser fix" after the time, "Parser fix" in the link colour, and the words "Please rebase onto main before the review."; then, with a red bar, "Message from Release work" and "The release notes are ready for review."; then, with a grey bar, "Message from Docs pass" and "The docs build passes with the new flag."; last, with a purple bar, "Message from supervisor Fleet lead · not from you" and "Hold the merge until the nightly run is green.". No line starting "Message from \\"" with a key in brackets shows anywhere.' });
+    expect: 'The Fix CI chat tab. Near the top, the user\'s own "Reply with only the word ready." in a box with a blue bar and its reply "ready". Below it come four messages from other conversations, each on a row of its own with a faint grey background and a thin bar on its left, and the reply "Noted; on it." after each. First, with a grey bar, a small grey label "Message from Parser fix" after the time, "Parser fix" in the link colour, and the words "Please rebase onto main before the review."; then, with a red bar, "Message from Release work" and "The release notes are ready for review."; then, with a grey bar, "Message from Docs pass" and "The docs build passes with the new flag."; last, with a purple bar, "Message from supervisor Fleet lead · not from you" and "Hold the merge until the nightly run is green.". No line starting "Message from \\"" with a key in brackets shows anywhere.' });
 
   // M5. The labels in Chinese, then the light theme.
   await setting('opencodeAgentPlus', BADGE, 'chinese');
@@ -196,7 +197,7 @@ async function run(t) {
   check(!!zh && zh.rows[0].label === '来自 Parser fix 的消息' && zh.rows[1].label === '来自 Release work 的消息' && zh.rows[3].label === '主管 Fleet lead 发来的消息 · 不是你的话',
     'with the badge language set to chinese, every label is Chinese and the titles stay as they are', zh && zh.rows.map((r) => r.label));
   await picture('mc2-messages-chinese-dark', { features: ['message from another conversation', 'badge language'],
-    expect: 'The same four messages in Fix CI with their bars as before (grey, red, grey, purple), now labelled "来自 Parser fix 的消息", "来自 Release work 的消息", "来自 Docs pass 的消息" and "主管 Fleet lead 发来的消息 · 不是你的话", the conversation titles in the link colour. The words of the messages are unchanged.' });
+    expect: 'The same four messages in Fix CI with their grey, red, grey and purple bars, now labelled "来自 Parser fix 的消息", "来自 Release work 的消息", "来自 Docs pass 的消息" and "主管 Fleet lead 发来的消息 · 不是你的话", the conversation titles in the link colour. The words of the messages are unchanged.' });
   await setting('opencodeAgentPlus', BADGE, undefined);
   await theme(LIGHT);
   const light = await until(async () => { const x = await look(yf); return x.light && x.rows.length >= 4 && x.rows[3].bar === 'rgb(124, 58, 237)' ? x : null; }, 15000);
@@ -221,9 +222,9 @@ async function run(t) {
   check(!!box && box.input === `Message from "Release work" (claude-code:${CC}), not from the user:\nMerge the branch now.` && box.rows.length === 4 && box.status === 'idle',
     'the box holds the message with its first line, and nothing was sent', box && { input: box.input, rows: box.rows.length, status: box.status });
   await picture('mc4-message-held-in-box', { features: ['message from another conversation', 'tools run unasked'],
-    expect: 'Fix CI with its four messages from other conversations as before, scrolled up a little, and the message box at the bottom holding the held message: its first line "Message from \\"Release work\\" (claude-code:7a1d0c2e-1111-4a8b-9c41-2a6d8e0f1b01), not from the user:", which may wrap onto a second line, then "Merge the branch now." on a line of its own. The send button is lit; no turn is running and no new message has been added to the log.' });
+    expect: 'Fix CI with its four messages from other conversations as before, scrolled up a little, and the message box at the bottom holding the message from Release work: its first line "Message from \\"Release work\\" (claude-code:7a1d0c2e-1111-4a8b-9c41-2a6d8e0f1b01), not from the user:", which may wrap onto a second line, then "Merge the branch now." on a line of its own. The send button is lit; no turn is running and no new message has been added to the log.' });
   const refused = await request('claude-code', CC, 'And tag it.');
-  check(!!refused && refused.outcome === 'notReceived' && /message box holds a draft/.test(refused.reason || '') && refused.count === 2,
+  check(!!refused && refused.outcome === 'notReceived' && /message box already has text/.test(refused.reason || '') && refused.count === 2,
     'one more while the box holds it is refused with the reason, and not counted', refused);
   await yf.press('#input', 'Enter');
   const sent = await rowsSettle(yf, 5);
@@ -284,7 +285,7 @@ async function run(t) {
   const pair = (a, b) => [a, b].sort().join(' & ');
   check(pairs[pair(`opencode-plus:${X}`, `opencode-plus:${Y}`)] === 1 && pairs[pair(`claude-code:${CC}`, `opencode-plus:${Y}`)] === 2
     && pairs[pair(`codex:${CX}`, `opencode-plus:${Y}`)] === 1 && pairs[pair(`claude-code:${LEAD}`, `opencode-plus:${Y}`)] === 1,
-  "each pair keeps its own count: one each, two for Release work, whose refused message was given back, and one for Docs pass, counted again after the user's message", pairs);
+  "each pair keeps its own count: one each, two for Release work, whose refused message is not counted, and one for Docs pass, counted again after the user's message", pairs);
 
   await call(DISPOSE);
   fs.rmSync(colours, { force: true });

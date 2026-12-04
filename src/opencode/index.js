@@ -845,7 +845,7 @@ function createOpenCode(opts = {}) {
       h.running = item;
       const turnId = `t${now().toString(36)}-${++turnSeq}`;
       const sentAt = now();
-      /* A message another conversation sent through Agent Plus is not the user's. */
+      /* Not the user's when it came from another conversation (src/shared/message-line.js). */
       if (!messageLine.isMessage(item.text)) h.lastUserAt = sentAt;
       setStatus('working');
       emit(m.begin(turnId, item.text, sentAt, h.model || undefined, effortNow() || undefined, item.attachments));

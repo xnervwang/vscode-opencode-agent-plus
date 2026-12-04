@@ -11,8 +11,8 @@
  *
  * This watches each conversation open in this window for the tool's calls, as src/host/retitle.js watches set_title's,
  * and confirms a request to send only when that conversation's own events hold a call with the same `to` and the same
- * text, seen from CALL_BEFORE_MS before the request was written to CALL_AFTER_MS after it. Each call confirms one
- * request. A request from a conversation not open here is refused at once: no record of it is seen here.
+ * text, made around the time the request was written (CALL_BEFORE_MS, CALL_AFTER_MS). Each call confirms one request.
+ * A request from a conversation not open here is refused at once, since this window sees none of its calls.
  *
  * No editor API here.
  */
@@ -70,8 +70,8 @@ function createMessageChecks(deps = {}) {
     return list.findIndex((c) => c.to === to && c.text === text && (!at || (c.at >= at - CALL_BEFORE_MS && c.at <= at + CALL_AFTER_MS)));
   }
 
-  /* Agent Plus's madeRequest(sessionId, kind, text, details): resolves to true once a matching call is seen, and to
-     false for any other kind, for a conversation not open here, or when none is seen within confirmMs. */
+  /* Agent Plus's madeRequest(sessionId, kind, text, details): resolves to true once a matching call is seen within
+     confirmMs, and to false otherwise. */
   async function madeRequest(id, kind, text, details) {
     if (kind !== 'send' || typeof id !== 'string' || typeof text !== 'string' || !open(id)) return false;
     const to = details && typeof details.to === 'string' ? details.to.trim() : '';

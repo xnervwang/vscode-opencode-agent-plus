@@ -174,7 +174,8 @@ function createFakeConversation(opts = {}) {
       const step = todo.shift();
       if (!step) continue;
       if (typeof step === 'function') {
-        /* A step may wait for something, as a tool waits for its answer, by returning a Promise of the steps after it. */
+        /* A step that returns a Promise is waited for, as a tool call waits for its result; the steps it resolves to
+           play next. */
         let more = step(answered);
         if (more && typeof more.then === 'function') more = await more;
         if (more) todo.unshift(...(Array.isArray(more) ? more : [more]));

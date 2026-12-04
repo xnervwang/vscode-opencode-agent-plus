@@ -377,10 +377,9 @@ body.vscode-high-contrast .msg.user.supervisor .sup-own {
   text-underline-offset: 3px;
 }
 
-/* A message another conversation sent through Agent Plus, which is not the user's: a grey fill (none in a high contrast
-   theme), a 3 pixel bar in the sender's title colour, grey when it has none, and the time first, then a label naming
-   the sender, whose title opens its conversation. From a supervisor of this conversation the bar is the purple of its
-   messages for the user. chat.js sets data-peer-color, and peer-sup for a supervisor. */
+/* A message from another conversation, which is not the user's. chat.js sets data-peer-color to the sender's title
+   colour, and peer-sup when the sender supervises this conversation; the bar is then the purple of a supervisor's
+   messages for the user. */
 .msg.user.peer, .chip.chip-peer, #pinned.peer {
   --peer-bg: rgba(128, 128, 128, .12);
 }
