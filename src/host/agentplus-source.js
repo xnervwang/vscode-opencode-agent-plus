@@ -24,7 +24,10 @@
  *                   supervisor acts with the plugin's supervise_* tools, and madeRequest() confirms the four request
  *                   kinds by the conversation's events (src/host/supervise.js). Notices and hand-offs come in through
  *                   deliverAnswer as any answer does, even where tools run without asking; only a message from another
- *                   conversation is held there
+ *                   conversation is held there.
+ *                   One that is a supervisor now (`deps.steward`, src/host/supervisor-marks.js) is listed with
+ *                   `steward: true`, here and in listAllConversations(), whichever window reported it, so Agent Plus
+ *                   draws its crown
  *   plans           the plugin's files (src/workplan); 'brief' is listed while the token mode lets the plugin keep one
  *   time zone       the one the chat pages report, the reader's even when this runs on a remote machine
  *   temporary       listed with the session list's features (src/host/session-source.js) while the Agent Plus attached
@@ -72,7 +75,7 @@ function stateOf(c) {
   return c.unseen ? 'unread' : 'idle';
 }
 
-function toConversation(s) {
+function toConversation(s, steward = false) {
   const out = {
     sessionId: s.sessionId,
     title: String(s.title || 'New conversation').slice(0, 200),
@@ -87,6 +90,7 @@ function toConversation(s) {
   if (s.lastUserAt > 0) out.lastUserAt = s.lastUserAt;
   if (s.lastReplyAt > 0) out.lastReplyAt = s.lastReplyAt;
   if (s.lastTurnByUser === false) out.lastTurnByUser = false;
+  if (steward) out.steward = true;
   if (out.activity === 'waiting') {
     const tool = s.waitingFor && typeof s.waitingFor.tool === 'string' ? s.waitingFor.tool.slice(0, 80) : '';
     out.waitingFor = s.waitingFor && s.waitingFor.kind === 'question' ? { kind: 'question' } : tool ? { kind: 'permission', tool } : { kind: 'permission' };
@@ -141,6 +145,7 @@ function emitter() {
  *                      resolves to { outcome, reason? } by `deadline`, a Date.now() value
  *   supervise          optional, and needed for the 'supervise' feature: { madeRequest(sessionId, kind, text, details) }
  *                      for the kinds relay, manage, take-lead and hand-over (src/host/supervise.js)
+ *   steward(sessionId) optional: whether the conversation is a supervisor now
  *   log(line)          optional
  */
 function createAgentPlusSource(deps) {
@@ -194,7 +199,15 @@ function createAgentPlusSource(deps) {
 
   const briefOn = () => { try { return deps.brief ? deps.brief() === true : false; } catch (_) { return false; } };
   const hiddenId = (id) => { try { return deps.hidden ? deps.hidden(id) === true : false; } catch (_) { return false; } };
-  const own = () => deps.manager.list().filter((x) => !hiddenId(x.sessionId)).map(toConversation);
+  const stewardOf = (id) => { try { return deps.steward ? deps.steward(id) === true : false; } catch (_) { return false; } };
+  const own = () => deps.manager.list().filter((x) => !hiddenId(x.sessionId)).map((x) => toConversation(x, stewardOf(x.sessionId)));
+  /* Another window's report, with the crown as this window reads the table. */
+  const crowned = (c) => {
+    const out = { ...c };
+    delete out.steward;
+    if (stewardOf(c.sessionId)) out.steward = true;
+    return out;
+  };
 
   const source = {
     protocol: PROTOCOL,
@@ -236,7 +249,7 @@ function createAgentPlusSource(deps) {
     async listAllConversations() {
       if (!deps.allConversations) return own();
       const all = await deps.allConversations();
-      return (Array.isArray(all) ? all : []).filter((c) => c && !hiddenId(c.sessionId));
+      return (Array.isArray(all) ? all : []).filter((c) => c && !hiddenId(c.sessionId)).map(crowned);
     },
 
     timeZone() {

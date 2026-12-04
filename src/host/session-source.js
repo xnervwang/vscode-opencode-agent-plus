@@ -107,6 +107,8 @@ const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n /
  *   canDownload()    optional: whether OpenCode can be downloaded for this platform
  *   commands         { download, logs }: the commands the notice's buttons run
  *   noted(records)   optional: called with OpenCode's records each time they are read for the list
+ *   steward(id)      optional: whether the conversation is a supervisor now, which the list marks with a crown
+ *   onPoll()         optional: called at each look at OpenCode's database, every DB_POLL_MS while the list reads rows
  *   now, setInterval, clearInterval, log
  */
 function createSessionSource(deps) {
@@ -168,7 +170,10 @@ function createSessionSource(deps) {
     if (timers.length) return;
     const every = deps.setInterval || setInterval;
     timers.push(every(() => { rescan().catch((e) => log(`scanning for OpenCode elsewhere failed: ${e.message}`)); }, SCAN_MS));
-    timers.push(every(() => { pollDb().catch(() => {}); }, DB_POLL_MS));
+    timers.push(every(() => {
+      try { if (typeof deps.onPoll === 'function') deps.onPoll(); } catch (e) { log(`a poll listener failed: ${e.message}`); }
+      pollDb().catch(() => {});
+    }, DB_POLL_MS));
     for (const t of timers) if (t && typeof t.unref === 'function') t.unref();
   }
 
@@ -325,6 +330,9 @@ function createSessionSource(deps) {
     const hover = backgroundLines(here && here.background);
     if (hover.length) row.hover = hover;
     if (deps.canFork && deps.canFork() && !r.parentId) row.actions = ['fork'];
+    let steward = false;
+    try { steward = typeof deps.steward === 'function' && deps.steward(r.id) === true; } catch (_) { steward = false; }
+    if (steward) row.steward = true;
     return row;
   }
 

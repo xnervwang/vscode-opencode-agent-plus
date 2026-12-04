@@ -13,7 +13,7 @@ const { createSessionSource, startOfDay } = require('../../src/host/session-sour
 const rec = (id, extra = {}) => ({ id, title: `Title ${id}`, cwd: '/w/p', parentId: '', createdAt: 100, lastActiveAt: 300, lastReplyAt: 300, viewedAt: 0,
   archivedAt: 0, busy: false, cost: 0.25, tokens: { input: 1200, output: 30, reasoning: 0, cacheRead: 5000, cacheWrite: 0 }, model: 'amazon-bedrock/x.grok', outcome: 'succeeded', ...extra });
 
-function setup({ modelsState = null, statsError = null, records = [], here = {}, far = [], places = {}, known = {}, holders = {}, active = [], activeRef = null, canRename = true, canFork = true, listError = null, canDownload = true, git = null, noted, clock = null } = {}) {
+function setup({ modelsState = null, statsError = null, records = [], here = {}, far = [], places = {}, known = {}, holders = {}, active = [], activeRef = null, canRename = true, canFork = true, listError = null, canDownload = true, git = null, noted, clock = null, steward, onPoll } = {}) {
   const calls = [];
   const timers = [];
   let readings = 0;
@@ -31,7 +31,7 @@ function setup({ modelsState = null, statsError = null, records = [], here = {},
   };
   const manager = { has: (id) => id in here, snapshot: (id) => here[id] || null };
   const source = createSessionSource({
-    index, elsewhere, manager, git, noted, platform: 'linux', ours: () => false, holder: (id) => holders[id] || null, otherWindows: async () => far,
+    index, elsewhere, manager, git, noted, steward, onPoll, platform: 'linux', ours: () => false, holder: (id) => holders[id] || null, otherWindows: async () => far,
     open: async (id, where) => { calls.push(['open', id, where]); return true; },
     create: async (where) => { calls.push(['create', where]); return 'ses_new'; },
     canRename: () => canRename, rename: async (id, t) => calls.push(['rename', id, t]),
@@ -199,6 +199,25 @@ test('the scan and the database are watched once the list reads rows, and a chan
   await timers[0].fn();
   await new Promise((r) => setImmediate(r));
   assert.equal(fired, before + 1, 'a turn that began elsewhere is announced');
+});
+
+test('rows: a supervisor has steward true, which the list draws as a crown; the poll of the database tells onPoll first', async () => {
+  const supervisors = new Set(['ses_a']);
+  let polled = 0;
+  const { source, timers } = setup({ records: [rec('ses_a'), rec('ses_b')], steward: (id) => supervisors.has(id), onPoll: () => { polled++; } });
+  let { sessions } = await source.listSessions({ folders: ['/w/p'] });
+  assert.equal(sessions.find((s) => s.sessionId === 'ses_a').steward, true);
+  assert.ok(!('steward' in sessions.find((s) => s.sessionId === 'ses_b')));
+  const poll = timers.find((t) => t.ms === 3000);
+  await poll.fn();
+  assert.equal(polled, 1, 'each look at the database lets the extension read the supervisors\' table again');
+  supervisors.clear();
+  ({ sessions } = await source.listSessions({ folders: ['/w/p'] }));
+  assert.ok(sessions.every((s) => !('steward' in s)), 'off the table, no crown');
+  const failing = setup({ records: [rec('ses_a')], steward: () => { throw new Error('unreadable'); }, onPoll: () => { throw new Error('broken'); } });
+  ({ sessions } = await failing.source.listSessions({ folders: ['/w/p'] }));
+  assert.ok(!('steward' in sessions[0]));
+  await failing.timers.find((t) => t.ms === 3000).fn();
 });
 
 test('actions: what the source can do, and each one carried out or refused with a reason', async () => {

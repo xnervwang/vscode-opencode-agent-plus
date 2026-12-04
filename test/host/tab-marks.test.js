@@ -3,7 +3,7 @@
 // All rights reserved.
 
 'use strict';
-/* A chat tab's state dot (its icon) and the envelope after its title while a reply is unread. */
+/* A chat tab's state dot (its icon), the envelope after its title while a reply is unread, and a supervisor's crown. */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -19,6 +19,7 @@ const { uriOf } = require('../../src/host/agentplus-source');
 const { tabIcons, DOTS } = require('../../src/host/logo');
 const marks = require('../../src/shared/title-marks');
 const envelope = require('../../src/shared/envelope');
+const { createSupervisorMarks } = require('../../src/host/supervisor-marks');
 
 const ROOT = path.join(__dirname, '..', '..');
 const A = 'ses_tabmarks0000000000000a';
@@ -85,6 +86,66 @@ test('a title that already carries an envelope or a crown shows without them, an
   s.convs[0].fire({ type: 'turnStart', at: 6 });
   s.convs[0].fire({ type: 'turnEnd', reason: 'aborted', at: 7 });
   assert.strictEqual(panel.title, 'Report draft \u{1F4E9}', 'a stopped turn leaves the earlier unread reply unread');
+});
+
+test('a supervisor\'s tab: the crown after the title and before the envelope of an unread reply, coming and going with the table', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-crown-'));
+  const table = path.join(dir, 'stewards.json');
+  const crowns = createSupervisorMarks({ file: table });
+  const write = (stewards) => { fs.writeFileSync(`${table}.tmp`, JSON.stringify({ version: 5, stewards })); fs.renameSync(`${table}.tmp`, table); };
+  let temporary = false;
+  const convs = [];
+  const manager = createSessionManager({
+    info: async (id) => ({ id, title: 'Report', cwd: '/w', status: 'idle' }),
+    makeConversation: async () => {
+      const listeners = new Set();
+      const c = { on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); }, fire: (e) => listeners.forEach((f) => f(e)), send() {}, abort() {}, dispose() {} };
+      convs.push(c);
+      return c;
+    },
+  });
+  /* As extension.js titles a chat tab. */
+  const provider = new ChatEditorProvider({
+    manager,
+    show: () => ({ dispose() {} }),
+    focus: () => {},
+    label: (s) => {
+      const t = marks.withMarks(s.title, { steward: crowns.has(s.sessionId), unseen: s.unseen, envelope: envelope.COLOUR });
+      return temporary ? marks.withTemporary(t) : t;
+    },
+    onDidChangeLook: (fn) => crowns.onDidChange(() => fn()),
+  });
+  try {
+    const panel = control.panel();
+    await open(provider, uriOf(A), panel);
+    assert.strictEqual(panel.title, 'Report');
+    write({ [`opencode-plus:${A}`]: { manages: ['3f2b6c1e-0000-4000-8000-00000000000a'] } });
+    assert.strictEqual(crowns.check(), true);
+    assert.strictEqual(panel.title, 'Report \u{1F451}', 'the crown after the title once the table names it');
+    convs[0].fire({ type: 'turnStart', at: 1 });
+    convs[0].fire({ type: 'turnEnd', reason: 'endTurn', at: 2 });
+    assert.strictEqual(panel.title, 'Report \u{1F451} \u{1F4E9}', 'the envelope of an unread reply comes last');
+    write({});
+    crowns.check();
+    assert.strictEqual(panel.title, 'Report \u{1F4E9}', 'off the table: the crown goes, the envelope stays');
+    write({ [`opencode-plus:${A}`]: { manages: [], all: true } });
+    crowns.check();
+    assert.strictEqual(panel.title, 'Report \u{1F451} \u{1F4E9}');
+    panel.setActive(false);
+    panel.setActive(true);
+    assert.strictEqual(panel.title, 'Report \u{1F451}', 'the reply seen: the crown stays');
+    temporary = true;
+    write({ [`opencode-plus:${A}`]: { manages: [], newSince: 1 } });
+    crowns.check();
+    assert.strictEqual(crowns.has(A), true);
+    convs[0].fire({ type: 'turnStart', at: 3 });
+    convs[0].fire({ type: 'turnEnd', reason: 'endTurn', at: 4 });
+    assert.strictEqual(panel.title, '\u23F3 Report \u{1F451} \u{1F4E9}', 'a temporary supervisor: the hourglass before the title, then the crown and the envelope');
+    panel.dispose();
+  } finally {
+    crowns.dispose();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('tab icons: the logo in each theme colour, a green or red dot for working and waiting, a green ring for background work, written once', () => {
