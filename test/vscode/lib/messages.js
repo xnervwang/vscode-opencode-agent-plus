@@ -11,16 +11,15 @@
  * supervises this extension's conversations. The Codex one has only Agent Plus's channel and a conversation,
  * "Docs pass", with no colour.
  *
- * Parser fix sends Fix CI a message with the plugin's message_conversation tool: the fake backend plays the call and runs
- * the plugin's own message-tool.py, and Agent Plus confirms the call with this extension before it delivers. Then each
- * stand-in sends Fix CI one, written in Agent Plus's request folder as the shared messaging.py writes it. Fix CI's page
- * draws each as a message from its sender, not the user's: a grey row with a bar in the sender's title colour (grey with
- * none, purple for its supervisor) and a label whose title opens the sender's conversation, in English and Chinese, in
- * the dark and the light theme. The turns they start are not the user's, and lastUserAt stays at the user's own last
- * message. With opencodeAgentPlus.opencode.askPermissions off, tools run without asking, so the next message only goes
- * into the message box, another is refused while the box holds it, and the one in the box, sent with Enter, is drawn as
- * its sender's. One that comes during a turn waits in the queue under its sender's name, and scrolled past, a message's
- * copy pinned over the log has its sender's bar. Each pair keeps its own count.
+ * Parser fix sends Fix CI a message with the plugin's message_conversation tool: the fake backend plays the call and
+ * runs the plugin's own message-tool.py, and Agent Plus confirms the call with this extension before it delivers. Then
+ * each stand-in sends Fix CI one by writing a request into Agent Plus's request folder, the way the shared messaging.py
+ * does. Fix CI's page draws each as a message from its sender, not the user's: a grey row with a bar in the sender's
+ * title colour (grey with none, purple for its supervisor) and a label whose title opens the sender's conversation. The
+ * pictures are taken in English and Chinese, in the dark and the light theme. The turns these messages start are not
+ * the user's, and lastUserAt stays at the user's own last message. With opencodeAgentPlus.opencode.askPermissions off,
+ * tools run without asking, so the next message only goes into the message box. One that comes during a turn waits in
+ * the queue under its sender's name, and scrolled past, a message's copy pinned over the log has its sender's bar.
  */
 const fs = require('fs');
 const path = require('path');
@@ -164,7 +163,7 @@ async function run(t) {
   let l = yf ? await rowsSettle(yf, 1) : null;
   const r1 = l && l.rows[0];
   check(!!r1 && r1.label === 'Message from Parser fix' && r1.source === 'opencode-plus' && r1.session === X && r1.body === 'Please rebase onto main before the review.'
-    && !l.line && r1.timeFirst, "Fix CI shows Parser fix's message on a row of its own, the first line left out, the time first and a label naming the sender", l);
+    && !l.line && r1.timeFirst, "Fix CI shows Parser fix's message on a row of its own without the first line, with the time and then a label naming the sender", l);
   check(!!r1 && r1.bar === l.grey && Math.abs(parseFloat(r1.barWidth) - 3) < 0.5 && r1.fill === 'rgba(128, 128, 128, 0.12)' && !r1.sup,
     'with no title colour the bar is a 3 pixel line (as the system rounds it) in the grey of description text, and the row has a grey fill', r1 && { bar: r1.bar, grey: l.grey, width: r1.barWidth, fill: r1.fill });
   const afterOne = await listed(Y);
@@ -279,13 +278,13 @@ async function run(t) {
   await picture('mc6-message-pinned', { features: ['message from another conversation', 'pinned prompt'],
     expect: 'Fix CI scrolled so that Release work\'s first message has just gone above the top of the log. Pinned over the top of the log is a copy of it: its time and "The release notes are ready for review." on a faint grey background with a red bar on its left, as the message itself has, not the blue of the user\'s own messages; nothing of the rows under it shows through it. Below it the reply "Noted; on it." and the next messages.' });
 
-  // M10. The count of each pair.
+  // M10. The counts Agent Plus keeps in pairs.json.
   let pairs = {};
   try { pairs = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(mail, 'pairs.json'), 'utf8')).pairs.map((p) => [[p.a, p.b].sort().join(' & '), p.n])); } catch (_) { /* none */ }
   const pair = (a, b) => [a, b].sort().join(' & ');
   check(pairs[pair(`opencode-plus:${X}`, `opencode-plus:${Y}`)] === 1 && pairs[pair(`claude-code:${CC}`, `opencode-plus:${Y}`)] === 2
     && pairs[pair(`codex:${CX}`, `opencode-plus:${Y}`)] === 1 && pairs[pair(`claude-code:${LEAD}`, `opencode-plus:${Y}`)] === 1,
-  "each pair keeps its own count: one each, two for Release work, whose refused message is not counted, and one for Docs pass, counted again after the user's message", pairs);
+  "each pair keeps its own count: one each, two for Release work, and one for Docs pass, counted again after the user's message", pairs);
 
   await call(DISPOSE);
   fs.rmSync(colours, { force: true });
