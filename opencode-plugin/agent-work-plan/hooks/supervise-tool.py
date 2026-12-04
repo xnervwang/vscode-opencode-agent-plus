@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+# BSD 3-Clause License
+# Copyright (c) 2026, Xnerv Wang
+# All rights reserved.
+
+"""Runs one of a supervisor's tools for the OpenCode Agent Plus plugin (Agent Plus's docs/protocol.md, "Supervisors in any
+agent"): supervise_list, supervise_peek, supervise_relay, supervise_manage, supervise_take_lead and supervise_hand_over.
+
+    supervise-tool.py <plans folder> < {"kind": "list" | "peek" | "relay" | "manage" | "take-lead" | "hand-over",
+                                        "session": "<session id>", <the tool's parameters>}
+
+The plugin knows which session runs the tool and passes it in; the caller's key is "opencode-plus:<session id>". A
+parameter the call left out is not in the input, and gets the default of the shared function. The others are passed on
+as they are, so that the request matches the call Claude Code Plus asks the extension about.
+
+list prints steward.py's list for this supervisor as it is now, recording nothing (steward.py --list); peek prints what
+peeking.peek() gives; the four requests print what supervising.describe() says of the result. This file is the plugin's
+own, not one of the scripts copied from Agent Plus.
+"""
+import json
+import os
+import sys
+
+# Set before the imports below: see inject-work-plan.py.
+sys.dont_write_bytecode = True
+# The script's folder on the import path: see inject-work-plan.py.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import plan_agent  # noqa: E402
+import steward  # noqa: E402
+import steward_table  # noqa: E402
+from peeking import peek  # noqa: E402
+from supervising import describe, request_hand_over, request_manage, request_relay, request_take_lead  # noqa: E402
+
+KINDS = ("list", "peek", "relay", "manage", "take-lead", "hand-over")
+UNREAD = "Not done: the tool's request could not be read."
+NOTHING_LISTED = ("No conversation is on your list now. The user ticks conversations for you in Claude Code Plus's "
+                  "Supervisor panel, or asks you here to take one (supervise_manage).")
+
+
+def given(asked, name, default):
+    """The call's value for parameter `name`, or `default` when it gave none."""
+    v = asked.get(name)
+    return default if v is None else v
+
+
+def main():
+    try:
+        asked = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        print(UNREAD)
+        return 2
+    if not isinstance(asked, dict) or asked.get("kind") not in KINDS or not isinstance(asked.get("session"), str):
+        print(UNREAD)
+        return 2
+    kind = asked["kind"]
+    caller = "%s:%s" % (plan_agent.SOURCE_ID, asked["session"])
+    plans = sys.argv[1] if len(sys.argv) > 1 and os.path.isabs(sys.argv[1]) else steward.own_dir([])
+    if kind == "list":
+        print(steward.turn_text(caller, steward_table.claude_data_dir(), plans, record=False) or NOTHING_LISTED)
+        return 0
+    if kind == "peek":
+        print(peek(caller, given(asked, "key", ""), said=given(asked, "said", False) is True))
+        return 0
+    if kind == "relay":
+        got = request_relay(caller, given(asked, "to", ""), given(asked, "text", ""), action=given(asked, "action", "send"),
+                            asked=given(asked, "asked", False), via="tool")
+    elif kind == "manage":
+        got = request_manage(caller, given(asked, "op", ""), key=given(asked, "key", ""), value=given(asked, "value", ""),
+                             via="tool")
+    elif kind == "take-lead":
+        got = request_take_lead(caller, given(asked, "key", ""), ask=given(asked, "ask", False), via="tool")
+    else:
+        got = request_hand_over(caller, given(asked, "key", ""), given(asked, "text", ""), via="tool")
+    print(describe(got, kind))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

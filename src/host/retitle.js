@@ -31,7 +31,7 @@
 const fs = require('fs');
 const path = require('path');
 const { supervisorOf } = require('../ui/view-model');
-const { isMessage } = require('../shared/message-line');
+const { notTyped } = require('../notices');
 const titles = require('./title-record');
 
 const FORMAT = 1;
@@ -72,7 +72,7 @@ function cleanTitle(title, strip) {
 }
 
 /* `synthetic` marks a message a plugin added. */
-const typed = (ev) => !!ev && ev.type === 'userMessage' && ev.synthetic !== true && !supervisorOf(ev.text) && !isMessage(ev.text);
+const typed = (ev) => !!ev && ev.type === 'userMessage' && ev.synthetic !== true && !supervisorOf(ev.text) && !notTyped(ev.text);
 
 /*
  * deps:

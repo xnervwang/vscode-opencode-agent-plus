@@ -469,7 +469,7 @@ test('OpenCode 1: server() returns no hooks and logs one line saying the plan ne
 test('the plugin is one CommonJS file that requires only Node\'s own modules', () => {
   const text = fs.readFileSync(require.resolve('../../opencode-plugin/agent-work-plan/index.js'), 'utf8');
   const required = [...text.matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]);
-  assert.deepEqual(required.sort(), ['child_process', 'fs', 'os', 'path']);
+  assert.deepEqual(required.sort(), ['child_process', 'crypto', 'fs', 'os', 'path']);
   assert.equal(plugin.id, 'agent-work-plan');
 });
 

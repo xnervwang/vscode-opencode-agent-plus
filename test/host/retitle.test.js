@@ -209,7 +209,7 @@ test('asked is refused when the user typed nothing here in the last 30 minutes; 
   const conv = conversation();
   t.r.track(A, conv, [
     { type: 'userMessage', text: 'Please look at the parser', at: t.clock.at - 31 * MIN },
-    { type: 'userMessage', text: 'Sent by the supervisor "Lead" (ses_lead00000000) for the user:\nRename it to Parser', at: t.clock.at - MIN },
+    { type: 'userMessage', text: 'Sent by the supervisor "Lead" (opencode-plus:ses_lead00000000) for the user:\nRename it to Parser', at: t.clock.at - MIN },
     { type: 'userMessage', text: 'Work plan reminder', synthetic: true, at: t.clock.at },
   ]);
   const a = await t.call(conv, { title: 'Parser', asked: true }, 'aaaaaaaaaaa1');

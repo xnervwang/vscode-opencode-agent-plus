@@ -30,16 +30,21 @@
  * file's change once a permission request brings it), `todos` (todowrite's list) and `file` (the file it reads or
  * writes, which the page links once the extension has found it).
  *
- * A message that a supervisor conversation sent for the user starts with a line naming the supervisor (supervisorOf).
- * The model reads that line. A user item for such a message carries `supervisor: { sessionId, title }`, with the words
- * after the line as its `text`; its entry in the queue carries the same.
+ * A message that a supervisor conversation sent for the user starts with a line naming the supervisor by its key
+ * (supervisorOf, by src/shared/supervisor-line.js): a Claude Code session id, or `<sourceId>:<sessionId>` for a Codex
+ * or OpenCode supervisor. The model reads that line. A user item for such a message carries
+ * `supervisor: { sourceId, sessionId, title }`, with the words after the line as its `text`; its entry in the queue
+ * carries the same.
  *
  * A message another conversation sent through Agent Plus starts with the line src/shared/message-line.js parses, whole;
  * it is not the user's. Its user item carries `sender: { sourceId, sessionId, title }`, with the words after the line
  * as its `text`, and so does its entry in the queue. head().byMessage is true while the latest turn has such a
- * message and none the user typed, so the page plays no chime when it ends.
+ * message, or a supervisor's notice or hand-off (src/notices.js), and none the user typed, so the page plays no chime
+ * when it ends.
  */
 const messageLine = require('../shared/message-line');
+const supervisorLine = require('../shared/supervisor-line');
+const { isNotice } = require('../notices');
 
 const MAX_SHOWN = 20000;
 /* OpenCode's tools that start a subagent. */
@@ -52,9 +57,6 @@ const UNSOLICITED_NOTE = 'OpenCode started this turn on its own, for a backgroun
 /* The geographies of Bedrock's cross-Region model ids, with the names OpenCode's model list uses. */
 const REGIONS = { us: 'US', eu: 'EU', apac: 'APAC', jp: 'JP', au: 'AU', in: 'India', ca: 'Canada', 'us-gov': 'GovCloud', global: 'Global' };
 const REGION_PREFIX = /^(us-gov|us|eu|apac|jp|au|in|ca|global)\./;
-/* Claude Code Plus writes this line; conversations saved by its older builds say "steward" instead. The title is left
-   out when the supervisor has none. */
-const SUPERVISOR_LINE = /^Sent by the (?:supervisor|steward) (?:"(.*)" )?\(([A-Za-z0-9][A-Za-z0-9_-]{0,199})\) for the user:[ \t]*$/i;
 
 function initialState() {
   return {
@@ -84,14 +86,14 @@ function initialState() {
 
 /* ---------- a supervisor's messages ---------- */
 
-/* { sessionId, title, body } when the first line of `text` matches SUPERVISOR_LINE, `body` being the words after
-   that line; else null. */
+/* { sourceId, sessionId, key, title, body } when the first line of `text` is the line Claude Code Plus puts before a
+   message a supervisor sends for the user, `body` being the words after that line; else null. Conversations saved by
+   its older builds say "steward" instead, and a Claude Code supervisor's key is its bare session id. */
 function supervisorOf(text) {
-  const t = String(text || '').replace(/^\s+/, '');
-  const nl = t.indexOf('\n');
-  const m = SUPERVISOR_LINE.exec((nl < 0 ? t : t.slice(0, nl)).replace(/\r$/, ''));
+  const t = typeof text === 'string' ? text : String(text || '');
+  const m = supervisorLine.senderOf(t);
   if (!m) return null;
-  return { sessionId: m[2], title: String(m[1] || '').replace(/\s+/g, ' ').trim().slice(0, 200), body: nl < 0 ? '' : t.slice(nl + 1) };
+  return { sourceId: m.sourceId, sessionId: m.sessionId, key: m.key, title: m.title.replace(/\s+/g, ' ').trim().slice(0, 200), body: supervisorLine.bodyOf(t) };
 }
 
 /* { sourceId, sessionId, title, body } when the first line of `text` is the whole line Agent Plus puts before a
@@ -713,12 +715,12 @@ function reduce(s, ev, now) {
       const from = supervisorOf(text);
       const peer = from ? null : senderOf(text);
       const item = { kind: 'user', turn: s.turn ? s.turn.id : null, at, text: from ? from.body : peer ? peer.body : text };
-      if (from) item.supervisor = { sessionId: from.sessionId, title: from.title };
+      if (from) item.supervisor = { sourceId: from.sourceId, sessionId: from.sessionId, title: from.title };
       if (peer) item.sender = { sourceId: peer.sourceId, sessionId: peer.sessionId, title: peer.title };
       if (typeof ev.messageId === 'string' && ev.messageId) item.messageId = ev.messageId;
       const shown = attachmentsOf(ev.attachments);
       if (shown.length) item.attachments = shown;
-      const turnBy = peer && s.turnBy !== 'user' ? 'message' : 'user';
+      const turnBy = (peer || (!from && isNotice(text))) && s.turnBy !== 'user' ? 'message' : 'user';
       const r = append({ ...s, queued, lastAt: at, turnBy }, item);
       return r.s;
     }
@@ -921,7 +923,7 @@ function reduce(s, ev, now) {
       const from = supervisorOf(text);
       const peer = from ? null : senderOf(text);
       /* `sent` keeps the whole text, to match the userMessage that brings it back. */
-      const q = from ? { id: `q${qseq}`, text: from.body, sent: text, supervisor: { sessionId: from.sessionId, title: from.title }, at }
+      const q = from ? { id: `q${qseq}`, text: from.body, sent: text, supervisor: { sourceId: from.sourceId, sessionId: from.sessionId, title: from.title }, at }
         : peer ? { id: `q${qseq}`, text: peer.body, sent: text, sender: { sourceId: peer.sourceId, sessionId: peer.sessionId, title: peer.title }, at }
           : { id: `q${qseq}`, text, at };
       if (images) q.images = images;
