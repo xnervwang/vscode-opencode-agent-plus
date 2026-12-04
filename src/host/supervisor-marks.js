@@ -12,10 +12,10 @@
  * or "New conversations" on, as steward_table.is_steward decides in the work plan plugin. Tables older than version 5
  * cannot name another agent's conversation as a supervisor.
  *
- * Nothing here watches the file. check() reads it again only when its size, modification time or inode changed; a
- * file that does not parse, such as one caught while it is being replaced, leaves the supervisors as they were and is
- * read again at the next check. The extension checks at the session list's poll, when Agent Plus says the
- * supervisors may have changed, and with the window entry it rewrites every half minute.
+ * Nothing here watches the file. check() reads it again only when its size, modification time or inode changed; a file
+ * that does not parse, such as one caught while it is being replaced, leaves the supervisors as they were and is read
+ * again at the next check. The extension checks at the session list's poll, when Agent Plus says the supervisors may
+ * have changed, and every half minute when it rewrites its window entry.
  */
 const fs = require('fs');
 const os = require('os');

@@ -7,7 +7,7 @@
  * This extension's module for Agent Plus's three-agent window test, passed with --opencode-plus (Agent Plus's
  * test/vscode/peers.js and peers/README.md say what a module gives). It installs this extension, packed from this
  * repository, and loads peer-helper/ as a development extension so that the extension runs on the fake backend of the
- * window tests (fake-backend.js); peer-helper/extension.js says how it gets the environment for that.
+ * window tests (fake-backend.js).
  *
  * Each conversation runs on the fake backend's model. send() has that model start two turns by itself: the turns the
  * backend plays for "Use the list_conversations tool." and for "Use the message_conversation tool to send <key> this
@@ -94,7 +94,7 @@ function chatFrame(page, ms = 15000, not = new Set()) {
   }, ms, 300);
 }
 
-/* Brings conversation `id`'s tab to the front and gives the frame of its page. */
+/* Brings conversation `id`'s tab to the front and returns the frame of its page. */
 async function pageOf(page, handle, id) {
   await handle.call(`const t = vscode.window.tabGroups.all.flatMap((g) => g.tabs).find((x) => x.input instanceof vscode.TabInputCustom && x.input.uri.path.split("/")[1] === arg);
     if (!t) return false;
@@ -108,7 +108,7 @@ async function pageOf(page, handle, id) {
 const inFront = (handle) => handle.call('const t = vscode.window.tabGroups.activeTabGroup.activeTab; return t && t.input instanceof vscode.TabInputCustom && t.input.viewType === "opencodeAgentPlus.chat" ? t.input.uri.path.split("/")[1] : "";');
 const idle = (f, ms = 60000) => until(() => f.evaluate(() => document.body.dataset.status === 'idle' || null), ms);
 
-/* Types `text` into the page in frame `f`, sends it, and waits for its turn to end. */
+/* Sends `text` from the message box of the page in frame `f`, then waits for the turn to end. */
 async function say(f, text) {
   await f.fill('#input', text);
   await f.press('#input', 'Enter');
@@ -116,8 +116,8 @@ async function say(f, text) {
   return idle(f);
 }
 
-/* Has the fake model of conversation `id` play the turn the backend has for `prompt`, by itself, and gives what the
-   tool returned, matching `re`. */
+/* Has the fake model of conversation `id` start, by itself, the turn the backend plays for `prompt`, and resolves to
+   the tool result that matches `re`. */
 async function tool(page, handle, id, prompt, re) {
   const before = results(handle, id).length;
   const played = await handle.call('const own = globalThis.__opencodeAgentPlusFakeOwnTurn; const go = own && own.get(arg.id); return go ? go(arg.prompt) : false;', { id, prompt });
@@ -187,7 +187,7 @@ module.exports = {
     const before = new Set(await chatFrames(page, false));
     await handle.call('await vscode.commands.executeCommand("notifications.clearAll"); return vscode.commands.executeCommand("opencodeAgentPlus.newConversation");').catch(() => {});
     const id = await until(async () => { const x = await inFront(handle); return x && !known.has(x) ? x : null; }, 30000, 300);
-    if (!id) throw new Error('no new OpenCode Agent Plus conversation came to the front');
+    if (!id) throw new Error('after opencodeAgentPlus.newConversation, no new conversation tab was in front');
     const f = await chatFrame(page, 30000, before);
     if (!f) throw new Error('the new conversation\'s page did not open');
     await say(f, 'Reply with only the word ready.');

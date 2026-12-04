@@ -6,10 +6,10 @@
 /*
  * An OpenCode conversation as a supervisor (Agent Plus docs/protocol.md, "Supervisors in any agent"), on the fake
  * backend. Two of this extension's conversations are open, "OpenCode lead" and "Docs pass", and Claude Code Plus's
- * table is written in the form its Supervisor panel uses, with Docs pass ticked for OpenCode lead. Agent Plus lists the
- * source's conversations with `supervises`, and OpenCode lead with `steward` and the crown after its title, which its
- * tab and its row in the session list have too; once the table no longer names it, all three lose the crown. No Claude
- * Code Plus runs in the window to report a change of the table, so the session list's poll reads it again.
+ * table is written in the form its Supervisor panel uses. Agent Plus lists the source's conversations with
+ * `supervises`, and OpenCode lead also with `steward`. OpenCode lead's title has a crown in Agent Plus's list, on its
+ * tab and on its session list row until the table no longer names it. No Claude Code Plus runs in the window to report
+ * a change of the table, so the session list's poll reads it again.
  *
  * OpenCode lead calls supervise_list and supervise_relay; for each, the fake backend runs the plugin's own
  * supervise-tool.py, which lists its conversations and writes the request through the shared Python. The test stands in

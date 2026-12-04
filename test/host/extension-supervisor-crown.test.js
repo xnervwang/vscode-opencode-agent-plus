@@ -94,7 +94,6 @@ test('a supervisor\'s tab and its rows in Agent Plus have the crown only while t
   assert.ok(!('steward' in await mine()));
   const cwd = (await mine()).cwd;
 
-  // The table makes it the supervisor of a Claude Code conversation.
   writeTable({ version: 5, stewards: { [`opencode-plus:${id}`]: { manages: [CLAUDE_ID], at: Date.now(), title: 'Lead' } }, leads: {}, tickets: {} });
   const before = changes, sessionsBefore = sessionChanges;
   core.tell();
@@ -102,7 +101,7 @@ test('a supervisor\'s tab and its rows in Agent Plus have the crown only while t
   assert.deepStrictEqual(api.test.supervisors(), [id]);
   assert.strictEqual((await mine()).steward, true, 'listed with steward true');
   assert.strictEqual((await mine()).title, 'New conversation');
-  assert.ok(changes > before, 'Agent Plus is told to read the list again');
+  assert.ok(changes > before, 'onDidChangeConversations fires');
   assert.ok(sessionChanges > sessionsBefore, 'the session list is told to read its rows again');
   const rows = (await source.listSessions({ folders: [cwd] })).sessions;
   assert.strictEqual(rows.find((r) => r.sessionId === id).steward, true, 'its session list row has steward true');
