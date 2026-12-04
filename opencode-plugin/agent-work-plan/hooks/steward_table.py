@@ -53,6 +53,7 @@ MAX_NAME = 200
 CLAUDE = "claude-code"
 KEY = re.compile(r"^([a-z0-9][a-z0-9-]{0,63}):([A-Za-z0-9][A-Za-z0-9_-]{0,199})$")
 OTHER_SOURCES = ("opencode-plus", "codex")
+NEW_IN_5 = ("codex",)
 LABELS = {"opencode-plus": "OpenCode Agent Plus", "codex": "Codex Plus"}
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 # A Claude Code session id as Claude Code's plan_agent.SESSION_ID matches it, whichever agent's plugin this runs in.
@@ -310,7 +311,13 @@ def manages(table, steward, sid):
     t = table.get(steward)
     if not t:
         return False
-    return sid in t["manages"] or (t["all"] and sid != steward and sid not in table and sid not in t.get("allSkip", []))
+    if sid in t["manages"]:
+        return True
+    # A table older than version 5 comes from a build that knew no Codex conversations, so its "all" leaves them out.
+    p = parse(sid)
+    if p and p[0] in NEW_IN_5 and getattr(table, "version", 5) < 5:
+        return False
+    return t["all"] and sid != steward and sid not in table and sid not in t.get("allSkip", [])
 
 
 def stewards_of(table, sid):

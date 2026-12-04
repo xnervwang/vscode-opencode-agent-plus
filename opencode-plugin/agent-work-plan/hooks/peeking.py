@@ -41,7 +41,7 @@ MAX_REPLY_CHARS = 6000
 MAX_SAID = 5
 MAX_SAID_CHARS = 2000
 # Text that reaches a conversation as a user message without the user typing it.
-NOT_TYPED = ("<cross-session-message", "<task-notification") + STEWARD_NOTICES + ("Handoff from ",)
+NOT_TYPED = ("<cross-session-message", "<task-notification") + STEWARD_NOTICES
 STATE_WORDS = {"busy": "working", "shell": "running a command", "waiting": "waiting for the user", "idle": "idle"}
 # How a hand-over note and a new lead's first message begin.
 LEAD_LINE = re.compile(r'^From your (?:new )?lead supervisor "(.*)": ')

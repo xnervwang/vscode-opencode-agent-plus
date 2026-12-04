@@ -298,7 +298,7 @@ session ids. Use the session id of the one the user means, and ask the user if y
 the tool refuses `drop`. Turn All off first only if the user wants that.
 
 Claude Code Plus makes these changes only when you call the tool yourself rather than through a subagent, and only when
-the user has just written in this conversation: it checks the time of the user's latest message here. Otherwise nothing
+the user has just written in this conversation: the user's latest message here must be less than 30 minutes old. Otherwise nothing
 changes and the tool gives the reason.
 
 Say in one line what changed or why it did not. If the tool refused because of the user's latest message, add that the

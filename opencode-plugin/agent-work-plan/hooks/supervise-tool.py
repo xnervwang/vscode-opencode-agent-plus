@@ -45,6 +45,9 @@ def given(asked, name, default):
 
 
 def main():
+    # Python on Windows writes a pipe in the console's code page and ends lines with CRLF; the plugin reads UTF-8 lines.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     try:
         asked = json.loads(sys.stdin.buffer.read().decode("utf-8"))
     except (ValueError, UnicodeDecodeError):
