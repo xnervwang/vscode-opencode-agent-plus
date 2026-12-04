@@ -35,6 +35,7 @@ async function run(t) {
   const picture = async (name, opts) => { await page.mouse.move(2, 450); await shot(name, { part: EDITOR, ...opts }); };
   const turnMs = real ? 240000 : 30000;
   const deliver = (id, text, key) => ext('return api.test.source.deliverAnswer(arg.id, arg.text, { deliveryId: arg.key });', { id, text, key }, 20000);
+  /* The supervisor is an OpenCode conversation, so its key on the first line is opencode-plus:<session id>. */
   const signed = (id, title, lines) => `Sent by the supervisor "${title}" (${id}) for the user:\n${lines.join('\n')}`;
 
   /* Opens a new conversation in one editor group across the window: its page and its session id. */
@@ -119,7 +120,7 @@ async function run(t) {
 
   // S3. A supervisor's message while a draft is in the message box.
   await setBox(chat, DRAFT);
-  const r1 = await deliver(id, signed(lead.id, 'Fleet lead', EN_BODY), 'window-supervisor-1');
+  const r1 = await deliver(id, signed(`opencode-plus:${lead.id}`, 'Fleet lead', EN_BODY), 'window-supervisor-1');
   const after1 = await until(async () => { const l = await look(chat); return l.sups.length === 1 && l.status === 'idle' && l.replies.some((r) => /two/.test(r.text)) ? l : null; }, turnMs);
   check(!!r1 && r1.outcome === 'submitted' && !!after1 && after1.input === DRAFT,
     "a supervisor's message is sent and answered, and the draft in the message box is kept", { r1, after1 });
@@ -162,7 +163,7 @@ async function run(t) {
   await chat.press('#input', 'Enter');
   const busy = await until(async () => { const l = await look(chat); return l.status === 'working' ? l : null; }, 15000);
   await setBox(chat, DRAFT2);
-  const r2 = await deliver(id, signed(lead.id, 'Fleet lead', QUEUED_BODY), 'window-supervisor-2');
+  const r2 = await deliver(id, signed(`opencode-plus:${lead.id}`, 'Fleet lead', QUEUED_BODY), 'window-supervisor-2');
   const waiting = await until(async () => { const l = await look(chat); return l.queued.some((q) => q.sup) ? l : null; }, 5000);
   check(!!busy && !!r2 && r2.outcome === 'submitted' && !!waiting && waiting.status === 'working' && waiting.sups.length === 1
     && waiting.queued.length === 1 && waiting.queued[0].from === 'Fleet lead' && waiting.queued[0].compass && waiting.queued[0].text === QUEUED_BODY.join('\n'),
@@ -183,7 +184,7 @@ async function run(t) {
   await setting('chinese');
   const zh = await until(async () => { const l = await look(chat); return l.sups.every((s) => s.full === '主管「Fleet lead」的指示' && s.open === '打开主管 ↗' && s.lang === 'zh-CN') ? l : null; }, 10000);
   check(!!zh, "with the setting at chinese, every badge and link is Chinese; the supervisor's title stays as it is", zh && zh.sups);
-  const r3 = await deliver(id, signed(lead.id, '构建主管', ZH_BODY), 'window-supervisor-3');
+  const r3 = await deliver(id, signed(`opencode-plus:${lead.id}`, '构建主管', ZH_BODY), 'window-supervisor-3');
   const after3 = await until(async () => { const l = await look(chat); return l.sups.length === 3 && l.status === 'idle' ? l : null; }, turnMs);
   const s3 = after3 && after3.sups[2];
   check(!!r3 && r3.outcome === 'submitted' && !!s3 && s3.full === '主管「构建主管」的指示' && s3.own.length === 1 && s3.own[0] === ZH_BODY[1],
