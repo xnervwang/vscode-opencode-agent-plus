@@ -20,6 +20,10 @@
  *                   another conversation sent is delivered as any answer is, unless the conversation runs tools
  *                   without asking (deps.messages.bypasses): then it is only put in the message box, for the user to
  *                   send or not
+ *   supervisors     listed with 'supervise' when `deps.supervise` is given: a conversation the user picks as a supervisor
+ *                   acts with the plugin's supervise_* tools, and madeRequest() confirms the four request kinds by the
+ *                   conversation's events (src/host/supervise.js). Notices and hand-offs come in through deliverAnswer as
+ *                   any answer does, also where tools run unasked: only a message another conversation sent is held
  *   plans           the plugin's files (src/workplan); 'brief' is listed while the token mode lets the plugin keep one
  *   time zone       the one the chat pages report, the reader's even when this runs on a remote machine
  *   temporary       listed with the session list's features (src/host/session-source.js) while the Agent Plus attached
@@ -134,6 +138,8 @@ function emitter() {
  *   messages           optional, and needed for the 'messages' feature: { madeRequest(sessionId, kind, text, details)
  *                      (src/host/messages.js), bypasses(sessionId), draft(sessionId, text, deadline) }; draft()
  *                      resolves to { outcome, reason? } by `deadline`, a Date.now() value
+ *   supervise          optional, and needed for the 'supervise' feature: { madeRequest(sessionId, kind, text, details) }
+ *                      for the kinds relay, manage, take-lead and hand-over (src/host/supervise.js)
  *   log(line)          optional
  */
 function createAgentPlusSource(deps) {
@@ -150,6 +156,7 @@ function createAgentPlusSource(deps) {
   const trusted = () => { try { return deps.trusted ? deps.trusted() !== false : true; } catch (_) { return false; } };
 
   const messages = deps.messages && typeof deps.messages === 'object' ? deps.messages : null;
+  const supervise = deps.supervise && typeof deps.supervise === 'object' ? deps.supervise : null;
   /* Whether conversation `sessionId` runs tools without asking (deps.messages.bypasses); true when that cannot be
      told. */
   const bypasses = (sessionId) => {
@@ -192,7 +199,7 @@ function createAgentPlusSource(deps) {
     protocol: PROTOCOL,
     get features() {
       return ['shows', 'openHere', ...(briefOn() ? ['brief'] : []), ...(canPrefill ? ['prefill'] : []), ...(messages ? ['messages'] : []),
-        ...(deps.sessions ? deps.sessions.features : [])];
+        ...(supervise ? ['supervise'] : []), ...(deps.sessions ? deps.sessions.features : [])];
     },
     id: ID,
     label: brand.displayName,
@@ -284,9 +291,14 @@ function createAgentPlusSource(deps) {
     /* The plugin's tools write requests on Agent Plus's channel; OpenCode has no channel of its own between
        conversations. */
     source.messaging = Object.freeze({ generic: true, channels: Object.freeze([]) });
-    /* Never rejects; anything but true refuses the request. */
+  }
+  if (messages || supervise) {
+    /* 'send' is a message's, the others a supervisor's. Never rejects; anything but true refuses the request. */
     source.madeRequest = (sessionId, kind, text, details) => Promise.resolve()
-      .then(() => (typeof messages.madeRequest === 'function' ? messages.madeRequest(sessionId, kind, text, details) : false))
+      .then(() => {
+        const by = kind === 'send' ? messages : supervise;
+        return by && typeof by.madeRequest === 'function' ? by.madeRequest(sessionId, kind, text, details) : false;
+      })
       .then((r) => r === true, () => false);
   }
 

@@ -31,9 +31,10 @@ function run(events) {
 }
 
 test('supervisorOf reads the supervisor and the words after the first line, in the current and the old wording', () => {
-  assert.deepEqual(vm.supervisorOf(`${LINE}\nThe build is green.\nRun the tests.`), { sessionId: SUP, title: 'Fleet lead', body: 'The build is green.\nRun the tests.' });
-  assert.deepEqual(vm.supervisorOf(`  Sent by the steward (${SUP}) for the user:\r\nhi`), { sessionId: SUP, title: '', body: 'hi' });
-  assert.deepEqual(vm.supervisorOf(`Sent by the supervisor "Has "quotes" in it" (${SUP}) for the user:`), { sessionId: SUP, title: 'Has "quotes" in it', body: '' });
+  const claude = { sourceId: 'claude-code', sessionId: SUP, key: SUP };
+  assert.deepEqual(vm.supervisorOf(`${LINE}\nThe build is green.\nRun the tests.`), { ...claude, title: 'Fleet lead', body: 'The build is green.\nRun the tests.' });
+  assert.deepEqual(vm.supervisorOf(`  Sent by the steward (${SUP}) for the user:\r\nhi`), { ...claude, title: '', body: 'hi' });
+  assert.deepEqual(vm.supervisorOf(`Sent by the supervisor "Has "quotes" in it" (${SUP}) for the user:`), { ...claude, title: 'Has "quotes" in it', body: '' });
   assert.equal(vm.supervisorOf(`Hello\n${LINE}\nhi`), null, 'only a first line counts');
   assert.equal(vm.supervisorOf(`Sent by the supervisor "x" (${SUP}) for you:\nhi`), null);
   assert.equal(vm.supervisorOf('Sent by the supervisor "x" (../etc) for the user:\nhi'), null, 'the id must look like a session id');
@@ -49,7 +50,7 @@ test("a supervisor's message becomes a user item that names the supervisor and d
     { type: 'userMessage', text: 'Sent by me, not a supervisor' },
   ]);
   const users = s.items.filter((i) => i.kind === 'user');
-  assert.deepEqual(users[0].supervisor, { sessionId: SUP, title: 'Fleet lead' });
+  assert.deepEqual(users[0].supervisor, { sourceId: 'claude-code', sessionId: SUP, title: 'Fleet lead' });
   assert.equal(users[0].text, 'The build is green.');
   assert.equal(users[0].messageId, 'm1');
   assert.equal(users[1].supervisor, undefined);
@@ -62,14 +63,14 @@ test("a saved conversation's supervisor message is drawn the same way once the w
     { kind: 'message', at: 11, message: { role: 'assistant', content: [{ type: 'text', text: 'Running them.' }] } },
   ]);
   const user = s.items.find((i) => i.kind === 'user');
-  assert.deepEqual(user.supervisor, { sessionId: SUP, title: 'Fleet lead' });
+  assert.deepEqual(user.supervisor, { sourceId: 'claude-code', sessionId: SUP, title: 'Fleet lead' });
   assert.equal(user.text, 'Run the tests.');
 });
 
 test("a supervisor's message queued during a turn shows its words and supervisor, and leaves the queue when its userMessage comes", () => {
   let s = run([{ type: 'turnStart', turnId: 't1' }, { type: 'userMessage', text: 'go' }]);
   s = vm.reduce(s, { type: 'ui.queued', text: `${LINE}\nNext, the docs.` }, 9000);
-  assert.deepEqual(s.queued.map((q) => [q.text, q.supervisor]), [['Next, the docs.', { sessionId: SUP, title: 'Fleet lead' }]]);
+  assert.deepEqual(s.queued.map((q) => [q.text, q.supervisor]), [['Next, the docs.', { sourceId: 'claude-code', sessionId: SUP, title: 'Fleet lead' }]]);
   assert.deepEqual(vm.head(s).queued, s.queued);
   s = vm.reduce(s, { type: 'turnEnd', turnId: 't1', reason: 'endTurn' }, 9100);
   s = vm.reduce(s, { type: 'turnStart', turnId: 't2' }, 9200);
@@ -186,10 +187,15 @@ test("a click on the badge opens the supervisor's conversation, and an error say
   try {
     shown.panel.fromPage({ type: 'openSupervisor', sessionId: SUP, title: 'Fleet lead' });
     await settle(5);
-    assert.deepEqual(shown.opened, [[SUP, 'Fleet lead', 'ses_target0001']]);
+    assert.deepEqual(shown.opened, [[SUP, 'Fleet lead', 'ses_target0001', '']], 'a page of an older build names no agent');
+    shown.panel.fromPage({ type: 'openSupervisor', sourceId: 'opencode-plus', sessionId: 'ses_lead0001', title: 'Lead' });
+    shown.panel.fromPage({ type: 'openSupervisor', sourceId: '../x', sessionId: 'ses_lead0002', title: 'Lead' });
+    await settle(5);
+    assert.deepEqual(shown.opened.slice(1), [['ses_lead0001', 'Lead', 'ses_target0001', 'opencode-plus'], ['ses_lead0002', 'Lead', 'ses_target0001', '']],
+      "the supervisor's agent from its key, and none that is not a source id");
     shown.panel.fromPage({ type: 'openSupervisor', sessionId: '' });
     await settle(5);
-    assert.equal(shown.opened.length, 1);
+    assert.equal(shown.opened.length, 3);
   } finally { shown.chat.dispose(); }
   const lost = setup({ openResult: 'nowhere' });
   try {

@@ -71,6 +71,7 @@ const { createStewards } = require('./src/host/steward');
 const { createUnwatched } = require('./src/host/unwatched');
 const { createRetitles } = require('./src/host/retitle');
 const { createMessageChecks } = require('./src/host/messages');
+const { createSuperviseChecks } = require('./src/host/supervise');
 const { createTitleRecords, cleanTitle } = require('./src/host/title-record');
 const workplan = require('./src/workplan');
 const rewinding = require('./src/host/rewind');
@@ -255,6 +256,9 @@ function start(context, log, gate, channel) {
   /* The plugin's message_conversation calls, for Agent Plus's madeRequest(). */
   const messageChecks = createMessageChecks({ isOpen: (id) => !!manager && manager.has(id), log });
   subs.push(messageChecks);
+  /* The plugin's supervise_* calls of a conversation the user picked as a supervisor, for madeRequest() too. */
+  const superviseChecks = createSuperviseChecks({ isOpen: (id) => !!manager && manager.has(id), log });
+  subs.push(superviseChecks);
   const temps = temporary.createTemporary({ sourceId: ap.ID, log });
   subs.push(temps);
   const plainTitle = (title) => marks.withoutMarks(title);
@@ -284,6 +288,7 @@ function start(context, log, gate, channel) {
       replies.track(id, conv, events);
       retitles.track(id, conv, events);
       messageChecks.track(id, conv);
+      superviseChecks.track(id, conv);
       return conv;
     },
     isLooking: (id) => {
@@ -361,7 +366,7 @@ function start(context, log, gate, channel) {
   const supervisorsMoved = new Set();
   const supervisor = {
     badge: () => ({ mode: String(vscode.workspace.getConfiguration(brand.prefix).get('supervisorBadgeLanguage') || 'auto'), ui: vscode.env.language }),
-    open: (sessionId, title, from) => links.openSession(sessionId, { from }),
+    open: (sessionId, title, from, sourceId) => links.openSession(sessionId, { from, sourceId }),
     of: (id) => supervisorsOf(id),
     onDidChange: (fn) => { supervisorsMoved.add(fn); return { dispose: () => supervisorsMoved.delete(fn) }; },
   };
@@ -1104,10 +1109,11 @@ function start(context, log, gate, channel) {
       bypasses: () => runsUnasked(),
       draft: (id, text, deadline) => draftMessage(id, text, deadline),
     },
+    supervise: { madeRequest: (id, kind, text, details) => superviseChecks.madeRequest(id, kind, text, details) },
     log,
   });
   subs.push(link, manager.onDidChange(() => link.changed()), plan.onDidChangeNotice(() => link.noticeChanged()),
-    manager.onDidChange(() => messageChecks.forget(manager.ids())));
+    manager.onDidChange(() => messageChecks.forget(manager.ids())), manager.onDidChange(() => superviseChecks.forget(manager.ids())));
   const stewards = createStewards({
     dir: () => workplan.planDir(),
     ids: () => manager.ids(),

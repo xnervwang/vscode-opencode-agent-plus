@@ -48,7 +48,7 @@ const { createConnection, METHOD_NOT_FOUND, TIMED_OUT } = require('./client');
 const mapper = require('./mapper');
 const quietWrites = require('./quiet-writes');
 const times = require('./times');
-const messageLine = require('../shared/message-line');
+const { notTyped } = require('../notices');
 
 const PROTOCOL_VERSION = 1;
 const NEW_SESSION_TIMEOUT_MS = 60000;
@@ -845,7 +845,7 @@ function createOpenCode(opts = {}) {
       h.running = item;
       const turnId = `t${now().toString(36)}-${++turnSeq}`;
       const sentAt = now();
-      if (!messageLine.isMessage(item.text)) h.lastUserAt = sentAt;
+      if (!notTyped(item.text)) h.lastUserAt = sentAt;
       setStatus('working');
       emit(m.begin(turnId, item.text, sentAt, h.model || undefined, effortNow() || undefined, item.attachments));
       let p = null;
@@ -1181,7 +1181,7 @@ function createOpenCode(opts = {}) {
       /* Only the export has the times of the last message and reply, which the conversation lists show. */
       if (look) {
         for (const e of h.events) {
-          if (e.type === 'userMessage' && e.synthetic !== true && !messageLine.isMessage(e.text) && e.at > h.lastUserAt) h.lastUserAt = e.at;
+          if (e.type === 'userMessage' && e.synthetic !== true && !notTyped(e.text) && e.at > h.lastUserAt) h.lastUserAt = e.at;
           if (e.type === 'turnEnd' && e.reason !== 'aborted' && e.at > h.lastReplyAt) h.lastReplyAt = e.at;
         }
       }

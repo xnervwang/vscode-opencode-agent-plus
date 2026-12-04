@@ -30,8 +30,10 @@ const SIDE_SUFFIXES = Object.freeze(['.json', '.turn', '.nudged', '.settled', '.
    supervisor (src/host/steward.js), and its title records (src/host/title-record.js). */
 const OWN_SUFFIXES = Object.freeze(['.reply.json', '.steward.json', '.title.json', '.titling.json']);
 /* The plugin's record of the lead supervisor it last named to the conversation, as Claude Code Plus's steward.py keeps
-   its own: stewards-told/<session id>.json. */
+   its own: stewards-told/<session id>.json; and, for a conversation that supervises, of the supervisor skill it was
+   given: stewards-told/<session id>.supervisor.json. */
 const TOLD_DIR = 'stewards-told';
+const TOLD_SUFFIXES = Object.freeze(['.json', '.supervisor.json']);
 /* The handoffs to the steward, their results and their temporary files: <session id>.handoff-<key>.json and so on. */
 const HANDOFF = /^\.handoff-[0-9A-Za-z]{8,64}(\.result\.json|\.json|\.taken-\d+|\.\d+\.tmp|\.tmp)$/;
 
@@ -184,7 +186,7 @@ function removePlan(sessionId, dir = planDir()) {
   let handoffs = [];
   try { handoffs = fs.readdirSync(dir).filter((n) => n.startsWith(sessionId) && HANDOFF.test(n.slice(sessionId.length))).sort(); } catch (_) { /* no folder */ }
   const names = [...SIDE_SUFFIXES, ...OWN_SUFFIXES].map((s) => `${sessionId}${s}`)
-    .concat(handoffs, path.join('closed', `${sessionId}.json`), path.join(TOLD_DIR, `${sessionId}.json`));
+    .concat(handoffs, path.join('closed', `${sessionId}.json`), ...TOLD_SUFFIXES.map((s) => path.join(TOLD_DIR, `${sessionId}${s}`)));
   const removed = [];
   for (const name of names) {
     try { fs.unlinkSync(path.join(dir, name)); removed.push(name); } catch (_) { /* not there */ }

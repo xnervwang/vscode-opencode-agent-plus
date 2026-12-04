@@ -150,15 +150,18 @@ function createConversationLinks(deps) {
     },
     /*
      * A conversation known only by its id, such as the supervisor named on the first line of a supervisor's message;
-     * `from` is this extension's conversation the message went to. It belongs to the agent whose list it is found in.
+     * `from` is this extension's conversation the message went to, and `sourceId`, when given, the agent the line names
+     * it by. It belongs to the agent whose list it is found in, that agent's when given.
      * The lists are tried in order: the links' list; the supervisors that Agent Plus's stewardsOf() names for `from`;
      * Agent Plus's list of every conversation, waiting up to `waitMs` for it; this extension's own sessions. Resolves
      * as open() does.
      */
-    async openSession(sessionId, { from = '', waitMs = OPEN_WAIT_MS } = {}) {
+    async openSession(sessionId, { from = '', sourceId = '', waitMs = OPEN_WAIT_MS } = {}) {
       if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 200) return 'nowhere';
       const want = sessionId.toLowerCase();
-      const same = (c) => !!c && typeof c.sessionId === 'string' && c.sessionId.toLowerCase() === want && typeof c.sourceId === 'string' && !!c.sourceId;
+      const agent = typeof sourceId === 'string' ? sourceId : '';
+      const same = (c) => !!c && typeof c.sessionId === 'string' && c.sessionId.toLowerCase() === want && typeof c.sourceId === 'string' && !!c.sourceId
+        && (!agent || c.sourceId === agent);
       let hit = list.find(same) || null;
       if (!hit && core && from && Array.isArray(core.features) && core.features.includes('stewardList') && typeof core.stewardsOf === 'function') {
         try { const got = core.stewardsOf(SOURCE, from); hit = (Array.isArray(got) ? got : []).find(same) || null; } catch (e) { log(`conversation links: stewardsOf: ${(e && e.message) || e}`); }

@@ -26,7 +26,7 @@
  *               { itemId }, forkFrom { itemId }, info, setSound { on }, image { id, src }, background, stopWork { key },
  *               openConversation { sourceId, sessionId }, setPermissionMode { mode }, checkPaths { paths },
  *               openFile { path, line, col }, setFocusView { on }, prefilled { id, ok }, messageDrafted { id, ok, busy },
- *               openSupervisor { sessionId, title }.
+ *               openSupervisor { sourceId, sessionId, title }.
  *
  * With each message the page sends the editor's selection, or else the file open in the editor (the composer settings
  * say which), shown lit on the pill under the box; the pill's × leaves it out of this message, and a click on a selection
@@ -1107,6 +1107,7 @@
     const lang = supLang();
     const w = P.badgeWords(lang, sup.title);
     const s = entry.sup;
+    s.box.dataset.source = sup.sourceId || '';
     s.box.dataset.session = sup.sessionId;
     s.box.dataset.title = sup.title || '';
     s.box.lang = lang === 'zh' ? 'zh-CN' : 'en';
@@ -2662,7 +2663,7 @@
     const from = sup && sup.closest('.sup-from');
     if (from && from.dataset.session) {
       e.preventDefault();
-      api.postMessage({ type: 'openSupervisor', sessionId: from.dataset.session, title: from.dataset.title || '' });
+      api.postMessage({ type: 'openSupervisor', sourceId: from.dataset.source || '', sessionId: from.dataset.session, title: from.dataset.title || '' });
       return;
     }
     const file = target.closest('.file-link');

@@ -58,7 +58,7 @@
  *   foldLines  () => the opencodeAgentPlus.foldedMessageLines setting, how many lines of a long message of the user's or a
  *              supervisor's the page shows before it folds the rest; postFold() sends it to the page as 'fold' { lines }
  *              when the page loads and when the setting changes
- *   supervisor { badge(): { mode, ui }, open(sessionId, title, conversationId), of(conversationId), onDidChange(fn) }:
+ *   supervisor { badge(): { mode, ui }, open(sessionId, title, conversationId, sourceId), of(conversationId), onDidChange(fn) }:
  *              badge() gives the language setting of the badge on a supervisor's message (auto, chinese or english)
  *              and VS Code's display language, sent to the page as 'supervisorBadge' by postSupervisorBadge() when it
  *              loads and when the setting changes; open() opens the supervisor's conversation for 'openSupervisor'
@@ -998,8 +998,10 @@ ${hl}<script src="${media('kit.js')}"></script>
         const sessionId = String(msg.sessionId || '').slice(0, 200);
         if (!sessionId || !this.supervisor || typeof this.supervisor.open !== 'function') break;
         const title = String(msg.title || '').slice(0, 200);
+        /* The agent of the supervisor's key, which the first line names; '' for a page of an older build. */
+        const sourceId = /^[a-z0-9][a-z0-9-]{0,63}$/.test(String(msg.sourceId || '')) ? String(msg.sourceId) : '';
         const own = typeof this.conversation.id === 'string' ? this.conversation.id : '';
-        Promise.resolve().then(() => this.supervisor.open(sessionId, title, own)).then((r) => {
+        Promise.resolve().then(() => this.supervisor.open(sessionId, title, own, sourceId)).then((r) => {
           if (r === 'nowhere') this.showError(new Error(`The supervisor's conversation ${title ? `"${title}" ` : ''}(${sessionId}) was not found in any window Agent Plus reads.`));
         }, (err) => this.showError(err));
         break;
