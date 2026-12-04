@@ -56,7 +56,7 @@ OTHER_SOURCES = ("opencode-plus", "codex")
 NEW_IN_5 = ("codex",)
 LABELS = {"opencode-plus": "OpenCode Agent Plus", "codex": "Codex Plus"}
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-# A Claude Code session id as Claude Code's plan_agent.SESSION_ID matches it, whichever agent's plugin this runs in.
+# A Claude Code session id as Claude Code's plan_agent.SESSION_ID matches it.
 CLAUDE_ID = re.compile(r"^[0-9A-Fa-f][0-9A-Fa-f-]{7,}$")
 DATA_NAME = "agent-work-plan-claude-code-extras"
 WHY = ("first", "opened", "new", "migrated", "takeover", "panel", "dead", "dropped", "archived", "none", "handover")
@@ -102,8 +102,6 @@ def managed_id(x):
 
 
 def file_name(key):
-    """The name of the files kept for conversation or steward `key`: a bare id as it is, any other key with its colon
-    made "__" ("codex:abc" gives "codex__abc"); "" for what is not a key."""
     k = managed_id(key)
     return k.replace(":", "__") if k else ""
 

@@ -8,22 +8,21 @@ line"):
 
     Sent by the supervisor "<title>" (<key>) for the user:
 
-<key> is the supervisor's key: a Claude Code session id, a UUID in lower case, or "<source id>:<session id>" for
-another agent's conversation. Claude Code Plus puts the line before each message a supervisor passes on, and each
-agent reads it to tell such a message from one the user typed.
+<key> is a Claude Code session id, a UUID in lower case, or "<source id>:<session id>" for another agent's conversation.
+Claude Code Plus puts the line before each message a supervisor passes on, and each agent reads it to tell such a
+message from one the user typed.
 
-Earlier builds wrote "steward" for "supervisor", and a line with either word is read. Letters outside the title and the
-key match in any case, a UUID is read in lower case, and in "<source id>:<session id>" the source id must be in lower
-case while the session id keeps its case. "claude-code:<session id>" names a Claude Code conversation too and reads as
-its bare session id. Agent Plus's src/supervisor-line.js keeps the same rules, and the tests hold the two to one set of
-examples: characters are counted as code points, only A to Z change case, and no regular expression class for white
-space is used, since its members differ between Python and JavaScript.
+Earlier builds wrote "steward" for "supervisor"; parse_line() accepts either word. Letters outside the title and the key
+match in any case. In "<source id>:<session id>" only a lower-case source id counts, and the session id keeps its case.
+"claude-code:<session id>" names a Claude Code conversation too and reads as its bare session id. Agent Plus's
+src/supervisor-line.js keeps the same rules, and the tests check the two against one set of examples. Both count
+characters as code points, change the case of A to Z only, and use no regular expression class for white space, since
+its members differ between Python and JavaScript.
 """
 import re
 
 HEAD = "Sent by the supervisor "
 TAIL = " for the user:"
-# The words earlier builds and this one write after "Sent by the".
 WORDS = ("supervisor", "steward")
 MAX_TITLE = 200
 CLAUDE = "claude-code"
@@ -42,14 +41,10 @@ def _breaks(c):
 
 
 def _fold(s):
-    """`s` with A to Z in lower case and every other character as it is."""
     return "".join(chr(ord(c) + 32) if "A" <= c <= "Z" else c for c in s)
 
 
 def clean_title(title):
-    """`title` as the line carries it, by the rules of cleanTitle in src/message-line.js: marks taken out, control
-    characters and line breaks made spaces, '"' made "'", runs of spaces made one, the ends trimmed, cut to MAX_TITLE
-    code points."""
     s = MARKS.sub(" ", title if isinstance(title, str) else "")
     s = "".join(" " if _breaks(c) else "'" if c == '"' else c for c in s)
     s = re.sub(" {2,}", " ", s).strip(" ")
@@ -57,8 +52,6 @@ def clean_title(title):
 
 
 def key_of(key):
-    """`key` as the line names a supervisor: a UUID in lower case, "<source id>:<session id>" as it is, and "" for
-    anything else."""
     if not isinstance(key, str):
         return ""
     if UUID.match(key):
@@ -72,13 +65,12 @@ def key_of(key):
 
 
 def _parts(key):
-    """(source id, session id) of a key that key_of() gives."""
     return (key.split(":", 1)[0], key.split(":", 1)[1]) if ":" in key else (CLAUDE, key)
 
 
 def first_line(title, key):
-    """The line for a message from supervisor `key` titled `title`; the title is left out when it is empty once
-    cleaned or is the key itself. "" when `key` is not a key."""
+    """The line for a message from supervisor `key`, without `title` when the cleaned title is empty or is the key;
+    "" for an unusable key."""
     k = key_of(key)
     if not k:
         return ""
@@ -87,8 +79,8 @@ def first_line(title, key):
 
 
 def parse_line(line):
-    """{"key", "title", "sourceId", "sessionId"} when `line` is the whole first line, else None. White space (spaces and
-    tabs) at its end is let through, and then one carriage return."""
+    """{"key", "title", "sourceId", "sessionId"} when `line` is the whole first line, else None. Spaces and tabs at its
+    end, then one carriage return, are allowed."""
     if not isinstance(line, str):
         return None
     s = line[:-1] if line.endswith("\r") else line
@@ -119,7 +111,6 @@ def parse_line(line):
 
 
 def _first(text):
-    """The first line of `text` after the white space it starts with, and the rest after that line, or None."""
     if not isinstance(text, str):
         return None
     i = 0
@@ -131,14 +122,11 @@ def _first(text):
 
 
 def sender_of(text):
-    """parse_line() of the first line of `text` after the white space it starts with, or None."""
     got = _first(text)
     return parse_line(got[0]) if got else None
 
 
 def body_of(text):
-    """`text` after its first line when that line is a supervisor's first line ("" when nothing follows it), and `text`
-    itself when it is not."""
     if not isinstance(text, str):
         return ""
     got = _first(text)

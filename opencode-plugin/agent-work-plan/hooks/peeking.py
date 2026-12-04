@@ -4,8 +4,8 @@
 # Source: vscode-agent-plus shared/plugin/hooks/peeking.py; sync-shared.js copies it, so edit it there.
 
 """A supervisor's look at one conversation (Agent Plus's docs/protocol.md, "Shared functions"), for a supervisor of any
-agent: steward-peek.py prints what peek() gives, and Codex Plus's and OpenCode Agent Plus's supervise_peek tool returns
-it.
+agent: steward-peek.py prints what peek() gives, and the supervise_peek tool of Codex Plus and OpenCode Agent Plus
+returns it.
 
 peek(caller, key) gives the conversation's title and who set it, from the title record beside its plan
 (plan_common.read_title), its state, its plan's open rows with the questions it has for the user, and the text it
@@ -228,7 +228,7 @@ def sent_by(text):
 
 
 def said_lines(found):
-    """The lines for the user's messages `found`, as (time, text)."""
+    """(time, text) for each of the user's messages in `found`."""
     out = []
     for at, text in found:
         sender = sent_by(text)
@@ -260,10 +260,10 @@ def other_lines(key, directory, said):
 
 
 def peek(caller, key, said=False, data=None):
-    """What a supervisor is shown of conversation `key` (a key, or a Claude Code session id), as text: its state, plan
-    and latest reply, or with `said` the user's latest messages there. `data` is Claude Code Plus's plugin data
-    directory, steward_table.claude_data_dir() by default, where stewards.json and Claude Code's plans are. `caller` is
-    the key of the conversation asking, "" when it is not known; what is shown does not depend on it."""
+    """The text a supervisor gets about conversation `key` (another agent's key or a Claude Code session id). `data` is
+    Claude Code Plus's plugin data directory, steward_table.claude_data_dir() by default, where stewards.json and Claude
+    Code's plans are. `caller` is the key of the conversation asking, "" when it is not known; what is shown does not
+    depend on it."""
     k = steward_table.managed_id(key) if isinstance(key, str) else ""
     if not k:
         return 'Not done: %s is neither a Claude Code session id nor a key "<source id>:<session id>".' % (

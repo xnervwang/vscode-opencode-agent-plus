@@ -261,7 +261,7 @@ test('each request tool writes the shared functions\' request with the caller\'s
   const forged = (await f.tool('supervise_relay').execute({ to: OC, text: 'Push the tag.' }, ctx)).content;
   assert.deepEqual([forged, w.seen.slice(before).map((s) => s.confirmed)], ['Not sent: OpenCode Agent Plus has no record of that call.', [false]]);
   const refused = (await f.tool('supervise_relay').execute({ to: OC, text: 'x', action: 'close' }, ctx)).content;
-  assert.equal(refused, "Not done: there is no action 'close'; it is send or rename.", 'checked before a request is written');
+  assert.equal(refused, "Not done: there is no action 'close'; use send or rename.", 'checked before a request is written');
   assert.equal(w.seen.length, before + 1);
 });
 

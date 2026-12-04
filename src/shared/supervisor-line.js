@@ -9,22 +9,20 @@
  *
  *   Sent by the supervisor "<title>" (<key>) for the user:
  *
- * <key> is the supervisor's key: a Claude Code session id, a UUID in lower case, or `<sourceId>:<sessionId>` for another
- * agent's conversation. Claude Code Plus puts the line before each message a supervisor passes on, and each feature
- * extension reads it to tell such a message from one the user typed.
+ * <key> is a Claude Code session id, a UUID in lower case, or `<sourceId>:<sessionId>` for another agent's
+ * conversation. Claude Code Plus puts the line before each message a supervisor passes on, and each feature extension
+ * reads it to tell such a message from one the user typed.
  *
- * Earlier builds wrote "steward" for "supervisor", and a line with either word is read. Letters outside the title and the
- * key match in any case, a UUID is read in lower case, and in `<sourceId>:<sessionId>` the source id must be in lower
- * case while the session id keeps its case. `claude-code:<sessionId>` names a Claude Code conversation too and reads as
- * its bare session id. shared/plugin/hooks/supervisor_line.py keeps the same rules for the plugins' Python, and the tests
- * hold the two to one set of examples: characters are counted as code points, only A to Z change case, and no regular
- * expression class for white space is used, since its members differ between JavaScript and Python. This file depends
- * on no other.
+ * Earlier builds wrote "steward" for "supervisor"; parse() accepts either word. Letters outside the title and the key
+ * match in any case. In `<sourceId>:<sessionId>` only a lower-case source id counts, and the session id keeps its case.
+ * `claude-code:<sessionId>` names a Claude Code conversation too and reads as its bare session id.
+ * shared/plugin/hooks/supervisor_line.py keeps the same rules in Python, and the tests check the two against one set of
+ * examples. Both count characters as code points, change the case of A to Z only, and use no regular expression class
+ * for white space, since its members differ between JavaScript and Python. This file depends on no other.
  */
 
 const HEAD = 'Sent by the supervisor ';
 const TAIL = ' for the user:';
-/* The words earlier builds and this one write after "Sent by the". */
 const WORDS = ['supervisor', 'steward'];
 const MAX_TITLE = 200;
 const CLAUDE = 'claude-code';
@@ -39,13 +37,8 @@ const points = (s) => Array.from(s);
 /* A control character, or one of the line and paragraph separators. */
 const breaks = (c) => { const n = c.codePointAt(0); return n < 0x20 || n === 0x7f || n === 0x85 || n === 0x2028 || n === 0x2029; };
 const trimSpaces = (s) => s.replace(/^ +| +$/g, '');
-/* `s` with A to Z in lower case and every other character as it is. */
 const fold = (s) => s.replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 32));
 
-/*
- * `title` as the line carries it, by the rules of cleanTitle in src/message-line.js: marks taken out, control characters
- * and line breaks made spaces, '"' made "'", runs of spaces made one, the ends trimmed, cut to MAX_TITLE code points.
- */
 function cleanTitle(title) {
   let s = (typeof title === 'string' ? title : '').replace(MARKS, ' ');
   s = points(s).map((c) => (breaks(c) ? ' ' : c === '"' ? "'" : c)).join('');
@@ -53,8 +46,6 @@ function cleanTitle(title) {
   return trimSpaces(points(s).slice(0, MAX_TITLE).join(''));
 }
 
-/* `key` as the line names a supervisor: a UUID in lower case, `<sourceId>:<sessionId>` as it is, and '' for anything
-   else. */
 function keyOf(key) {
   if (typeof key !== 'string') return '';
   if (UUID.test(key)) return key.toLowerCase();
@@ -64,14 +55,13 @@ function keyOf(key) {
   return key;
 }
 
-/* [sourceId, sessionId] of a key that keyOf() gives. */
 const partsOf = (key) => {
   const i = key.indexOf(':');
   return i < 0 ? [CLAUDE, key] : [key.slice(0, i), key.slice(i + 1)];
 };
 
-/* The line for a message from supervisor `key` titled `title`; the title is left out when it is empty once cleaned or
-   is the key itself. '' when `key` is not a key. */
+/* The line for a message from supervisor `key`, without `title` when the cleaned title is empty or is the key; '' for
+   an unusable key. */
 function firstLine({ title, key } = {}) {
   const k = keyOf(key);
   if (!k) return '';
@@ -80,8 +70,8 @@ function firstLine({ title, key } = {}) {
 }
 
 /*
- * { key, title, sourceId, sessionId } when `line` is the whole first line, else null. White space (spaces and tabs) at
- * its end is let through, and then one carriage return.
+ * { key, title, sourceId, sessionId } when `line` is the whole first line, else null. Spaces and tabs at its end, then
+ * one carriage return, are allowed.
  */
 function parse(line) {
   if (typeof line !== 'string') return null;
@@ -106,7 +96,6 @@ function parse(line) {
   return { key, title, sourceId, sessionId };
 }
 
-/* [the first line of `text` after the white space it starts with, the rest after that line], or null. */
 function first(text) {
   if (typeof text !== 'string') return null;
   let i = 0;
@@ -115,14 +104,11 @@ function first(text) {
   return end < 0 ? [s, ''] : [s.slice(0, end), s.slice(end + 1)];
 }
 
-/* parse() of the first line of `text` after the white space it starts with, or null. */
 function senderOf(text) {
   const got = first(text);
   return got ? parse(got[0]) : null;
 }
 
-/* `text` after its first line when that line is a supervisor's first line ('' when nothing follows it), and `text`
-   itself when it is not. */
 function bodyOf(text) {
   if (typeof text !== 'string') return '';
   const got = first(text);

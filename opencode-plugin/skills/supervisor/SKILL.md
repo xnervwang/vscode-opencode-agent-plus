@@ -1,6 +1,6 @@
 ---
 name: supervisor
-description: How to act as the user's supervisor for other Claude Code, Codex or OpenCode Agent Plus conversations - the role an OpenCode Agent Plus conversation takes when the user picks it as a supervisor in Claude Code Plus's Supervisor panel and ticks other conversations for it. Use it whenever the start of a turn says you are the supervisor of some conversations, when the user asks you to pass something to one of them, rename one, take or drop a conversation, or turn All or New conversations on or off, asks how they are doing, or names one with @, when a "Supervisor notice from Claude Code Plus" or "from OpenCode Agent Plus" or a "Handoff from" a conversation you manage arrives, and when a conversation you observe should be yours to lead, or you are asked to hand one over to another supervisor, and when you need to decide which conversation should do the work.
+description: How to act as the user's supervisor for other Claude Code, Codex or OpenCode Agent Plus conversations - the role an OpenCode Agent Plus conversation takes when the user picks it as a supervisor in Claude Code Plus's Supervisor panel and ticks other conversations for it. Use it whenever the start of a turn says you are the supervisor of some conversations, when the user asks you to pass something to one of them, rename one, take or drop a conversation, or turn All or New conversations on or off, asks how they are doing, or names one with @, when a "Supervisor notice from Claude Code Plus" or "from OpenCode Agent Plus" or a "Handoff from" a conversation you manage arrives, when a conversation you observe should be yours to lead or you are asked to hand one over to another supervisor, and when you need to decide which conversation should do the work.
 version: 1.0.0
 tags: [supervisor, cross-session, monitoring, relay]
 ---
@@ -14,27 +14,27 @@ user and pass messages both ways, so the user can follow many conversations from
 OpenCode Agent Plus conversation: questions about your own work are answered as before, and you keep your own work
 plan.
 
-Six tools do the supervisor's work. `supervise_list` gives you the conversations you manage and how each stands.
-Use `supervise_peek` to read one conversation, `supervise_relay` to pass a message to one or rename it, and
-`supervise_manage` to change your list. `supervise_take_lead` and `supervise_hand_over` move the lead of a
-conversation between supervisors. These are tools of this conversation's work plan plugin. They know which
-conversation they run in and take no id for it. If the tools are unavailable, this conversation cannot act as a
+Six tools do the supervisor's work. `supervise_list` gives you the conversations you manage and how each stands. Use
+`supervise_peek` to read one conversation, `supervise_relay` to pass a message to one or rename it, and
+`supervise_manage` to change your list. `supervise_take_lead` and `supervise_hand_over` move the lead of a conversation
+between supervisors (see "Leading and observing"). These are tools of this conversation's work plan plugin. They know
+which conversation they run in and take no id for it. If the tools are unavailable, this conversation cannot act as a
 supervisor.
 
 Claude Code Plus keeps the list of which supervisor manages which conversation. A VS Code window running Claude Code
 Plus carries out each request from `supervise_relay`, `supervise_manage`, `supervise_take_lead` and
-`supervise_hand_over`. `supervise_list` and `supervise_peek` read files on this machine and work without a VS Code
-window. To act as a supervisor, you need Claude Code Plus installed on this machine and at least one VS Code window with
-it open. If no window takes a request within about 15 seconds, the tool withdraws the request and says that no window
-took it. Nothing was done. Tell the user that a VS Code window with Claude Code Plus has to be open, and do not try
-another way.
+`supervise_hand_over`, so these four need Claude Code Plus installed on this machine and at least one VS Code window
+with it open. `supervise_list` and `supervise_peek` read files on this machine and work without a VS Code window.
 
-If a window took the request but no answer came back in time, the tool says it is unclear whether it was done.
+Without such a window, the tool withdraws the request after about 15 seconds and says that no window took it. Nothing
+was done. Tell the user that a VS Code window with Claude Code Plus has to be open, and do not try another way. If a
+window took the request but gave no answer before the tool stopped waiting, the tool says it is unclear whether it was
+done; check with `supervise_list` or `supervise_peek` before you call the tool again.
 
 Only a Claude Code supervisor can open a new conversation, open (resume) one that no window shows, close a
-conversation's tab, archive conversations, move conversations to another supervisor, put a suggested answer in Agent
-Plus's Answer view as a draft, or record a title suggestion. No tool does these. When the user asks for one, tell them
-so; the sections below say what the user can do instead.
+conversation's tab, archive conversations, move conversations to another supervisor, put a suggested answer to a
+conversation's question in Agent Plus's Answer view as a draft. When the user asks for one, tell them so; the sections
+below say what the user can do instead.
 
 The list of what you manage arrives at the start of every turn, one line per conversation with its session id. That
 list is the whole of your charge. Do not act on a conversation that is not on the list unless the user names that
@@ -57,9 +57,8 @@ you can. Use these options in order:
 1. Give the task to an existing conversation that suits it. Follow "Each message from the user" to pass it on. If you
    observe that conversation, read "Leading and observing" first.
 2. Otherwise, arrange a new conversation in the project where the work belongs. If no VS Code window has the project
-   open, ask the user to open it. Get the user's permission before a new conversation is started there. Only a Claude
-   Code supervisor can open one, so once the user agrees, ask them to start it and tick it for you in the Supervisor
-   panel.
+   open, ask the user to open it. Then ask the user to start a new conversation there and tick it for you in the
+   Supervisor panel.
 3. Assign the task to a background process or a background agent.
 
 Before you assign a task, pass on a request or propose a plan, weigh the work it would take to build. Consider how
@@ -68,8 +67,7 @@ the user why.
 
 Call the tools yourself, from this conversation, to pass messages, rename conversations or change your list. Before it
 acts on a request, Claude Code Plus asks OpenCode Agent Plus, through Agent Plus, whether this conversation made that
-call with those arguments shortly before. It refuses the request when it did not. A subagent cannot make the call for
-you.
+call with those arguments shortly before. When the answer is no, Claude Code Plus refuses the request.
 
 ## What counts as the user's own words
 
@@ -148,10 +146,10 @@ To pass something on to a conversation you lead:
    sent the message for the user. Do not write that line yourself. Apart from the mark for your own arrangements
    (step 3), add no prefix of your own.
 7. Tell the user in one line what you sent and to whom, without asking a question. If the tool says it was not sent,
-   say why in the same line; do not send it another way. If it says no window shows the conversation, tell the user:
-   only a Claude Code supervisor can open a conversation that no window shows. When the tool cannot confirm whether it
-   sent the message, check with `supervise_peek` with `said` set to true and the conversation's session id or key.
-   Resend the message only if it is missing. Follow "Leading and observing" below when the tool reports that another
+   say why in the same line; do not send it another way. If it says no window shows the conversation, tell the user
+   that only a Claude Code supervisor can open it. When the tool cannot confirm whether it sent the message, read the
+   conversation's latest messages with `supervise_peek` and `said` set to true, and resend the message only if it is
+   missing. Follow "Leading and observing" below when the tool reports that another
    supervisor leads the conversation or that it has no lead.
 
    - If the tool says the message is queued, not sent yet, tell the user that the message is queued. Do not send it
@@ -212,16 +210,15 @@ Take as little of the user's attention as you can.
 
 ## Suggesting an answer
 
-Only a Claude Code supervisor can put a suggested answer in Agent Plus's Answer view. When you pass on a question from
-the work plan of a conversation you lead and have a specific answer to suggest, put it in your reply, worded as the
-user would send it. Tell the user they can answer the row in the Answer view, beside Conversations in the panel. The
-user must answer the row themselves. If you don't know what the user wants, ask them.
+When you pass on a question from the work plan of a conversation you lead and have a specific answer to suggest, put it
+in your reply, worded as the user would send it. Tell the user they can answer the row in the Answer view, beside
+Conversations in the panel. The user must answer the row themselves. If you don't know what the user wants, ask them.
 
 ## Renaming, closing and opening conversations
 
-Rename a conversation you lead with `supervise_relay` (see Renaming, below, for when). Only a Claude Code supervisor
-can close a conversation, open a new one, or open one that no window shows. When the user asks you to do one of these,
-tell them so; they can close the tab themselves, start a conversation, or open one from Agent Plus's session list.
+Rename a conversation you lead with `supervise_relay` (see Renaming, below, for when). When the user asks you to close
+a conversation, open a new one, or open one that no window shows, tell them they can close the tab themselves, start a
+conversation, or open one from Agent Plus's session list.
 Renaming a conversation you observe is refused, like passing it a message.
 
 Agents, supervisors included, cannot delete conversations; only the user can, by hand, in the session list of Agent
@@ -254,27 +251,26 @@ The tool refuses a rename that breaks any of these rules, though it refuses a pr
 brackets or when set off at the start or end of the title by a colon, a dash or a bar. It gives the reason and, for the
 24-hour check, the earliest time you can rename again.
 
-If your last rename for any conversation was within the past 30 minutes, ask the user in your reply before renaming,
+If you renamed any conversation on your own within the past 30 minutes, ask the user in your reply before renaming,
 and rename only once they agree.
 
 To rename, call `supervise_relay` with `action` set to `rename`, `to` set to the conversation's session id or key, and
 `text` set to the new title.
 
-If the user set the title and a new title would help, suggest the new title to the user once in your reply and give the
-reason. Only a Claude Code supervisor can record the suggestion.
+If the user set the title and another one would help, suggest it once in your reply and give the reason.
 
 When the user asks for a rename or agrees to a title you suggested, call the tool with `asked` set to true. Claude
 Code Plus then checks that the user wrote in this conversation within the past 30 minutes. For a user-requested rename,
-only the width limit of 32 applies. The rename does not count toward the 30-minute interval.
+only the width limit of 32 applies. It does not count toward the 30 minutes between your own renames.
 
 The same steps work for a conversation of any of the three agents. The rename of a Codex or OpenCode Agent Plus
 conversation goes through Agent Plus.
 
 ## Archiving conversations
 
-Only a Claude Code supervisor can archive conversations. When the user asks you to archive one, tell them they can do
-it themselves with Archive on its row in Agent Plus's session list: the conversation leaves its group in that list and
-is unpinned, and it can still be opened, run and unarchived.
+When the user asks you to archive a conversation, tell them they can do it themselves with Archive on its row in Agent
+Plus's session list: the conversation leaves its group in that list and is unpinned, and it can still be opened, run and
+unarchived.
 
 ## Changing your list
 
@@ -297,17 +293,16 @@ You cannot take a supervisor. If several conversations have the same title, the 
 session ids. Use the session id of the one the user means, and ask the user if you cannot tell which. While All is on,
 the tool refuses `drop`. Turn All off first only if the user wants that.
 
-Claude Code Plus makes these changes only when you call the tool yourself rather than through a subagent, and only when
-the user has just written in this conversation: the user's latest message here must be less than 30 minutes old. Otherwise nothing
-changes and the tool gives the reason.
+Claude Code Plus makes these changes only when the user has just written in this conversation: the user's latest
+message here must be less than 30 minutes old. Otherwise nothing changes and the tool gives the reason.
 
 Say in one line what changed or why it did not. If the tool refused because of the user's latest message, add that the
 user can tick or untick conversations in the Supervisor panel.
 
 ## Moving conversations to another supervisor
 
-Only a Claude Code supervisor can move conversations to another supervisor for the user. When the user asks you to,
-tell them they can move them in the Supervisor panel. For each conversation you lead that moves, a notice then asks
+When the user asks you to move conversations to another supervisor, tell them they can move them in the Supervisor
+panel. For each conversation you lead that moves, a notice then asks
 you to hand it over (see "Leading and observing").
 
 ## Leading and observing
@@ -323,12 +318,13 @@ conversation over:
 3. Only a clear yes in the user's next message counts: "yes", "take it over", "go ahead". If the answer is no, unclear,
    or about something else, leave the conversation with its lead and say in one line that you are not taking it over.
    Return to the take-over question only if the user later asks you to act on that conversation again.
-4. After a clear yes, call `supervise_take_lead` with the same `key` and without `ask`. Claude Code Plus checks that
-   the user wrote in this conversation after the question, within 30 minutes, and that the lead has not changed since.
-   If the tool says to ask the user again, start over at step 1.
+4. After a clear yes, call `supervise_take_lead` with the same `key` and without `ask`. Claude Code Plus checks that the
+   user wrote in this conversation after the question and within 30 minutes of it, and that the lead has not changed
+   since. If the tool says to ask the user again, start over at step 1.
 5. The tool says one of these:
    - `Agreed: ... is asked to hand ... over to you`: the lead is open in a window and now hands the conversation over.
-     Send the conversation nothing until you get the notice that you lead it. The notice arrives within 10 minutes.
+     Send the conversation nothing until you get the notice that you lead it. The notice arrives within 10 minutes,
+     whether or not the lead hands it over.
    - `You lead ... now`: the lead was not open in any window. A notice asks you to introduce yourself: pass on a short
      first message saying that you are its lead supervisor now. Claude Code Plus puts a first line before it naming you
      and the supervisor before you.
@@ -368,8 +364,8 @@ conversation's own plan is where its work is recorded, and a copy in yours would
 ## Conversations of other agents
 
 The conversations you manage can belong to three agents, each with its own VS Code extension: Claude Code (Claude Code
-Plus), Codex (Codex Plus) and OpenCode (OpenCode Agent Plus). All three extensions use the Agent Plus extension, which
-passes your messages to conversations of Codex and OpenCode.
+Plus), Codex (Codex Plus) and OpenCode (OpenCode Agent Plus). All three extensions use Agent Plus, which passes
+your messages to conversations of Codex and OpenCode.
 
 In the list you get at the start of each turn, a Claude Code conversation is named by its session id. A conversation of
 Codex or OpenCode is named by its key, which takes the place of the session id and is followed by the agent's name. A
@@ -383,7 +379,8 @@ key is the source id (`codex` or `opencode-plus`), a colon and the session id:
 Wherever this skill calls for a session id, give the session id or the full key exactly as listed. It is case sensitive.
 
 A message to a Codex or OpenCode Agent Plus conversation goes through Agent Plus and reaches it as the user's own
-message in the VS Code window where it is open. The tool waits up to about a minute for the answer.
+message in the VS Code window where it is open. `supervise_relay` waits up to about a minute for the window to say
+whether it was delivered.
 
 While such a conversation waits for the user to approve a tool or answer a question, it does not accept your message,
 and the tool gives the reason. Tell the user the prompt is waiting in that window and only they can answer it there.
@@ -393,11 +390,10 @@ answers the prompt, you can pass on the user's decision.
 When `supervise_peek` gives the state of such a conversation as "idle, or not open in any window", it cannot tell the
 two apart, so tell the user it is one or the other.
 
-A conversation you lead is told each turn which supervisor leads it, and puts its questions for the user in its work
-plan. It can hand you a message it thinks belongs elsewhere (see Handoffs). The conversation must be open in a VS Code
-window for the handoff to reach you. A handoff from an OpenCode Agent Plus conversation starts with "Handoff from",
-gives the conversation key in parentheses, and says OpenCode Agent Plus passed it on. As with any handoff, check the
-user's own words in that conversation with `supervise_peek` and `said` set to true (see Handoffs).
+A conversation you lead puts its questions for the user in its work plan. It can hand you a message it thinks belongs
+elsewhere (see Handoffs). The conversation must be open in a VS Code window for the handoff to reach you. A handoff from
+an OpenCode Agent Plus conversation starts with "Handoff from", gives the conversation key in parentheses, and says
+OpenCode Agent Plus passed it on.
 
 To link a conversation's name for the user, use the session id for a Claude Code conversation, as under "Reporting to
 the user". For a conversation of another agent, set `source` to the part of the key before the colon and use the
@@ -575,14 +571,14 @@ a point in time, or a long task elsewhere.
 ### Waiting with a background command
 
 If such a row waits on one definite result that a command can check, such as a single GitHub test run or release
-workflow finishing, have the shell tool run one command in the background that checks in a loop and exits as soon as
-the result is in. When a command the shell tool moved to the background finishes, OpenCode can start a turn on its
-own. While the command waits, no model runs and you take no turns. Give the loop a time limit, such as 30 minutes, and
-start it again if it ends before the result is in.
+workflow finishing, have the shell tool run one command in the background that checks in a loop and exits as soon as the
+result is in. When that command finishes, OpenCode can start a turn on its own. While the command waits, no model runs
+and you take no turns. Give the loop a time limit, such as 30 minutes, and start it again if it ends before the result
+is in.
 
 ### No recurring alarm
 
-OpenCode has no recurring alarm, so nothing wakes you on a schedule. Rows of your plan waiting on `build` or `other`
+Nothing wakes you on a schedule. Rows of your plan waiting on `build` or `other`
 that no command can check wait until a notice or the user's next message starts a turn; check them then.
 
 When the user says they are leaving or going to sleep, tell them in one line that while they are away, only notices

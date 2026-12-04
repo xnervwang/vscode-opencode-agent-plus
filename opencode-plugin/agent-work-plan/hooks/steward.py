@@ -12,12 +12,11 @@ state of each; for a managed conversation, name its lead, the one steward that a
 
 Claude Code runs it as a hook: it takes the conversation's session id from the hook's input and prints the hook's
 output. Codex Plus and OpenCode Agent Plus run it with --key, the key of their conversation ("codex:<thread>",
-"opencode-plus:<session id>"; a Claude Code session id works too), and it prints the text alone, or nothing, for them
-to add to the turn. The table is then read from Claude Code Plus's plugin data directory (steward_table.claude_data_dir())
+"opencode-plus:<session id>"; a Claude Code session id works too), and it prints the text alone, or nothing, for them to
+add to the turn. The table is then read from Claude Code Plus's plugin data directory (steward_table.claude_data_dir())
 and the directory given is that agent's own, where its plans and their compaction marks are. The words that name what a
-supervisor runs name steward-relay.py for a Claude Code conversation and the supervise_* tools for another agent's.
-With --list it gives the whole list whatever the last turn saw, and records nothing, so that a tool listing the
-conversations on request leaves the next turn's account of what changed as it was.
+supervisor runs name steward-relay.py for a Claude Code conversation and the supervise_* tools for another agent's
+conversation. With --list it gives the whole list whatever the last turn saw and records nothing.
 
 Claude Code Plus's Supervisor panel keeps who manages whom in stewards.json in this plugin's data directory
 (src/stewards.js in the extension).
@@ -43,12 +42,12 @@ Both forms start with lead(), which also gives RELAYED: a message the lead passe
 steward in another agent, with supervise_relay) is the user's own in that conversation.
 
 A managed conversation is told about its lead (watched()); the stewards that observe it are not mentioned. The whole
-note comes on its first turn, after its lead or the lead's term changed, and after each compaction; any other turn
-gets the one line of still_led(). A hand-off (steward-relay.py --handoff) is offered only to a Claude Code conversation
-led by a Claude Code steward; any other is told to say where a message seems to belong. What it was last told is kept
-in TOLD_DIR/<file name>.json in the plugin's data directory, replaced with an atomic rename. It holds the lead and its title (the line about a change of lead names that
-title as the one before), the lead's term, the note under "tell" in stewards.json last shown, and the compaction it
-followed.
+note comes on its first turn, after its lead or the lead's term changed, and after each compaction; any other turn gets
+the one line of still_led(). A hand-off (steward-relay.py --handoff) is offered only to a Claude Code conversation led
+by a Claude Code steward; other conversations are told to say where a message seems to belong. What it was last told is
+kept in TOLD_DIR/<file name>.json in the plugin's data directory, replaced with an atomic rename. It holds the lead and
+its title (the line about a change of lead names that title as the one before), the lead's term, the note under "tell"
+in stewards.json last shown, and the compaction it followed.
 
 A running steward keeps following the steward skill it loaded, even after an update of Claude Code Plus brings a new
 one. The seen file keeps a short hash of the skill the steward was last told about. When the hash differs, or the seen
@@ -188,7 +187,7 @@ def managed_by(table, sid):
 
 def lead_open(directory, lead):
     """Whether a VS Code window shows steward `lead` now: by Claude Code Plus's window entries for a Claude Code
-    conversation, by Agent Plus's attention files for another agent's."""
+    conversation, by Agent Plus's attention files for another agent's conversation."""
     if steward_table.is_other(lead):
         return agent_states.shown(lead)
     return steward_table.shown(steward_table.open_windows(directory), lead)
@@ -199,8 +198,7 @@ def handoff_command():
 
 
 def watched(lead, table, open_now=True, sid=""):
-    """The whole note for managed conversation `sid` about its lead. A hand-off goes from a Claude Code conversation to
-    a Claude Code lead only; any other conversation is told to say where a message seems to belong."""
+    """The whole note for managed conversation `sid` about its lead."""
     here = not steward_table.is_other(sid)
     where = ("run %s with a here-document holding the user's words, where it should go (a session id, or a folder for a "
              "new conversation) and why; it goes to your lead supervisor. Say in one sentence what it answered."
@@ -370,9 +368,8 @@ def block(ids, names, now, seen, lines, roles=None, was=None, table=None, elsewh
 
 
 def compacted_mark(directory, sid, table, own=None):
-    """When conversation `sid` was last compacted, from the mark resume-work-plan.py leaves beside its plan: in
-    `directory` for a Claude Code conversation, in `own` (this agent's plan directory) for one of this agent, and beside
-    the plan the table recorded for any other; "" when there is none."""
+    """When conversation `sid` was last compacted, from the mark resume-work-plan.py leaves beside its plan; "" when
+    there is none."""
     if not steward_table.is_other(sid):
         plan = os.path.join(directory, sid + ".json")
     elif own and steward_table.parse(sid)[0] == A.SOURCE_ID:
@@ -389,8 +386,7 @@ def compacted_mark(directory, sid, table, own=None):
 
 
 def turn_text(sid, directory, own=None, record=True):
-    """What this turn of conversation `sid` (a key) is told, or "". `directory` holds the supervisors' table. Without
-    `record`, the whole list as it is now, with nothing about the previous turn and nothing written."""
+    """`directory` holds the supervisors' table."""
     table = steward_table.read(directory)
     elsewhere = steward_table.is_other(sid)
     ids, names, paths = managed_by(table, sid)
@@ -438,8 +434,8 @@ def turn_text(sid, directory, own=None, record=True):
 
 
 def own_dir(args):
-    """This agent's plan directory for --key: the absolute directory given, else the one its environment names, else
-    plan_agent.FALLBACK, as plan_common.data_dir() finds it for a hook."""
+    """This agent's plan directory for --key: an absolute directory given, then the one its environment names, then
+    plan_agent.FALLBACK."""
     for value in [a for a in args if os.path.isabs(a)][:1] + [os.environ.get(name, "") for name in A.DATA_ENV]:
         if value and "$" not in value and os.path.isabs(value):
             return value

@@ -47,7 +47,7 @@ def _detail(r):
 
 
 def _items(now=None, directory=None):
-    """(key, item) for each item of another agent's conversation in a live window's attention file."""
+    """(key, item) for each of another agent's conversations listed in a live window's attention file."""
     now = time.time() * 1000 if now is None else now
     directory = directory or os.path.join(shared_home(), ATTENTION_DIR)
     try:
@@ -76,7 +76,6 @@ def _items(now=None, directory=None):
 
 
 def shown(key, now=None, directory=None):
-    """Whether a live window says it shows another agent's conversation `key` (its item is marked `here`)."""
     return any(k == key and raw.get("here") is True for k, raw in _items(now, directory))
 
 

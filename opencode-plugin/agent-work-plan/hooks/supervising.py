@@ -4,7 +4,7 @@
 # Source: vscode-agent-plus shared/plugin/hooks/supervising.py; sync-shared.js copies it, so edit it there.
 
 """A supervisor's requests for the conversations it looks after (Agent Plus's docs/protocol.md, "Supervisors in any
-agent"), for a supervisor of any agent: pass the user's words on to a conversation or rename it (request_relay), change
+agent"): pass the user's words on to a conversation or rename it (request_relay), change
 the supervisor's own list (request_manage), take a conversation over (request_take_lead) and hand one over
 (request_hand_over). steward-relay.py runs them for a Claude Code supervisor, with "command" as `via`; Codex Plus's MCP
 tools and OpenCode Agent Plus's plugin tools call them with "tool" and the caller's key, "codex:<thread>" or
@@ -12,22 +12,21 @@ tools and OpenCode Agent Plus's plugin tools call them with "tool" and the calle
 
 Each writes one request, <id>.v4.json in the relay folder of Claude Code Plus's plugin data directory
 (steward_table.claude_data_dir()), which a Claude Code Plus window takes by renaming it and answers with
-<id>.result.json. The request has the fields steward-relay.py has always written, and three more: `caller`, the caller's
-key, the same as `steward`; `via`; and `call`, the parameters as the tool or the command got them, defaults filled in,
+<id>.result.json. The request has the fields steward-relay.py writes, plus three: `caller`, the caller's key, the
+same as `steward`; `via`; and `call`, the tool's or the command's parameters with their defaults filled in,
 which the window passes to Agent Plus's confirmRequest() for a caller that is not a Claude Code conversation.
 
-Before it writes a request, a function makes the checks steward-relay.py has always made: a conversation another
-supervisor leads, a title the rules refuse, a take-over the user was not asked about, a hand-over by anyone but the
-lead handing the conversation over. A check that fails gives "refused" and writes nothing. Each result is a dict with
-"outcome" and "reason": the window's answer as the window wrote it, or one of "refused", "already" (nothing to do:
-this supervisor already leads the conversation, or it is being handed over to it), "untaken" (no window took the
-request within `wait` seconds, which withdraws it), "unclear" (a window took it and gave no answer within
-`claimed_wait` seconds of taking it) and "failed" (the request could not be written). "local" holds what describe()
-needs to say it: the kind, the action, the conversation's key and name, `via`, the check that refused ("check") and
-any note to give first ("notes").
+Before it writes a request, a function makes the same checks as steward-relay.py: a conversation another supervisor
+leads, a title the rules refuse, a take-over the user was not asked about, a hand-over by anyone but the lead handing
+the conversation over. A check that fails gives "refused" and writes nothing. Each result is a dict with "outcome" and
+"reason": the window's answer unchanged, or one of "refused", "already" (nothing to do: this supervisor already leads
+the conversation, or the conversation is being handed over to this supervisor), "untaken" (no window took the request
+within `wait` seconds, which withdraws it), "unclear" (a window took it and gave no answer within `claimed_wait` seconds
+of taking it) and "failed" (the request could not be written). "local" holds what describe() needs to say it: the kind,
+the action, the conversation's key and name, `via`, the check that refused ("check") and any note to give first
+("notes").
 
-describe(result, kind) says the result in the words steward-relay.py prints. Where they name a command, a result for a
-tool names the supervise_* tool instead. succeeded(result, kind) is whether steward-relay.py exits 0 for it.
+succeeded(result, kind) is true when steward-relay.py would exit 0 for that result.
 
 The table is read here (steward_table.py) only to make those checks; the window reads it again before it acts.
 """
@@ -74,17 +73,16 @@ SOON = ("Your last rename or title suggestion was %s ago. Within 30 minutes of o
 # Added to a refusal while the user's title stands.
 SUGGEST_FIRST = (" Record it first with steward-relay.py --suggest-title %s, the title on the first line and the reason "
                  "after it. Once the user agrees, rename with --rename %s --said-at <the time of their message>.")
-SUGGEST_FIRST_TOOL = (" Suggest the title to the user in your reply instead. Once they agree, rename it with "
-                      "supervise_relay, action rename and asked true.")
+SUGGEST_FIRST_TOOL = " Once the user agrees, rename it with supervise_relay, action rename and asked true."
 # A window of an older build shows the conversation but leaves a <id>.v4.json request alone.
 OLD_BUILD = (' The VS Code window "%s" shows it but took no request; it may run an older build of Claude Code Plus, which does '
              "not take requests from this one. Ask the user to reload that window.")
 UNTAKEN_SHOWING = "no VS Code window that shows that conversation took the request."
 UNTAKEN_RESUME = " If no window has it open, --resume opens it."
 UNTAKEN_SUPERVISOR = "no VS Code window showing this supervisor conversation took the request."
-# A supervisor that is not a Claude Code conversation (docs/protocol.md, "Codex and OpenCode supervisors").
+# For a Codex or OpenCode supervisor (docs/protocol.md, "Codex and OpenCode supervisors").
 UNTAKEN_ELSEWHERE = ("no VS Code window took the request within %s. A supervisor outside Claude Code acts "
-                     "through Claude Code Plus, so it needs Claude Code Plus installed on this machine and open in a "
+                     "through Claude Code Plus, so it needs that extension installed on this machine and open in a "
                      "VS Code window.")
 UNCLEAR = "a window took the request but gave no answer in time."
 UNCLEAR_TOOL = "a VS Code window took the request but gave no answer within %s."
@@ -97,7 +95,6 @@ def shows(w, sid):
 
 
 def title(table, key):
-    """How the reasons name conversation `key`: the title the table records, else the key."""
     return steward_table.title_of(table, key) or key
 
 
@@ -117,8 +114,7 @@ def _tool(via):
 
 
 def _ask_how(key, via):
-    """How the caller takes `key` over: asks the user, by the command or the tool."""
-    return ("call supervise_take_lead with key %s and ask true, and ask the user" % key if _tool(via)
+    return ("call supervise_take_lead with key %s and ask true" % key if _tool(via)
             else "run steward-relay.py --take-lead %s --ask and ask the user" % key)
 
 
@@ -169,8 +165,8 @@ def hand_over_check(table, me, key, via="command"):
     lead = steward_table.lead_of(table, key)
     if not e.get("pending") or not lead or lead == me:
         return ""
-    return "Only %s, the lead handing \"%s\" over, can %s." % (steward_table.name_of(table, lead), title(table, key),
-                                                              "hand it over" if _tool(via) else "run --hand-over")
+    how = "call supervise_hand_over for it" if _tool(via) else "run --hand-over"
+    return "Only %s, the lead handing \"%s\" over, can %s." % (steward_table.name_of(table, lead), title(table, key), how)
 
 
 def plan_of(data, table, key):
@@ -183,7 +179,7 @@ def plan_of(data, table, key):
 
 def titling_plan(data, caller):
     """Where supervisor `caller`'s titling record is kept: beside a plan named after it in `data`, through file_name()
-    for a supervisor that is not a Claude Code conversation."""
+    for another agent's supervisor."""
     return os.path.join(data, steward_table.file_name(caller) + ".json")
 
 
@@ -250,7 +246,7 @@ def old_build(data, sid):
 
 
 def _answer(path):
-    """The window's answer at `path`, removed once read; None while there is none or it is half written."""
+    """The window's answer at `path`, removed once read; None until a whole answer is there."""
     try:
         with open(path, encoding="utf-8") as fh:
             got = json.load(fh)
@@ -267,9 +263,8 @@ def _answer(path):
 
 
 def wait_for(request_file, result_file, wait, claimed_wait):
-    """(the window's answer, "answered"), or (None, "untaken") once `wait` seconds pass with the request still there,
-    which deletes it, or (None, "unclear") `claimed_wait` seconds after a window took it with no answer. A window that
-    closes before it starts on a request puts it back under its name; one still there at the end is withdrawn too."""
+    """A window that closes before it starts on a request puts it back under its name; one still there at the end is
+    withdrawn too."""
     end_at = time.time() + wait
     taken_at = None
     while True:
@@ -309,9 +304,8 @@ def _refused(local, check, reason):
 
 
 def _send(data, request, local, me, wait, claimed_wait, showing=""):
-    """Writes `request` and waits for its answer: the window's answer with "local", or a result of our own. `showing` is
-    the conversation whose window should take it, for a Claude Code caller's reason when none did; "" when it is the
-    window that shows the caller."""
+    """Writes `request` and waits; returns the window's answer with "local", or a result of our own. `showing` is
+    the conversation whose window should take it, or "" for the window that shows the caller."""
     directory = os.path.join(data, RELAY_DIR)
     local["id"] = request["id"]
     try:
@@ -352,7 +346,7 @@ def _request(action, key, text, me, via, call, **more):
 
 
 def _target(local, to, table=None):
-    """The conversation's key from `to` as given, put in `local` with its name; "" when it is not a key."""
+    """The conversation's key parsed from `to`, recorded in `local` with its name; "" when it is not a key."""
     key = steward_table.managed_id(to.strip()) if isinstance(to, str) else ""
     local["key"] = key
     local["name"] = (title(table, key) if table is not None else key) if key else ""
@@ -365,7 +359,7 @@ def _not_a_key(local, to):
 
 
 def _no_caller(local, caller):
-    return _refused(local, "caller", "%s is not a conversation's key, so the supervisor asking is not known." % (
+    return _refused(local, "caller", "%s is not a conversation's key, so the request cannot name the supervisor making it." % (
         caller if isinstance(caller, str) and caller else repr(caller)))
 
 
@@ -378,7 +372,7 @@ def _source_refused(local, key):
 def request_relay(caller, to, text, action="send", asked=False, via="tool", data=None, wait=WAIT,
                   claimed_wait=RELAY_CLAIMED_WAIT, said_at=None):
     """Asks for `text` to be passed on to conversation `to` as the user's message (`action` "send"), or to be its new
-    title ("rename"). `asked` says the user asked for the rename; steward-relay.py also gives `said_at`, the time of the
+    title ("rename"). steward-relay.py also gives `said_at`, the time of the
     user's message in epoch milliseconds, which the window checks in the supervisor's transcript."""
     asked = bool(asked or said_at)
     call = {"tool": TOOLS["relay"], "text": text, "to": to, "action": action, "asked": asked}
@@ -387,7 +381,7 @@ def request_relay(caller, to, text, action="send", asked=False, via="tool", data
     if not me:
         return _no_caller(local, caller)
     if action not in ACTIONS:
-        return _refused(local, "action", "there is no action %r; it is send or rename." % (action,))
+        return _refused(local, "action", "there is no action %r; use send or rename." % (action,))
     key = _target(local, to)
     if not key:
         return _not_a_key(local, to)
@@ -428,16 +422,17 @@ def request_relay(caller, to, text, action="send", asked=False, via="tool", data
 
 
 def request_manage(caller, op, key="", value="", via="tool", data=None, wait=WAIT, claimed_wait=CLAIMED_WAIT):
-    """Asks for a change of the supervisor's own list: tick (`op` "take") or untick ("drop") conversation `key`, named by
-    its key, its bare id or its exact title, or turn "All, including new ones" ("all") or "New conversations" ("new")
-    on or off (`value`). The window makes it only when the user asked for it in the supervisor conversation."""
+    """Asks for a change of the supervisor's own list: tick (`op` "take") or untick ("drop") conversation `key`, given as
+    a key, a bare id or an exact title. It can also turn "All, including new ones" ("all") or "New conversations"
+    ("new") on or off (`value`). The window changes the list only when the user asked for it in the supervisor
+    conversation."""
     call = {"tool": TOOLS["manage"], "text": "", "op": op, "key": key, "value": value}
     me, local, data = _start("manage", caller, via, data)
     local["action"] = op
     if not me:
         return _no_caller(local, caller)
     if op not in OPS:
-        return _refused(local, "op", "there is no op %r; it is take, drop, all or new." % (op,))
+        return _refused(local, "op", "there is no op %r; use take, drop, all or new." % (op,))
     if op in ("take", "drop"):
         named = key.strip() if isinstance(key, str) else ""
         if not named:
@@ -454,7 +449,7 @@ def request_manage(caller, op, key="", value="", via="tool", data=None, wait=WAI
 
 def request_take_lead(caller, key, ask=False, via="tool", data=None, wait=WAIT, claimed_wait=CLAIMED_WAIT):
     """Asks to take conversation `key` over. With `ask` the window records the question to put to the user and gives its
-    words; without it, the window acts on the user's yes."""
+    words; without it, the window carries out the take-over the user agreed to."""
     ask = bool(ask)
     call = {"tool": TOOLS["take-lead"], "text": "", "key": key, "ask": ask}
     me, local, data = _start("take-lead", caller, via, data)
@@ -484,8 +479,8 @@ def request_take_lead(caller, key, ask=False, via="tool", data=None, wait=WAIT, 
 
 
 def request_hand_over(caller, key, text, via="tool", data=None, wait=WAIT, claimed_wait=CLAIMED_WAIT):
-    """Asks to hand conversation `key` over to the supervisor the user agreed should take it, with `text`, a short note
-    the window sends the conversation first."""
+    """Asks to hand conversation `key` over to the supervisor the user agreed on. `text` is a short note the window
+    sends the conversation first."""
     call = {"tool": TOOLS["hand-over"], "text": text, "key": key}
     me, local, data = _start("hand-over", caller, via, data)
     local["action"] = "hand-over"
@@ -591,10 +586,10 @@ def _said(result, kind):
 
 def describe(result, kind):
     """`result` of the request function for `kind` ("relay", "manage", "take-lead" or "hand-over") in the words the
-    model is given: one or two sentences, with a note or the user's message before them where there is one."""
+    model is given: one or two sentences."""
     return "\n".join(_said(result if isinstance(result, dict) else {}, kind)[0])
 
 
 def succeeded(result, kind):
-    """Whether the request did what it asked, as steward-relay.py's exit code says it."""
+    """Whether the request was carried out."""
     return _said(result if isinstance(result, dict) else {}, kind)[1]
