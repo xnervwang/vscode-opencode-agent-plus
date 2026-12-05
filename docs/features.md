@@ -361,6 +361,8 @@ When you close a conversation's last tab, any running turn stops. Tabs you leave
 
 A conversation can be open in only one VS Code window at a time. If you open it in a second window, choose "Take over here" in the notification. The first window stops any running turn and closes the conversation. If it hasn't released the conversation within 10 seconds, you can choose "Take over anyway". Reloading the first window takes the conversation back without asking.
 
+After an update of OpenCode Agent Plus, each window that was already open says which version is installed and offers to reload; until you reload it, that window runs the earlier version.
+
 ### Blank Chat Tabs
 
 A chat tab can stay blank or partly drawn if a script doesn't arrive, for example while VS Code reinstalls the service worker that serves webview pages such as the chat tab, as can happen with windows open on different remotes.
