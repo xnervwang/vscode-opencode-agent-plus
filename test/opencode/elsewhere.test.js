@@ -71,6 +71,42 @@ test('macOS: ps and lsof give the same', async () => {
   assert.ok(got[0].startedAt > 0);
 });
 
+test('macOS: lsof is asked only for the folders of OpenCode processes not seen before', async () => {
+  let ps = '  501 Wed Nov 26 05:36:12 2026     ttys003  /opt/homebrew/bin/opencode\n';
+  const asked = [];
+  const execFile = (file, args, opts, cb) => {
+    if (file === 'ps') return cb(null, ps, '');
+    if (file === 'lsof') { asked.push(args[args.length - 1]); return cb(null, args[args.length - 1].split(',').map((p) => `p${p}\nfcwd\nn/Users/me/p${p}\n`).join(''), ''); }
+    return cb(new Error('no'), '', '');
+  };
+  const known = new Map();
+  assert.equal((await macProcesses(execFile, known))[0].cwd, '/Users/me/p501');
+  assert.equal((await macProcesses(execFile, known))[0].cwd, '/Users/me/p501');
+  assert.deepEqual(asked, ['501'], 'the same process is not asked again');
+  ps += '  502 Wed Nov 26 06:00:00 2026     ttys004  /opt/homebrew/bin/opencode run hi\n';
+  const got = await macProcesses(execFile, known);
+  assert.deepEqual(got.map((p) => p.cwd), ['/Users/me/p501', '/Users/me/p502']);
+  assert.deepEqual(asked, ['501', '502'], 'only the new one');
+  ps = '  501 Wed Nov 26 07:00:00 2026     ttys003  /opt/homebrew/bin/opencode\n';
+  await macProcesses(execFile, known);
+  assert.deepEqual(asked, ['501', '502', '501'], 'a pid started again is a new process');
+  assert.deepEqual([...known.keys()].length, 1, 'the ones gone are forgotten');
+});
+
+test('the terminal interface\'s tabs have a stamp that changes when one writes them', async (t) => {
+  const state = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-tabs-'));
+  t.after(() => fs.rmSync(state, { recursive: true, force: true }));
+  const e = createElsewhere({ platform: 'linux', proc: path.join(state, 'none'), stateDir: async () => state, active: async () => new Set(), memory: { get: () => ({}), set() {} }, ours: () => false });
+  assert.equal(await e.tabsStamp(), '', 'no tabs yet');
+  fs.mkdirSync(path.join(state, 'stable', 'tui'), { recursive: true });
+  fs.writeFileSync(path.join(state, 'stable', 'tui', 'tabs.json'), '{"cwd":{}}');
+  fs.writeFileSync(path.join(state, 'service.json'), '{}');
+  const first = await e.tabsStamp();
+  assert.match(first, /^stable:/);
+  fs.writeFileSync(path.join(state, 'stable', 'tui', 'tabs.json'), '{"cwd":{"/w":{"tabs":[]}}}');
+  assert.notEqual(await e.tabsStamp(), first);
+});
+
 test('Windows: Win32_Process gives the command line and start time, and no folder', async () => {
   const execFile = (file, args, opts, cb) => cb(null, JSON.stringify({ ProcessId: 77, CommandLine: '"C:\\Program Files\\OpenCode\\opencode.exe" run "two words"', Started: 1795671431923 }), '');
   const got = await windowsProcesses(execFile);

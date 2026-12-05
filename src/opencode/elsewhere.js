@@ -97,8 +97,9 @@ function run(execFile, file, args) {
   });
 }
 
-/* `ps -axo pid=,lstart=,tty=,command=` lines, then `lsof -a -d cwd -Fpn -p <pids>` for their folders. */
-async function macProcesses(execFile) {
+/* `ps -axo pid=,lstart=,tty=,command=` lines, then `lsof -a -d cwd -Fpn -p <pids>` for the folders of those that
+   `known` (pid and start time -> folder, kept by the caller from one scan to the next) does not have yet. */
+async function macProcesses(execFile, known = new Map()) {
   const out = [];
   for (const line of (await run(execFile, 'ps', ['-axo', 'pid=,lstart=,tty=,command='])).split('\n')) {
     const m = /^\s*(\d+)\s+(\w{3}\s+\w{3}\s+\d+\s+[\d:]+\s+\d{4})\s+(\S+)\s+(.*)$/.exec(line);
@@ -108,12 +109,18 @@ async function macProcesses(execFile) {
     const t = Date.parse(m[2]);
     out.push({ pid: Number(m[1]), argv, cwd: '', tty: m[3] === '??' ? '' : m[3], startedAt: isFinite(t) ? t : 0 });
   }
-  if (out.length) {
+  const keyOf = (p) => `${p.pid}:${p.startedAt}`;
+  const listed = new Set(out.map(keyOf));
+  for (const k of [...known.keys()]) if (!listed.has(k)) known.delete(k);
+  const ask = [];
+  for (const p of out) { if (known.has(keyOf(p))) p.cwd = known.get(keyOf(p)); else ask.push(p); }
+  if (ask.length) {
     let pid = 0;
-    for (const line of (await run(execFile, 'lsof', ['-a', '-d', 'cwd', '-Fpn', '-p', out.map((p) => p.pid).join(',')])).split('\n')) {
+    for (const line of (await run(execFile, 'lsof', ['-a', '-d', 'cwd', '-Fpn', '-p', ask.map((p) => p.pid).join(',')])).split('\n')) {
       if (line.startsWith('p')) pid = Number(line.slice(1));
-      else if (line.startsWith('n')) { const p = out.find((x) => x.pid === pid); if (p) p.cwd = line.slice(1); }
+      else if (line.startsWith('n')) { const p = ask.find((x) => x.pid === pid); if (p) p.cwd = line.slice(1); }
     }
+    for (const p of ask) if (p.cwd && p.startedAt) known.set(keyOf(p), p.cwd);
   }
   return out;
 }
@@ -190,9 +197,10 @@ function createElsewhere(deps) {
   try { realHome = fs.realpathSync(home); } catch (_) { realHome = home; }
   const homes = [...new Set([home, realHome])];
 
+  const folders = new Map();
   async function processes() {
     if (platform === 'linux') return linuxProcesses(deps.proc || '/proc', fs);
-    if (platform === 'darwin') return macProcesses(deps.execFile);
+    if (platform === 'darwin') return macProcesses(deps.execFile, folders);
     if (platform === 'win32') return windowsProcesses(deps.execFile);
     return [];
   }
@@ -213,6 +221,17 @@ function createElsewhere(deps) {
       roles.push({ ...p, ...r, folder });
     }
     return { at: Date.now(), procs: roles, tabs: readTabs(stateDir, fs), active };
+  }
+
+  /* Changes whenever a terminal interface writes its tabs (any state/<channel>/tui/tabs.json); '' with none. */
+  async function tabsStamp() {
+    const dir = await Promise.resolve().then(() => deps.stateDir()).catch(() => '');
+    if (!dir) return '';
+    let channels = [];
+    try { channels = fs.readdirSync(dir); } catch (_) { return ''; }
+    return channels.map((c) => {
+      try { const st = fs.statSync(path.join(dir, c, 'tui', 'tabs.json')); return `${c}:${st.size}:${st.mtimeMs}`; } catch (_) { return ''; }
+    }).filter(Boolean).join('|');
   }
 
   /* Marks the session each `opencode run` in `reading` created: the first one in its folder within a minute of its start. */
@@ -268,7 +287,7 @@ function createElsewhere(deps) {
     return out.slice(0, 8).map((x) => ({ ...x, detail: x.detail.map((d) => d.slice(0, 200)) }));
   }
 
-  return { scan, noteRuns, kindOf, placesOf, processes };
+  return { scan, tabsStamp, noteRuns, kindOf, placesOf, processes };
 }
 
 module.exports = { createElsewhere, roleOf, readTabs, linuxProcesses, macProcesses, windowsProcesses, splitWindows, isOpenCode, RUN_CREATES_WITHIN_MS };

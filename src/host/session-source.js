@@ -11,7 +11,9 @@
  *              open (src/host/session-manager.js: a turn, a prompt, background work) and what the other windows of
  *              this machine report (allConversations).
  *   elsewhere  the terminal interface, `opencode run`, the background service (src/opencode/elsewhere.js), read every
- *              SCAN_MS while the list asks for rows. The core finds the other VS Code windows itself.
+ *              SCAN_MS (SLOW_SCAN_MS on macOS and Windows, where a reading starts processes) while the list asks for
+ *              rows, and again when the terminal interface's tabs change or, at most every RESCAN_MS, OpenCode's
+ *              database does. The core finds the other VS Code windows itself.
  *   kind       'subagent' for a session with a parent, 'background' for one an `opencode run` created, 'empty' for one
  *              with no message (it never ran a turn and is no fork), else 'user'.
  *   folders    the window's folders and the folders below them, and the linked worktrees of their repositories, which
@@ -38,7 +40,9 @@ const { within } = require('../opencode/session-index');
 const { descendants } = require('./temporary');
 const titles = require('./title-record');
 
-const SCAN_MS = 10000;
+const SCAN_MS = 30000;
+const SLOW_SCAN_MS = 60000;
+const RESCAN_MS = 10000;
 const FEATURES = Object.freeze(['sessions', 'sessionImport', 'sessionSeen', 'sessionsNotice', 'accountInfo']);
 const DB_POLL_MS = 3000;
 const ACCOUNT_MS = 5000;
@@ -150,6 +154,11 @@ function createSessionSource(deps) {
   let pages = null;
   let timers = [];
   let dbStamp = '';
+  /* The terminal interface's tabs as the last poll saw them (null before the first), when what runs elsewhere was last
+     read, and whether a change to the database since has it read again. */
+  let tabsSeen = null;
+  let scannedAt = 0;
+  let rescanDue = false;
   /* Set when this window makes a change (changed() or an action): the next reading takes in OpenCode's database at
      once, where a change made elsewhere may wait (session-index.js holding()). */
   let own = false;
@@ -172,7 +181,7 @@ function createSessionSource(deps) {
   function startWatching() {
     if (timers.length) return;
     const every = deps.setInterval || setInterval;
-    timers.push(every(() => { rescan().catch((e) => log(`scanning for OpenCode elsewhere failed: ${e.message}`)); }, SCAN_MS));
+    timers.push(every(() => { rescanNow(); }, platform === 'linux' ? SCAN_MS : SLOW_SCAN_MS));
     timers.push(every(() => {
       try { if (typeof deps.onPoll === 'function') deps.onPoll(); } catch (e) { log(`a poll listener failed: ${e.message}`); }
       pollDb().catch(() => {});
@@ -182,6 +191,10 @@ function createSessionSource(deps) {
 
   async function pollDb() {
     const s = typeof deps.index.stamp === 'function' ? await deps.index.stamp() : '';
+    const tabs = typeof deps.elsewhere.tabsStamp === 'function' ? await deps.elsewhere.tabsStamp().catch(() => tabsSeen) : null;
+    if (s && dbStamp && s !== dbStamp) rescanDue = true;
+    if ((tabsSeen !== null && tabs !== tabsSeen) || (rescanDue && now() - scannedAt >= RESCAN_MS)) rescanNow();
+    tabsSeen = tabs;
     if (s && dbStamp && s !== dbStamp) {
       /* While the change waits, dbStamp stays as it is, so the first poll after the wait announces it. */
       if (typeof deps.index.holding === 'function' && (await deps.index.holding()) > 0) return;
@@ -192,7 +205,11 @@ function createSessionSource(deps) {
 
   const keyOf = (r) => JSON.stringify([r.procs.map((p) => [p.pid, p.role, p.folder]), [...r.tabs].map(([k, v]) => [k, [...v]]), [...r.active]]);
 
+  const rescanNow = () => { rescan().catch((e) => log(`scanning for OpenCode elsewhere failed: ${e.message}`)); };
+
   async function rescan() {
+    scannedAt = now();
+    rescanDue = false;
     const r = await deps.elsewhere.scan();
     const k = keyOf(r);
     reading = r;
@@ -549,4 +566,4 @@ function createSessionSource(deps) {
   return source;
 }
 
-module.exports = { createSessionSource, startOfDay, SCAN_MS };
+module.exports = { createSessionSource, startOfDay, SCAN_MS, SLOW_SCAN_MS, RESCAN_MS };

@@ -8,12 +8,12 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createSessionSource, startOfDay } = require('../../src/host/session-source');
+const { createSessionSource, startOfDay, SCAN_MS, SLOW_SCAN_MS, RESCAN_MS } = require('../../src/host/session-source');
 
 const rec = (id, extra = {}) => ({ id, title: `Title ${id}`, cwd: '/w/p', parentId: '', createdAt: 100, lastActiveAt: 300, lastReplyAt: 300, viewedAt: 0,
   archivedAt: 0, busy: false, cost: 0.25, tokens: { input: 1200, output: 30, reasoning: 0, cacheRead: 5000, cacheWrite: 0 }, model: 'amazon-bedrock/x.grok', outcome: 'succeeded', ...extra });
 
-function setup({ modelsState = null, statsError = null, records = [], here = {}, far = [], places = {}, known = {}, holders = {}, active = [], activeRef = null, canRename = true, canFork = true, listError = null, canDownload = true, git = null, noted, clock = null, steward, onPoll, db = null, locked = null } = {}) {
+function setup({ modelsState = null, statsError = null, records = [], here = {}, far = [], places = {}, known = {}, holders = {}, active = [], activeRef = null, canRename = true, canFork = true, listError = null, canDownload = true, git = null, noted, clock = null, steward, onPoll, db = null, locked = null, tabsRef = null, platform = 'linux' } = {}) {
   const calls = [];
   const timers = [];
   let readings = 0;
@@ -29,10 +29,11 @@ function setup({ modelsState = null, statsError = null, records = [], here = {},
     placesOf: (r) => places[r.id] || [],
     kindOf: (r) => (r.parentId ? 'subagent' : known[r.id] ? 'background' : 'user'),
     noteRuns: () => known,
+    ...(tabsRef ? { tabsStamp: async () => tabsRef.stamp } : {}),
   };
   const manager = { has: (id) => id in here, snapshot: (id) => here[id] || null };
   const source = createSessionSource({
-    index, elsewhere, manager, git, noted, steward, onPoll, platform: 'linux', ours: () => false, holder: (id) => { calls.push(['holder', id]); return holders[id] || null; }, otherWindows: async () => far,
+    index, elsewhere, manager, git, noted, steward, onPoll, platform, ours: () => false, holder: (id) => { calls.push(['holder', id]); return holders[id] || null; }, otherWindows: async () => far,
     ...(locked ? { locked: () => locked.current } : {}),
     open: async (id, where) => { calls.push(['open', id, where]); return true; },
     create: async (where) => { calls.push(['create', where]); return 'ses_new'; },
@@ -50,7 +51,7 @@ function setup({ modelsState = null, statsError = null, records = [], here = {},
     setInterval: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
     clearInterval: () => {},
   });
-  return { source, calls, timers };
+  return { source, calls, timers, scans: () => readings };
 }
 
 test('source.features lists the members the source has', () => {
@@ -205,7 +206,7 @@ test('the scan and the database are watched once the list reads rows, and a chan
   let fired = 0;
   source.onDidChangeSessions(() => fired++);
   await source.listSessions({ folders: ['/w/p'] });
-  assert.deepEqual(timers.map((t) => t.ms), [10000, 3000]);
+  assert.deepEqual(timers.map((t) => t.ms), [SCAN_MS, 3000]);
   const before = fired;
   await timers[0].fn();
   await new Promise((r) => setImmediate(r));
@@ -214,6 +215,38 @@ test('the scan and the database are watched once the list reads rows, and a chan
   await timers[0].fn();
   await new Promise((r) => setImmediate(r));
   assert.equal(fired, before + 1, 'a turn that began elsewhere is announced');
+});
+
+test('what runs elsewhere is read every 30 seconds (a minute on macOS and Windows), and again when the terminal interface\'s tabs change or, at most every 10 seconds, the database does', async () => {
+  assert.deepEqual([SCAN_MS, SLOW_SCAN_MS, RESCAN_MS], [30000, 60000, 10000]);
+  for (const platform of ['darwin', 'win32']) {
+    const { source, timers } = setup({ records: [rec('ses_a')], platform });
+    await source.listSessions({ folders: ['/w/p'] });
+    assert.equal(timers[0].ms, SLOW_SCAN_MS, platform);
+  }
+  const clock = { at: Date.UTC(2026, 10, 26, 8, 30) };
+  const db = { stamp: 's1', holding: 0 };
+  const tabsRef = { stamp: 't1' };
+  const { source, timers, scans } = setup({ records: [rec('ses_a')], clock, db, tabsRef });
+  const poll = async () => { clock.at += 3000; await timers[1].fn(); await new Promise((r) => setImmediate(r)); };
+  await source.listSessions({ folders: ['/w/p'] });
+  assert.equal(scans(), 1);
+  await poll();
+  await poll();
+  assert.equal(scans(), 1, 'nothing changed');
+  tabsRef.stamp = 't2';
+  await poll();
+  assert.equal(scans(), 2, 'a terminal interface wrote its tabs');
+  db.stamp = 's2';
+  await poll();
+  assert.equal(scans(), 2, 'a write to the database within 10 seconds of the last reading waits');
+  await poll();
+  await poll();
+  assert.equal(scans(), 2);
+  await poll();
+  assert.equal(scans(), 3, 'and is read once they have passed');
+  await poll();
+  assert.equal(scans(), 3, 'once');
 });
 
 test('rows: a supervisor\'s row has steward true, and each poll of the database calls onPoll', async () => {
