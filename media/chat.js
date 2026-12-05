@@ -45,6 +45,7 @@
  * shown as a link and never fetched, so an image URL in a reply cannot send data anywhere.
  *
  * Replies link the other conversations they mention by title or id (agentPlusKit's mentions); a click opens one.
+ * When the list of conversations changes, only the replies that name or link one that changed are drawn again.
  * A supervisor's message has a purple bar and background, and the sentences the supervisor added of its own are a
  * shade lighter. A message another conversation sent through Agent Plus is a row of its own on a grey fill, with a
  * coloured bar and a label naming the sender, whose title opens that conversation.
@@ -258,6 +259,44 @@
       open: 'Open the supervisor ↗', tip: `An instruction from ${name ? `supervisor ${name}` : 'a supervisor'} to this conversation. Click to open the supervisor's conversation.` };
   }
 
+  /* What changed from the conversation list `before` to `after` that links in replies depend on. `keys` holds the
+     `<sourceId>:<sessionId>` of each conversation added, removed, or changed in its title, agent, folder or last
+     activity; `words` holds, in lower case, what may now make or unmake a link in a reply's text: the first 8
+     characters of their ids (a whole id starts with them) and their titles before and after, as `titleOf` gives
+     them. A title shorter than 2 characters is never linked. */
+  function conversationChanges(before, after, titleOf) {
+    const byKey = (list) => {
+      const m = new Map();
+      for (const c of Array.isArray(list) ? list : []) if (c && typeof c.sessionId === 'string' && c.sessionId) m.set(`${String(c.sourceId || '')}:${c.sessionId}`, c);
+      return m;
+    };
+    const was = byKey(before), now = byKey(after);
+    const keys = new Set(), words = new Set();
+    const note = (c) => {
+      words.add(c.sessionId.toLowerCase().slice(0, 8));
+      const t = String(titleOf(c.title) || '').toLowerCase();
+      if (t.length >= 2) words.add(t);
+    };
+    const same = (a, b) => a.title === b.title && a.label === b.label && a.cwd === b.cwd && a.lastActiveAt === b.lastActiveAt;
+    for (const [k, c] of now) {
+      const old = was.get(k);
+      if (old && same(old, c)) continue;
+      keys.add(k);
+      note(c);
+      if (old) note(old);
+    }
+    for (const [k, c] of was) if (!now.has(k)) { keys.add(k); note(c); }
+    return { keys, words: [...words] };
+  }
+  /* Whether a reply with `text`, whose links point at the conversations keyed in `linked`, is drawn again for
+     `change` (conversationChanges). */
+  function touchedBy(text, linked, change) {
+    if (linked) for (const k of linked) if (change.keys.has(k)) return true;
+    if (!change.words.length) return false;
+    const t = String(text || '').toLowerCase();
+    return change.words.some((w) => t.includes(w));
+  }
+
   /* The title colours Agent Plus's list may give a conversation. */
   const SENDER_COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'];
   /* The label on a message from another conversation, in `lang` (chosen as for the supervisor's badge): `pre` and
@@ -369,7 +408,7 @@
     };
   }
 
-  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
+  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -489,7 +528,10 @@
   /* agentPlusKit's mention index, or null. */
   let convIx = null;
   let convRev = -1;
+  let convSelf = null;
   let convList = [];
+  /* The title colour of each conversation of the list, by `<sourceId>:<sessionId>` in lower case. */
+  let colorBy = new Map();
   /* The supervisors of this conversation, as lower-case `<sourceId>:<sessionId>` keys ('supervisors'). */
   let supKeys = new Set();
   /* The list of the user's messages and the subagent filter, as the user last left them in this page. */
@@ -713,8 +755,10 @@
   function drawEntry(e) {
     const open = streaming(e) && P.openFence(e.text);
     filesSeen = e.paths = new Set();
+    linksSeen = e.links = new Set();
     renderMarkdown(e.body, e.text, open);
     filesSeen = null;
+    linksSeen = null;
     e.rendered = e.text;
     if (open) plainOpen.add(e); else plainOpen.delete(e);
   }
@@ -1277,9 +1321,8 @@
 
   const supervises = (s) => !!s && supKeys.has(`${s.sourceId}:${String(s.sessionId || '').toLowerCase()}`);
   function colorOf(s) {
-    const id = String((s && s.sessionId) || '').toLowerCase();
-    const e = convList.find((c) => c && c.sourceId === s.sourceId && typeof c.sessionId === 'string' && c.sessionId.toLowerCase() === id);
-    return e && P.SENDER_COLORS.includes(e.color) ? e.color : '';
+    const color = colorBy.get(`${s.sourceId}:${String((s && s.sessionId) || '').toLowerCase()}`);
+    return P.SENDER_COLORS.includes(color) ? color : '';
   }
   /* The class and colour of a box that holds a message from `s`: its bar is purple for a supervisor, else in the
      sender's title colour, else grey. */
@@ -1586,7 +1629,11 @@
 
   /* ---------- links to other conversations ---------- */
 
+  /* The conversations the links drawn by one drawEntry call point at, so that a change to the list redraws only
+     the replies that link to what changed. */
+  let linksSeen = null;
   function convLink(r, text) {
+    if (linksSeen) linksSeen.add(`${r.sourceId}:${r.sessionId}`);
     const a = el('a', 'conv-link', text);
     a.setAttribute('href', '#');
     a.dataset.source = r.sourceId;
@@ -1609,11 +1656,25 @@
     const self = m.self && typeof m.self === 'object' ? m.self : {};
     const key = `${rev}\n${self.sessionId || ''}`;
     if (key === convRev) return;
+    const selfChanged = convSelf !== (self.sessionId || '');
     convRev = key;
+    convSelf = self.sessionId || '';
+    const titleOf = (t) => (KIT && typeof KIT.withoutMarks === 'function' ? KIT.withoutMarks(t) : String(t || '')).replace(/\s+/g, ' ').trim();
+    const change = P.conversationChanges(convList, list, titleOf);
     convList = list;
+    colorBy = new Map();
+    for (const c of list) {
+      const k = c && typeof c.sessionId === 'string' ? `${c.sourceId}:${c.sessionId.toLowerCase()}` : '';
+      if (k && !colorBy.has(k)) colorBy.set(k, c.color);
+    }
     convIx = KIT && typeof KIT.mentionIndex === 'function' && list.length ? KIT.mentionIndex(list, { sourceId: self.sourceId, sessionId: self.sessionId, title: head ? head.title : '' }) : null;
     if (convIx && !convIx.size) convIx = null;
-    for (const e of nodes.values()) if (e.item && (e.item.kind === 'text' || e.item.kind === 'reasoning') && e.text) scheduleRender(e);
+    /* Past a few dozen changes, as when the list first arrives, every reply is drawn again. */
+    const all = selfChanged || change.keys.size > 40;
+    for (const e of ordered) {
+      if (!e.item || (e.item.kind !== 'text' && e.item.kind !== 'reasoning') || !e.text) continue;
+      if (all || P.touchedBy(e.text, e.links, change)) scheduleRender(e);
+    }
     paintSenders();
   }
 

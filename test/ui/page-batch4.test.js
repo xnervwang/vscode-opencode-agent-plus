@@ -126,6 +126,31 @@ test("Agent Plus's kit links an OpenCode session id in a reply's text and inline
   ]);
 });
 
+test('a change to the list of conversations draws again only the replies that name or link one that changed', () => {
+  const P = require('../../media/chat.js');
+  const titleOf = (t) => kit.withoutMarks(t).replace(/\s+/g, ' ').trim();
+  const a = opencodeRow('ses_aaaaaaaaaaaaaaaaaaaaaaaa', 'Refactor the parser', 10);
+  const b = opencodeRow('ses_bbbbbbbbbbbbbbbbbbbbbbbb', 'Write the release notes', 10);
+  const before = [a, b];
+  const replies = { parser: 'I left the parser work to "Refactor the parser".', notes: 'See ses_bbbbbbbbbbbbbbbbbbbbbbbb.', none: 'All tests pass.' };
+  const drawn = (change, linked = {}) => Object.keys(replies).filter((k) => P.touchedBy(replies[k], linked[k], change));
+
+  const added = P.conversationChanges(before, [...before, opencodeRow('ses_cccccccccccccccccccccccc', 'Look at the logs', 11)], titleOf);
+  assert.deepEqual([...added.keys], ['opencode-plus:ses_cccccccccccccccccccccccc']);
+  assert.deepEqual(drawn(added), [], 'a conversation started elsewhere touches no reply that does not name it');
+
+  const renamed = P.conversationChanges(before, [{ ...a, title: '👑 Rewrite the parser' }, b], titleOf);
+  assert.deepEqual(renamed.words.sort(), ['refactor the parser', 'rewrite the parser', 'ses_aaaa']);
+  assert.deepEqual(drawn(renamed), ['parser'], 'a rename draws again the reply that names it by its old title');
+  assert.deepEqual(drawn(P.conversationChanges(before, [a, { ...b, lastActiveAt: 20 }], titleOf)), ['notes'], 'and new activity the reply that names it by id, for the hover text');
+  assert.deepEqual(drawn(P.conversationChanges(before, [b], titleOf), { none: new Set(['opencode-plus:ses_aaaaaaaaaaaaaaaaaaaaaaaa']) }), ['parser', 'none'],
+    'a conversation gone draws again the replies that link to it');
+  assert.deepEqual(drawn(P.conversationChanges(before, before.map((c) => ({ ...c })), titleOf)), [], 'nothing changed, nothing drawn');
+  assert.deepEqual(P.conversationChanges([], [opencodeRow('ses_dddddddddddddddddddddddd', 'x', 1)], titleOf).words, ['ses_dddd'], 'a title of one character is never linked');
+  assert.match(PAGE, /if \(all \|\| P\.touchedBy\(e\.text, e\.links, change\)\) scheduleRender\(e\);/);
+  assert.match(PAGE, /if \(linksSeen\) linksSeen\.add\(`\$\{r\.sourceId\}:\$\{r\.sessionId\}`\);/);
+});
+
 test('the page links conversations as it renders a reply, opens one through the extension, and keeps the outline and the filter in its state', () => {
   assert.match(PAGE, /placeImages\(target\);\n\s*linkConversations\(target\);/, 'every rendered reply');
   assert.match(PAGE, /KIT\.linkMentions\(target, convIx/);
