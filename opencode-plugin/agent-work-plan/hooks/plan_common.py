@@ -256,6 +256,16 @@ class Tail:
         self.start = start
         return True
 
+    def bytes_after(self, offset):
+        """The bytes from `offset` to the end the file had when this tail was opened, reusing and extending the cached
+        tail; empty when `offset` is at or past that end, or the file cannot be read that far back."""
+        offset = max(0, int(offset))
+        if offset >= self.size:
+            return b""
+        while offset < self.start and self._reach(self.size - offset):
+            pass
+        return self.data[offset - self.start:] if offset >= self.start else b""
+
     def lines(self, limit=TAIL_MAX):
         """Yield the lines in the last `limit` bytes, newest first, leaving out a line that starts before that point."""
         floor = max(0, self.size - limit)
