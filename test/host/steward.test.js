@@ -158,7 +158,7 @@ test('a delivery to a conversation waiting for an approval or a form is refused 
   assert.strictEqual(ap.waitReason({ activity: 'working' }), '');
 });
 
-test('a message held in the box is reported as a heldMessage wait, which is no reason to refuse a delivery', async () => {
+test('a message held in the box is reported as a heldMessage wait, and waitReason lets a delivery through', async () => {
   const { manager, convs } = liveManager();
   await manager.open(A);
   const link = ap.createAgentPlusSource({ manager, planDir: () => '/p', reveal: async () => true, openHere: async () => true, trusted: () => true });

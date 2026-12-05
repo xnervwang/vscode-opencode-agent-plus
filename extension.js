@@ -643,7 +643,7 @@ function start(context, log, gate, channel) {
   /* Connect a Model Provider. OpenCode is restarted only when no turn in this window is running, since a restart would
      end the turn. */
   /* Restarting OpenCode stops the background commands and subagents that run in it, but not a detached command. */
-  /* A message held in a message box waits on nothing in OpenCode, so it does not hold a restart back. */
+  /* A message held in the page's box is not in OpenCode, so a restart does not wait for it. */
   const asking = (s) => s.activity === 'waiting' && !(s.waitingFor && s.waitingFor.kind === 'heldMessage');
   const idleHere = () => manager.list().every((s) => s.activity !== 'working' && !asking(s) && !(s.background && s.background.length));
   const whenIdle = () => new Promise((resolve) => {

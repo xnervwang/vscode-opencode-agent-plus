@@ -223,7 +223,7 @@ async function run(t) {
   await picture('mc4-message-held-in-box', { features: ['message from another conversation', 'tools run unasked'],
     expect: 'Fix CI as before, scrolled up a little, and the message box at the bottom holding the message from Release work: its first line "Message from \\"Release work\\" (claude-code:7a1d0c2e-1111-4a8b-9c41-2a6d8e0f1b01), not from the user:", which may wrap onto a second line, then "Merge the branch now." on a line of its own. The send button is lit; no turn is running and no new message has been added to the log.' });
   const waits = await until(async () => { const x = await listed(Y); return x && x.activity === 'waiting' && x.waitingFor && x.waitingFor.kind === 'heldMessage' ? x : null; }, 10000);
-  check(!!waits && waits.state === 'prompt', 'Agent Plus hears that Fix CI waits for the user to look at the held message', waits || await listed(Y));
+  check(!!waits && waits.state === 'prompt', 'Agent Plus lists Fix CI as waiting for the user while the message is held in its box', waits || await listed(Y));
   const refused = await request('claude-code', CC, 'And tag it.');
   check(!!refused && refused.outcome === 'notReceived' && /message box already has text/.test(refused.reason || '') && refused.count === 2,
     'a second message while the box holds the first is refused with a reason and not counted', refused);

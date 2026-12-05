@@ -3098,8 +3098,9 @@
      observer, whose callback comes after the scroll events of the same frame. */
   const observed = typeof ResizeObserver === 'function';
   let seenSize = `${log.clientWidth}x${log.clientHeight}`;
-  /* scrollEnd's own scroll event comes a frame later, maybe after a message added rows that scheduleEnd is to follow;
-     a log still where scrollEnd left it was not scrolled away from its end. */
+  /* scrollEnd's own scroll event comes a frame later, maybe after a message added rows that scheduleEnd is to follow,
+     and atBottom can then be false. A log still at endTop has not moved since scrollEnd, so it keeps following its
+     end. */
   log.addEventListener('scroll', () => {
     if (stick && log.scrollTop === endTop) return;
     if (!observed || `${log.clientWidth}x${log.clientHeight}` === seenSize) stick = atBottom();

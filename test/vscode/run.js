@@ -916,7 +916,7 @@ async function main() {
           });
         }));
         check(raced.grew > 60 && raced.gap < 2,
-          'a log at its end follows rows a message adds in the frame the page scrolled it to the end, before that scroll is reported', raced);
+          'a log at its end follows rows a message adds before the page\'s own scroll to the end is reported', raced);
         /* Those items were posted to the page only, one of them a request still open; reloaded, the page draws the
            conversation as the extension has it. */
         await call('await vscode.commands.executeCommand("workbench.action.webview.reloadWebviewAction"); return true;');

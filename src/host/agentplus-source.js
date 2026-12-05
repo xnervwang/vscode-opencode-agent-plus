@@ -102,7 +102,7 @@ function toConversation(s, steward = false) {
 function waitReason(s) {
   if (!s || s.activity !== 'waiting') return '';
   const w = s.waitingFor || {};
-  /* A held message is no reason to refuse here; draft refuses a message for a box that already holds text. */
+  /* A held message only fills the box, and draft already turns away a message for a box with text in it. */
   if (w.kind === 'heldMessage') return '';
   if (w.kind === 'question') return 'a question in its window is waiting for an answer';
   const tool = typeof w.tool === 'string' ? w.tool.slice(0, 80) : '';
