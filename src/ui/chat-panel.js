@@ -48,8 +48,8 @@
  *              title }] }, or a promise of either: the conversation's detached commands and `opencode run`s
  *              (src/host/detached.js), looked for when a turn starts or ends and when the agent map opens, and
  *              every DETACHED_RECHECK_MS while any of them runs
- *   recheck    optional false: the host looks again itself (lookForDetached) while any of them runs, so the panel does
- *              not
+ *   recheck    optional false when the host calls lookForDetached itself while any of them runs; the panel then
+ *              sets no timer of its own
  *   onDetached (count) => void: the number of detached commands and runs found the last time
  *   snapshot   () => the conversation's state in src/host/session-manager.js. Its background commands and subagents,
  *              with what `detached` found, make the agent map (src/host/agent-map.js), which the page gets as
@@ -108,7 +108,7 @@ const HIGHLIGHT = ['node_modules', '@highlightjs', 'cdn-assets'];
 const MAX_PATHS = 200;
 /* A file found is trusted for FILE_OK_MS and a missing one for FILE_MISS_MS, as a reply may name a file about to be written. */
 const FILE_OK_MS = 60000;
-/* While a detached command runs, the panel checks again this often; each check reads every process's environment. */
+/* While a detached command runs, a panel with `recheck` on looks again this often. */
 const DETACHED_RECHECK_MS = require('../host/detached').RECHECK_MS;
 const FILE_MISS_MS = 5000;
 const FILE_CACHE = new Map();

@@ -119,7 +119,7 @@ const OTHER_CHAT = /claudeVSCodePanel/;
 const SOUND_KEY = `${brand.prefix}.sound`;
 /* The window entry's pageAt is rounded down to this. */
 const PAGE_AT_STEP_MS = 30000;
-/* The newest conversations a reply can link to, as many as OpenCode's session/list gives by default. */
+/* The newest conversations a reply can link to on OpenCode 2, as many as listSessions() gives by default. */
 const LINK_ROWS = 200;
 /* The name of this window in the locks it takes (src/host/locks.js windowToken). */
 const WINDOW_KEY = `${brand.prefix}.window`;
@@ -1210,8 +1210,9 @@ function start(context, log, gate, channel) {
   subs.push(manager.onDidChange(stateChanged), { dispose: () => { clearTimeout(stateSoon); windows.dispose(); } });
   /* The window entry Agent Plus reads to see what other windows have open (src/shared/window-entries.js): this
      window's open conversations and, as pageAt, when a chat page last reported in, to the half minute: the readers
-     allow five minutes, and the entry is written again only when it changes. It is written when the conversations
-     change and every half minute. */
+     allow five minutes, and a page that reports in again within the same half minute leaves the entry as it was. It
+     is offered when the conversations or the tabs change and every half minute; the publisher writes it when it has
+     changed, and otherwise once a minute. */
   const writeEntry = windowEntries.publisher(workplan.planDir(), () => ({ name: vscode.workspace.name || '',
     pageAt: pageHeardAt ? pageHeardAt - (pageHeardAt % PAGE_AT_STEP_MS) : undefined,
     folders: (vscode.workspace.workspaceFolders || []).map((f) => f.uri.fsPath), sessions: manager.ids().filter((id) => manager.panelOf(id)) }), { log });

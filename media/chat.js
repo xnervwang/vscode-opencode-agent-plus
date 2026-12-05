@@ -55,10 +55,10 @@
  *
  * Code blocks that name a language are coloured by highlight.js with the theme's colours; one without a language stays
  * plain, as guessing goes wrong on logs and output. A reply that is streaming is drawn again at a pace its drawing cost
- * sets, and the block it is still writing is coloured once it is closed or the turn ends. The paths a reply names, and the file of a read, edit or write row,
- * become links once the extension has checked that they are files. An edit's row opens to its change as red and green
- * lines, and a todowrite row to its list. Focus view hides all but your messages and the last reply of each turn; the
- * message whose reply is being read stays pinned at the top of the log.
+ * sets, and the block it is still writing is coloured once it is closed or the turn ends. The paths a reply names, and
+ * the file of a read, edit or write row, become links once the extension has checked that they are files. An edit's row
+ * opens to its change as red and green lines, and a todowrite row to its list. Focus view hides all but your messages
+ * and the last reply of each turn; the message whose reply is being read stays pinned at the top of the log.
  */
 
 /* The page's logic that needs no DOM, for the tests (require) and the page (window.ChatPage). */
