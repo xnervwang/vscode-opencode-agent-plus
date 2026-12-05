@@ -5,12 +5,12 @@
 'use strict';
 /*
  * A later version of this extension installed while the window runs this one (src/host/update-notice.js), for
- * test/vscode/run.js after its other steps. The package the run installed is made again with two later versions in its
+ * test/vscode/run.js after its other steps. The package the run installed is repacked with two later versions in its
  * manifest; the first is installed from the window, as the Extensions view and Install from VSIX do, the second from
- * the command line of the VS Code that runs it. The editor neither restarts the extension nor tells it, so the window
- * says itself, once for each version, that it runs the earlier one until it reloads. The run's own package goes back
- * in last, an earlier version, which says nothing, and the notice's Reload Window button then starts the window again
- * on it.
+ * the command line of the VS Code that runs it. The editor neither restarts the extension nor tells it, so the
+ * extension shows one notice for each later version, saying that the window runs the earlier one until it is reloaded.
+ * The run's own package goes back in last, an earlier version, which says nothing, and the notice's Reload Window
+ * button then starts the window again on it.
  */
 const cp = require('child_process');
 const fs = require('fs');
@@ -69,7 +69,7 @@ async function run(t) {
   const bump = (n) => was.version.split('.').map((x, i, a) => (i === a.length - 1 ? String(Number(x) + n) : x)).join('.');
   const later = [bump(1), bump(2)];
   const packed = later.map((v) => repack(vsix, path.join(dir, `update-${v}.vsix`), v));
-  if (!check(packed.every((p) => p.file), `the package is made again as ${later.join(' and ')}`, packed)) return;
+  if (!check(packed.every((p) => p.file), `the package is repacked as ${later.join(' and ')}`, packed)) return;
 
   const cli = (file, force) => {
     const r = code(['--install-extension', file, ...(force ? ['--force'] : []), `--extensions-dir=${exts}`, `--user-data-dir=${user}`], env);

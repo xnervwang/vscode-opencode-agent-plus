@@ -9,7 +9,7 @@
  * The editor neither restarts this extension nor fires vscode.extensions.onDidChange in that window, for an update from
  * the Extensions view or from the command line. What changes is its list of installed extensions, extensions.json,
  * which it replaces rather than writes in place; the module watches that one file and offers a reload once for each
- * later version it lists. The whole extension doing it in a stand-in editor is in extension-update-notice.test.js.
+ * later version it lists. extension-update-notice.test.js runs the whole extension in a stand-in editor.
  */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -38,7 +38,7 @@ test('a window running 1.12.0 is told of a later version once, and of nothing el
     ['uninstalled, its entry gone', [entry('1.17.3', 'xnervwang.agent-plus')], ''],
     ['a later version the window was told of already', [entry('1.12.5')], ''],
     ['two entries of it, and another extension of a higher version', [entry('1.12.1'), entry('1.13.0'), entry('9.0.0', 'other.thing')], '1.13.0'],
-    ['its id in other letter cases', [{ identifier: { id: 'XnervWang.OpenCode-Agent-Plus' }, version: '1.12.2' }], '1.12.2'],
+    ['its id capitalized differently', [{ identifier: { id: 'XnervWang.OpenCode-Agent-Plus' }, version: '1.12.2' }], '1.12.2'],
     ['an object where the list should be', { version: '9.0.0' }, ''],
   ];
   for (const [what, list, want] of cases) assert.strictEqual(un.toTell(list, ID, '1.12.0', toldBefore), want, what);

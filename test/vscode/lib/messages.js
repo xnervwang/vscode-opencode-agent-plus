@@ -233,9 +233,9 @@ async function run(t) {
     }
     return null;
   }, 15000);
-  check(heldDot === 'red', "Agent Plus's session list draws Fix CI's row with a red dot while the message is held", heldDot);
+  check(heldDot === 'red', "Agent Plus's session list draws Fix CI's row with a red dot", heldDot);
   await picture('mc4-message-held-in-box', { features: ['message from another conversation', 'tools run unasked', 'conversation waiting for you'],
-    expect: 'Fix CI as before, scrolled up a little, and the message box at the bottom holding the message from Release work: its first line "Message from \\"Release work\\" (claude-code:7a1d0c2e-1111-4a8b-9c41-2a6d8e0f1b01), not from the user:", which may wrap onto a second line, then "Merge the branch now." on a line of its own. The send button is lit; no turn is running and no new message has been added to the log. In the whole window, the Fix CI tab\'s icon has a small red dot, Agent Plus\'s session list in the side bar shows the Fix CI row with a red dot and counts at least one under Needs you, and the status bar says a conversation needs you.' });
+    expect: 'Fix CI as before, scrolled up a little, and the message box at the bottom holding the message from Release work: its first line "Message from \\"Release work\\" (claude-code:7a1d0c2e-1111-4a8b-9c41-2a6d8e0f1b01), not from the user:", which may wrap onto a second line, then "Merge the branch now." on a line of its own. The send button is lit; no turn is running and no new message has been added to the log. In the whole window, the Fix CI tab\'s icon has a small red dot. Agent Plus\'s session list in the side bar shows the Fix CI row with a red dot and counts at least one under Needs you. The status bar says a conversation needs you.' });
   await call('await vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup"); return true;').catch(() => {});
   const refused = await request('claude-code', CC, 'And tag it.');
   check(!!refused && refused.outcome === 'notReceived' && /message box already has text/.test(refused.reason || '') && refused.count === 2,

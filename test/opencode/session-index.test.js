@@ -214,8 +214,8 @@ test('with no background service, a change made elsewhere waits until 30 seconds
 });
 
 /* Windows over one database that share the files of their private reads. Each private server writes the database as
-   it starts and answers with the title `ctl.title` holds then: at once, or, with ctl.manual, when the test calls
-   answer() on its entry in `runs`. write() is a write by someone else. */
+   it starts and answers with the title `ctl.title` holds then. It answers at once unless ctl.manual is set; then it
+   waits until the test calls answer() on its entry in `runs`. write() is a write by someone else. */
 function sharedWindows(t, clock = { at: 1e12 }) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-shared-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -280,7 +280,7 @@ test('rows read at another stamp are not taken, and the window reads the databas
   assert.equal(w.lists(), 2);
 });
 
-test("a shared file that is damaged, half written or of another format is not taken, nor one read before the window's own rows", async (t) => {
+test("a shared file that is damaged, half written or of another format is not taken, and neither are rows read before the window's own", async (t) => {
   const w = sharedWindows(t);
   await w.titles(w.make());
   assert.equal(w.lists(), 1);
@@ -293,7 +293,7 @@ test("a shared file that is damaged, half written or of another format is not ta
     assert.equal(await c.othersReading(), '');
     const n = w.lists();
     assert.deepEqual(await w.titles(c), ['zero']);
-    assert.equal(w.lists(), n + 1, `read itself, the file being ${JSON.stringify(text.slice(0, 30))}`);
+    assert.equal(w.lists(), n + 1, `reads the database itself when the file holds ${JSON.stringify(text.slice(0, 30))}`);
   }
   const d = w.make();
   await w.titles(d);
