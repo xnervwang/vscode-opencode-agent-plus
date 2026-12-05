@@ -128,6 +128,9 @@ test('a conversation drawn again from scratch is scrolled to its end once, then 
   assert.match(PAGE, /function jumpTo\(entry\) \{\n\s*if \(!entry\) return;\n\s*showStaged\(\);/, 'a jump to a row shows them all first');
   assert.match(PAGE, /function stepTo\(dir\) \{\n\s*showStaged\(\);/);
   assert.match(PAGE, /\$\('railTop'\)\.addEventListener\('click', \(\) => \{ showStaged\(\); log\.scrollTop = 0; \}\);/);
+  const onScroll = /log\.addEventListener\('scroll', \(\) => \{\n\s*if \(stick && log\.scrollTop === endTop\) return;([\s\S]*?)\n  \}\);/.exec(PAGE)[1];
+  assert.match(onScroll, /if \(log\.scrollTop === 0 && staged\.lastChild\) \{ showStaged\(\); log\.scrollTop = 0; \}/,
+    'a log scrolled to its top while rows are staged shows them all and stays at the first message');
 });
 
 test('a frame spends SLICE_MS on the waiting replies the log shows, from its end up, then on staged rows, and scrolls once', () => {
