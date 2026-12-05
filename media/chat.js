@@ -489,6 +489,10 @@
   const nodes = new Map();
   /* The entries of `nodes` in the log's order, for walking it from the end. */
   const ordered = [];
+  /* Each turn's latest row other than the user's message and the figures, which carries the figures. */
+  const turnLast = new Map();
+  /* True while a 'reset' draws the whole log. */
+  let resetting = false;
   function lastEntry(ok) {
     for (let i = ordered.length - 1; i >= 0; i--) if (ok(ordered[i])) return ordered[i];
     return null;
@@ -1067,7 +1071,9 @@
   /* A long message from the user or a supervisor shows its first `foldAt` lines, the last of them fading out, as Claude
      Code's panel folds the user's messages. */
   const foldOf = new WeakMap();
-  const foldWatch = new ResizeObserver((list) => { for (const r of list) { const e = foldOf.get(r.target); if (e) paintFold(e); } });
+  /* A message is folded once it is laid out; a page drawn again from scratch folds all of its messages here, after
+     one layout. */
+  const foldWatch = new ResizeObserver((list) => paintFolds(list.map((r) => foldOf.get(r.target)).filter(Boolean)));
   function foldButton(entry, cls, text) {
     const b = el('button', cls, text);
     b.type = 'button';
@@ -1080,10 +1086,20 @@
     });
     return b;
   }
+  function measureFold(entry) {
+    return entry.clip ? { line: parseFloat(getComputedStyle(entry.body).lineHeight) || 19.5, height: entry.clip.scrollHeight } : null;
+  }
   function paintFold(entry) {
-    if (!entry.clip) return;
-    const line = parseFloat(getComputedStyle(entry.body).lineHeight) || 19.5;
-    const long = P.folds(entry.clip.scrollHeight, line, foldAt);
+    const m = measureFold(entry);
+    if (m) applyFold(entry, m);
+  }
+  /* Measures every message before folding any, so that the page is laid out once rather than once for each. */
+  function paintFolds(entries) {
+    const sizes = entries.map(measureFold);
+    entries.forEach((e, i) => { if (sizes[i]) applyFold(e, sizes[i]); });
+  }
+  function applyFold(entry, { line, height }) {
+    const long = P.folds(height, line, foldAt);
     const folded = long && !entry.unfolded;
     entry.clip.classList.toggle('folded', folded);
     const max = folded ? `${foldAt * line}px` : '';
@@ -1094,7 +1110,7 @@
   function setFold(lines) {
     foldAt = P.foldLines(lines);
     document.body.style.setProperty('--fold-lines', String(foldAt));
-    for (const entry of nodes.values()) if (entry.clip) paintFold(entry);
+    paintFolds(ordered.filter((e) => e.clip));
     schedulePin();
   }
 
@@ -1261,12 +1277,8 @@
   /* The reply's last row of text in the same turn, which carries the turn's figures after its time; null when the turn
      ended with something else. */
   function figuresHost(item) {
-    let last = null;
-    for (const e of nodes.values()) {
-      if (!e.item || e.item.kind === 'figures' || e.item.turn !== item.turn || e.item.kind === 'user') continue;
-      last = e;
-    }
-    return last && last.item.kind === 'text' && last.meta ? last : null;
+    const last = turnLast.get(item.turn);
+    return last && last.item && last.item.kind === 'text' && last.meta ? last : null;
   }
   function placeFigures(entry, item) {
     const host = figuresHost(item);
@@ -1395,7 +1407,7 @@
         }
         entry.att.replaceChildren(...(item.attachments || []).map((a) => el('span', `att att-${a.kind}`, a.kind === 'image' ? 'Image' : a.kind === 'selection' ? `Selection ${a.name}` : a.name)));
         entry.att.hidden = !(item.attachments && item.attachments.length);
-        paintFold(entry);
+        if (!resetting) paintFold(entry);
         break;
       case 'text':
       case 'reasoning':
@@ -1622,6 +1634,7 @@
       entry = create(item);
       nodes.set(item.id, entry);
       ordered.push(entry);
+      if (item.kind !== 'figures' && item.kind !== 'user') turnLast.set(item.turn, entry);
       if (item.kind !== 'figures') log.appendChild(entry.el);
     }
     fill(entry, item);
@@ -3046,13 +3059,15 @@
       foldWatch.disconnect();
       nodes.clear();
       ordered.length = 0;
+      turnLast.clear();
       turnSent.clear();
       toRender.clear();
       pace.clear();
       plainOpen.clear();
       log.replaceChildren();
       scheduleSide();
-      for (const item of m.items || []) upsert(item);
+      resetting = true;
+      try { for (const item of m.items || []) upsert(item); } finally { resetting = false; }
       if (m.head) applyHead(m.head);
       stick = true;
       scrollEnd();

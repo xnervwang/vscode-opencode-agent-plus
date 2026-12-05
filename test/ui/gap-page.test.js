@@ -100,6 +100,15 @@ test("a closed tool row gets its input and output once it is opened; a subagent'
   assert.match(CSS, /\.tool\.open > \.tool-body \{/, 'a closed row hides its body');
 });
 
+test('a page drawn again from scratch folds its long messages after one layout, measuring them all before folding any; the figures find their row by turn', () => {
+  assert.match(PAGE, /if \(!resetting\) paintFold\(entry\);/, 'not one message at a time while the log is drawn');
+  assert.match(PAGE, /resetting = true;\n\s*try \{ for \(const item of m\.items \|\| \[\]\) upsert\(item\); \} finally \{ resetting = false; \}/);
+  assert.match(PAGE, /new ResizeObserver\(\(list\) => paintFolds\(list\.map\(\(r\) => foldOf\.get\(r\.target\)\)\.filter\(Boolean\)\)\)/, 'once laid out');
+  assert.match(PAGE, /const sizes = entries\.map\(measureFold\);\n\s*entries\.forEach\(\(e, i\) => \{ if \(sizes\[i\]\) applyFold\(e, sizes\[i\]\); \}\);/);
+  assert.match(PAGE, /paintFolds\(ordered\.filter\(\(e\) => e\.clip\)\);/, 'a change of the setting folds them the same way');
+  assert.match(PAGE, /const last = turnLast\.get\(item\.turn\);/);
+});
+
 test("an edit's change: its old and new strings line by line, unchanged runs folded, in snake_case and camelCase", () => {
   const before = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'].join('\n');
   const after = ['a', 'B', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'K', 'l'].join('\n');
