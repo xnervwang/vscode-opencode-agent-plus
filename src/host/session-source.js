@@ -371,7 +371,9 @@ function createSessionSource(deps) {
   async function busyReason(id) {
     if (deps.manager.has(id)) return 'it is open in this window; close its tab first';
     if (deps.holder(id)) return 'it is open in another VS Code window; close it there first';
-    const r = (await deps.index.all({ fresh: true })).find((x) => x.id === id);
+    /* The record's id and folder do not change, and it counts as running a turn only while the background service
+       says so, so the last reading serves. */
+    const r = typeof deps.index.find === 'function' ? await deps.index.find(id) : (await deps.index.all({ fresh: true })).find((x) => x.id === id);
     if (!r) return '';
     const fresh = await rescan().catch(() => reading);
     const places = deps.elsewhere.placesOf(r, fresh);
@@ -488,8 +490,10 @@ function createSessionSource(deps) {
     },
 
     async describeDeletion(sessionIds) {
-      const all = await deps.index.all({ fresh: true }).catch(() => []);
-      return (Array.isArray(sessionIds) ? sessionIds : []).map((id) => {
+      const ids = Array.isArray(sessionIds) ? sessionIds : [];
+      let all = await deps.index.all().catch(() => []);
+      if (ids.some((id) => !all.some((r) => r.id === id))) all = await deps.index.all({ fresh: true }).catch(() => all);
+      return ids.map((id) => {
         const children = all.filter((r) => r.parentId === id).length;
         return { sessionId: id, what: children ? `The conversation and the sessions of its ${children} subagent${children === 1 ? '' : 's'}, from OpenCode's database` : "The conversation, from OpenCode's database" };
       });

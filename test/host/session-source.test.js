@@ -516,60 +516,88 @@ test('with no background service, changes made elsewhere are announced and read 
   assert.equal(shown, 'T4');
 });
 
-test('news of a conversation the last reading has waits for the database like a change made elsewhere; news of a session it lacks, and a rename from the list, are read at once', async (t) => {
+/* A real session index over a database no background service serves, whose private server writes the database each
+   time it starts, as 2.4.1's does; `lists` counts its session.list runs. */
+function privateIndex(t, clock = () => Date.UTC(2026, 10, 26, 8, 30)) {
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
   const { createSessionIndex } = require('../../src/opencode/session-index');
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-touched-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-private-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const db = path.join(root, 'opencode.db');
   fs.writeFileSync(db, 'x');
-  let lists = 0;
-  let version = 0;
+  const ctl = { lists: 0, version: 0, write: (what) => fs.writeFileSync(`${db}-wal`, what) };
   const execFile = (file, args, opts, cb) => {
-    if (args[1] === 'session.list') lists++;
-    fs.writeFileSync(db, 'x'.repeat(2 + (lists % 7)));
+    if (args[1] === 'session.list') ctl.lists++;
+    fs.writeFileSync(db, 'x'.repeat(2 + (ctl.lists % 7)));
     setImmediate(() => cb(null, JSON.stringify(args[1] === 'session.list'
-      ? { data: [{ id: 'ses_a', title: `T${version}`, location: { directory: '/w/p' }, time: { created: 1, busy: 2, idle: 3 } }], cursor: { next: null } }
+      ? { data: [{ id: 'ses_a', title: `T${ctl.version}`, location: { directory: '/w/p' }, time: { created: 1, busy: 2, idle: 3 } }], cursor: { next: null } }
       : { data: { cost: 0 } }), ''));
   };
-  const clock = Date.UTC(2026, 10, 26, 8, 30);
-  const index = createSessionIndex({ found: () => ({ path: '/fake/opencode', version: { major: 2 } }), paths: async () => ({ state: path.join(root, 'state'), db }),
-    execFile, platform: 'linux', readsFile: path.join(root, 'reads.json'), now: () => clock });
+  ctl.index = createSessionIndex({ found: () => ({ path: '/fake/opencode', version: { major: 2 } }), paths: async () => ({ state: path.join(root, 'state'), db }),
+    execFile, platform: 'linux', readsFile: path.join(root, 'reads.json'), now: clock });
+  return ctl;
+}
+
+function privateSource(t, ctl, extra = {}) {
+  const calls = [];
   const source = createSessionSource({
-    index, platform: 'linux', manager: { has: () => false, snapshot: () => null }, holder: () => null, stats: (a, b, z) => index.stats(a, b, z),
-    canRename: () => true, rename: async () => {},
+    index: ctl.index, platform: 'linux', manager: { has: () => false, snapshot: () => null }, holder: () => null, stats: (a, b, z) => ctl.index.stats(a, b, z),
+    canRename: () => true, rename: async () => {}, open: async (id) => { calls.push(['open', id]); return true; }, remove: async (id) => calls.push(['remove', id]),
     elsewhere: { scan: async () => ({ at: 1, procs: [], tabs: new Map(), active: new Set() }), placesOf: () => [], kindOf: () => 'user', noteRuns: () => ({}) },
-    now: () => clock, setInterval: () => 0, clearInterval: () => {},
+    now: () => Date.UTC(2026, 10, 26, 8, 30), setInterval: () => 0, clearInterval: () => {}, ...extra,
   });
   t.after(() => source.dispose());
+  return { source, calls };
+}
+
+const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 2)); };
+
+test('news of a conversation the last reading has waits for the database like a change made elsewhere; news of a session it lacks, and a rename from the list, are read at once', async (t) => {
+  const ctl = privateIndex(t);
+  const { source } = privateSource(t, ctl);
   let shown = '';
   const refresh = async () => { shown = (await source.listSessions({ folders: ['/w/p'] })).sessions[0].title; source.accountInfo({ sessionId: '' }); };
   let pending = null;
   const schedule = () => { if (!pending) pending = new Promise((r) => setTimeout(r, 1)).then(() => { pending = null; return refresh(); }); };
   source.onDidChangeSessions(schedule);
   source.onDidChangeAccountInfo(schedule);
-  const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 2)); };
   await refresh();
   await settle();
-  const before = lists;
-  version = 1;
-  fs.writeFileSync(`${db}-wal`, 'a turn ended');
+  const before = ctl.lists;
+  ctl.version = 1;
+  ctl.write('a turn ended');
   source.touched('ses_a');
   await settle();
-  assert.equal(lists, before, 'a turn of a listed conversation is not read at once');
+  assert.equal(ctl.lists, before, 'a turn of a listed conversation is not read at once');
   assert.equal(shown, 'T0');
   source.touched('ses_new');
   await settle();
-  assert.equal(lists, before + 1, 'a session the last reading lacks is');
+  assert.equal(ctl.lists, before + 1, 'a session the last reading lacks is');
   assert.equal(shown, 'T1');
-  version = 2;
-  fs.writeFileSync(`${db}-wal`, 'renamed');
+  ctl.version = 2;
+  ctl.write('renamed');
   assert.equal((await source.runSessionAction('rename', ['ses_a'], { title: 'T2' })).results[0].outcome, 'done');
   await settle();
-  assert.equal(lists, before + 2, 'a rename from the list is read at once');
+  assert.equal(ctl.lists, before + 2, 'a rename from the list is read at once');
   assert.equal(shown, 'T2');
+});
+
+test('opening or describing a conversation the last reading has starts no private server; one it lacks is read at once', async (t) => {
+  const ctl = privateIndex(t);
+  const { source, calls } = privateSource(t, ctl);
+  await source.listSessions({ folders: ['/w/p'] });
+  assert.equal(ctl.lists, 1);
+  ctl.write('a turn ran elsewhere');
+  assert.equal((await source.runSessionAction('open', ['ses_a'], {})).results[0].outcome, 'done');
+  assert.match((await source.describeDeletion(['ses_a']))[0].what, /^The conversation, from/);
+  assert.equal(ctl.lists, 1, 'the rows read last serve');
+  assert.deepEqual(calls, [['open', 'ses_a']]);
+  assert.equal((await source.runSessionAction('open', ['ses_gone'], {})).results[0].outcome, 'done');
+  assert.equal(ctl.lists, 2, 'a session they lack is looked for at once');
+  await source.describeDeletion(['ses_other']);
+  assert.equal(ctl.lists, 2, 'and the database has not changed since');
 });
 
 test('marking replies seen leaves the rows read in place', async () => {

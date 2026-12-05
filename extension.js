@@ -1164,7 +1164,7 @@ function start(context, log, gate, channel) {
     ids: () => manager.ids(),
     rename: (id, title) => renameConversation(id, title),
     records: titleRecords,
-    storedTitle: async (id) => { const r = (await sessionIndex.all({ fresh: true })).find((x) => x.id === id); return r ? r.title : null; },
+    storedTitle: async (id) => { const r = await sessionIndex.find(id); return r ? r.title : null; },
     strip: (title) => plainTitle(title),
     log,
   });

@@ -274,6 +274,12 @@ function createSessionIndex(deps) {
       return rows.filter((r) => folders.some((f) => within(r.cwd, f, platform)));
     },
     all,
+    /* Session `id`'s record from the rows read last, or read at once when they do not have it; null when OpenCode has no
+       such session. */
+    async find(id) {
+      const hit = (await all()).find((r) => r.id === id);
+      return hit || (await all({ fresh: true })).find((r) => r.id === id) || null;
+    },
     holding,
     /* The database's stamp when the rows were last read ('' before the first read). */
     readStamp: () => (cache ? cache.stamp : ''),
