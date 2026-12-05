@@ -84,7 +84,7 @@ test('the caches of coloured code and of images drop their oldest entries when t
   c.set('c', '1234567890');
   assert.deepEqual([c.has('a'), c.has('b'), c.has('c'), c.chars], [false, true, true, 17], 'the oldest goes once the characters pass the limit');
   c.set('d', 'x').set('e', 'y');
-  assert.deepEqual([c.has('b'), c.size], [false, 3], 'the oldest goes once the entries pass the count');
+  assert.deepEqual([c.has('b'), c.size], [false, 3]);
   c.set('big', 'z'.repeat(50));
   assert.deepEqual([c.size, c.get('big').length], [1, 50], 'one entry over the limit on its own is kept');
   c.set('big', 'small');

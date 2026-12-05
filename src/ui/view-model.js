@@ -370,7 +370,6 @@ function subagentOf(ev) {
 
 /* ---------- subagents ---------- */
 
-/* A subagent's steps after event `e`: only the step it changes is a new object. */
 function childStep(c, e) {
   let entries = c.entries.slice();
   const last = entries[entries.length - 1];

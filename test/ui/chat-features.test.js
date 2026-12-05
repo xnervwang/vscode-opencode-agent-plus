@@ -566,7 +566,7 @@ test('a streaming reply is redrawn with its latest text, less often the longer a
   quick.text = 'qq';
   pace.schedule(quick);
   until(1016);
-  assert.deepEqual(drawn.slice(3), ['1000:q'], 'a cheap drawing still waits 16 ms');
+  assert.deepEqual(drawn.slice(3), ['1000:q'], 'even after a cheap drawing, the next comes no sooner than 16 ms later');
   until(1017);
   assert.deepEqual(drawn.slice(3), ['1000:q', '1017:qq']);
   quick.text = 'qqq';
@@ -587,7 +587,7 @@ test("a subagent's steps that an event does not touch stay the same objects, and
   const before = steps();
   s = vm.reduce(s, sub({ type: 'text', delta: ' it.' }), 14);
   const after = steps();
-  assert.equal(after[0], before[0], 'the call the text did not touch');
+  assert.equal(after[0], before[0], 'the tool call stays the same object after text is added');
   assert.notEqual(after[1], before[1]);
   s = vm.reduce(s, sub({ type: 'toolResult', id: 'k1', content: 'x' }), 15);
   const done = steps();

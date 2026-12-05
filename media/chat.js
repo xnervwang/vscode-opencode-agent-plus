@@ -286,8 +286,8 @@
 
   /* The changes between the conversation lists `before` and `after` that matter to the links in replies. `keys`
      holds the `<sourceId>:<sessionId>` of each conversation added, removed, or changed in its title, agent, folder or
-     last activity; `words` holds, in lower case, what may now make or unmake a link in a reply's text: the first 8
-     characters of their ids and their titles before and after, as `titleOf` gives them. A title shorter than 2
+     last activity; `words` holds the lower-case strings that may now make or unmake a link in a reply's text: the
+     first 8 characters of their ids and their titles before and after, as `titleOf` gives them. A title shorter than 2
      characters is never linked. */
   function conversationChanges(before, after, titleOf) {
     const byKey = (list) => {
@@ -514,7 +514,6 @@
   const ordered = [];
   /* For each turn, the latest row that is neither the user's message nor the figures; the figures are drawn on it. */
   const turnLast = new Map();
-  /* The user's messages, in log order. */
   const userEntries = [];
   /* True while a 'reset' draws the whole log. */
   let resetting = false;

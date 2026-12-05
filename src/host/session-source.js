@@ -547,7 +547,7 @@ function createSessionSource(deps) {
 
     /* Called by the extension after a change it made; the next reading takes it in from OpenCode's database at once. */
     changed() { own = true; account.at = 0; fire(); accountChanged.fire(); },
-    /* Called with news of conversation `id`, such as a turn starting or ending or its title read again. The rows
+    /* Called with news of conversation `id`, such as a turn starting or ending, or its title being read again. The rows
        are built again, and OpenCode's database is read for them as for a change made elsewhere (session-index.js
        holding()), or at once when the last reading has no session `id`. */
     touched(id) {

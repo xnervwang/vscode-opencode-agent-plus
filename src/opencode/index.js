@@ -82,7 +82,6 @@ const CHILD_EVENTS = new Set(['text', 'reasoning', 'toolCall', 'toolResult']);
 const SUBAGENT_TOOLS = new Set(['subagent', 'task']);
 const providerList = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(x)) : []);
 
-/* How long opening a conversation waits for its export (see timesAfter()). */
 const EXPORT_WAIT_MS = 5000;
 /* Without the limit, tabs restored together would start one export each. */
 const EXPORTS_AT_ONCE = 2;

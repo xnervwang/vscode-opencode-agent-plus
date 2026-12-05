@@ -497,7 +497,6 @@ const CLAUDE_DATA = 'agent-work-plan-claude-code-extras';
 const claudeDataDir = () => path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'plugins', 'data', CLAUDE_DATA);
 const supervisorKey = (sessionID) => `${SOURCE_ID}:${sessionID}`;
 
-/* Claude Code Plus's table of supervisors, or null. */
 function stewardTable() {
   try { return JSON.parse(fs.readFileSync(path.join(claudeDataDir(), 'stewards.json'), 'utf8')); } catch (_) { return null; }
 }
@@ -605,8 +604,7 @@ async function superviseTool(tool, sessionID, input, context) {
 }
 
 /* The supervisor skill, ../skills/supervisor/SKILL.md beside the plugin, without its frontmatter and source line, and
-   its version as steward.py names it (the first 8 hex digits of the file's SHA-1). Read again only when the file's size
-   or modification time has changed. */
+   its version as steward.py names it. Read again only when the file's size or modification time has changed. */
 let skillKept = null;
 function supervisorSkill() {
   const file = path.join(__dirname, '..', 'skills', 'supervisor', 'SKILL.md');
