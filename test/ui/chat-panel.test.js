@@ -129,7 +129,7 @@ test('permission answers, diffs, queueing and stop reach the right place', async
 
     panel.fromPage({ type: 'permission', requestId: 'perm-1', decision: 'bogus' });
     panel.fromPage({ type: 'permission', requestId: 'perm-1', decision: 'allowOnce' });
-    await until(() => responses.length > 0, 5000, 'the answer to reach the conversation');
+    await until(() => responses.length > 0, 5000, 'the conversation to get the permission answer');
     assert.deepEqual(responses, [['perm-1', 'allowOnce']]);
     await conversation.idle();
     await until(() => chat.state.status === 'idle', 5000, 'the panel to show the turn ended');

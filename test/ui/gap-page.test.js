@@ -294,7 +294,7 @@ test('the pinned prompt is the last of your messages scrolled out above, until t
   assert.deepEqual(asked, [0], 'pinIndex() asks for the height of the message the pin would show');
   assert.equal(P.pinIndex([{ top: -100, bottom: -60 }, { top: 70, bottom: 100 }], tall), 0);
   assert.equal(P.pinIndex([{ top: -100, bottom: -60, end: 30 }, { top: 63, bottom: 93 }], 40), -1,
-    'the next message is out of the way, but only the gap after the turn\'s last line would show under the pin');
+    'the next message is out of the way, but the turn ends inside the room the pin needs');
   assert.equal(P.pinIndex([{ top: -100, bottom: -60, end: 45 }, { top: 78, bottom: 108 }], 40), 0);
   assert.equal(P.pinIndex([{ top: -100, bottom: -60, end: 20 }], 40), -1, 'the last message, with its whole turn scrolled out too');
   assert.equal(P.pinIndex([{ top: -100, bottom: -60, end: 300 }], 40), 0);
