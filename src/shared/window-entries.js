@@ -23,7 +23,7 @@ const WINDOWS_DIR = 'windows';
 /* An entry older than this is from a window that has closed or stopped writing. */
 const STALE_MS = 120000;
 const NO_PAGE_MS = 5 * 60000;
-/* A live window rewrites its entry at least every STALE_MS / 2, so one this old was left by a window that is gone. */
+/* A live window rewrites its entry at least every STALE_MS / 2, so an entry this old is safe to remove. */
 const DROP_MS = 10 * 60000;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

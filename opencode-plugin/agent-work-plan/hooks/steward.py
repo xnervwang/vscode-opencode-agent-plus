@@ -59,7 +59,7 @@ import sys
 
 
 def nothing_to_say(argv):
-    """True for the hook form (no --key) when the data directory it is given has no supervisors' table: then no
+    """True for the hook form (no --key) when it is given an absolute data directory with no supervisors' table: then no
     conversation is managed and the turn gets nothing, so nothing else is imported. A table being written for the first
     time is read on the next turn; looking for its lock would mean listing a directory that holds every plan."""
     given = argv[1] if len(argv) > 1 else ""

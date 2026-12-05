@@ -311,7 +311,7 @@ def unrecorded_question(payload, path, tail, plan=UNREAD, began=UNREAD):
     an older one is open is not caught. It stays quiet on a Stop that follows one that kept the turn going
     (stop_hook_active), or it would ask again after its own reminder.
 
-    `began` is the turn's start as turn_shape gives it, when the caller has it.
+    A caller that already has the turn's start, as turn_shape gives it, passes it as `began`.
     """
     if payload.get("stop_hook_active"):
         return None
@@ -350,7 +350,6 @@ def main():
     limits = settings()
     if not limits["enabled"]:
         return 0
-    # Read once here and handed to each check below.
     mark = read_turn(path)
     # Anything asked of a steward at the end of a notice's turn costs it one more reply to the user, about nothing.
     if notice_turn(path, payload, mark):

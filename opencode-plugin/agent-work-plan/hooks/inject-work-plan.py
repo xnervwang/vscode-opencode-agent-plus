@@ -57,7 +57,7 @@ import zlib
 
 # Set before the import below: importing a module next to this one otherwise leaves compiled bytecode in the installed
 # plugin directory, and a hook that runs on every turn should leave nothing behind in a directory the platform manages.
-# hook_runner.py points bytecode at the plugin's data directory instead (sys.pycache_prefix), and there it may be written.
+# When hook_runner.py has pointed bytecode at the plugin's data directory (sys.pycache_prefix), it is written there.
 sys.dont_write_bytecode = not getattr(sys, "pycache_prefix", None)
 # A Python started from a ._pth file, as the embeddable build for Windows is, does not put the script's folder on
 # the import path, and plan_path is in it.

@@ -348,7 +348,7 @@ def change(path, args):
     if moved:
         save_archive(path, dict(kept(), **moved))
     save(path, plan)
-    # With no row put back that stayed in the plan, the archive already holds what it should.
+    # Only rows put back and still in the plan have to leave the archive.
     if back - set(moved):
         save_archive(path, dict({k: v for k, v in kept().items() if k not in back}, **moved))
     if (getattr(args, "waiting_on", None) or "").strip() == "session":

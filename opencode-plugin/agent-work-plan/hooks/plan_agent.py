@@ -254,8 +254,8 @@ def remind_how(path):
 
 
 """Where a conversation is shown, and the folder it keeps its own files in (tell-reply-images.py)."""
-# Whether in_panel() keeps the answer it gave a conversation once. It does not here: the same session can be opened in
-# the panel and elsewhere.
+# in_panel() can give a conversation a different answer later: the same session can be opened in the panel and
+# elsewhere.
 PANEL_FIXED = False
 
 

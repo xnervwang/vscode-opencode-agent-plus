@@ -345,7 +345,8 @@ var agentPlusPlanBar = (function () {
       /* The summary to draw, or null to hide the bar. */
       update: function (next) {
         var s = next && typeof next === 'object' ? next : null;
-        /* model() reads only the summary and the width, so the same summary at the same width draws the same bar. */
+        /* The last paint drew this summary at this width; model() reads only those and the form that paint chose, so it
+           would draw the same bar. */
         if (s === summary && width === paintedWidth) return;
         summary = s;
         paint();

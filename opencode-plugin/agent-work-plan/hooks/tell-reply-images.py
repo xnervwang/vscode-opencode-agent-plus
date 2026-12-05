@@ -76,7 +76,8 @@ def respond(payload, directory=None):
     path = told_file(payload, directory)
     told = read_told(path) if path else None
     was_told = bool(told and told.get("told"))
-    # Told about this folder means in_panel() held then; where its answer is fixed, it is not asked again.
+    # A conversation told about this folder was in the panel then. Where in_panel() cannot change its answer, it is not
+    # asked again, except on SessionStart, which tells the conversation again.
     if on and PANEL_FIXED and event != "SessionStart" and was_told and told.get("folder") == folder:
         return ""
     holds = on and in_panel(payload)

@@ -43,11 +43,8 @@ MAX_SAID_CHARS = 2000
 # Text that reaches a conversation as a user message without the user typing it.
 NOT_TYPED = ("<cross-session-message", "<task-notification") + STEWARD_NOTICES
 STATE_WORDS = {"busy": "working", "shell": "running a command", "waiting": "waiting for the user", "idle": "idle"}
-# A raw transcript line holding this is a row with a tool result block: neither a message the user typed nor a reply.
-# The quotes inside a JSON string are escaped, so the text can only be the row's own structure.
-TOOL_RESULT = '"type":"tool_result"'
-# A raw transcript line holding this is a row with a tool result block: neither a message the user typed nor a reply.
-# The quotes inside a JSON string are escaped, so the text can only be the row's own structure.
+# A raw transcript line holding this has a tool result block: it is neither a message the user typed nor a reply.
+# The quotes inside a JSON string are escaped, so the text can only be the line's own structure.
 TOOL_RESULT = '"type":"tool_result"'
 # How a hand-over note and a new lead's first message begin.
 LEAD_LINE = re.compile(r'^From your (?:new )?lead supervisor "(.*)": ')
@@ -129,16 +126,16 @@ def title_line(plan, table, key, now_ms=None):
 
 
 def project_folder(cwd):
-    """The folder under projects/ where Claude Code keeps the conversations started in `cwd`: every character but a
-    letter or digit turned into a hyphen. "" past 200 characters, where Claude Code adds a hash of its own
+    """The folder under projects/ where Claude Code keeps the conversations started in `cwd`: every character but an
+    ASCII letter or digit turned into a hyphen. "" past 200 characters, where Claude Code adds a hash of its own
     (steward-relay.py filed_under)."""
     name = re.sub(r"[^a-zA-Z0-9]", "-", cwd) if isinstance(cwd, str) else ""
     return name if 0 < len(name) <= 200 else ""
 
 
 def transcript(sid, cwds=()):
-    """The newest transcript of `sid`: looked for first in the project folders of `cwds`, the folders its session
-    records name, then in every project folder."""
+    """The newest transcript of `sid`, looked for first in the project folders of `cwds` (the folders its session
+    records name), then in every project folder."""
     found = []
     for cwd in cwds:
         name = project_folder(cwd)

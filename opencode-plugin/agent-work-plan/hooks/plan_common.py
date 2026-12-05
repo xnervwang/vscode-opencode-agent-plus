@@ -638,7 +638,6 @@ def write_turn(plan, turn):
     return write_quietly(turn_file(plan), json.dumps(turn))
 
 
-# For `mark` below: the caller has not read the turn mark, so it is read here.
 UNREAD_MARK = object()
 
 

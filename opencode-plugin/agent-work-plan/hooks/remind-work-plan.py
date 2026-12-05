@@ -65,7 +65,7 @@ def main():
     limits = settings()
     if not limits["enabled"]:
         return 0
-    # Imported only here: most batches return above.
+    # Most batches return above, so the import waits until here.
     from changes import changes
     turn["calls"] = count(turn.get("calls")) + len(work)
     turn["changes"] = count(turn.get("changes")) + sum(1 for tool, given in work if changes(tool, given))
