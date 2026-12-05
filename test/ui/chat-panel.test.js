@@ -16,6 +16,14 @@ const MODELS = [
   { id: 'deepseek.v3.2', name: 'DeepSeek V3.2', vendor: 'DeepSeek', contextWindow: 128000 },
 ];
 const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
+/* Resolves once `ok()` is true, checking every few milliseconds, or rejects after `ms`. */
+async function until(ok, ms = 5000, what = 'the expected state') {
+  const end = Date.now() + ms;
+  while (!ok()) {
+    if (Date.now() > end) throw new Error(`gave up waiting for ${what}`);
+    await settle(5);
+  }
+}
 
 function setup(opts = {}) {
   const vscode = createFakeVscode(opts.answers);
@@ -80,59 +88,60 @@ test('the page gets the whole view when it loads, then only what changed', async
   assert.deepEqual(models.models.map((m) => m.id), MODELS.map((m) => m.id));
   assert.equal(models.current, 'us.xai.grok-4.7');
 
-  panel.posted.length = 0;
-  panel.fromPage({ type: 'send', text: 'fix the test' });
-  await settle(80);
-  assert.deepEqual(conversation.sent, ['fix the test']);
-  const updates = panel.posted.filter((m) => m.type === 'update');
-  assert.ok(updates.length >= 1);
-  assert.ok(updates.length < conversation.events.length, 'events are coalesced into fewer posts');
-  const ids = updates.flatMap((u) => u.items.map((i) => i.id));
-  assert.ok(ids.includes('i1'));
-  assert.equal(updates[updates.length - 1].head.status, 'waiting', 'the demo turn stops at its permission request');
-  chat.dispose();
+  try {
+    panel.posted.length = 0;
+    panel.fromPage({ type: 'send', text: 'fix the test' });
+    const lastUpdate = () => panel.posted.filter((m) => m.type === 'update').pop();
+    await until(() => { const u = lastUpdate(); return u && u.head.status === 'waiting'; }, 5000, 'an update that says the turn waits');
+    assert.deepEqual(conversation.sent, ['fix the test']);
+    const updates = panel.posted.filter((m) => m.type === 'update');
+    assert.ok(updates.length < conversation.events.length, 'events are coalesced into fewer posts');
+    const ids = updates.flatMap((u) => u.items.map((i) => i.id));
+    assert.ok(ids.includes('i1'));
+    assert.equal(lastUpdate().head.status, 'waiting', 'the demo turn stops at its permission request');
+  } finally { chat.dispose(); }
 });
 
 test('permission answers, diffs, queueing and stop reach the right place', async () => {
   const { vscode, panel, conversation, chat, responses } = setup();
-  panel.fromPage({ type: 'ready' });
-  panel.fromPage({ type: 'send', text: 'go' });
-  await settle(80);
-  assert.equal(chat.state.status, 'waiting');
+  /* A failure must still dispose of the panel, or the shared diff provider stays with this test's vscode. */
+  try {
+    panel.fromPage({ type: 'ready' });
+    panel.fromPage({ type: 'send', text: 'go' });
+    await until(() => chat.state.status === 'waiting', 5000, 'the turn to wait at its permission request');
 
-  panel.fromPage({ type: 'viewDiff', requestId: 'perm-1' });
-  await settle(5);
-  const [cmd, left, right, title] = vscode.rec.commands.find((c) => c[0] === 'vscode.diff');
-  assert.equal(cmd, 'vscode.diff');
-  /* The request is open, so its diff's title bar gets the buttons: the diff's right-hand path goes into the context key that shows them. */
-  assert.deepEqual(vscode.rec.commands.filter((c) => c[0] === 'setContext').pop(), ['setContext', OPEN_DIFFS_KEY, ['/perm-1/after/sum.js']]);
-  assert.equal(left.scheme, DIFF_SCHEME);
-  assert.equal(left.path, '/perm-1/before/sum.js');
-  assert.equal(right.path, '/perm-1/after/sum.js');
-  assert.equal(title, 'sum.js (proposed change)');
-  const provider = vscode.rec.providers.get(DIFF_SCHEME);
-  assert.equal(provider.provideTextDocumentContent(left), 'module.exports = (a, b) => a - b;\n');
-  assert.equal(provider.provideTextDocumentContent(right), 'module.exports = (a, b) => a + b;\n');
+    panel.fromPage({ type: 'viewDiff', requestId: 'perm-1' });
+    await until(() => vscode.rec.commands.some((c) => c[0] === 'vscode.diff'), 5000, 'the diff to open');
+    const [cmd, left, right, title] = vscode.rec.commands.find((c) => c[0] === 'vscode.diff');
+    assert.equal(cmd, 'vscode.diff');
+    /* The request is open, so its diff's title bar gets the buttons: the diff's right-hand path goes into the context key that shows them. */
+    assert.deepEqual(vscode.rec.commands.filter((c) => c[0] === 'setContext').pop(), ['setContext', OPEN_DIFFS_KEY, ['/perm-1/after/sum.js']]);
+    assert.equal(left.scheme, DIFF_SCHEME);
+    assert.equal(left.path, '/perm-1/before/sum.js');
+    assert.equal(right.path, '/perm-1/after/sum.js');
+    assert.equal(title, 'sum.js (proposed change)');
+    const provider = vscode.rec.providers.get(DIFF_SCHEME);
+    assert.equal(provider.provideTextDocumentContent(left), 'module.exports = (a, b) => a - b;\n');
+    assert.equal(provider.provideTextDocumentContent(right), 'module.exports = (a, b) => a + b;\n');
 
-  panel.fromPage({ type: 'send', text: 'and add a test' });
-  await settle(5);
-  assert.deepEqual(chat.state.queued.map((q) => q.text), ['and add a test']);
+    panel.fromPage({ type: 'send', text: 'and add a test' });
+    await until(() => chat.state.queued.length > 0, 5000, 'the message to be queued');
+    assert.deepEqual(chat.state.queued.map((q) => q.text), ['and add a test']);
 
-  panel.fromPage({ type: 'permission', requestId: 'perm-1', decision: 'bogus' });
-  panel.fromPage({ type: 'permission', requestId: 'perm-1', decision: 'allowOnce' });
-  await settle(5);
-  assert.deepEqual(responses, [['perm-1', 'allowOnce']]);
-  await conversation.idle();
-  await settle(30);
-  assert.equal(chat.state.status, 'idle');
-  assert.deepEqual(chat.state.queued, [], 'the queued message left the queue when its turn began');
-  assert.equal(conversation.sent.length, 2);
+    panel.fromPage({ type: 'permission', requestId: 'perm-1', decision: 'bogus' });
+    panel.fromPage({ type: 'permission', requestId: 'perm-1', decision: 'allowOnce' });
+    await until(() => responses.length > 0, 5000, 'the answer to reach the conversation');
+    assert.deepEqual(responses, [['perm-1', 'allowOnce']]);
+    await conversation.idle();
+    await until(() => chat.state.status === 'idle', 5000, 'the panel to show the turn ended');
+    assert.deepEqual(chat.state.queued, [], 'the queued message left the queue when its turn began');
+    assert.equal(conversation.sent.length, 2);
 
-  conversation.send('one more');
-  panel.fromPage({ type: 'abort' });
-  await conversation.idle();
-  assert.equal(conversation.aborts, 1);
-  chat.dispose();
+    conversation.send('one more');
+    panel.fromPage({ type: 'abort' });
+    await conversation.idle();
+    assert.equal(conversation.aborts, 1);
+  } finally { chat.dispose(); }
 });
 
 test('model choice, copy and links', async () => {
