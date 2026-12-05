@@ -317,11 +317,13 @@ Only you can delete a conversation; models and supervisors cannot, by design. To
 
 ### Temporary conversations
 
-Use a temporary conversation for a quick question you don't want to keep. Agent Plus deletes it after you close it. OpenCode Agent Plus supports temporary conversations when your installed Agent Plus provides them.
+Use a temporary conversation for a quick question you don't want to keep. Agent Plus deletes it after you close it (see [Deleting a temporary conversation](#deleting-a-temporary-conversation)). Temporary conversations need Agent Plus 1.13.0 or later.
 
-In the New bar at the top of the Conversations list, click the hourglass button ("Make the next new conversation temporary"), then click New in tab. The button turns off after that one conversation. You can also run `Agent Plus: New Temporary Conversation` from the Command Palette. To make an ordinary conversation temporary while it's open in this window, right-click its row, choose `Make Temporary...`, then confirm.
+In the New bar at the top of the Conversations list, click the hourglass button ("Make the next new conversation temporary"), then click New in tab. The hourglass button turns off once that conversation starts. You can also run `Agent Plus: New Temporary Conversation` from the Command Palette. To make an ordinary conversation temporary while it's open in this window, right-click its row, choose `Make Temporary...`, then confirm.
 
-A temporary conversation stays out of all sections of the Conversations list, its search results and its counts. Its editor tab shows "⏳ " before the title. The mark appears only on the tab. The rename box shows the title without it, and if you type an hourglass there, OpenCode Agent Plus removes it before OpenCode stores the title.
+The Conversations list doesn't show a temporary conversation, and its search doesn't find one. A temporary conversation's editor tab shows "⏳ " before the title. The mark appears only on the tab. The rename box you open from the tab's menu shows the title without it, and if you type an hourglass there, OpenCode Agent Plus removes it before OpenCode stores the title.
+
+### Deleting a temporary conversation
 
 When you close the tab and nothing else has the conversation open or is running it, you see a notification. With the default wait, it reads: `Temporary conversation "<title>" was closed. It will be deleted in 10 minutes.` Click Keep to turn it into an ordinary conversation that appears in the list again and has no hourglass on its tab. Click Delete Now to delete it at once.
 
@@ -359,7 +361,13 @@ When you close a conversation's last tab, any running turn stops. Tabs you leave
 
 A conversation can be open in only one VS Code window at a time. If you open it in a second window, choose "Take over here" in the notification. The first window stops any running turn and closes the conversation. If it hasn't released the conversation within 10 seconds, you can choose "Take over anyway". Reloading the first window takes the conversation back without asking.
 
-A chat tab can stay blank or partly drawn if a script doesn't arrive, for example while VS Code reinstalls the service worker that serves webview pages, as can happen with windows open on different remotes. Two seconds after the page reports a missing script, OpenCode Agent Plus rebuilds the page as `Developer: Reload Webviews` would, without reloading the window; if the new page is still missing a script, it tries once more 10 seconds later. A successful rebuild shows the whole conversation, and a script that arrives but fails while running doesn't trigger a rebuild. If a script is still missing after two rebuilds, OpenCode Agent Plus leaves the page as it is and writes a line in its output channel; you can then run `Developer: Reload Webviews` or reopen the tab.
+### Blank Chat Tabs
+
+A chat tab can stay blank or partly drawn if a script doesn't arrive, for example while VS Code reinstalls the service worker that serves webview pages such as the chat tab, as can happen with windows open on different remotes.
+
+Two seconds after the page reports a missing script, OpenCode Agent Plus rebuilds the page as `Developer: Reload Webviews` would, without reloading the window; if the new page is still missing a script, it tries once more 10 seconds later. A successful rebuild shows the whole conversation, and a script that arrives but fails while running doesn't trigger a rebuild.
+
+If a script is still missing after two rebuilds, OpenCode Agent Plus leaves the page as it is and writes a line in its output channel; you can then run `Developer: Reload Webviews` or reopen the tab.
 
 ## Work Plan and Plan Bar
 
@@ -399,17 +407,20 @@ new title as one you set.
 
 If your OpenCode Agent Plus conversation has a lead and you have work plans on in [Token Mode](#token-mode), Agent Plus
 1.6.0 or later lets the model use `steward_handoff` to send the lead a request that belongs in another conversation.
-When a plan row is waiting on something only you can do, the model can also call `steward_handoff` once to tell the lead
-instead of asking you again in every reply. The lead then tells you what you need to do and where. "Steward" is the old
-name for a supervisor. With Claude Code Plus 1.10.0 or earlier, which has no leads, the supervisor you last talked to
-counts as the lead.
+"Steward" is the old name for a supervisor. When a plan row is waiting on something only you can do, the model can also
+call `steward_handoff` once to tell the lead instead of asking you again in every reply. The lead then tells you what
+you need to do and where.
+
+With Claude Code Plus 1.10.0 or earlier, which has no leads, the supervisor you last talked to counts as the lead.
 
 With Agent Plus 1.6.0 or later, each message your conversation sends to the model names the lead in a note if the
 conversation has a lead and you have work plans on in [Token Mode](#token-mode). The model gets the full note the first
 time, after a lead change and after the conversation is compacted. Otherwise it gets one line. Only the first note after
-a switch says who took over and from whom. If no VS Code window shows the lead's conversation, the note says so and
-tells the model to put questions for you in its work plan. No handoff is sent. If supervisors observe the conversation
-but none leads it, the note says no supervisor watches it, and the model has no `steward_handoff` tool.
+a switch says who took over and from whom.
+
+If no VS Code window shows the lead's conversation, the note says so and tells the model to put questions for you in your
+conversation's work plan. No handoff is sent. If supervisors observe the conversation but none leads it, the note says no
+supervisor leads it, and the model has no `steward_handoff` tool.
 
 ### Notices About Waiting Rows
 
@@ -450,19 +461,21 @@ check.
 
 ### Messages from a Supervisor
 
-When your lead supervisor sends a message through Agent Plus, it goes straight into your OpenCode Agent Plus conversation as a user message. It skips the message box, so anything you have typed there stays as you left it. If a turn is running, the message waits in the queue like one you send during a turn. The queued row shows a compass and the supervisor's name, and the message goes to the model when the turn ends.
+When your lead supervisor sends a message for you through Agent Plus, it goes straight into your OpenCode Agent Plus conversation as a user message. It skips the message box, so anything you have typed there stays as you left it. If a turn is running, the message waits in the queue like one you send during a turn. The queued row shows a compass and the supervisor's conversation title, and the message goes to the model when the turn ends.
 
-The message starts with an English line: `Sent by the supervisor "<title>" (<key>) for the user:`. The key is the supervisor's session id for a Claude Code supervisor, `codex:<session id>` for a Codex supervisor and `opencode-plus:<session id>` for an [OpenCode Agent Plus supervisor](#opencode-agent-plus-conversations-as-supervisors). The model gets this line, and it stays in the conversation's record. The chat page hides the line and shows the message with a purple bar and a faint purple background.
+While the conversation waits for you to approve a permission or answer a question, it does not accept messages from the supervisor. Only you can answer the permission prompt.
 
-The time appears in the same column as the time on your own messages. After the time, you see a badge that starts with a compass, and a link. In Chinese, the badge reads `主管「<supervisor's conversation title>」的指示` and the link reads `打开主管 ↗`. In English, they read `Instruction from supervisor <title>` and `Open the supervisor ↗`.
+The message starts with an English line: `Sent by the supervisor "<title>" (<key>) for the user:`. The key is the supervisor's session id for a Claude Code supervisor, `codex:<session id>` for a supervisor that is a Codex Plus conversation and `opencode-plus:<session id>` for an [OpenCode Agent Plus supervisor](#opencode-agent-plus-conversations-as-supervisors). The model gets this line, and it stays in the conversation's record.
 
-Click the link to open the supervisor's conversation through Agent Plus, whichever extension the conversation belongs to. If the supervisor's conversation is in OpenCode Agent Plus, it opens in this window. When the chat is narrow, the badge shows only the compass and the supervisor's name. Click the badge to open the conversation.
+### How the Chat Shows a Supervisor's Message
 
-Sentences the supervisor adds itself have a mark such as `（主管的安排）`, `（主管查到的）` or `(the supervisor's arrangement)` and a background one shade lighter than the rest of the message. The light theme uses a deeper purple. High contrast themes keep the purple bar without the tinted background.
+The chat page hides the line and shows the message with a purple bar and a faint purple background. The time it went to the model appears in the same column as the time on your own messages. After the time, you see a badge that starts with a compass, and a link. By default, they use VS Code's display language. In Chinese, the badge reads `主管「<supervisor's conversation title>」的指示` and the link reads `打开主管 ↗`. In English, they read `Instruction from supervisor <title>` and `Open the supervisor ↗`.
 
-By default, the badge and link use VS Code's display language. You can set `opencodeAgentPlus.supervisorBadgeLanguage` to `chinese` or `english` to fix the language. The default is `auto`, and the supervisor's title appears as written in any language.
+Click the link to open the supervisor's conversation through Agent Plus, whichever extension the conversation belongs to. If the supervisor's conversation is in OpenCode Agent Plus, it opens in this window. When the chat is narrow, the badge shows only the compass and the supervisor's conversation title. Click the badge to open the conversation.
 
-A supervisor's message still counts as yours. While the conversation waits for you to approve a permission or answer a question, it does not accept messages from the supervisor. Only you can answer the permission prompt.
+Sentences the supervisor adds itself, rather than passing on your words, have a mark such as `（主管的安排）`, `（主管查到的）`, `(the supervisor's arrangement)` or `(what the supervisor found)` and a background one shade lighter than the rest of the message. In the light theme, the bar, the badge and the link use a deeper purple. High contrast themes keep the purple bar without the tinted background.
+
+You can set `opencodeAgentPlus.supervisorBadgeLanguage` to `chinese` or `english` to fix the badge and link to one language. The default is `auto`, and the supervisor's title appears as written in any language.
 
 In the message outline on the right, a compass appears before each message from the supervisor.
 
