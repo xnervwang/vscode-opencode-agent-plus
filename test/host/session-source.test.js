@@ -13,14 +13,15 @@ const { createSessionSource, startOfDay } = require('../../src/host/session-sour
 const rec = (id, extra = {}) => ({ id, title: `Title ${id}`, cwd: '/w/p', parentId: '', createdAt: 100, lastActiveAt: 300, lastReplyAt: 300, viewedAt: 0,
   archivedAt: 0, busy: false, cost: 0.25, tokens: { input: 1200, output: 30, reasoning: 0, cacheRead: 5000, cacheWrite: 0 }, model: 'amazon-bedrock/x.grok', outcome: 'succeeded', ...extra });
 
-function setup({ modelsState = null, statsError = null, records = [], here = {}, far = [], places = {}, known = {}, holders = {}, active = [], activeRef = null, canRename = true, canFork = true, listError = null, canDownload = true, git = null, noted, clock = null, steward, onPoll } = {}) {
+function setup({ modelsState = null, statsError = null, records = [], here = {}, far = [], places = {}, known = {}, holders = {}, active = [], activeRef = null, canRename = true, canFork = true, listError = null, canDownload = true, git = null, noted, clock = null, steward, onPoll, db = null } = {}) {
   const calls = [];
   const timers = [];
   let readings = 0;
   const index = {
     list: async ({ folders }) => { calls.push(['list', folders]); if (listError && listError.current) throw listError.current; return records.filter((r) => folders.some((f) => r.cwd === f || r.cwd.startsWith(`${f}/`))); },
     all: async () => records,
-    stamp: async () => 's1',
+    stamp: async () => (db ? db.stamp : 's1'),
+    ...(db ? { holding: async () => db.holding } : {}),
     invalidate: () => calls.push(['invalidate']),
   };
   const elsewhere = {
@@ -344,6 +345,36 @@ test("today's statistics that could not be read are tried again only after a min
   await read();
   assert.equal(tries(), 2);
   assert.deepEqual(source.accountInfo({ sessionId: 'ses_a' }).conversation.rows.map((r) => r.label), ['Cost', 'Tokens']);
+});
+
+test("today's statistics are read again only once OpenCode's database has changed, at most once a minute, and on a new day", async () => {
+  const clock = { at: Date.UTC(2026, 10, 26, 8, 30) };
+  const db = { stamp: 's1', holding: 0 };
+  const { source, calls } = setup({ records: [rec('ses_a')], clock, db });
+  const read = async () => { source.accountInfo({ sessionId: 'ses_a' }); for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 2)); };
+  const tries = () => calls.filter((c) => c[0] === 'stats').length;
+  await read();
+  assert.equal(tries(), 1);
+  clock.at += 120000;
+  await read();
+  assert.equal(tries(), 1, 'nothing written since: the figures stand');
+  db.stamp = 's2';
+  db.holding = 20000;
+  clock.at += 6000;
+  await read();
+  assert.equal(tries(), 1, 'a write waits while the database is held');
+  db.holding = 0;
+  clock.at += 6000;
+  await read();
+  assert.equal(tries(), 2, 'and is read once it is not');
+  db.stamp = 's3';
+  clock.at += 6000;
+  await read();
+  assert.equal(tries(), 2, 'at most once a minute');
+  db.stamp = 's2';
+  clock.at = Date.UTC(2026, 10, 27, 8, 1);
+  await read();
+  assert.equal(tries(), 3, 'a new day is read whatever the stamp');
 });
 
 test('today starts at midnight in the user\'s time zone', () => {

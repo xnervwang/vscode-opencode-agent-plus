@@ -152,7 +152,7 @@ function createSessionSource(deps) {
      once, where a change made elsewhere may wait (session-index.js holding()). */
   let own = false;
   const takeOwn = () => { const v = own; own = false; return v; };
-  let today = { day: 0, at: 0, stats: null };
+  let today = { day: 0, at: 0, stamp: '', stats: null };
   let account = { id: null, at: 0, record: null };
   let accountReading = null;
   let accountKey = '';
@@ -203,20 +203,26 @@ function createSessionSource(deps) {
     try { return new Map(((await deps.otherWindows()) || []).filter((c) => c && c.sessionId).map((c) => [c.sessionId, c])); } catch (_) { return new Map(); }
   }
 
-  /* The record of the conversation in front, and today's statistics, read for accountOf(). */
+  /* The record of the conversation in front, and today's statistics, read for accountOf(). The record comes from the
+     last reading of the list; the statistics are read on a new day, or at most once a minute once OpenCode's database
+     has changed, as session-index.js holding() allows. */
   function readAccount(sessionId) {
     if (accountReading) return;
     accountReading = (async () => {
-      const all = await deps.index.all({ fresh: takeOwn() }).catch(() => []);
+      const all = await deps.index.all().catch(() => []);
       const record = sessionId ? all.find((x) => x.id === sessionId) || null : null;
       if (typeof deps.stats === 'function') {
         const t = now();
         const zone = deps.timeZone ? deps.timeZone() : '';
         const day = startOfDay(t, zone);
-        if (today.day !== day || t - today.at > 60000) {
-          try { today = { day, at: t, stats: await deps.stats(day, t, zone) }; statsFailed = false; } catch (e) {
+        /* Taken before the reading: a write made while it runs is then read the next time. */
+        const stamp = typeof deps.index.stamp === 'function' ? await deps.index.stamp().catch(() => '') : '';
+        const held = async () => typeof deps.index.holding === 'function' && (await deps.index.holding().catch(() => 0)) > 0;
+        const stale = statsFailed || !stamp || stamp !== today.stamp;
+        if (today.day !== day || (t - today.at > 60000 && stale && !(today.stats && !statsFailed && await held()))) {
+          try { today = { day, at: t, stamp, stats: await deps.stats(day, t, zone) }; statsFailed = false; } catch (e) {
             /* A failed reading also waits a minute before the next try: each try can start a private server. */
-            today = { day, at: t, stats: today.day === day ? today.stats : null };
+            today = { day, at: t, stamp: '', stats: today.day === day ? today.stats : null };
             statsFailed = true;
             log(`reading OpenCode's statistics failed: ${e.message}`);
           }
