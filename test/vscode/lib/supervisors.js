@@ -9,8 +9,8 @@
  * table is written in the form its Supervisor panel uses. Agent Plus lists the source's conversations with
  * `supervises`, and OpenCode lead also with `steward`. OpenCode lead's title has a crown in Agent Plus's list, on its
  * tab and on its session list row until the table no longer names it; with a reply not read yet, the envelope comes
- * after the crown on both. No Claude Code Plus runs in the window to report
- * a change of the table, so the session list's poll reads it again.
+ * after the crown on both. No Claude Code Plus runs in the window to report a change of the table, so the session
+ * list's poll reads it again.
  *
  * OpenCode lead calls supervise_list and supervise_relay; for each, the fake backend runs the plugin's own
  * supervise-tool.py, which lists its conversations and writes the request through the shared Python. The test stands in
@@ -30,7 +30,7 @@ const SCHEME = 'opencodeagentplus-session:';
 const EDITOR = '#workbench\\.parts\\.editor';
 const SIDEBAR = '#workbench\\.parts\\.sidebar';
 const CROWN = '\u{1F451}';
-/* The envelope a dark theme draws after the title of a conversation with a reply not read yet. */
+/* The envelope after the title of a conversation with an unread reply, as the window's dark theme draws it. */
 const ENVELOPE = require('../../../src/shared/envelope').COLOUR;
 const KIND = { send: 'relay', rename: 'relay', take: 'manage', drop: 'manage', all: 'manage', new: 'manage', 'take-lead': 'take-lead', 'hand-over': 'hand-over' };
 const CORE = 'const e = vscode.extensions.getExtension("xnervwang.agent-plus"); const ap = (e.isActive ? e.exports : await e.activate()).agentPlus;';
@@ -258,10 +258,10 @@ async function run(t) {
       return tab === `OpenCode lead ${CROWN} ${ENVELOPE}` && row && row.length === 2 ? { tab, row } : null;
     }, 30000) || { tab: await tabLabel(X), row: await rowMarks() };
     check(both.tab === `OpenCode lead ${CROWN} ${ENVELOPE}` && !!both.row && both.row.join() === 'sl-crown,sl-unread',
-      "with a reply not read yet, OpenCode lead's tab title ends with the crown and then the envelope, and its session list row has the crown before the envelope", both);
+      "with a reply not read yet, OpenCode lead's tab title and its session list row both show the crown, then the envelope", both);
     await page.mouse.move(2, 450);
     await shot('sv3-supervisor-crown-and-envelope', { features: ['supervisor crown', 'unread envelope'],
-      expect: 'The Docs pass chat tab is in front. In the tab bar, the "OpenCode lead" tab reads its title, then a crown, then an envelope, in that order; no other tab has a crown. In the side bar\'s session list, the "OpenCode lead" row has a crown and then an envelope after its title, and no other row has a crown. No error notice.' });
+      expect: 'The Docs pass chat tab is in front. In the tab bar, the "OpenCode lead" tab reads its title, then a crown, then an envelope. In the side bar\'s session list, the "OpenCode lead" row has a crown and then an envelope after its title. No other tab or row has a crown. No error notice.' });
 
     // V8. Taken off the table, as the Supervisor panel writes it once nothing is ticked.
     const table = path.join(data, 'stewards.json');

@@ -16,7 +16,6 @@ const MODELS = [
   { id: 'deepseek.v3.2', name: 'DeepSeek V3.2', vendor: 'DeepSeek', contextWindow: 128000 },
 ];
 const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
-/* Resolves once `ok()` is true, checking every few milliseconds, or rejects after `ms`. */
 async function until(ok, ms = 5000, what = 'the expected state') {
   const end = Date.now() + ms;
   while (!ok()) {
@@ -104,11 +103,11 @@ test('the page gets the whole view when it loads, then only what changed', async
 
 test('permission answers, diffs, queueing and stop reach the right place', async () => {
   const { vscode, panel, conversation, chat, responses } = setup();
-  /* A failure must still dispose of the panel, or the shared diff provider stays with this test's vscode. */
+  /* Dispose of the panel even when a check fails, or the shared diff provider stays with this test's vscode. */
   try {
     panel.fromPage({ type: 'ready' });
     panel.fromPage({ type: 'send', text: 'go' });
-    await until(() => chat.state.status === 'waiting', 5000, 'the turn to wait at its permission request');
+    await until(() => chat.state.status === 'waiting', 5000, 'the turn to reach its permission request');
 
     panel.fromPage({ type: 'viewDiff', requestId: 'perm-1' });
     await until(() => vscode.rec.commands.some((c) => c[0] === 'vscode.diff'), 5000, 'the diff to open');

@@ -253,9 +253,8 @@ async function run(t) {
   await sleep(400);
   const covering = await pinState();
   check(!!close && !covering.shown, "the message before one 50 px from the top is not pinned", { close, covering });
-  /* A turn's last line just under where the pin sits, the next message well below that: only the line down the reply
-     would show under the pin, so nothing is pinned. Scrolled back up until a whole line of the turn shows under it,
-     the message is pinned. */
+  /* The last line of a turn 10 px under where the pin would sit, the next message well below it: less than a line of
+     the turn would show under the pin, so nothing is pinned. At 40 px the message is pinned. */
   const placeTurnEnd = (below) => chat.evaluate((below) => {
     const l = document.getElementById('log');
     const p = document.getElementById('pinned');
@@ -282,7 +281,7 @@ async function run(t) {
   const tailOnly = await placeTurnEnd(10);
   await sleep(400);
   const onTail = await pinState();
-  check(!!tailOnly && tailOnly.gap > 14 && !onTail.shown, 'with only the line down the reply under where the pin sits, the message is not pinned', { tailOnly, onTail });
+  check(!!tailOnly && tailOnly.gap > 14 && !onTail.shown, 'with less than a line of its turn under where the pin would sit, the message is not pinned', { tailOnly, onTail });
   const aLine = await placeTurnEnd(40);
   await sleep(400);
   const onLine = await pinState();

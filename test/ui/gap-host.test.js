@@ -82,7 +82,8 @@ test('the permission modes: build twice (asking, and editing automatically), the
   assert.equal(C.permissionModes(mode, true).value, 'build:auto');
   assert.equal(C.permissionModes({ ...mode, value: 'plan' }, true).value, 'plan', 'in plan, edits do not happen at all');
   assert.deepEqual(C.permissionModes(null, true).entries.map((e) => e.value), ['build', 'build:auto'], 'an agent with no modes still gets the two');
-  /* Under OpenCode's own permission rules neither of the two holds, so build is offered once, as Bypass permissions. */
+  /* Under OpenCode's own permission rules, Ask before edits and Edit automatically do not apply, so build is offered
+     once, as Bypass permissions. */
   const own = C.permissionModes(mode, true, true);
   assert.deepEqual(own.entries.map((e) => [e.value, e.name]), [['build:bypass', 'Bypass permissions'], ['plan', 'Plan'], ['review', 'Review']]);
   assert.equal(own.value, 'build:bypass');
@@ -210,7 +211,7 @@ test('the permission mode: Edit automatically and Ask before edits switch to bui
   chat.dispose();
 });
 
-test('the permission mode under OpenCode\'s own permission rules: the page is told so, a change of the setting tells it again, and Bypass permissions switches to build', async () => {
+test('the permission mode: the page is told whether OpenCode\'s own permission rules apply when it loads and whenever the setting changes, and Bypass permissions switches to build with Edit automatically off', async () => {
   const conv = conversation();
   conv.opts = [{ id: 'mode', name: 'Mode', value: 'plan', values: [{ value: 'build', name: 'Build' }, { value: 'plan', name: 'Plan' }] }];
   let auto = true;
@@ -224,7 +225,7 @@ test('the permission mode under OpenCode\'s own permission rules: the page is to
   assert.equal(posted(panel, 'permissionMode').pop().bypass, false);
   bypassed = true;
   for (const fn of changes) fn();
-  assert.equal(posted(panel, 'permissionMode').pop().bypass, true, 'turning askPermissions off reaches an open page');
+  assert.equal(posted(panel, 'permissionMode').pop().bypass, true, 'an open page learns when askPermissions is turned off');
   panel.fromPage({ type: 'setPermissionMode', mode: 'build:bypass' });
   await settle();
   assert.deepEqual(conv.set, [['mode', 'build']]);

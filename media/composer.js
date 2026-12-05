@@ -124,7 +124,7 @@
     const current = modeOption && typeof modeOption.value === 'string' ? modeOption.value : '';
     const build = values.find((v) => v.value === 'build');
     const entries = bypass
-      ? [{ value: BYPASS, name: 'Bypass permissions', description: 'OpenCode\'s own permission rules apply, and its build agent runs tools without asking' }]
+      ? [{ value: BYPASS, name: 'Bypass permissions', description: 'OpenCode\'s own permission rules apply; by default, its build agent runs tools without asking' }]
       : [
         { value: ASK, name: 'Ask before edits', description: 'Each file edit waits for your answer' },
         { value: AUTO, name: 'Edit automatically', description: 'Edits of files in this folder are allowed without asking; commands still ask' },

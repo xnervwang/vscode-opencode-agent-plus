@@ -131,9 +131,9 @@
 
   /* The index of the user message to pin at the top of the log: the last one scrolled out of sight above, unless the
      last line of its turn is within `height` of the top; -1 for none. `rects` are the { top, bottom, end } of the
-     message boxes, in order, from the top of the log, `end` being the bottom of the last line of the message's turn;
-     for a turn with nothing shown yet, `end` is left out and the next message's top is used instead. `height` may be
-     a function of that index, for a pin whose height depends on the message it would show. */
+     message boxes, in order, from the top of the log; `end`, the bottom of the last line of the message's turn, is
+     left out for a turn with nothing shown yet. `height` may be a function of that index, for a pin whose height
+     depends on the message it would show. */
   function pinIndex(rects, height) {
     let at = -1;
     for (let i = 0; i < (rects || []).length; i++) {
@@ -1585,8 +1585,8 @@
   function updatePin() {
     const users = view.pin ? [...nodes.values()].filter((e) => e.item && e.item.kind === 'user' && e.el.getClientRects().length) : [];
     const top = log.getBoundingClientRect().top;
-    /* Where the last line of message k's turn ends: the last row shown before the next message, less its bottom
-       padding, down which the reply's line runs on below the text. */
+    /* Message k's turn ends at the bottom of the last row shown before the next message, less its bottom padding,
+       through which the line down the reply runs on below the text. */
     const endOf = (k) => {
       const stop = users[k + 1] ? users[k + 1].el : null;
       let last = null;
