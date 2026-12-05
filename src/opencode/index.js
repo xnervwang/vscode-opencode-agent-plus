@@ -534,8 +534,8 @@ function createOpenCode(opts = {}) {
     return { started, result };
   }
 
-  /* Waits up to `waitMs` for the export, counted from when `after` has settled and the export has started: a replay
-     shown without its times keeps none. Resolves with the times lookup, or null. */
+  /* Waits up to `waitMs` for the export: a replay shown without its times keeps none. Resolves with the times lookup,
+     or null. */
   async function timesAfter(exporting, after, waitMs) {
     try { await after; } catch (_) { /* the caller handles it */ }
     await exporting.started;

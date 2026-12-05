@@ -287,8 +287,8 @@
   /* The changes between the conversation lists `before` and `after` that matter to the links in replies. `keys`
      holds the `<sourceId>:<sessionId>` of each conversation added, removed, or changed in its title, agent, folder or
      last activity; `words` holds the lower-case strings that may now make or unmake a link in a reply's text: the
-     first 8 characters of their ids and their titles before and after, as `titleOf` gives them. A title shorter than 2
-     characters is never linked. */
+     first 8 characters of their ids and their titles before and after. A title shorter than 2 characters is never
+     linked. */
   function conversationChanges(before, after, titleOf) {
     const byKey = (list) => {
       const m = new Map();

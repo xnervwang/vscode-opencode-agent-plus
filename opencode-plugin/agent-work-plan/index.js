@@ -205,8 +205,7 @@ async function hookTexts(scripts, payload, key = '') {
       return out;
     }
     log('hook', { script: RUNNER, missing: r.missing, code: r.code, killed: r.killed, stderr: r.stderr && r.stderr.slice(-400) });
-    /* Without Python, or once the runner has used up its time, running each script on its own would only add to the
-       wait. */
+    /* Without Python, or once the runner has timed out, running each script on its own would only add to the wait. */
     if (r.missing || r.killed) return Object.fromEntries(scripts.map((n) => [n, '']));
   }
   const out = {};
