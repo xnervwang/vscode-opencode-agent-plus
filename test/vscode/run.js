@@ -925,6 +925,8 @@ async function main() {
           return f && await f.evaluate(() => !document.querySelector('#log [data-id^="zz"]')) ? f : null;
         }, 30000);
         check(!!chat, 'reloaded, the chat page shows the conversation again, without the items posted to it');
+        /* The click on the rail's bottom button left the pointer there, and the reloaded page draws that button hovered. */
+        if (chat) await chat.hover('#input').catch(() => {});
       }
     }
 
@@ -950,6 +952,8 @@ async function main() {
         const answered = await until(() => chat.evaluate((i) => { const p = document.querySelector(`#log [data-id="${i}"]`);
           return p && p.classList.contains('settled') ? (p.querySelector('.perm-result') || {}).textContent : null; }, id), 15000);
         keyAnswer = { id, folded: !!folded, answered };
+        /* Off the fold button, so the rows that later move under that spot show no hover in the pictures. */
+        await chat.hover('#input').catch(() => {});
       };
       /* Waits until the turn that started after the page had `before` figures lines has ended, answering Allow once on
          the way; `tick` runs on each check. */
@@ -1537,7 +1541,7 @@ async function main() {
               check(gapAfterSplit !== null, 'a log at its end stays there when an editor opened beside the chat narrows it', { gapBeforeSplit, now: await logGap() });
             }
             await shot('11c-selection', { features: ['selection button'],
-              expect: 'The editor is split: colours.txt on the right with line 2 selected; in the chat, in the row of buttons under the message box, a pill "colours.txt:2" with a selection icon, and inside the box a chip "Selection colours.txt:2" with a × button.',
+              expect: 'The editor is split: colours.txt on the right with line 2 selected; in the chat, in the row of buttons under the message box, a pill for colours.txt:2 with a selection icon (when the row has no room, the pill and the mode pill are cut short with an ellipsis, such as "colours.t…" and "Ask…"), and inside the box a chip "Selection colours.txt:2" with a × button.',
               part: '#workbench\\.parts\\.editor' });
             /* The row of buttons, with the selection pill in it, can wrap at these widths. The side bar is closed meanwhile,
                so that the chat beside the editor is wide enough for the widest box. */
@@ -1997,6 +2001,9 @@ async function main() {
             check(!!marked, 'the outline marks where the conversation was compacted', marked || await outlineOf(chat));
             if ((await outlineOf(chat)).shown) await chat.click('#navBtn').catch(() => {});
             await until(async () => !(await outlineOf(chat)).shown, 5000);
+            // The clicks left the pointer over the outline button and the focus on it; the picture shows neither.
+            await chat.hover('#input').catch(() => {});
+            await chat.focus('#input').catch(() => {});
             await chat.evaluate(() => {
               const d = [...document.querySelectorAll('#log .compaction-summary')].pop();
               const log = document.getElementById('log');
