@@ -8,8 +8,8 @@
  * draws. Pure: no vscode, no clock. Events without a time of their own (text, reasoning, permission, retry) take the
  * `now` the caller passes.
  *
- * Items only ever get appended or replaced in place, and every change replaces just the objects it touches, so
- * changedItems() finds what to post to the page by identity. Item `i<n>` sits at index n-1. reduceAll() and
+ * Items are never removed or reordered: they are appended, or replaced in place by a new object when a change touches
+ * them, so changedItems() finds what to post to the page by identity. Item `i<n>` sits at index n-1. reduceAll() and
  * fromRecords() build one list in place for the whole batch, and the state they return holds it; the state passed in
  * keeps its own.
  *
@@ -993,7 +993,6 @@ function fromRecords(records, opts = {}) {
   return inBatch(initialState(), (s) => replay(s, records, setModel));
 }
 
-/* Does the work of fromRecords(): reduces `records` onto `s` in order. */
 function replay(s, records, setModel) {
   let lastAt = 0;
   let n = 0;

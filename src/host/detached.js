@@ -4,13 +4,13 @@
 
 'use strict';
 /*
- * Detached commands: processes a conversation's shell started that left OpenCode behind, such as `nohup job &`, and
- * still run. OpenCode 2.4.1 gives every command its shell tool runs OPENCODE_SESSION_ID=<the ACP session id>, and a
- * detached one keeps it while its parent becomes init. So on Linux, a process whose environment names the conversation
- * and that is not under the `opencode acp` this window started is one of them. /proc is read only when asked (a turn
- * starts or ends, the background list opens), and one reading sorts every process by the conversation it names
- * (scanSessions); a process whose environment cannot be read (another user's) is skipped. Other systems have no such
- * list.
+ * Detached commands: processes started by a conversation's shell that have moved out of OpenCode's process tree, such
+ * as `nohup job &`, and still run. OpenCode 2.4.1 gives every command its shell tool runs
+ * OPENCODE_SESSION_ID=<the ACP session id>, and a detached one keeps it while its parent becomes init. So on Linux, a
+ * process whose environment names the conversation and that is not under the `opencode acp` this window started is one
+ * of them. /proc is read only when asked (a turn starts or ends, the background list opens), and one reading sorts
+ * every process by the conversation it names (scanSessions); a process whose environment cannot be read (another
+ * user's) is skipped. Other systems have no such list.
  *
  * An `opencode run` the conversation started is listed on its own with the session it runs, wherever it sits in the
  * process tree. Neither it nor the processes above or below it count as detached commands: a wrapper such as `nohup sh
@@ -24,7 +24,6 @@ const MAX_LISTED = 20;
 const CMDLINE_CHARS = 300;
 /* How often a conversation's detached commands and runs are looked for again, while it has any. */
 const RECHECK_MS = 30000;
-/* How long a reading is reused for the conversations that ask after it. */
 const KEEP_MS = 2000;
 /* OpenCode can date a session a little before the `opencode run` process that made it: the two times come from
    different clocks. */
@@ -61,11 +60,11 @@ function sessionOf(env) {
 }
 
 /*
- * Processes of each conversation: a Map from session id to { detached, runs }. `detached` are those outside the tree
- * of `rootPid` that are not a run or above or below one, [{ pid, command, startedAt }]; `runs` its `opencode run`
- * processes, [{ pid, command, startedAt, folder, session, fork }], where `session` is the one named with -s, if any. Each
- * oldest first, at most MAX_LISTED. `only` keeps one session id. `proc` is the /proc folder (tests pass another) and
- * `ticks` the clock ticks per second (100 on Linux).
+ * Processes of each conversation: a Map from session id to { detached, runs }. `detached` lists, as
+ * { pid, command, startedAt }, the processes outside the tree of `rootPid` that are not a run or above or below one;
+ * `runs` lists its `opencode run` processes as { pid, command, startedAt, folder, session, fork }, where `session` is
+ * the one named with -s, if any. Each is oldest first, at most MAX_LISTED. `only` keeps one session id. `proc` is the
+ * /proc folder (tests pass another) and `ticks` the clock ticks per second (100 on Linux).
  */
 function scanSessions({ rootPid = 0, proc = '/proc', ticks = 100, self = process.pid, only = '' } = {}) {
   const out = new Map();
@@ -165,9 +164,9 @@ function runSession(run, records, conversationId = '') {
 
 /*
  * One scanSessions() reading for every open conversation: of(sessionId, opts) reads /proc again only when the last
- * reading is older than `keepMs` or had another `rootPid`, so the conversations that ask together (tabs restored at once,
- * the timer below) share it; after drop(), the next of() reads again. noted(id, count) keeps the conversations with
- * detached commands or runs, and while any of them is open (isOpen), one timer calls look() with their ids every
+ * reading is older than `keepMs` or had another `rootPid`, so the conversations that ask together (tabs restored at
+ * once, the timer below) share it; after drop(), the next of() reads again. noted(id, count) keeps the conversations
+ * with detached commands or runs, and while any of them is open (isOpen), one timer calls look() with their ids every
  * `every` ms.
  */
 function createScanner({ scan = scanSessions, now = Date.now, keepMs = KEEP_MS, every = RECHECK_MS, isOpen = () => true, look = () => {}, timers = {} } = {}) {

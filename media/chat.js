@@ -57,8 +57,9 @@
  * plain, as guessing goes wrong on logs and output. A reply that is streaming is drawn again at a pace its drawing cost
  * sets, and the block it is still writing is coloured once it is closed or the turn ends. The paths a reply names, and
  * the file of a read, edit or write row, become links once the extension has checked that they are files. An edit's row
- * opens to its change as red and green lines, and a todowrite row to its list. Focus view hides all but your messages
- * and the last reply of each turn; the message whose reply is being read stays pinned at the top of the log.
+ * opens to show its change as red and green lines, and a todowrite row opens to show its list. Focus view hides all but
+ * your messages and the last reply of each turn; the message whose reply is being read stays pinned at the top of the
+ * log.
  */
 
 /* The page's logic that needs no DOM, for the tests (require) and the page (window.ChatPage). */
@@ -188,9 +189,7 @@
   }
 
   /* Whether drawing `item` over `prev` (null for a new row) can change the rail, the list of your messages, the count
-     of what subagents did or what Focus view hides: a new row, a row of a kind one of them shows or Focus view keeps,
-     or a change to its subagent share (`wasShare` to `share`) or to whether it is hidden. A reply that grows changes
-     none of them. */
+     of what subagents did or what Focus view hides. A reply that grows changes none of them. */
   const SIDE_KINDS = new Set(['user', 'compaction', 'permission', 'question']);
   function sideChanged(prev, item, wasShare, share) {
     if (!prev || !item || SIDE_KINDS.has(item.kind)) return true;
@@ -314,8 +313,6 @@
     for (const [k, c] of was) if (!now.has(k)) { keys.add(k); note(c); }
     return { keys, words: [...words] };
   }
-  /* Whether `change` (conversationChanges) touches a reply: `linked` holds the keys of the conversations its links
-     point at. */
   function touchedBy(text, linked, change) {
     if (linked) for (const k of linked) if (change.keys.has(k)) return true;
     if (!change.words.length) return false;

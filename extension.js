@@ -1018,9 +1018,8 @@ function start(context, log, gate, channel) {
     return true;
   }
 
-  /* Reads the rows that the links in replies are made from. On OpenCode 2 they are the roots among the records the
-     session list read last, with the titles and the new conversations this window has; OpenCode 1 lists them over
-     ACP. */
+  /* On OpenCode 2 the rows are the roots among the records the session list read last, with the titles and the new
+     conversations this window has; OpenCode 1 lists them over ACP. */
   async function linkRows() {
     const found = await backend.detect().catch(() => null);
     if (!found || !(found.line >= 2)) return backend.listSessions();

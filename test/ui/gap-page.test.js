@@ -84,7 +84,7 @@ test('the caches of coloured code and of images drop their oldest entries when t
   c.set('c', '1234567890');
   assert.deepEqual([c.has('a'), c.has('b'), c.has('c'), c.chars], [false, true, true, 17], 'the oldest goes once the characters pass the limit');
   c.set('d', 'x').set('e', 'y');
-  assert.deepEqual([c.has('b'), c.size], [false, 3], 'and once the entries pass the count');
+  assert.deepEqual([c.has('b'), c.size], [false, 3], 'the oldest goes once the entries pass the count');
   c.set('big', 'z'.repeat(50));
   assert.deepEqual([c.size, c.get('big').length], [1, 50], 'one entry over the limit on its own is kept');
   c.set('big', 'small');
@@ -118,7 +118,7 @@ test('an update lays the page out once: the log is scrolled back to its end a fr
   assert.match(PAGE, /stampIn\(entry\.time, item, item\.doneAt \? `\$\{stamp\(item\.at\)\}→\$\{clock\(item\.doneAt\)\}` : ''\);/, "a call's start and end times in one write");
 });
 
-test('a path that turns out to be a file is linked in the reply as drawn; the reply is drawn again only when a linked file is gone', () => {
+test('a path that turns out to be a file is linked without drawing the reply again; the reply is redrawn only to remove the link to a file that is gone', () => {
   assert.equal(P.fileTurn(undefined, true), 'linked', 'the first answer says it is a file');
   assert.equal(P.fileTurn({ ok: false }, true), 'linked', 'a file written since');
   assert.equal(P.fileTurn({ ok: true }, false), 'unlinked', 'a file deleted since');
@@ -372,7 +372,6 @@ test('the pinned prompt reads only the boxes it needs: a binary search finds the
   assert.deepEqual(ends, [599]);
   assert.equal(P.pinIndex(lazy(new Set([598, 599])), 40), 597, 'messages not shown are stepped over');
   assert.equal(P.pinIndex(lazy(new Set(boxes.map((_, i) => i))), 40), -1);
-  /* A reference that reads the shown boxes one by one from the top. */
   const oneByOne = (rects, room) => {
     let at = -1;
     for (let i = 0; i < rects.length && rects[i].bottom < 1; i++) at = i;

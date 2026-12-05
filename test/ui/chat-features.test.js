@@ -497,7 +497,7 @@ test('while a reply streams, the code block it is still writing stays plain unti
   assert.equal(P.openFence('```js\nlet a\n```'), false);
   assert.equal(P.openFence('```js\nlet a\n```\nmore\n~~~\nx'), true, 'a second block, fenced with tildes');
   assert.equal(P.openFence('````\n```\nstill code'), true, 'a shorter fence does not close a longer one');
-  assert.equal(P.openFence('~~~\n```\n~~~'), false, 'nor does the other mark');
+  assert.equal(P.openFence('~~~\n```\n~~~'), false, 'a fence of backticks does not close one of tildes');
   assert.equal(P.openFence('```js\nx\n``` not a close'), true, 'a closing fence has nothing after it');
   assert.equal(P.openFence('inline ```code``` here'), false);
   assert.equal(P.openFence('    ```\nindented code'), false, 'four spaces make an indented block, not a fence');
@@ -555,7 +555,7 @@ test('a streaming reply is redrawn with its latest text, less often the longer a
   pace.schedule(reply);
   assert.equal(pace.waiting, 1);
   pace.flush();
-  assert.deepEqual(drawn.slice(2), ['65:abbbbc'], 'the end of the turn draws what waits at once');
+  assert.deepEqual(drawn.slice(2), ['65:abbbbc'], 'flush() at the end of the turn draws the waiting text at once');
   until(1000);
   assert.deepEqual([drawn.length, pace.waiting], [3, 0], 'and nothing after it');
   cost = 1;
@@ -573,7 +573,7 @@ test('a streaming reply is redrawn with its latest text, less often the longer a
   pace.schedule(quick);
   pace.clear();
   until(5000);
-  assert.equal(drawn.length, 5, 'clear(), which a reset of the page calls, drops the drawing that was waiting');
+  assert.equal(drawn.length, 5, 'clear() drops the drawing that was waiting');
 });
 
 test("a subagent's steps that an event does not touch stay the same objects, and the page keeps their rows", () => {

@@ -273,7 +273,6 @@ module.exports = {
     }, 30000, 300);
     if (!waits) throw new Error(`waitOnPermission: ${key} was not listed as waiting on a permission within 30 s`);
   },
-  /* Denies that request on the conversation's page, and waits for the turn to end. */
   endPermission: async (page, handle, key) => {
     const f = await pageOf(page, handle, idOf(key));
     const deny = f.locator('#log .permission:not(.settled) button[data-decision="deny"]').last();

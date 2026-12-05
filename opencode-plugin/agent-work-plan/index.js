@@ -116,8 +116,6 @@ function settingsNow() {
   return { given, installed };
 }
 
-/* The notes config.json turns on, and none once the extension is uninstalled everywhere (as plan_common.settings
-   decides). */
 function notesOn(snap = settingsNow()) {
   const { given, installed } = snap;
   if (!installed) return [];
@@ -208,7 +206,7 @@ async function hookTexts(scripts, payload, key = '') {
     }
     log('hook', { script: RUNNER, missing: r.missing, code: r.code, killed: r.killed, stderr: r.stderr && r.stderr.slice(-400) });
     /* Without Python, or once the runner has used up its time, running each script on its own would only add to the
-       wait; they run on their own when the runner failed or printed something else. */
+       wait. */
     if (r.missing || r.killed) return Object.fromEntries(scripts.map((n) => [n, '']));
   }
   const out = {};

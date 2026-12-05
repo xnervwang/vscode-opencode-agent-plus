@@ -84,8 +84,7 @@ const providerList = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'st
 
 /* How long opening a conversation waits for its export (see timesAfter()). */
 const EXPORT_WAIT_MS = 5000;
-/* How many of those exports may run at once; the rest wait their turn. Without the limit, tabs restored together
-   would start one export each. */
+/* Without the limit, tabs restored together would start one export each. */
 const EXPORTS_AT_ONCE = 2;
 const EXPORT_BUFFER = 64 * 1024 * 1024;
 const ANSI = /\x1b\[[0-9;?]*[ -\/]*[@-~]/g;
@@ -268,9 +267,9 @@ function createOpenCode(opts = {}) {
     saveCache();
   }
 
-  /* Session id -> its parent session's id, '' for a root. Other windows add to the same file, so it is read again
-     before each list and merged before each write once its size or modification time has changed; it holds the newest
-     KINDS_KEPT ids. */
+  /* Session id -> its parent session's id, '' for a root. Other windows add to the same file, so when its size or
+     modification time has changed, it is read again before each list and merged before each write. It holds the
+     newest KINDS_KEPT ids. */
   const kindsFile = path.join(root, 'opencode-sessions.json');
   const stampOf = (st) => `${st.ino}:${st.size}:${st.mtimeMs}`;
   const kindsStamp = () => { try { return stampOf(fs.statSync(kindsFile)); } catch (_) { return ''; } };
@@ -522,8 +521,6 @@ function createOpenCode(opts = {}) {
       .catch((e) => { log(`the export of ${id} was not JSON: ${e.message}`); return null; });
   }
 
-  /* Starts the export of a conversation being opened once one of EXPORTS_AT_ONCE places is free, and returns
-     { started, result }. */
   let exportsRunning = 0;
   const exportsWaiting = [];
   function exportInTurn(found, id) {
