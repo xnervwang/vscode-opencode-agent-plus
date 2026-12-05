@@ -154,7 +154,6 @@ function createSessionSource(deps) {
   let pages = null;
   let timers = [];
   let dbStamp = '';
-  /* The othersReading() key (session-index.js) that a poll last announced. */
   let announced = '';
   /* The terminal interface's tabs as the last poll saw them (null before the first), when what runs elsewhere was last
      read, and whether the database has changed since then. */

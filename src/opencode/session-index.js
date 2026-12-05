@@ -30,9 +30,8 @@
  * of running a private read. Even with the same stamp, a later read includes any write by someone else that landed
  * before the private server answered, so sharing its rows puts that write in every window's list. A write by someone
  * else that lands after the private server answers, or while the day's statistics are read, goes unseen until something
- * other than a private read writes the database again. A window can use the day's statistics in `statsFile` for the
- * recorded end time or a later one if the stamp, start of day and time zone match. Windows do not wait for each other,
- * so two windows that see a change at the same moment each run a private read.
+ * other than a private read writes the database again. Windows do not wait for each other, so two windows that see a
+ * change at the same moment each run a private read.
  *
  * Each private read costs most of a second of CPU, and while a turn runs anywhere OpenCode writes the database all the
  * time. So with no background service, a change is read no sooner than HOLD_MS after the last private read of the
@@ -258,8 +257,7 @@ function createSessionIndex(deps) {
 
   const store = () => (typeof deps.store === 'function' ? Promise.resolve().then(() => deps.store()).catch(() => null) : Promise.resolve(null));
 
-  /* Every session OpenCode has, newest first, one page after another: the records and the session.list rows they were
-     made from. */
+  /* Every session OpenCode has, newest first, one page after another. */
   async function readAll() {
     const own = await store();
     if (own) return { rows: ((await own.rows()) || []).map(toRecord).filter(Boolean), raw: [], privately: false };
@@ -342,7 +340,6 @@ function createSessionIndex(deps) {
       return hit || (await all({ fresh: true })).find((r) => r.id === id) || null;
     },
     holding,
-    /* `s` is the database's stamp, stamp() when left out. */
     async othersReading(s) {
       if (await store()) return '';
       const v = theirRows(s === undefined ? await stamp() : s);
