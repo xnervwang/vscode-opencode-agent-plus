@@ -158,6 +158,8 @@ test('on a real file, each later version is offered once, also after the file wa
     put('1.12.0');
     const offered = [], logs = [];
     const w = un.create({ file, id: ID, running: '1.12.0', offer: (v) => offered.push(v), log: (m) => logs.push(m), settleMs: 100 });
+    /* fs.watch on macOS starts watching when the event loop next polls, so a change made before then is not seen. */
+    await pause(200);
     const steps = [];
     for (const [v, inPlace] of [['1.12.1'], ['1.12.2'], ['1.12.2', true], ['1.13.0', true], ['1.11.9']]) {
       put(v, inPlace);
