@@ -511,7 +511,7 @@ ${hl}<script src="${media('kit.js')}"></script>
     const model = this.state.model;
     let state = vm.initialState();
     if (model) state = vm.reduce(state, { type: 'ui.model', model });
-    for (const ev of Array.isArray(events) ? events : []) state = vm.reduce(state, ev, this.now());
+    state = vm.reduceAll(Array.isArray(events) ? events : [], state, this.now());
     this.state = state;
     forgetDiffs(this);
     if (this.ready) this.sendReset();
