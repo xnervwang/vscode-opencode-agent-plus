@@ -2858,7 +2858,6 @@
     input.value = r.text;
     input.setSelectionRange(r.caret, r.caret);
     closeMenu();
-    autosize();
     saveDraft();
     paintSend();
     input.focus();
@@ -2875,7 +2874,6 @@
     if (!input.value) input.value = '/';
     input.focus();
     if (input.value.startsWith('/')) input.setSelectionRange(input.value.length, input.value.length);
-    autosize();
     saveDraft();
     paintSend();
     updateMenu();
@@ -2883,14 +2881,21 @@
 
   /* ---------- composer ---------- */
 
-  function autosize() {
-    input.style.height = 'auto';
-    input.style.height = `${Math.min(input.scrollHeight, 200)}px`;
-  }
-
+  /* The box grows with its text by itself (field-sizing in chat.css). The draft is kept in the page's state at once
+     when something other than a key changes it, a moment after the last key, and at once when the page is hidden. */
+  let draftTimer = 0;
   function saveDraft() {
+    clearTimeout(draftTimer);
+    draftTimer = 0;
     api.setState({ ...(api.getState() || {}), draft: input.value });
   }
+  function saveDraftSoon() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraft, 300);
+  }
+  const draftNow = () => { if (draftTimer) saveDraft(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) draftNow(); });
+  window.addEventListener('pagehide', draftNow);
 
   function submit() {
     const text = input.value;
@@ -2914,7 +2919,6 @@
     renderAttachments();
     closeMenu();
     saveDraft();
-    autosize();
     paintSend();
     stick = true;
   }
@@ -2947,8 +2951,7 @@
     }
   });
   input.addEventListener('input', () => {
-    autosize();
-    saveDraft();
+    saveDraftSoon();
     paintSend();
     updateMenu();
   });
@@ -3182,7 +3185,6 @@
       }
       if (typeof m.draft === 'string' && m.draft) text = C.appendDraft(text, m.draft);
       input.value = text;
-      autosize();
       saveDraft();
       paintSend();
       input.focus();
@@ -3190,7 +3192,6 @@
     } else if (m.type === 'prefill') {
       const want = C.prefillText(input.value, typeof m.text === 'string' ? m.text : '');
       input.value = want;
-      autosize();
       saveDraft();
       paintSend();
       input.focus();
@@ -3204,7 +3205,6 @@
         api.postMessage({ type: 'messageDrafted', id: m.id, ok: false, busy: true });
       } else {
         input.value = text;
-        autosize();
         saveDraft();
         paintSend();
         api.postMessage({ type: 'messageDrafted', id: m.id, ok: !!text && input.value === text });
@@ -3253,7 +3253,6 @@
     } else if (m.type === 'draft') {
       if (!input.value.trim() && typeof m.text === 'string') {
         input.value = m.text;
-        autosize();
         saveDraft();
         paintSend();
       }
@@ -3295,7 +3294,6 @@
   const saved = api.getState();
   if (saved && typeof saved.draft === 'string') {
     input.value = saved.draft;
-    autosize();
   }
   paintSend();
   input.focus();

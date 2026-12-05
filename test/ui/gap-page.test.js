@@ -128,6 +128,16 @@ test('a path that turns out to be a file is linked in the reply as drawn; the re
   assert.match(PAGE, /else if \(gone\) scheduleRender\(e\);\n[^\n]*\n\s*else if \(e\.rendered === e\.text\) \{ filesSeen = e\.paths; linkFiles\(e\.body\); filesSeen = null; \}/);
 });
 
+test('the message box grows with its text by its style alone, and a key only queues the draft to be kept, at once when the page is hidden', () => {
+  assert.match(CSS, /#input \{[^}]*field-sizing: content;\s*min-height: 40px;\s*max-height: 200px;/);
+  assert.doesNotMatch(PAGE, /autosize|input\.style\.height/, 'no measuring of the box on every key');
+  assert.match(PAGE, /input\.addEventListener\('input', \(\) => \{\n\s*saveDraftSoon\(\);/);
+  assert.match(PAGE, /draftTimer = setTimeout\(saveDraft, 300\);/);
+  assert.match(PAGE, /addEventListener\('visibilitychange', \(\) => \{ if \(document\.hidden\) draftNow\(\); \}\);/);
+  assert.match(PAGE, /function submit\(\) \{[\s\S]*?input\.value = '';[\s\S]*?saveDraft\(\);/, 'sending clears the kept draft at once');
+  assert.ok(Number(PKG.engines.vscode.replace(/^\D+/, '').split('.')[1]) >= 96, 'field-sizing needs Chromium 123, which VS Code has had since before 1.96');
+});
+
 test("an edit's change: its old and new strings line by line, unchanged runs folded, in snake_case and camelCase", () => {
   const before = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'].join('\n');
   const after = ['a', 'B', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'K', 'l'].join('\n');

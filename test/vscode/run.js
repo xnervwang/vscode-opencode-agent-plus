@@ -1490,6 +1490,15 @@ async function main() {
             check(withFile === 'What is the code word in @codeword.txt ' && /KIWI-93/.test(word) && fileChips.includes('codeword.txt'),
               'picking it puts @codeword.txt in the box, and the model answers from that file', { withFile, word, fileChips });
 
+            /* The box is as tall as its text, from one line up to 200 pixels, past which it scrolls. */
+            const boxSizes = [];
+            for (const text of ['one line', 'line 1\nline 2\nline 3', Array.from({ length: 30 }, (_, i) => `line ${i + 1}`).join('\n'), '']) {
+              await chat.fill('#input', text);
+              boxSizes.push(await chat.evaluate(() => { const b = document.getElementById('input'); return { height: Math.round(b.getBoundingClientRect().height), scrolls: b.scrollHeight > b.clientHeight + 1 }; }));
+            }
+            check(boxSizes[0].height >= 40 && boxSizes[1].height > boxSizes[0].height && boxSizes[2].height === 200 && boxSizes[2].scrolls && boxSizes[3].height === boxSizes[0].height,
+              'the message box grows with its lines up to 200 pixels, then scrolls, and is one line high again once empty', boxSizes);
+
             // 3j. A selection in an editor: the page offers it, and it goes with the message.
             const gapBeforeSplit = await logGap();
             const colours = path.join(p.folder, 'colours.txt');

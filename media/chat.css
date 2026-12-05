@@ -1718,6 +1718,8 @@ body.vscode-light .rail-btn {
   display: block;
   width: 100%;
   box-sizing: border-box;
+  /* As tall as its text, between one line and max-height, past which it scrolls. */
+  field-sizing: content;
   min-height: 40px;
   max-height: 200px;
   resize: none;
