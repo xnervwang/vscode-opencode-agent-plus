@@ -559,6 +559,13 @@ async function run(ctx) {
   await conf('opencode.askPermissions', false);
   const bypass = await until(async () => { const m = await pill(); return m && m[0] === 'Bypass permissions' && !m.includes('Ask before edits') && !m.includes('Edit automatically') ? m : null; }, 20000);
   check(!!bypass, 'with askPermissions off, the open tab\'s mode pill offers Bypass permissions instead of Ask before edits and Edit automatically', bypass || await pill());
+  const tips = await f.evaluate(() => { const s = document.getElementById('mode'); return s ? { pill: s.title, option: (s.options[0] || {}).title || '' } : null; });
+  const unasked = "OpenCode's own permission rules apply; by default, its build agent runs tools without asking";
+  check(!!tips && tips.pill === `Permission mode: Bypass permissions. ${unasked}` && tips.option === unasked,
+    "the pill's hover text and its Bypass permissions entry's say OpenCode's own rules apply and its build agent runs tools unasked by default", tips);
+  await call('await vscode.commands.executeCommand("notifications.clearAll"); return true;').catch(() => {});
+  await shot('host-11-bypass-permissions', { features: ['bypass permissions'], part: '#workbench\\.parts\\.editor',
+    expect: 'An empty conversation; in the row under the message box, the mode pill near the right reads "Bypass permissions", cut short with an ellipsis (such as "Bypass perm…") where the chat is too narrow; the row does not wrap. No error notice.' });
   await conf('opencode.askPermissions', undefined);
   const asks = await until(async () => { const m = await pill(); return m && m[0] === 'Ask before edits' && m[1] === 'Edit automatically' ? m : null; }, 20000);
   check(!!asks, 'and with askPermissions back on, the pill offers Ask before edits and Edit automatically', asks || await pill());
