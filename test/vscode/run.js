@@ -897,7 +897,7 @@ async function main() {
         check(placeBefore.room > 40 && Math.abs(placeAfter - placeBefore.top) <= 2,
           'and the log is back where it was in the whole log before the subagents were hidden, though it was scrolled to the top meanwhile', { placeBefore, placeAfter });
         /* The page's scroll to the end raises its scroll event in the next frame, before that frame's animation callbacks;
-           a message dispatched in between, right after that scroll, adds rows the log must still follow. */
+           a message dispatched before that event adds rows the log must still follow. */
         await chat.click('#railBottom');
         const raced = await chat.evaluate(() => new Promise((done) => {
           const log = document.getElementById('log');
@@ -916,7 +916,7 @@ async function main() {
           });
         }));
         check(raced.grew > 60 && raced.gap < 2,
-          'a log at its end follows rows a message adds before the page\'s own scroll to the end is reported', raced);
+          'a log at its end follows rows a message adds', raced);
         /* Those items were posted to the page only, one of them a request still open; reloaded, the page draws the
            conversation as the extension has it. */
         await call('await vscode.commands.executeCommand("workbench.action.webview.reloadWebviewAction"); return true;');
@@ -1598,7 +1598,7 @@ async function main() {
               && !!askingRow.dot && askingRow.dot === askingRow.replyDot && askingRow.idle && askingRow.submit > 0 && askingRow.submit < askingRow.other / 3,
             'while the question waits, the log keeps one row for it, its time and "Question" with a grey dot, above the question box; Submit is a button, not a row as wide as the own-answer box', askingRow);
             const askingGap = await logGap();
-            check(askingGap < 2, 'while the question waits, the log stays at its end, so the question box covers none of the rows above it', { askingGap });
+            check(askingGap < 2, 'while the question waits, the log stays at its end', { askingGap });
             await shot('12-question', { features: ['question form', 'question row in the log'],
               expect: 'In the log, above the question box, a row with a grey dot on the thin line, its small time and "Question" in bold, and nothing after it. Above the message box (the plan bar may sit between them), a framed question box: a tab-like heading with the question\'s short name, the question about red or blue, each choice a row with a round button (Red, Blue), an own-answer box as wide as the question box, then a small faded grey Submit button with a Cancel button beside it, and a hint about Esc.',
               part: '#workbench\\.parts\\.editor' });
@@ -1991,7 +1991,7 @@ async function main() {
               return c && c.classList.contains('status-completed') ? { label: c.querySelector('.compaction-label').textContent, summary: !c.querySelector('.compaction-summary').hidden } : null;
             }), 60000);
             check(!!compaction && compaction.summary, 'after /compact the page shows the compaction line, with the summary to unfold', compaction);
-            // The outline step left the list closed, and a closed list is filled only when it opens.
+            // The outline step left the list closed, and the page fills it only when it opens.
             if (!(await outlineOf(chat)).shown) await chat.click('#navBtn').catch(() => {});
             const marked = await until(async () => { const x = await outlineOf(chat); return x.shown && x.rows.some((r) => r.kind === 'compaction' && /Compacted/.test(r.text)) ? x : null; }, 10000);
             check(!!marked, 'the outline marks where the conversation was compacted', marked || await outlineOf(chat));

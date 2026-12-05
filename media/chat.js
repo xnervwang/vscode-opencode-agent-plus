@@ -2879,8 +2879,8 @@
   /* The box grows with its text by itself (field-sizing in chat.css). Typing saves the draft into the page's state
      a moment after the last key; any other change to it, and hiding the page, save it at once. */
   let draftTimer = 0;
-  /* The first line of a message another conversation sent, while the box still starts with it (draftMessage). The host
-     hears 'held' each time that changes, and once when the page loads holding one. */
+  /* The first line of the message draftMessage put in the box, while the box still starts with it. The host hears
+     'held' each time that changes, and once when the page loads holding one. */
   let heldLine = '';
   let heldSaid = false;
   function tellHeld() {
@@ -3098,9 +3098,9 @@
      observer, whose callback comes after the scroll events of the same frame. */
   const observed = typeof ResizeObserver === 'function';
   let seenSize = `${log.clientWidth}x${log.clientHeight}`;
-  /* scrollEnd's own scroll event comes a frame later, maybe after a message added rows that scheduleEnd is to follow,
-     and atBottom can then be false. A log still at endTop has not moved since scrollEnd, so it keeps following its
-     end. */
+  /* scrollEnd's own scroll event comes a frame later, maybe after a message added rows and before scheduleEnd scrolls
+     to them, when atBottom can be false. A log still at endTop has not moved since scrollEnd, so it keeps following
+     its end. */
   log.addEventListener('scroll', () => {
     if (stick && log.scrollTop === endTop) return;
     if (!observed || `${log.clientWidth}x${log.clientHeight}` === seenSize) stick = atBottom();

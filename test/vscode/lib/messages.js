@@ -233,7 +233,7 @@ async function run(t) {
   check(!!r5 && r5.label === 'Message from Release work' && r5.body === 'Merge the branch now.' && sent.input === '',
     'sent from the box with Enter, the message is shown with Release work as its sender', r5);
   const afterHeld = await until(async () => { const x = await listed(Y); return x && !(x.waitingFor && x.waitingFor.kind === 'heldMessage') ? x : null; }, 10000);
-  check(!!afterHeld && afterHeld.lastUserAt === userAt, 'sending it from the box ends the wait and does not make it the user\'s', { afterHeld: afterHeld || await listed(Y), userAt });
+  check(!!afterHeld && afterHeld.lastUserAt === userAt, 'sending the held message ends the wait and leaves lastUserAt as it was', { afterHeld: afterHeld || await listed(Y), userAt });
   await setting('opencodeAgentPlus', 'opencode.askPermissions', undefined);
 
   // M8. During a turn, a message from another conversation waits in the queue under its sender's name.

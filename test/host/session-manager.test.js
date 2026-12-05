@@ -360,7 +360,7 @@ test('a conversation whose turn ended with a background command or subagent stil
   assert.deepStrictEqual(manager.snapshot(A).background, []);
 });
 
-test('a message held in the chat tab\'s box makes a stopped conversation wait for the user, behind a turn or an approval', async () => {
+test('a message held in the chat tab\'s box makes a stopped conversation wait for the user; a turn or an approval outranks it', async () => {
   const { manager, made, changes } = setup();
   await manager.open(A);
   const c = made[0];
