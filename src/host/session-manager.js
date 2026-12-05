@@ -115,7 +115,7 @@ function createSessionManager(deps) {
       detached: e.detached,
     };
     if (e.state === 'waiting') out.waitingFor = e.waitingKind === 'question' ? { kind: 'question' } : { kind: 'permission', tool: e.waitingTool || '' };
-    /* setHeld marks that the page's box holds a message another conversation sent. Once a turn ends, that message
+    /* setHeld marks that the page's box holds a message another conversation sent. While no turn runs, that message
        is what the conversation waits on. */
     else if (e.state === 'stopped' && e.held) { out.activity = 'waiting'; out.waitingFor = { kind: 'heldMessage' }; }
     if (e.lastTurnByUser === false) out.lastTurnByUser = false;
