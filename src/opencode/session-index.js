@@ -27,11 +27,11 @@
  *
  * After its private server lists the sessions, the window shares the rows in `rowsFile` with their hash, the stamp from
  * stamp() before the read, and the time the read ended. Another window with the same stamp can use those rows instead
- * of running a private read. Even with the same stamp, a later read includes any write by someone else that landed
- * before the private server answered, so sharing its rows puts that write in every window's list. A write by someone
- * else that lands after the private server answers, or while the day's statistics are read, goes unseen until something
- * other than a private read writes the database again. Windows do not wait for each other, so two windows that see a
- * change at the same moment each run a private read.
+ * of running a private read. A later read includes any write by someone else that landed before the private server
+ * answered, so sharing its rows puts that write in every window's list. A write by someone else that lands after the
+ * private server answers, or while the day's statistics are read, goes unseen until something other than a private read
+ * writes the database again. Windows do not wait for each other, so two windows that see a change at the same moment
+ * each run a private read.
  *
  * Each private read costs most of a second of CPU, and while a turn runs anywhere OpenCode writes the database all the
  * time. So with no background service, a change is read no sooner than HOLD_MS after the last private read of the
