@@ -259,7 +259,7 @@ By default, Agent Plus hides background conversations: subagent sessions, sessio
 
 The Conversations list shows turns running in this or another VS Code window, OpenCode's terminal interface or OpenCode's background service, which runs turns for OpenCode's terminal, web and desktop clients.
 
-If OpenCode's background service is not running, OpenCode Agent Plus starts a short-lived OpenCode process each time it reads OpenCode's records for the Conversations list, which costs most of a second of CPU. OpenCode Agent Plus therefore groups changes from OpenCode's terminal interface, `opencode run` or another program and reads them together no sooner than 30 seconds after it last read those records for any reason. With several VS Code windows open, a window uses the records another window has just read instead of reading them again, unless it checks for changes while the other window is still reading them.
+If OpenCode's background service is not running, OpenCode Agent Plus starts a short-lived OpenCode process each time it reads OpenCode's records for the Conversations list, which costs most of a second of CPU. OpenCode Agent Plus therefore groups changes from OpenCode's terminal interface, `opencode run` or another program and reads them together no sooner than 30 seconds after it last read those records for any reason. With several VS Code windows open, a window uses the records another window has just read, unless it checks for changes while the other window is still reading them.
 
 When you start or fork a conversation in this window, OpenCode Agent Plus reads OpenCode's records immediately. It also does so when you open, rename or delete a conversation from the Conversations list. For a conversation open in this window, the row immediately shows turn starts and ends and title changes (including renames from the chat tab), because the window already knows about these changes and does not need to read OpenCode's records again.
 
@@ -321,7 +321,7 @@ Use a temporary conversation for a quick question you don't want to keep. Agent 
 
 In the New bar at the top of the Conversations list, click the hourglass button ("Make the next new conversation temporary"), then click New in tab. The hourglass button turns off once that conversation starts. You can also run `Agent Plus: New Temporary Conversation` from the Command Palette. To make an ordinary conversation temporary while it's open in this window, right-click its row, choose `Make Temporary...`, then confirm.
 
-The Conversations list doesn't show a temporary conversation, and its search doesn't find one. A temporary conversation's editor tab shows "⏳ " before the title. The mark appears only on the tab. The rename box you open from the tab's menu shows the title without it, and if you type an hourglass there, OpenCode Agent Plus removes it before OpenCode stores the title.
+Agent Plus leaves temporary conversations out of every section of the Conversations list. When you use the search box at the top of the list, you search only the conversations the list shows. A temporary conversation's editor tab shows "⏳ " before the title. The mark appears only on the tab. The rename box you open from the tab's menu shows the title without it, and if you type an hourglass there, OpenCode Agent Plus removes it before OpenCode stores the title.
 
 ### Deleting a temporary conversation
 
@@ -357,11 +357,13 @@ Once the turn ends, the tab icon shows a green ring while work the conversation 
 
 On OpenCode 2, you can choose `OpenCode Agent Plus: Rename Conversation` from the tab's context menu or the `...` menu in the editor title bar. For `OpenCode Agent Plus: Fork Conversation`, see [Forking](#forking).
 
+### Closing, Reloading and Other Windows
+
 When you close a conversation's last tab, any running turn stops. Tabs you leave open return when you reload the window. Closing or reloading the VS Code window stops every turn running in that window. If you open the conversation again within the next 10 minutes, a notice explains why the turn stopped.
 
 A conversation can be open in only one VS Code window at a time. If you open it in a second window, choose "Take over here" in the notification. The first window stops any running turn and closes the conversation. If it hasn't released the conversation within 10 seconds, you can choose "Take over anyway". Reloading the first window takes the conversation back without asking.
 
-After an update of OpenCode Agent Plus, each window that was already open says which version is installed and offers to reload; until you reload it, that window runs the earlier version.
+When OpenCode Agent Plus updates, each VS Code window running the earlier version shows a notification with the newly installed version and a Reload Window button. You see the notification once for each new version. The window keeps running the earlier version until you reload it.
 
 ### Blank Chat Tabs
 
@@ -467,15 +469,15 @@ When your lead supervisor sends a message for you through Agent Plus, it goes st
 
 While the conversation waits for you to approve a permission or answer a question, it does not accept messages from the supervisor. Only you can answer the permission prompt.
 
-The message starts with an English line: `Sent by the supervisor "<title>" (<key>) for the user:`. The key is the supervisor's session id for a Claude Code supervisor, `codex:<session id>` for a supervisor that is a Codex Plus conversation and `opencode-plus:<session id>` for an [OpenCode Agent Plus supervisor](#opencode-agent-plus-conversations-as-supervisors). The model gets this line, and it stays in the conversation's record.
+The message starts with an English line: `Sent by the supervisor "<title>" (<key>) for the user:`. The key is the supervisor's session id for a Claude Code supervisor, `codex:<session id>` for a Codex Plus supervisor and `opencode-plus:<session id>` for an [OpenCode Agent Plus supervisor](#opencode-agent-plus-conversations-as-supervisors). The model gets this line, and it stays in the conversation's record.
 
 ### How the Chat Shows a Supervisor's Message
 
-The chat page hides the line and shows the message with a purple bar and a faint purple background. The time it went to the model appears in the same column as the time on your own messages. After the time, you see a badge that starts with a compass, and a link. By default, they use VS Code's display language. In Chinese, the badge reads `主管「<supervisor's conversation title>」的指示` and the link reads `打开主管 ↗`. In English, they read `Instruction from supervisor <title>` and `Open the supervisor ↗`.
+The chat page hides the line and shows the message with a purple bar and a faint purple background. The time the message went to the model appears in the same column as on your own messages. Next you see a badge that starts with a compass, then a link. By default, they use VS Code's display language. In Chinese, the badge reads `主管「<supervisor's conversation title>」的指示` and the link reads `打开主管 ↗`. In English, they read `Instruction from supervisor <title>` and `Open the supervisor ↗`.
 
 Click the link to open the supervisor's conversation through Agent Plus, whichever extension the conversation belongs to. If the supervisor's conversation is in OpenCode Agent Plus, it opens in this window. When the chat is narrow, the badge shows only the compass and the supervisor's conversation title. Click the badge to open the conversation.
 
-Sentences the supervisor adds itself, rather than passing on your words, have a mark such as `（主管的安排）`, `（主管查到的）`, `(the supervisor's arrangement)` or `(what the supervisor found)` and a background one shade lighter than the rest of the message. In the light theme, the bar, the badge and the link use a deeper purple. High contrast themes keep the purple bar without the tinted background.
+Sentences the supervisor adds itself, rather than passing on your words, have a mark such as `（主管的安排）`, `（主管查到的）`, `(the supervisor's arrangement)` or `(what the supervisor found)` and a background one shade lighter than the rest of the message. The bar, the badge and the link are a deeper purple in the light theme, while high contrast themes keep the purple bar but leave the message background untinted.
 
 You can set `opencodeAgentPlus.supervisorBadgeLanguage` to `chinese` or `english` to fix the badge and link to one language. The default is `auto`, and the supervisor's title appears as written in any language.
 
@@ -504,7 +506,7 @@ One OpenCode process serves all OpenCode Agent Plus conversations in a VS Code w
 
 Before acting, Claude Code Plus asks Agent Plus to confirm the request with OpenCode Agent Plus. Only a window that has the supervisor's conversation open can confirm, and only if it saw that conversation call the same tool with the same arguments in the 5 minutes before the request. Otherwise the request is refused, so another program on the machine cannot act in the supervisor's name.
 
-Another OpenCode Agent Plus conversation displays a message the supervisor relays as described in [Messages from a Supervisor](#messages-from-a-supervisor).
+Another OpenCode Agent Plus conversation displays a message the supervisor relays as described in [How the Chat Shows a Supervisor's Message](#how-the-chat-shows-a-supervisors-message).
 
 An OpenCode Agent Plus supervisor cannot open a new conversation, open one that no window shows, close a conversation's tab, or archive conversations. It cannot move conversations to another supervisor for you. You can move them in the Supervisor panel. It also cannot put a suggested answer in Agent Plus's Answer view or record a title suggestion.
 
@@ -550,7 +552,7 @@ The chat hides the first line. The message appears in its own grey row. In high 
 
 Above the message, you see the time it went to the model and a label. The label reads `Message from <title>` in English or `来自 <title> 的消息` in Chinese. Click the title to open the sender's conversation through Agent Plus. OpenCode Agent Plus conversations open in this VS Code window unless already open in another window.
 
-When the sender is one of your conversation's supervisors, the bar is purple instead, as in [Messages from a Supervisor](#messages-from-a-supervisor). The label becomes `Message from supervisor <title> · not from you` or `主管 <title> 发来的消息 · 不是你的话`. The labels for both kinds of sender follow VS Code's display language unless `opencodeAgentPlus.supervisorBadgeLanguage` is `chinese` or `english`.
+When the sender is one of your conversation's supervisors, the bar is purple instead, as in [How the Chat Shows a Supervisor's Message](#how-the-chat-shows-a-supervisors-message). The label becomes `Message from supervisor <title> · not from you` or `主管 <title> 发来的消息 · 不是你的话`. The labels for both kinds of sender follow VS Code's display language unless `opencodeAgentPlus.supervisorBadgeLanguage` is `chinese` or `english`.
 
 ### When Tools Run Without Asking
 
