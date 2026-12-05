@@ -32,6 +32,19 @@ test('a live holder in another process keeps it', () => {
   assert.ok(fs.existsSync(other.file(ID)), "release does not remove another process's lock");
 });
 
+test('locked lists the ids that have a lock file, from one reading of the folder', () => {
+  const dir = path.join(tmp(), 'locks');
+  const locks = createLocks({ dir, pid: 111, alive: () => true });
+  assert.deepStrictEqual([...locks.locked()], [], 'no folder yet: nothing is locked');
+  locks.acquire(ID);
+  const other = '3f2b6c1e-0000-4000-8000-000000000002';
+  fs.writeFileSync(path.join(dir, `${other}.takeover`), '{}');
+  fs.writeFileSync(path.join(dir, `.${other}.lock.222.1.tmp`), '{}');
+  assert.deepStrictEqual([...locks.locked()], [ID], 'requests and temporary files are not locks');
+  createLocks({ dir, pid: 222, alive: () => false }).acquire(other);
+  assert.deepStrictEqual([...locks.locked()].sort(), [ID, other].sort(), 'a lock counts whether or not its holder lives');
+});
+
 test('a dead holder, a lock from before the boot and a damaged file are taken over', () => {
   const dir = tmp();
   createLocks({ dir, pid: 111 }).acquire(ID);

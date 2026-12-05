@@ -81,6 +81,8 @@ const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n /
  *   manager          src/host/session-manager.js
  *   ours(id)         whether this extension created the session
  *   holder(id)       another window that holds the conversation's lock, or null
+ *   locked()         optional: the ids that have a lock file (locks.js), or null; with it the rows ask holder() only for
+ *                    those
  *   otherWindows()   optional: Promise of the conversations the other windows on this machine report
  *   open(id, where)  Promise<boolean>: opens it in a tab here
  *   create(where, { temporary })  Promise<string>: starts a conversation in a tab here and returns its id
@@ -298,7 +300,7 @@ function createSessionSource(deps) {
     return best ? best.name : '';
   }
 
-  function rowOf(r, known, far, trees, branches) {
+  function rowOf(r, known, far, trees, branches, locked) {
     const here = deps.manager.has(r.id) ? deps.manager.snapshot(r.id) : null;
     const away = far.get(r.id);
     const places = deps.elsewhere.placesOf(r, reading, known);
@@ -332,7 +334,7 @@ function createSessionSource(deps) {
       row.running = false;
     }
     if (places.length) row.elsewhere = places;
-    const processes = (here ? 1 : 0) + (deps.holder(r.id) ? 1 : 0) + places.length;
+    const processes = (here ? 1 : 0) + (locked && !locked.has(r.id) ? 0 : deps.holder(r.id) ? 1 : 0) + places.length;
     if (processes > 1) row.processes = processes;
     const hover = backgroundLines(here && here.background);
     if (hover.length) row.hover = hover;
@@ -364,7 +366,9 @@ function createSessionSource(deps) {
     /* The stamp of the rows just listed, which is older than the database's while a change waits. */
     if (typeof deps.index.readStamp === 'function') dbStamp = deps.index.readStamp() || dbStamp;
     else if (typeof deps.index.stamp === 'function') dbStamp = await deps.index.stamp().catch(() => dbStamp);
-    return records.map((r) => rowOf(r, known, far, trees, branches));
+    let locked = null;
+    try { locked = typeof deps.locked === 'function' ? deps.locked() : null; } catch (_) { locked = null; }
+    return records.map((r) => rowOf(r, known, far, trees, branches, locked));
   }
 
   /* Why a conversation cannot be opened here or deleted now, or '' when nothing stops it. */

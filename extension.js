@@ -1055,6 +1055,7 @@ function start(context, log, gate, channel) {
     index: sessionIndex, elsewhere, manager, git: createGitInfo(),
     ours: (id) => manager.has(id),
     holder: (id) => locks.holder(id),
+    locked: () => locks.locked(),
     otherWindows: () => windows.readAll(),
     steward: (id) => crowns.has(id),
     onPoll: () => crowns.check(),

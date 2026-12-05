@@ -147,6 +147,13 @@ function createLocks({ dir, pid = process.pid, window = '', alive = processAlive
     return othersLive(rec) ? rec.pid : 0;
   }
 
+  /* The ids that have a lock file, live or not, from one listing of the folder; null when it cannot be listed. */
+  function locked() {
+    try {
+      return new Set(fs.readdirSync(dir).filter((n) => n.endsWith('.lock') && !n.startsWith('.')).map((n) => n.slice(0, -'.lock'.length)));
+    } catch (e) { return e && e.code === 'ENOENT' ? new Set() : null; }
+  }
+
   function ownWindow(id) {
     if (!window) return false;
     const rec = read(id);
@@ -212,6 +219,7 @@ function createLocks({ dir, pid = process.pid, window = '', alive = processAlive
   return {
     acquire,
     holder,
+    locked,
     ownWindow,
     release,
     releaseAll,

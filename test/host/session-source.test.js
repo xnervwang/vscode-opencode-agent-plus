@@ -13,7 +13,7 @@ const { createSessionSource, startOfDay } = require('../../src/host/session-sour
 const rec = (id, extra = {}) => ({ id, title: `Title ${id}`, cwd: '/w/p', parentId: '', createdAt: 100, lastActiveAt: 300, lastReplyAt: 300, viewedAt: 0,
   archivedAt: 0, busy: false, cost: 0.25, tokens: { input: 1200, output: 30, reasoning: 0, cacheRead: 5000, cacheWrite: 0 }, model: 'amazon-bedrock/x.grok', outcome: 'succeeded', ...extra });
 
-function setup({ modelsState = null, statsError = null, records = [], here = {}, far = [], places = {}, known = {}, holders = {}, active = [], activeRef = null, canRename = true, canFork = true, listError = null, canDownload = true, git = null, noted, clock = null, steward, onPoll, db = null } = {}) {
+function setup({ modelsState = null, statsError = null, records = [], here = {}, far = [], places = {}, known = {}, holders = {}, active = [], activeRef = null, canRename = true, canFork = true, listError = null, canDownload = true, git = null, noted, clock = null, steward, onPoll, db = null, locked = null } = {}) {
   const calls = [];
   const timers = [];
   let readings = 0;
@@ -32,7 +32,8 @@ function setup({ modelsState = null, statsError = null, records = [], here = {},
   };
   const manager = { has: (id) => id in here, snapshot: (id) => here[id] || null };
   const source = createSessionSource({
-    index, elsewhere, manager, git, noted, steward, onPoll, platform: 'linux', ours: () => false, holder: (id) => holders[id] || null, otherWindows: async () => far,
+    index, elsewhere, manager, git, noted, steward, onPoll, platform: 'linux', ours: () => false, holder: (id) => { calls.push(['holder', id]); return holders[id] || null; }, otherWindows: async () => far,
+    ...(locked ? { locked: () => locked.current } : {}),
     open: async (id, where) => { calls.push(['open', id, where]); return true; },
     create: async (where) => { calls.push(['create', where]); return 'ses_new'; },
     canRename: () => canRename, rename: async (id, t) => calls.push(['rename', id, t]),
@@ -134,6 +135,19 @@ test('rows: processes counts this window, another VS Code window holding it and 
   assert.equal(by.ses_three.processes, 3);
   assert.equal(by.ses_held.processes, undefined, 'held by one other window and open nowhere else');
   assert.equal(by.ses_out.processes, undefined, 'one terminal alone');
+});
+
+test('rows ask who holds a conversation\'s lock only for the ones that have a lock file', async () => {
+  const records = [rec('ses_free'), rec('ses_held'), rec('ses_two')];
+  const here = { ses_two: { activity: 'stopped' } };
+  const locked = { current: new Set(['ses_held', 'ses_two']) };
+  const { source, calls } = setup({ records, here, locked, holders: { ses_held: { name: 'w' }, ses_two: { name: 'w' } } });
+  const by = Object.fromEntries((await source.listSessions({ folders: ['/w/p'] })).sessions.map((s) => [s.sessionId, s]));
+  assert.deepEqual(calls.filter((c) => c[0] === 'holder').map((c) => c[1]).sort(), ['ses_held', 'ses_two']);
+  assert.equal(by.ses_two.processes, 2, 'open here and held by another window');
+  locked.current = null;
+  await source.listSessions({ folders: ['/w/p'] });
+  assert.equal(calls.filter((c) => c[0] === 'holder').length, 5, 'a folder that cannot be listed: every row asks');
 });
 
 test('rows: one open here has the title this window knows, and the records read are handed to the extension', async () => {
