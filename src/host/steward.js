@@ -40,6 +40,8 @@ const MAX_TEXT = 20000;
 const MAX_LISTED = 200;
 const MAX_TITLE = 200;
 const POLL_MS = 5000;
+/* The folder's events within this long of the first one are taken together. */
+const EVENT_WAIT_MS = 100;
 /* A request older than this may be answered after its tool has stopped waiting (45 seconds, and deliver() can take about
    40). */
 const STALE_MS = 10000;
@@ -120,6 +122,7 @@ function createStewards(deps) {
   let sub = null;
   let watcher = null;
   let timer = null;
+  let soon = null;
   let gone = false;
   const busy = new Set();
   /* Listeners of onDidChange: told when Agent Plus's supervisors may have changed. */
@@ -192,8 +195,14 @@ function createStewards(deps) {
     const want = !gone && !!core && [...known.values()].some(Boolean);
     if (want && !timer) {
       try {
-        /* Any event: on macOS one may name the temporary file a request was renamed from, or none. */
-        watcher = watchDir(deps.dir(), () => scan());
+        /* An event that names a file is about a request only when the name has ".handoff-": on macOS one may name the
+           temporary file a request was renamed from, which has it too, or name none. */
+        watcher = watchDir(deps.dir(), (type, name) => {
+          if (name && !String(name).includes('.handoff-')) return;
+          if (soon) return;
+          soon = setTimeout(() => { soon = null; scan(); }, EVENT_WAIT_MS);
+          if (soon.unref) soon.unref();
+        });
         if (watcher && typeof watcher.on === 'function') watcher.on('error', () => { try { watcher.close(); } catch (_) { /* gone */ } watcher = null; });
       } catch (e) { watcher = null; log(`watching the plans folder failed: ${(e && e.message) || e}`); }
       timer = setInterval(() => { refresh(true); scan(); }, pollMs);
@@ -202,6 +211,8 @@ function createStewards(deps) {
     } else if (!want && timer) {
       clearInterval(timer);
       timer = null;
+      clearTimeout(soon);
+      soon = null;
       if (watcher) { try { watcher.close(); } catch (_) { /* gone */ } watcher = null; }
     }
   }

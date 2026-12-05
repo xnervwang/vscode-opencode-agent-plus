@@ -260,6 +260,28 @@ test('the folder watch and the poll take requests, and a result nobody read is r
   } finally { polled.dispose(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('the folder is read for requests only on an event that names a handoff file or no file, once for the events of a moment', async (t) => {
+  const dir = tmp();
+  let fire = null;
+  const s = createStewards({ dir: () => dir, ids: () => [A], title: () => 'Fix the build', pollMs: 60000, watch: (d, fn) => { fire = fn; return { close() {} }; } });
+  try {
+    s.attach(fakeCore());
+    const reads = t.mock.method(fs, 'readdirSync');
+    const scans = () => reads.mock.calls.filter((c) => c.arguments[0] === dir).length;
+    fire('change', `${A}.json`);
+    fire('rename', `${A}.steward.json.${process.pid}.tmp`);
+    await settle(200);
+    assert.strictEqual(scans(), 0, 'a plan or a steward file being written is not a request');
+    for (let i = 0; i < 5; i++) fire('rename', `${A}.handoff-k100000${i}.json`);
+    fire('rename', null);
+    await settle(200);
+    assert.strictEqual(scans(), 1, 'the events of a moment are taken together');
+    fire('rename', undefined);
+    await settle(200);
+    assert.strictEqual(scans(), 2, 'an event naming no file is read');
+  } finally { s.dispose(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("with 'stewardLead' the steward file names the entry stewardsOf() marks as the lead; while supervisors only observe, its lead is empty", () => {
   const dir = tmp();
   const s = createStewards({ dir: () => dir, ids: () => [A], title: () => '', pollMs: 60000, watch: () => ({ close() {} }) });
