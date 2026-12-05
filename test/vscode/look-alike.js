@@ -175,15 +175,17 @@ async function main() {
       const toLastUser = () => chat.evaluate(() => { const u = [...document.querySelectorAll('#log .msg.user')].pop(); const l = document.getElementById('log');
         if (u) l.scrollTop += u.getBoundingClientRect().top - l.getBoundingClientRect().top - 8; });
       const toEnd = () => chat.evaluate(() => { const l = document.getElementById('log'); l.scrollTop = l.scrollHeight; });
+      /* Claude Code's message box has the focus in every archived state, so after a click in the log it goes back to the box. */
+      const backToBox = () => chat.focus('#input');
       const acts = {
         slash: async () => { await chat.click('#input'); await chat.fill('#input', '/'); await chat.evaluate(() => document.getElementById('input').dispatchEvent(new Event('input'))); await sleep(800); },
         at: async () => { await chat.fill('#input', '@'); await chat.evaluate(() => { const i = document.getElementById('input'); i.setSelectionRange(1, 1); i.dispatchEvent(new Event('input')); }); await sleep(1500); },
         permission: async () => { await chat.press('#input', 'Escape'); await say('Hello there, please fix the failing test'); await until(() => chat.$('button[data-decision="allowOnce"]'), 30000); await sleep(1200); },
-        reply: async () => { await chat.click('button[data-decision="allowOnce"]'); await idle(); await sleep(600); },
+        reply: async () => { await chat.click('button[data-decision="allowOnce"]'); await idle(); await backToBox(); await sleep(600); },
         conversation: async () => {
           await say('Demo: conversation'); await idle(); await sleep(600);
           await chat.click('#log .tool:not(.subagent) >> nth=-2 >> .tool-head'); await chat.click('#log details.reasoning >> nth=-1 >> summary');
-          await sleep(300); await toLastUser(); await sleep(400);
+          await backToBox(); await sleep(300); await toLastUser(); await sleep(400);
         },
         question: async () => { await say('Demo: question'); await until(() => chat.$('#log .question:not(.settled)'), 20000); await sleep(800); },
         subagent: async () => {
