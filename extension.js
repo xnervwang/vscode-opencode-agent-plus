@@ -117,6 +117,8 @@ const CONTEXT_OTHER_CHAT = `${brand.prefix}.otherChatLast`;
 const OTHER_CHAT = /claudeVSCodePanel/;
 /* Whether the chat pages chime. The footer's button sets it, and it stays on until muted, as in Claude Code Plus. */
 const SOUND_KEY = `${brand.prefix}.sound`;
+/* The window entry's pageAt is rounded down to this. */
+const PAGE_AT_STEP_MS = 30000;
 /* The newest conversations a reply can link to, as many as OpenCode's session/list gives by default. */
 const LINK_ROWS = 200;
 /* The name of this window in the locks it takes (src/host/locks.js windowToken). */
@@ -1207,10 +1209,11 @@ function start(context, log, gate, channel) {
   const stateChanged = () => { if (!stateSoon) stateSoon = setTimeout(() => { stateSoon = null; windows.write(); }, 250); };
   subs.push(manager.onDidChange(stateChanged), { dispose: () => { clearTimeout(stateSoon); windows.dispose(); } });
   /* The window entry Agent Plus reads to see what other windows have open (src/shared/window-entries.js): this
-     window's open conversations and, as pageAt, when a chat page last reported in. It is written when the
-     conversations change and every half minute. */
+     window's open conversations and, as pageAt, when a chat page last reported in, to the half minute: the readers
+     allow five minutes, and the entry is written again only when it changes. It is written when the conversations
+     change and every half minute. */
   const writeEntry = windowEntries.publisher(workplan.planDir(), () => ({ name: vscode.workspace.name || '',
-    pageAt: pageHeardAt || undefined,
+    pageAt: pageHeardAt ? pageHeardAt - (pageHeardAt % PAGE_AT_STEP_MS) : undefined,
     folders: (vscode.workspace.workspaceFolders || []).map((f) => f.uri.fsPath), sessions: manager.ids().filter((id) => manager.panelOf(id)) }), { log });
   /* Also reads the supervisors' table, for a window whose session list never reads rows. */
   const entryTimer = setInterval(() => { writeEntry(); crowns.check(); }, 30000);

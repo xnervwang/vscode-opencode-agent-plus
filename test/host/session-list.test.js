@@ -118,5 +118,6 @@ test('through extension.js: the session list\'s rows and actions for a conversat
   const entry = JSON.parse(fs.readFileSync(path.join(plans, 'windows', `${process.pid}.json`), 'utf8'));
   assert.ok(Array.isArray(entry.sessions) && typeof entry.name === 'string', 'the window entry Agent Plus reads');
   assert.ok(typeof entry.pageAt === 'number' && Date.now() - entry.pageAt < 60000, 'and it says when a chat page last reported in');
+  assert.strictEqual(entry.pageAt % 30000, 0, 'to the half minute, so that a page reporting in again does not rewrite the entry each time');
   extension.deactivate();
 });
