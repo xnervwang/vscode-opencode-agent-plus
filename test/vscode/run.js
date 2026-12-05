@@ -45,7 +45,9 @@
  * (lib/messages.js). On the fake backend too, one of this extension's conversations supervises another: it calls
  * supervise_list and supervise_relay, the test plays the Claude Code Plus window that takes the request and has Agent
  * Plus confirm it with this extension, and the other conversation shows it as a message its supervisor sent for the
- * user (lib/supervisors.js). With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @
+ * user (lib/supervisors.js). Last, later versions of this extension are installed while the window runs this one, from
+ * the window and from the command line; the window says each once, with a Reload Window button (lib/update-notice.js).
+ * With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @
  * lists, question forms and compaction line show only what it offers, and its tab offers Fork but not Rename. The
  * plugin writes what it does to <out>/plugin.jsonl (OPENCODE_AGENT_PLUS_PLAN_LOG).
  * After its own steps, the fake run also goes through the OpenCode 2 steps: with OPENCODE_AGENT_PLUS_FAKE_DEMO=1 the fake
@@ -2448,6 +2450,8 @@ async function main() {
     if (step('page-rebuild')) await require('./lib/page-rebuild').run({ page, call, ext, check, shot, until, sleep, exts: p.exts, logs: path.join(p.user, 'logs') });
     if (!real && step('messages')) await require('./lib/messages').run({ page, call, ext, check, shot, until, sleep, frameWith, front, folder: p.folder, home: p.agentHome });
     if (!real && step('supervisors')) await require('./lib/supervisors').run({ page, call, ext, check, shot, until, sleep, frameWith, front, folder: p.folder, home: p.agentHome });
+    if (step('update-notice')) await require('./lib/update-notice').run({ page, call, ext, check, shot, until, sleep, code, env, exts: p.exts, user: p.user, vsix, dir: root,
+      reload: w.reload, hostUp: w.hostUp });
   } catch (e) {
     check(false, 'the window steps ran to their end', (e && e.stack) || String(e));
     try { await shot('99-failure', { expect: 'The window as it was when the run failed.', note: String(e && e.message) }); } catch (_) { /* no window */ }

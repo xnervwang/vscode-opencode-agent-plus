@@ -38,6 +38,7 @@
  *   src/host/agent-map.js         the chat tab's agent map: what a conversation started that still runs
  *   src/host/agent-stop.js        the agent map's Stop button for those processes (Linux)
  *   src/host/messages.js          whether a conversation open here made the request to message another one
+ *   src/host/update-notice.js     a later version of this extension installed while this window runs this one
  *
  * OPENCODE_AGENT_PLUS_TEST_BACKEND, an absolute path to a module shaped like src/opencode/index.js, stands in for OpenCode in
  * the window tests; OPENCODE_AGENT_PLUS_TEST_CONTROL makes activate() return a few internals for them.
@@ -85,6 +86,7 @@ const { createTrustGate } = require('./src/host/trust-gate');
 const { createOpenCodeDownload } = require('./src/host/opencode-download');
 const { createProviderLogin, loginOutcome } = require('./src/host/provider-login');
 const noticeTime = require('./src/shared/notice-time');
+const updateNotice = require('./src/host/update-notice');
 /* src/opencode/ is loaded only once OpenCode is needed (Restricted Mode loads none of it). */
 const loginLaunch = (o) => require('./src/opencode/login').loginLaunch(o);
 const mentions = require('./src/host/mentions');
@@ -177,6 +179,19 @@ function start(context, log, gate, channel) {
     if (told.length > 50) told.shift();
     return Promise.resolve(noticeTime.info(vscode, text, ...buttons)).catch(() => undefined);
   };
+  /* A later version of this extension installed while this window runs this one: the editor says nothing, and the
+     window goes on running this build until it is reloaded (src/host/update-notice.js). */
+  if (context.globalStorageUri) {
+    const running = String(require('./package.json').version);
+    const reload = 'Reload Window';
+    subs.push(updateNotice.create({
+      file: updateNotice.listFile(context.extensionPath, context.globalStorageUri.fsPath), id: `${brand.publisher}.${brand.packageName}`, running,
+      offer: (version) => ask(`${brand.displayName} ${version} is installed. Reload the window once to start it; until then this window runs ${running}.`, reload)
+        .then((pick) => (pick === reload ? vscode.commands.executeCommand('workbench.action.reloadWindow') : undefined))
+        .catch((e) => log(`reloading for ${version}: ${(e && e.message) || e}`)),
+      log,
+    }));
+  }
   /* OpenCode's own errors (not installed, not found where the settings say) already say what to do. */
   const fail = (what, e) => {
     const own = e && (e.name === 'OpenCodeError' || e.code === 'notFound' || e.code === 'configuredNotFound');
