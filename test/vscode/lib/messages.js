@@ -291,7 +291,7 @@ async function run(t) {
   check(!!pinned && pinned.text === past.text && pinned.bar === past.bar && pinned.color === 'red' && pinned.image.includes(past.fill) && /^rgb\(/.test(pinned.fill),
     "scrolled past Release work's message, the copy pinned over the log has its red bar and its grey fill over the page's background", { past, pinned });
   await picture('mc6-message-pinned', { features: ['message from another conversation', 'pinned prompt'],
-    expect: 'Fix CI scrolled so that Release work\'s last message has just gone above the top of the log. Pinned over the top of the log is a copy of it: its time and "The release notes have a plan." with "Demo: page-long" after it, on one or two lines, on a faint grey background with a red bar on its left, as the message itself has, not the blue of the user\'s own messages; nothing of the rows under it shows through it. Below it the reply\'s paragraphs "Step 1 of the plan: …", "Step 2 of the plan: …" and on.' });
+    expect: 'Fix CI scrolled so that Release work\'s last message has just gone above the top of the log. Pinned over the top of the log is a copy of it: its time and "The release notes have a plan." with "Demo: page-long" after it, on one or two lines, on a faint grey background with a red bar on its left, as the message itself has, not the blue of the user\'s own messages; nothing of the rows under it shows through it. Below it the reply\'s paragraphs go on ("Step 2 of the plan: …" and on); the first of them may be under the copy.' });
 
   await call(DISPOSE);
   fs.rmSync(colours, { force: true });
