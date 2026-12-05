@@ -1966,8 +1966,12 @@ async function main() {
               return c && c.classList.contains('status-completed') ? { label: c.querySelector('.compaction-label').textContent, summary: !c.querySelector('.compaction-summary').hidden } : null;
             }), 60000);
             check(!!compaction && compaction.summary, 'after /compact the page shows the compaction line, with the summary to unfold', compaction);
-            const marked = await until(async () => { const x = await outlineOf(chat); return x.rows.some((r) => r.kind === 'compaction' && /Compacted/.test(r.text)) ? x : null; }, 10000);
+            // The outline step left the list closed, and a closed list is filled only when it opens.
+            if (!(await outlineOf(chat)).shown) await chat.click('#navBtn').catch(() => {});
+            const marked = await until(async () => { const x = await outlineOf(chat); return x.shown && x.rows.some((r) => r.kind === 'compaction' && /Compacted/.test(r.text)) ? x : null; }, 10000);
             check(!!marked, 'the outline marks where the conversation was compacted', marked || await outlineOf(chat));
+            if ((await outlineOf(chat)).shown) await chat.click('#navBtn').catch(() => {});
+            await until(async () => !(await outlineOf(chat)).shown, 5000);
             await chat.evaluate(() => {
               const d = [...document.querySelectorAll('#log .compaction-summary')].pop();
               const log = document.getElementById('log');
