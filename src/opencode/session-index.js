@@ -22,17 +22,27 @@
  * A private server writes the database as it starts (2.4.1 renews a lease row in its kv table), so without more, every
  * private read would make this window and every other one see a change and read again. A private run that only reads
  * records the database's stamp before and after it, here and in `readsFile`, which every window shares; stamp() maps a
- * stamp such a run left back to the one before it. A write by someone else during that run (about half a second) goes
- * unseen until something other than a private read writes the database again.
+ * stamp such a run left back to the one before it. That maps away a write by someone else during the run (about half a
+ * second) as well.
+ *
+ * So the rows a private server reads are shared too, in `rowsFile`, with the stamp they were read at and when: a window
+ * takes them when it computes that stamp and has no rows for it, or only rows read earlier. Rows read later are as new
+ * as any, whatever the stamp says: a write by someone else that landed before the private server answered is in them,
+ * and so in every window's list. One that lands after it answers, or while the day's statistics are read, goes unseen
+ * until something other than a private read writes the database again. The statistics are shared the same way, in
+ * `statsFile`, for the same stamp, start of day and time zone, and any later end. No window waits for another: two that
+ * see a change at the same moment both read it.
  *
  * Each private read costs most of a second of CPU, and while a turn runs anywhere OpenCode writes the database all the
  * time. So with no background service, a change is read no sooner than HOLD_MS after the last private read of the
  * list; until then the rows read last are returned, and holding() gives the time left. all({ fresh: true }) reads at
  * once, for a change this window made.
  */
+const crypto = require('crypto');
 const fsDefault = require('fs');
 const path = require('path');
 const httpDefault = require('http');
+const { writeAtomic } = require('../shared/files');
 
 const PAGE = 1000;
 const MOST = 20000;
@@ -109,6 +119,8 @@ function toRecord(row) {
  *   store()          optional: Promise of null, or of a backend's own records ({ rows(), view(id, idle), stats(from, to) },
  *                    rows in the shape of session.list's), used instead of OpenCode's
  *   readsFile        optional: the file the windows share, holding the stamps of their private reads
+ *   rowsFile         optional: the file the windows share, holding the rows a private server read last
+ *   statsFile        optional: the file the windows share, holding the statistics a private server read last
  *   fs, platform, now, log
  */
 function createSessionIndex(deps) {
@@ -151,6 +163,44 @@ function createSessionIndex(deps) {
       fs.writeFileSync(tmp, JSON.stringify({ format: 1, reads: [...m].map(([a, b]) => [b, a]) }));
       fs.renameSync(tmp, deps.readsFile);
     } catch (e) { log(`noting a private read of OpenCode's database failed: ${e.message}`); }
+  }
+
+  /* The shared files as last parsed, by inode, size and modification time; readings that ended before invalidate() are
+     not taken from them. */
+  const parsed = new Map();
+  let takenAfter = 0;
+
+  /* A shared file's content, or null when there is none or it is unreadable, half written or of another format. */
+  function sharedRead(file) {
+    if (!file) return null;
+    let st;
+    try { st = fs.statSync(file); } catch (_) { parsed.delete(file); return null; }
+    const key = `${st.ino}:${st.size}:${st.mtimeMs}`;
+    const hit = parsed.get(file);
+    if (hit && hit.key === key) return hit.value;
+    let value = null;
+    try {
+      const v = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (v && v.format === 1 && typeof v.stamp === 'string' && v.stamp && typeof v.at === 'number' && isFinite(v.at)) value = v;
+    } catch (_) { value = null; }
+    parsed.set(file, { key, value });
+    return value;
+  }
+
+  function sharedWrite(file, text) {
+    if (!file) return;
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      writeAtomic(file, text);
+    } catch (e) { log(`sharing a reading of OpenCode's database failed: ${e.message}`); }
+  }
+
+  /* The rows another window read at stamp `s` that all() takes: this window has none for `s`, or older ones that differ. */
+  function theirRows(s) {
+    const v = s ? sharedRead(deps.rowsFile) : null;
+    if (!v || v.stamp !== s || !Array.isArray(v.rows) || typeof v.sig !== 'string' || v.at < takenAfter) return null;
+    if (cache && cache.stamp === s && (cache.at >= v.at || cache.sig === v.sig)) return null;
+    return v;
   }
 
   /* The background service as { url, password, pid }, or null when none runs. */
@@ -211,24 +261,27 @@ function createSessionIndex(deps) {
 
   const store = () => (typeof deps.store === 'function' ? Promise.resolve().then(() => deps.store()).catch(() => null) : Promise.resolve(null));
 
-  /* Every session OpenCode has, newest first, one page after another. */
+  /* Every session OpenCode has, newest first, one page after another: the records, the rows of OpenCode's they came
+     from, and whether a private server read any of them. */
   async function readAll() {
     const own = await store();
-    if (own) return ((await own.rows()) || []).map(toRecord).filter(Boolean);
+    if (own) return { rows: ((await own.rows()) || []).map(toRecord).filter(Boolean), raw: [], privately: false };
     const svc = await service();
     const rows = [];
+    const raw = [];
+    let privately = false;
     let cursor = '';
     for (let i = 0; rows.length < MOST && i < MOST / PAGE + 1; i++) {
       const params = [['limit', String(PAGE)]];
       if (cursor) params.push(['cursor', cursor]);
       const query = params.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
-      const page = await ask(svc, `/api/session?${query}`, () => fromPrivate(params));
+      const page = await ask(svc, `/api/session?${query}`, () => { privately = true; return fromPrivate(params); });
       const data = page && Array.isArray(page.data) ? page.data : [];
-      for (const r of data) { const rec = toRecord(r); if (rec) rows.push(rec); }
+      for (const r of data) { const rec = toRecord(r); if (rec) { rows.push(rec); raw.push(r); } }
       cursor = page && page.cursor && typeof page.cursor.next === 'string' ? page.cursor.next : '';
       if (!cursor || data.length < PAGE) break;
     }
-    return rows;
+    return { rows, raw, privately };
   }
 
   /* Changes whenever OpenCode writes its database (the file, or its write-ahead log). */
@@ -256,13 +309,24 @@ function createSessionIndex(deps) {
   }
 
   async function all({ fresh = false } = {}) {
-    if (await store()) return readAll();
+    if (await store()) return (await readAll()).rows;
     const s = await stamp();
+    const theirs = theirRows(s);
+    if (theirs) cache = { stamp: s, at: theirs.at, sig: theirs.sig, rows: theirs.rows.map(toRecord).filter(Boolean) };
     if (cache && s && cache.stamp === s) return cache.rows;
     if (cache && !reading && !fresh && (await holding()) > 0) return cache.rows;
     if (!reading) {
-      reading = readAll().then((rows) => { cache = { stamp: s, rows }; return rows; })
-        .finally(() => { reading = null; });
+      reading = readAll().then(({ rows, raw, privately }) => {
+        const at = now();
+        let sig = '';
+        if (privately && s && deps.rowsFile) {
+          const text = JSON.stringify(raw);
+          sig = crypto.createHash('sha1').update(text).digest('hex');
+          sharedWrite(deps.rowsFile, `{"format":1,"stamp":${JSON.stringify(s)},"at":${at},"sig":"${sig}","rows":${text}}`);
+        }
+        cache = { stamp: s, at, sig, rows };
+        return rows;
+      }).finally(() => { reading = null; });
     }
     return reading;
   }
@@ -281,6 +345,14 @@ function createSessionIndex(deps) {
       return hit || (await all({ fresh: true })).find((r) => r.id === id) || null;
     },
     holding,
+    /* The rows another window read that all() would now take with no private read, as a key that names that reading
+       ('' when there are none): rows for the database's stamp `s` (stamp() when left out) that this window has not, or
+       read later than its own and different from them. */
+    async othersReading(s) {
+      if (await store()) return '';
+      const v = theirRows(s === undefined ? await stamp() : s);
+      return v ? `${v.at}:${v.sig}` : '';
+    },
     /* The database's stamp when the rows were last read ('' before the first read). */
     readStamp: () => (cache ? cache.stamp : ''),
     /* Whether the rows read last have session `id`. */
@@ -320,11 +392,20 @@ function createSessionIndex(deps) {
       if (own) return own.stats(from, to, timeZone);
       const params = [['from', String(Math.floor(from))], ['to', String(Math.floor(to))], ...(timeZone ? [['timezone', timeZone]] : [])];
       const svc = await service();
-      const v = await ask(svc, `/api/experimental/session/stats?${params.map(([k, x]) => `${k}=${encodeURIComponent(x)}`).join('&')}`,
-        () => fromPrivate(params, { operation: 'experimental.session.stats' }));
+      /* While the database stays as it was, the totals up to any later `to` are the same. */
+      const v = await ask(svc, `/api/experimental/session/stats?${params.map(([k, x]) => `${k}=${encodeURIComponent(x)}`).join('&')}`, async () => {
+        const s = await stamp();
+        const key = { from: Math.floor(from), timeZone: timeZone || '' };
+        const theirs = s ? sharedRead(deps.statsFile) : null;
+        if (theirs && theirs.stamp === s && theirs.from === key.from && theirs.timeZone === key.timeZone && typeof theirs.to === 'number' && theirs.to <= Math.floor(to)
+          && theirs.value && typeof theirs.value === 'object') return theirs.value;
+        const got = await fromPrivate(params, { operation: 'experimental.session.stats' });
+        if (s && deps.statsFile && got && typeof got === 'object') sharedWrite(deps.statsFile, JSON.stringify({ format: 1, stamp: s, at: now(), ...key, to: Math.floor(to), value: got }));
+        return got;
+      });
       return (v && v.data) || null;
     },
-    invalidate() { cache = null; },
+    invalidate() { cache = null; takenAfter = now(); },
   };
 }
 

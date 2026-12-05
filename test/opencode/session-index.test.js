@@ -213,6 +213,161 @@ test('with no background service, a change made elsewhere waits until 30 seconds
   assert.equal(a.readStamp(), await a.stamp(), 'the rows match the database\'s current stamp');
 });
 
+/* Windows over one database that share the files of their private reads. Each private server writes the database as
+   it starts and answers with the title `ctl.title` holds then: at once, or, with ctl.manual, when the test calls
+   answer() on its entry in `runs`. write() is a write by someone else. */
+function sharedWindows(t, clock = { at: 1e12 }) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-shared-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const state = path.join(root, 'state');
+  fs.mkdirSync(state);
+  const db = path.join(root, 'opencode.db');
+  fs.writeFileSync(db, 'x');
+  const calls = [];
+  const runs = [];
+  const ctl = { title: 'zero', manual: false, cost: 0 };
+  let leases = 0;
+  let writes = 0;
+  const execFile = (file, args, opts, cb) => {
+    calls.push(args);
+    const answer = () => {
+      fs.writeFileSync(db, 'x'.repeat(2 + (++leases % 7)));
+      cb(null, JSON.stringify(args[1] === 'session.list' ? { data: [row('ses_a', '/w', { created: 1 }, { title: ctl.title })], cursor: { next: null } } : { data: { cost: ++ctl.cost } }), '');
+    };
+    if (ctl.manual) runs.push({ args, answer }); else setImmediate(answer);
+  };
+  const files = { readsFile: path.join(root, 'reads.json'), rowsFile: path.join(root, 'rows.json'), statsFile: path.join(root, 'stats.json') };
+  const make = () => createSessionIndex({ found: () => ({ path: '/fake/opencode', version: { major: 2 } }), paths: async () => ({ state, db }), execFile, platform: 'linux', ...files, now: () => clock.at });
+  const write = (title) => { ctl.title = title; fs.writeFileSync(`${db}-wal`, 'w'.repeat(++writes)); };
+  const lists = () => calls.filter((a) => a[1] === 'session.list').length;
+  const titles = async (w) => (await w.list({ folders: ['/w'] })).map((r) => r.title);
+  return { make, write, calls, runs, ctl, clock, files, lists, titles };
+}
+
+const until = async (f) => { for (let i = 0; i < 500 && !f(); i++) await new Promise((r) => setImmediate(r)); assert.ok(f()); };
+
+test('a window takes the rows another window read at the same stamp, with no private read of its own', async (t) => {
+  const w = sharedWindows(t);
+  const a = w.make();
+  const b = w.make();
+  assert.deepEqual(await w.titles(a), ['zero']);
+  assert.equal(w.lists(), 1);
+  assert.notEqual(await b.othersReading(), '');
+  assert.deepEqual(await w.titles(b), ['zero']);
+  assert.equal(w.lists(), 1, "b takes a's rows");
+  assert.equal(await b.othersReading(), '', 'and has them now');
+  assert.equal(b.readStamp(), await a.stamp());
+  w.write('one');
+  w.clock.at += HOLD_MS;
+  assert.deepEqual(await w.titles(b), ['one']);
+  assert.equal(w.lists(), 2);
+  assert.deepEqual(await w.titles(a), ['one']);
+  assert.deepEqual(await w.titles(w.make()), ['one'], 'and so does a window opened later');
+  assert.equal(w.lists(), 2);
+});
+
+test('rows read at another stamp are not taken: a window whose stamp differs reads the database itself', async (t) => {
+  const w = sharedWindows(t);
+  const a = w.make();
+  const b = w.make();
+  await w.titles(a);
+  w.write('one');
+  assert.equal(await b.othersReading(), '', 'the rows were read before the write');
+  assert.deepEqual(await w.titles(b), ['one']);
+  assert.equal(w.lists(), 2);
+  assert.ok((await a.holding()) > 0);
+  assert.deepEqual(await w.titles(a), ['one'], "a takes b's rows at once, though its own private read was less than HOLD_MS ago");
+  assert.equal(w.lists(), 2);
+});
+
+test("a shared file that is damaged, half written or of another format is not taken, nor one read before the window's own rows", async (t) => {
+  const w = sharedWindows(t);
+  await w.titles(w.make());
+  assert.equal(w.lists(), 1);
+  const good = fs.readFileSync(w.files.rowsFile, 'utf8');
+  const v = JSON.parse(good);
+  const bad = ['', 'not json', good.slice(0, Math.floor(good.length / 2)), JSON.stringify({ ...v, format: 2 }), JSON.stringify({ ...v, rows: {} }), JSON.stringify({ ...v, sig: undefined }), JSON.stringify({ ...v, stamp: '' })];
+  for (const text of bad) {
+    fs.writeFileSync(w.files.rowsFile, text);
+    const c = w.make();
+    assert.equal(await c.othersReading(), '');
+    const n = w.lists();
+    assert.deepEqual(await w.titles(c), ['zero']);
+    assert.equal(w.lists(), n + 1, `read itself, the file being ${JSON.stringify(text.slice(0, 30))}`);
+  }
+  const d = w.make();
+  await w.titles(d);
+  const n = w.lists();
+  const mine = JSON.parse(fs.readFileSync(w.files.rowsFile, 'utf8'));
+  const other = (at, title) => fs.writeFileSync(w.files.rowsFile, JSON.stringify({ ...mine, at, sig: `sig-${title}`, rows: [row('ses_a', '/w', { created: 1 }, { title })] }));
+  other(mine.at - 1, 'older');
+  assert.equal(await d.othersReading(), '');
+  assert.deepEqual(await w.titles(d), ['zero'], 'rows read before its own');
+  other(mine.at + 1, 'newer');
+  assert.deepEqual(await w.titles(d), ['newer'], 'rows read after its own');
+  assert.equal(w.lists(), n);
+});
+
+test('a write by someone else while two windows read reaches both: the rows read later are taken, whatever the stamp says', async (t) => {
+  const w = sharedWindows(t);
+  const a = w.make();
+  const b = w.make();
+  await w.titles(a);
+  await w.titles(b);
+  assert.equal(w.lists(), 1);
+  w.write('one');
+  w.clock.at += HOLD_MS;
+  w.ctl.manual = true;
+  const pa = w.titles(a);
+  await until(() => w.runs.length === 1);
+  const pb = w.titles(b);
+  await until(() => w.runs.length === 2);
+  const [ra, rb] = w.runs;
+  rb.answer();
+  assert.deepEqual(await pb, ['one'], "b's private server answers first");
+  w.write('two');
+  w.clock.at += 1000;
+  ra.answer();
+  assert.deepEqual(await pa, ['two'], "the write lands before a's private server answers");
+  const s = await a.stamp();
+  assert.equal(await b.stamp(), s, 'the stamp maps the write away with the private read');
+  assert.equal(b.readStamp(), s);
+  assert.notEqual(await b.othersReading(), '');
+  assert.deepEqual(await w.titles(b), ['two'], "b takes a's rows");
+  assert.equal(w.lists(), 3);
+});
+
+test("after invalidate() a window reads the database itself, not rows another window read before", async (t) => {
+  const w = sharedWindows(t);
+  const a = w.make();
+  const b = w.make();
+  await w.titles(a);
+  w.clock.at += 1;
+  b.invalidate();
+  assert.equal(await b.othersReading(), '');
+  await w.titles(b);
+  assert.equal(w.lists(), 2);
+});
+
+test("the day's statistics are shared for the same stamp, start of day and time zone, up to any later end", async (t) => {
+  const w = sharedWindows(t);
+  const a = w.make();
+  const b = w.make();
+  const reads = () => w.calls.filter((x) => x[1] === 'experimental.session.stats').length;
+  assert.deepEqual(await a.stats(1000, 2000, 'UTC'), { cost: 1 });
+  assert.deepEqual(await b.stats(1000, 5000, 'UTC'), { cost: 1 }, 'a later end, with nothing written since');
+  assert.equal(reads(), 1);
+  assert.deepEqual(await b.stats(1000, 1500, 'UTC'), { cost: 2 }, 'an earlier end');
+  assert.deepEqual(await b.stats(1000, 5000, ''), { cost: 3 }, 'another time zone');
+  assert.deepEqual(await b.stats(9000, 9500, ''), { cost: 4 }, 'another day');
+  assert.deepEqual(await a.stats(9000, 9600, ''), { cost: 4 });
+  w.write('one');
+  assert.deepEqual(await a.stats(9000, 9700, ''), { cost: 5 }, 'a write to the database');
+  fs.writeFileSync(w.files.statsFile, 'not json');
+  assert.deepEqual(await b.stats(9000, 9800, ''), { cost: 6 }, 'a damaged file');
+  assert.equal(reads(), 6);
+});
+
 test('with a background service running, every change is read at once', async (t) => {
   const pages = [{ data: [row('ses_a', '/w', { created: 1 })], cursor: { next: null } }];
   const { index, calls, requests, db } = setup(t, { pages, clock: { at: 1e12 }, service: { url: 'http://127.0.0.1:4321', pid: process.pid, password: 'pw' } });
