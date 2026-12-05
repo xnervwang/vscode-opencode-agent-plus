@@ -545,7 +545,7 @@ OpenCode follows the OpenCode Agent Plus rules in [Permission Prompts](#permissi
 
 When tools run without asking, if your chat tab's message box is empty, the message waits there without raising the tab or taking focus. The sender learns it is waiting. You can send it to the model the same way you send your own message, or delete it.
 
-When no turn is running, Agent Plus lists the conversation as waiting for you until you send the message, delete it or change the `Message from` line above the sender's text. Agent Plus also shows a notice in the focused VS Code window, unless that window shows the conversation. With Agent Plus 1.15.0 or later, the notice says the conversation has a message for you to review.
+When no turn is running, Agent Plus lists the conversation as waiting for you until you send the message, delete it or change its first line, `Message from "<title>" …`. Agent Plus also shows a notice in the focused VS Code window, unless that window has the conversation open. With Agent Plus 1.15.0 or later, the notice says the conversation has a message for you to review.
 
 If the box already holds any text, OpenCode Agent Plus leaves the message out and tells the sender why. This applies both to your drafts and to messages from other conversations still waiting in the box. The message must start at the top of the box for the chat to recognize its first line when you send it.
 
