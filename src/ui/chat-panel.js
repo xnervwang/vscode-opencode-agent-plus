@@ -40,8 +40,9 @@
  *              the models again afterwards)
  *   composer   () => { ctrlEnter, attachFile, attachSelection }, the settings of the message box; settingsChanged()
  *              sends them again
- *   permissionMode   { get(), set(on), onDidChange(fn) }: whether this conversation's edits are allowed without asking
- *              (src/host/auto-edit.js), which the mode pill sets
+ *   permissionMode   { get(), set(on), onDidChange(fn), bypassed() }: whether this conversation's edits are allowed
+ *              without asking (src/host/auto-edit.js), which the mode pill sets, and whether OpenCode runs without
+ *              this extension's permission rules, so that the pill offers Bypass permissions instead
  *   forkFrom   copies the history before a user message into a new conversation and opens it (OpenCode 2)
  *   detached   () => [{ pid, command, startedAt }], or { detached: that, runs: [{ pid, command, startedAt, sessionId,
  *              title }] }, or a promise of either: the conversation's detached commands and `opencode run`s
@@ -610,9 +611,12 @@ ${hl}<script src="${media('kit.js')}"></script>
   }
 
   postPermissionMode() {
+    const pm = this.permissionMode;
     let auto = false;
-    try { auto = this.permissionMode ? this.permissionMode.get() === true : false; } catch (_) { auto = false; }
-    this.post({ type: 'permissionMode', shown: !!this.permissionMode, auto });
+    let bypass = false;
+    try { auto = pm ? pm.get() === true : false; } catch (_) { auto = false; }
+    try { bypass = pm && typeof pm.bypassed === 'function' ? pm.bypassed() === true : false; } catch (_) { bypass = false; }
+    this.post({ type: 'permissionMode', shown: !!pm, auto, bypass });
   }
 
   /* `payload` is { refs?: [{ token, path, name, rel, startLine?, endLine? }], draft?: string }. */
@@ -1108,8 +1112,9 @@ ${hl}<script src="${media('kit.js')}"></script>
     }
   }
 
-  /* 'build' is OpenCode's build mode, in which each edit asks first, and 'build:auto' the same mode with edits allowed
-     without asking (composer.js permissionModes); any other value selects that OpenCode mode, where edits ask first. */
+  /* 'build' is OpenCode's build mode, in which each edit asks first, 'build:auto' the same mode with edits allowed
+     without asking, and 'build:bypass' build mode under OpenCode's own permission rules (composer.js permissionModes);
+     any other value selects that OpenCode mode, where edits ask first. */
   setPermissionMode(mode) {
     const pm = this.permissionMode;
     const auto = mode === 'build:auto';
@@ -1117,7 +1122,7 @@ ${hl}<script src="${media('kit.js')}"></script>
     const values = modeOpt && Array.isArray(modeOpt.values) ? modeOpt.values : [];
     const offered = (v) => values.some((x) => x && x.value === v);
     let want = '';
-    if (mode === 'build' || mode === 'build:auto') want = offered('build') ? 'build' : '';
+    if (mode === 'build' || mode === 'build:auto' || mode === 'build:bypass') want = offered('build') ? 'build' : '';
     else if (offered(mode)) want = mode;
     else return;
     if (pm && typeof pm.set === 'function') { try { pm.set(auto); } catch (err) { this.showError(err); } }

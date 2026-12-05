@@ -114,23 +114,27 @@
   /* The permission modes the mode pill offers, from OpenCode's mode option ({ value, values }) or none, and whether
      edits are allowed without asking: { entries: [{ value, name, description }], value }. Build is offered twice, as
      Ask before edits (its own value) and Edit automatically (AUTO); plan and any other mode once each, with OpenCode's
-     value. */
+     value. With `bypass`, OpenCode runs without this extension's permission rules, so build is offered once, as Bypass
+     permissions (BYPASS). */
   const ASK = 'build';
   const AUTO = 'build:auto';
-  function permissionModes(modeOption, autoEdit) {
+  const BYPASS = 'build:bypass';
+  function permissionModes(modeOption, autoEdit, bypass = false) {
     const values = modeOption && Array.isArray(modeOption.values) ? modeOption.values.filter((v) => v && typeof v.value === 'string') : [];
     const current = modeOption && typeof modeOption.value === 'string' ? modeOption.value : '';
     const build = values.find((v) => v.value === 'build');
-    const entries = [
-      { value: ASK, name: 'Ask before edits', description: 'Each file edit waits for your answer' },
-      { value: AUTO, name: 'Edit automatically', description: 'Edits of files in this folder are allowed without asking; commands still ask' },
-    ];
+    const entries = bypass
+      ? [{ value: BYPASS, name: 'Bypass permissions', description: 'OpenCode\'s own permission rules apply, and its build agent runs tools without asking' }]
+      : [
+        { value: ASK, name: 'Ask before edits', description: 'Each file edit waits for your answer' },
+        { value: AUTO, name: 'Edit automatically', description: 'Edits of files in this folder are allowed without asking; commands still ask' },
+      ];
     for (const v of values) {
       if (v === build) continue;
       entries.push({ value: v.value, name: v.value === 'plan' ? 'Plan' : v.name || v.value, description: v.description || '' });
     }
     const onBuild = !values.length || !current || current === 'build';
-    const value = onBuild ? (autoEdit ? AUTO : ASK) : current;
+    const value = onBuild ? (bypass ? BYPASS : autoEdit ? AUTO : ASK) : current;
     return { entries, value };
   }
 
@@ -330,5 +334,5 @@
   }
 
   return { slashToken, filterCommands, atToken, insertToken, filesInText, imageOfDataUrl, escapeAction, chimeKind, ringLow, imageKind, driveSlashes, mapSummary,
-    commandTitle, outlineRows, subagentShare, onlyFreeModels, modelVariant, modelFamilies, filterModelFamilies, queuedText, prefillText, hasToken, insertRefs, appendDraft, enterAction, permissionModes, contextPill, autoContext, ASK, AUTO };
+    commandTitle, outlineRows, subagentShare, onlyFreeModels, modelVariant, modelFamilies, filterModelFamilies, queuedText, prefillText, hasToken, insertRefs, appendDraft, enterAction, permissionModes, contextPill, autoContext, ASK, AUTO, BYPASS };
 }));

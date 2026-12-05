@@ -103,7 +103,7 @@ OpenCode 2 counts Bedrock as connected without testing credentials if the enviro
 
 ### Modes and Model Changes
 
-Use the mode pill near the right end of the row below the input box to choose Ask before edits, Edit automatically or Plan; in Plan mode, OpenCode explores your project and plans changes without editing project files. With Edit automatically, OpenCode can edit files inside the project folder the conversation works in (shown under [Session Information](#session-information)) without asking, but it still asks before running commands, making web requests or accessing paths outside that folder.
+Use the mode pill near the right end of the row below the input box to choose Ask before edits, Edit automatically or Plan; in Plan mode, OpenCode explores your project and plans changes without editing project files. With Edit automatically, OpenCode can edit files inside the project folder the conversation works in (shown under [Session Information](#session-information)) without asking, but it still asks before running commands, making web requests or accessing paths outside that folder. When [tools run without asking](#when-tools-run-without-asking), the pill offers Bypass permissions instead of Ask before edits and Edit automatically.
 
 Each conversation keeps the model, mode and effort you chose in it, even after you close and reopen its tab. `opencodeAgentPlus.model` sets the starting model for new conversations. OpenCode 1 records a conversation's model only when you send a message with that model, so a model you chose but have not used yet can be lost when the window closes or reloads.
 

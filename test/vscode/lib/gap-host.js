@@ -551,6 +551,19 @@ async function run(ctx) {
   const started = await until(async () => ((await chatUris()).length === 1 && await focusedBox() ? true : null), 30000);
   const where = started ? undefined : await page.evaluate(() => { const a = document.activeElement; return { window: document.hasFocus(), active: a ? `${a.tagName}.${String(a.className).slice(0, 80)}` : null }; }).catch(() => null);
   check(!!started, 'with no chat tab open, it starts a conversation and focuses its message box', where);
+
+  // 11k. With opencodeAgentPlus.opencode.askPermissions off, OpenCode runs under its own permission rules, so the mode
+  //      pill offers Bypass permissions in place of Ask before edits and Edit automatically, on a tab already open.
+  f = await chatPage();
+  const pill = () => f.evaluate(() => { const s = document.getElementById('mode'); return s && !s.hidden ? [...s.options].map((o) => o.textContent) : null; });
+  await conf('opencode.askPermissions', false);
+  const bypass = await until(async () => { const m = await pill(); return m && m[0] === 'Bypass permissions' && !m.includes('Ask before edits') && !m.includes('Edit automatically') ? m : null; }, 20000);
+  check(!!bypass, 'with askPermissions off, the open tab\'s mode pill offers Bypass permissions instead of Ask before edits and Edit automatically', bypass || await pill());
+  await conf('opencode.askPermissions', undefined);
+  const asks = await until(async () => { const m = await pill(); return m && m[0] === 'Ask before edits' && m[1] === 'Edit automatically' ? m : null; }, 20000);
+  check(!!asks, 'and with it on again, the pill offers Ask before edits and Edit automatically again', asks || await pill());
+  /* The setting restarts OpenCode each time; the next step needs it running. */
+  await until(async () => ((await ext('return api.test.backendInfo();').catch(() => null)) ? true : null), 30000);
   void ID;
 }
 

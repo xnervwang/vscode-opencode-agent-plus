@@ -16,7 +16,7 @@
  *               selection { label, context: { selection, file } }, selectionAdded { item }, files { seq, query, items },
  *               questionErrors { requestId, errors }, planBar { summary }, sound { shown, on }, info { rows, error? },
  *               image { id, ok, dataUrl | reason }, draft { text }, conversations { rev, list, self }, composer
- *               { ctrlEnter, attachFile, attachSelection }, permissionMode { shown, auto }, compose { refs, draft },
+ *               { ctrlEnter, attachFile, attachSelection }, permissionMode { shown, auto, bypass }, compose { refs, draft },
  *               prefill { id, text }, draftMessage { id, text }, focus, agentMap { shown, me, background, detached, runs,
  *               subagents }, stopWork { key, ok }, view { focus, pin, toggle }, paths { results: [{ path, ok }] },
  *               supervisorBadge { mode, ui }, supervisors { keys }; each carries the extension host's `now`.
@@ -360,7 +360,7 @@
   /* What the editor offers ({ selection, file }), and the keys of what the user removed from this message. */
   let editorCtx = { selection: null, file: null };
   const dropped = new Set();
-  let perm = { shown: false, auto: false };
+  let perm = { shown: false, auto: false, bypass: false };
   let lastOptions = [];
   let sound = { shown: false, on: false };
   /* The last head's status and pending count, which the chimes compare against; null until the first reset. */
@@ -2265,12 +2265,13 @@
 
   /* ---------- mode and effort ---------- */
 
-  /* The mode pill as permission modes (composer.js permissionModes): Ask before edits, Edit automatically, Plan. */
+  /* The mode pill as permission modes (composer.js permissionModes): Ask before edits, Edit automatically, Plan, or
+     Bypass permissions in place of the first two. */
   function applyMode() {
     if (!perm.shown) return false;
     const sel = optionSels.mode;
     const o = (lastOptions || []).find((x) => x && x.id === 'mode');
-    const { entries, value } = C.permissionModes(o, perm.auto);
+    const { entries, value } = C.permissionModes(o, perm.auto, perm.bypass);
     sel.hidden = false;
     sel.replaceChildren(...entries.map((v) => {
       const opt = option(v.value, v.name);
@@ -2830,7 +2831,7 @@
     } else if (m.type === 'options') {
       applyOptions(m.options);
     } else if (m.type === 'permissionMode') {
-      perm = { shown: m.shown === true, auto: m.auto === true };
+      perm = { shown: m.shown === true, auto: m.auto === true, bypass: m.bypass === true };
       applyOptions(lastOptions);
     } else if (m.type === 'composer') {
       composerSet = { ctrlEnter: m.ctrlEnter === true, attachFile: m.attachFile !== false, attachSelection: m.attachSelection !== false };

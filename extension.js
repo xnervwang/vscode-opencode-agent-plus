@@ -425,7 +425,13 @@ function start(context, log, gate, channel) {
       permissionMode: {
         get: () => autoEdit.get(entry.id),
         set: (on) => autoEdit.set(entry.id, on),
-        onDidChange: (fn) => autoEdit.onDidChange((id) => { if (id === entry.id) fn(); }),
+        /* runsUnasked is defined further down this function; a panel restored before that line runs reads false. */
+        bypassed: () => { try { return runsUnasked(); } catch (_) { return false; } },
+        onDidChange: (fn) => {
+          const mine = autoEdit.onDidChange((id) => { if (id === entry.id) fn(); });
+          const config = vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('opencodeAgentPlus.opencode')) fn(); });
+          return { dispose: () => { mine.dispose(); config.dispose(); } };
+        },
       },
       forkFrom: backend.canForkBefore() ? (target) => forkFromMessage(entry.id, target) : undefined,
       detached: detaching.supported() ? () => detachedOf(entry.id) : undefined,

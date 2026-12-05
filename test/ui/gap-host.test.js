@@ -82,6 +82,11 @@ test('the permission modes: build twice (asking, and editing automatically), the
   assert.equal(C.permissionModes(mode, true).value, 'build:auto');
   assert.equal(C.permissionModes({ ...mode, value: 'plan' }, true).value, 'plan', 'in plan, edits do not happen at all');
   assert.deepEqual(C.permissionModes(null, true).entries.map((e) => e.value), ['build', 'build:auto'], 'an agent with no modes still gets the two');
+  /* Under OpenCode's own permission rules neither of the two holds, so build is offered once, as Bypass permissions. */
+  const own = C.permissionModes(mode, true, true);
+  assert.deepEqual(own.entries.map((e) => [e.value, e.name]), [['build:bypass', 'Bypass permissions'], ['plan', 'Plan'], ['review', 'Review']]);
+  assert.equal(own.value, 'build:bypass');
+  assert.equal(C.permissionModes({ ...mode, value: 'plan' }, false, true).value, 'plan');
 });
 
 test('what goes along from the editor: the selection, else the open file, unless removed or added already', () => {
@@ -131,7 +136,7 @@ test('the panel sends the page the composer settings, what the editor offers and
   await settle();
   assert.deepEqual(posted(panel, 'composer').map(({ now, ...m }) => m), [{ type: 'composer', ctrlEnter: false, attachFile: true, attachSelection: true }]);
   assert.deepEqual(posted(panel, 'selection').pop().context, { selection: { path: '/w/a.js', name: 'a.js', label: 'a.js:2', key: '/w/a.js:2-2' }, file: { path: '/w/a.js', name: 'a.js', label: 'a.js', key: '/w/a.js' } });
-  assert.deepEqual(posted(panel, 'permissionMode').map(({ now, ...m }) => m), [{ type: 'permissionMode', shown: true, auto: false }]);
+  assert.deepEqual(posted(panel, 'permissionMode').map(({ now, ...m }) => m), [{ type: 'permissionMode', shown: true, auto: false, bypass: false }]);
   settings = { ctrlEnter: true, attachFile: false, attachSelection: true };
   chat.settingsChanged();
   assert.equal(posted(panel, 'composer').pop().ctrlEnter, true);
@@ -202,6 +207,28 @@ test('the permission mode: Edit automatically and Ask before edits switch to bui
   panel.fromPage({ type: 'setPermissionMode', mode: 'mode:plan' });
   await settle();
   assert.equal(conv.set.length, 1);
+  chat.dispose();
+});
+
+test('the permission mode under OpenCode\'s own permission rules: the page is told so, a change of the setting tells it again, and Bypass permissions switches to build', async () => {
+  const conv = conversation();
+  conv.opts = [{ id: 'mode', name: 'Mode', value: 'plan', values: [{ value: 'build', name: 'Build' }, { value: 'plan', name: 'Plan' }] }];
+  let auto = true;
+  let bypassed = false;
+  const changes = new Set();
+  const permissionMode = { get: () => auto, set: (on) => { auto = on; }, bypassed: () => bypassed,
+    onDidChange: (fn) => { changes.add(fn); return { dispose: () => changes.delete(fn) }; } };
+  const { panel, chat } = panelFor(conv, { permissionMode });
+  panel.fromPage({ type: 'ready' });
+  await settle();
+  assert.equal(posted(panel, 'permissionMode').pop().bypass, false);
+  bypassed = true;
+  for (const fn of changes) fn();
+  assert.equal(posted(panel, 'permissionMode').pop().bypass, true, 'turning askPermissions off reaches an open page');
+  panel.fromPage({ type: 'setPermissionMode', mode: 'build:bypass' });
+  await settle();
+  assert.deepEqual(conv.set, [['mode', 'build']]);
+  assert.equal(auto, false, 'Edit automatically is off once Bypass permissions is picked');
   chat.dispose();
 });
 
