@@ -20,18 +20,18 @@
  * the folders below a workspace folder. It is read again only once OpenCode's database has changed.
  *
  * A private server writes the database as it starts (2.4.1 renews a lease row in its kv table), so without more, every
- * private read would make this window and every other one see a change and read again. A private run that only reads
- * records the database's stamp before and after it, here and in `readsFile`, which every window shares; stamp() maps a
- * stamp such a run left back to the one before it. That maps away a write by someone else during the run (about half a
- * second) as well.
+ * private read would make this window and every other one see a change and read again. So a private read records the
+ * database's stamp before and after it, here and in `readsFile`, which every window shares; stamp() maps a stamp such a
+ * read left back to the one before it. That maps away a write by someone else during the read (about half a second) as
+ * well.
  *
  * After its private server lists the sessions, the window shares the rows in `rowsFile` with their hash, the stamp from
  * stamp() before the read, and the time the read ended. Another window with the same stamp can use those rows instead
- * of running a private read. A later read includes any write by someone else that landed before the private server
- * answered, so sharing its rows puts that write in every window's list. A write by someone else that lands after the
- * private server answers, or while the day's statistics are read, goes unseen until something other than a private read
- * writes the database again. Windows do not wait for each other, so two windows that see a change at the same moment
- * each run a private read.
+ * of running a private read, and of two reads at one stamp it uses the one that ended later. That read includes any
+ * write by someone else that landed before its private server answered, so sharing its rows puts that write in every
+ * window's list. A write by someone else that lands after the private server answers, or while the day's statistics are
+ * read, goes unseen until something other than a private read writes the database again. Windows do not wait for each
+ * other, so two windows that see a change at the same moment each run a private read.
  *
  * Each private read costs most of a second of CPU, and while a turn runs anywhere OpenCode writes the database all the
  * time. So with no background service, a change is read no sooner than HOLD_MS after the last private read of the
