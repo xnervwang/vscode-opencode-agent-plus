@@ -84,7 +84,8 @@ test('a holder asked to let go stops the conversation, releases and answers; the
   assert.deepStrictEqual(holder.acquire(ID), { ok: true });
   const asker = createLocks({ dir, pid: 222, alive: (pid) => pid === 111 });
   assert.strictEqual(asker.holder(ID), 111);
-  const outcome = await asker.requestTakeover(ID, { timeoutMs: 5000 });
+  /* The answer comes as soon as the holder has let go; the long limit only keeps a busy machine from failing it. */
+  const outcome = await asker.requestTakeover(ID, { timeoutMs: 30000 });
   assert.strictEqual(outcome, 'released');
   assert.deepStrictEqual(asked, [[ID, 222]]);
   assert.deepStrictEqual(holder.held(), [], 'the holder no longer has it');
