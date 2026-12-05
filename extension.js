@@ -1097,7 +1097,8 @@ function start(context, log, gate, channel) {
     },
     log,
   });
-  subs.push(sessionSource, manager.onDidChange(() => sessionSource.changed()), backend.onDidChangeSessions(() => sessionSource.changed()));
+  subs.push(sessionSource, manager.onDidChange((e) => sessionSource.touched(e && e.sessionId)),
+    backend.onDidChangeSessions((e) => sessionSource.touched(e && e.sessionId)));
   sessionListChanged = () => sessionSource.changed();
 
   /* Agent Plus. Everything above works the same when Agent Plus is not installed or turns down this registration. */

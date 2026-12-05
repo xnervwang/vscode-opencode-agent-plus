@@ -172,6 +172,22 @@ test('a write by anyone else, or a turn marked seen, is still taken for a change
   assert.equal(calls.length, n + 1, 'the other window reads a turn marked seen');
 });
 
+test('a turn marked seen keeps the rows read, with that row\'s viewed time; the write is read once the wait is over', async (t) => {
+  const { a, calls, clock } = twoWindows(t);
+  assert.equal(a.known('ses_a'), false, 'nothing is known before the first reading');
+  await a.list({ folders: ['/w'] });
+  assert.equal(calls.length, 1);
+  assert.deepEqual([a.known('ses_a'), a.known('ses_b')], [true, false]);
+  await a.view('ses_a', 3);
+  assert.equal(calls.length, 2);
+  const rows = await a.all();
+  assert.equal(calls.length, 2, 'not read again while the wait lasts');
+  assert.equal(rows[0].viewedAt, 3);
+  clock.at += HOLD_MS;
+  await a.all();
+  assert.equal(calls.length, 3);
+});
+
 test('with no background service, a change made elsewhere waits until 30 seconds after the last private read, and fresh: true reads at once', async (t) => {
   const { a, calls, db, clock } = twoWindows(t);
   await a.list({ folders: ['/w'] });

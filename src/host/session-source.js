@@ -505,7 +505,6 @@ function createSessionSource(deps) {
         if (!r || !r.lastReplyAt || r.viewedAt >= r.lastReplyAt) continue;
         try { await deps.markViewed(id, r.lastReplyAt); } catch (e) { log(`marking ${id} viewed in OpenCode failed: ${e.message}`); }
       }
-      deps.index.invalidate();
     },
 
     /* Agent Plus does not wait for this: it returns the last reading, and reads again (firing onDidChangeAccountInfo
@@ -515,8 +514,15 @@ function createSessionSource(deps) {
       return accountOf(sessionId);
     },
 
-    /* For the extension: a change it knows of, such as a conversation it opened or closed. */
+    /* For the extension: a change it made, which the next reading takes in from OpenCode's database at once. */
     changed() { own = true; account.at = 0; fire(); accountChanged.fire(); },
+    /* For the extension: news of conversation `id`, such as a turn starting or ending or its title read again. The rows
+       are built again, and OpenCode's database is read for them as for a change made elsewhere (session-index.js
+       holding()), or at once when the last reading has no session `id`. */
+    touched(id) {
+      if (id && !(typeof deps.index.known === 'function' && deps.index.known(id))) own = true;
+      account.at = 0; fire(); accountChanged.fire();
+    },
     dispose() {
       const clear = deps.clearInterval || clearInterval;
       for (const t of timers) clear(t);

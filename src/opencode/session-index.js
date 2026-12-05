@@ -277,6 +277,12 @@ function createSessionIndex(deps) {
     holding,
     /* The database's stamp when the rows were last read ('' before the first read). */
     readStamp: () => (cache ? cache.stamp : ''),
+    /* Whether the rows read last have session `id`. */
+    known(id) {
+      if (!cache) return false;
+      if (!cache.ids) cache.ids = new Set(cache.rows.map((r) => r.id));
+      return cache.ids.has(id);
+    },
     /* The ids of the sessions running a turn in the background service; empty when no service runs. */
     async active() {
       if (await store()) return new Set();
@@ -299,7 +305,8 @@ function createSessionIndex(deps) {
       if (own) { await own.view(id, idle); return; }
       const svc = await service();
       await ask(svc, `/api/session/${encodeURIComponent(id)}/view`, () => fromPrivate([['sessionID', id]], { operation: 'session.view', data: { idle } }), { method: 'POST', body: { idle } });
-      cache = null;
+      /* Only this row changed, so the rest of the reading stays; the write still counts as a change for the next read. */
+      if (cache) cache.rows = cache.rows.map((r) => (r.id === id ? { ...r, viewedAt: Math.max(r.viewedAt, num(idle)) } : r));
     },
     /* OpenCode's cost and token totals for all sessions from `from` to `to` (epoch milliseconds). */
     async stats(from, to, timeZone) {

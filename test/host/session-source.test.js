@@ -484,3 +484,65 @@ test('with no background service, changes made elsewhere are announced and read 
   assert.equal(lists, before + 2);
   assert.equal(shown, 'T4');
 });
+
+test('news of a conversation the last reading has waits for the database like a change made elsewhere; news of a session it lacks, and a rename from the list, are read at once', async (t) => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const { createSessionIndex } = require('../../src/opencode/session-index');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-touched-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const db = path.join(root, 'opencode.db');
+  fs.writeFileSync(db, 'x');
+  let lists = 0;
+  let version = 0;
+  const execFile = (file, args, opts, cb) => {
+    if (args[1] === 'session.list') lists++;
+    fs.writeFileSync(db, 'x'.repeat(2 + (lists % 7)));
+    setImmediate(() => cb(null, JSON.stringify(args[1] === 'session.list'
+      ? { data: [{ id: 'ses_a', title: `T${version}`, location: { directory: '/w/p' }, time: { created: 1, busy: 2, idle: 3 } }], cursor: { next: null } }
+      : { data: { cost: 0 } }), ''));
+  };
+  const clock = Date.UTC(2026, 10, 26, 8, 30);
+  const index = createSessionIndex({ found: () => ({ path: '/fake/opencode', version: { major: 2 } }), paths: async () => ({ state: path.join(root, 'state'), db }),
+    execFile, platform: 'linux', readsFile: path.join(root, 'reads.json'), now: () => clock });
+  const source = createSessionSource({
+    index, platform: 'linux', manager: { has: () => false, snapshot: () => null }, holder: () => null, stats: (a, b, z) => index.stats(a, b, z),
+    canRename: () => true, rename: async () => {},
+    elsewhere: { scan: async () => ({ at: 1, procs: [], tabs: new Map(), active: new Set() }), placesOf: () => [], kindOf: () => 'user', noteRuns: () => ({}) },
+    now: () => clock, setInterval: () => 0, clearInterval: () => {},
+  });
+  t.after(() => source.dispose());
+  let shown = '';
+  const refresh = async () => { shown = (await source.listSessions({ folders: ['/w/p'] })).sessions[0].title; source.accountInfo({ sessionId: '' }); };
+  let pending = null;
+  const schedule = () => { if (!pending) pending = new Promise((r) => setTimeout(r, 1)).then(() => { pending = null; return refresh(); }); };
+  source.onDidChangeSessions(schedule);
+  source.onDidChangeAccountInfo(schedule);
+  const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 2)); };
+  await refresh();
+  await settle();
+  const before = lists;
+  version = 1;
+  fs.writeFileSync(`${db}-wal`, 'a turn ended');
+  source.touched('ses_a');
+  await settle();
+  assert.equal(lists, before, 'a turn of a listed conversation is not read at once');
+  assert.equal(shown, 'T0');
+  source.touched('ses_new');
+  await settle();
+  assert.equal(lists, before + 1, 'a session the last reading lacks is');
+  assert.equal(shown, 'T1');
+  version = 2;
+  fs.writeFileSync(`${db}-wal`, 'renamed');
+  assert.equal((await source.runSessionAction('rename', ['ses_a'], { title: 'T2' })).results[0].outcome, 'done');
+  await settle();
+  assert.equal(lists, before + 2, 'a rename from the list is read at once');
+  assert.equal(shown, 'T2');
+});
+
+test('marking replies seen leaves the rows read in place', async () => {
+  const { source, calls } = setup({ records: [rec('ses_a', { lastReplyAt: 300, viewedAt: 0 })] });
+  await source.noteSeen(['ses_a'], true);
+  assert.deepEqual(calls.filter((c) => c[0] === 'view' || c[0] === 'invalidate'), [['view', 'ses_a', 300]]);
+});
