@@ -122,6 +122,8 @@ test('a conversation drawn again from scratch is scrolled to its end once, then 
     'from the end, at least one row, until the time is up or, with no time given, all of them');
   assert.match(show, /if \(e && toRender\.has\(e\)\) \{ drawEntry\(e\); toRender\.delete\(e\); \}/, "a row's reply is drawn before it is laid out");
   assert.match(show, /log\.prepend\(slice\);/, 'the slice goes in at once');
+  assert.match(show, /if \(e && e\.clip\) folds\.push\(e\);[\s\S]*?log\.prepend\(slice\);[\s\S]*?paintFolds\(folds\);/,
+    'its messages folded before the frame lays the log out, not by foldWatch after it');
   assert.match(show, /if \(!frame && \(staged\.lastChild \|\| toRender\.size\)\) frame = requestAnimationFrame\(drawFrame\);/, 'the rest the next frame');
   assert.match(PAGE, /function jumpTo\(entry\) \{\n\s*if \(!entry\) return;\n\s*showStaged\(\);/, 'a jump to a row shows them all first');
   assert.match(PAGE, /function stepTo\(dir\) \{\n\s*showStaged\(\);/);

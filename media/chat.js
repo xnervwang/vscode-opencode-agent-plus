@@ -835,13 +835,18 @@
   function showStaged(until) {
     if (!staged.lastChild) return false;
     const slice = document.createDocumentFragment();
+    const folds = [];
     do {
       const row = staged.lastChild;
       slice.prepend(row);
       const e = nodes.get(row.dataset.id);
       if (e && toRender.has(e)) { drawEntry(e); toRender.delete(e); }
+      if (e && e.clip) folds.push(e);
     } while (staged.lastChild && (until === undefined || performance.now() < until));
     log.prepend(slice);
+    /* Folded before the frame lays the log out: folded by foldWatch after that, they would lay out and prepaint the
+       whole log a second time. */
+    paintFolds(folds);
     if (!frame && (staged.lastChild || toRender.size)) frame = requestAnimationFrame(drawFrame);
     schedulePin();
     return true;
