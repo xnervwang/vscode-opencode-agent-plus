@@ -8,7 +8,7 @@
  * (src/host/update-notice.js).
  *
  * The extension is installed in this repository, which the work plan copies its plugin from, so the window runs a
- * profile other than the default one: that profile keeps its own extensions.json beside its global storage.
+ * non-default profile, which keeps its own extensions.json beside its global storage.
  */
 const test = require('node:test');
 const assert = require('node:assert');

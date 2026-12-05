@@ -78,7 +78,7 @@ async function run(t) {
   const said = (version) => `OpenCode Agent Plus ${version} is installed. Reload the window once to start it; until then this window runs ${was.version}.`;
   const toldOf = async (version) => ((await ext('return api.test.told();').catch(() => null)) || []).filter((x) => x === said(version)).length;
   const toldAny = async () => ((await ext('return api.test.told();').catch(() => null)) || []).filter((x) => STEM.test(x));
-  /* The notifications drawn in the window, toasts and the list, each without the time this extension puts before it. */
+  /* The notifications drawn in the window, toasts and the list, without the bracketed timestamp this extension adds. */
   const shown = () => page.evaluate(() => [...document.querySelectorAll('.notification-list-item')].filter((n) => n.offsetParent).map((n) => {
     const m = n.querySelector('.notification-list-item-message');
     return { text: m ? m.innerText.replace(/\s+/g, ' ').trim().replace(/^\[[^\]]+\] /, '') : '', buttons: [...n.querySelectorAll('.monaco-button')].map((b) => b.innerText.trim()).filter(Boolean) };
