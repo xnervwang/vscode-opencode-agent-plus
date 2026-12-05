@@ -321,7 +321,7 @@ Use a temporary conversation for a quick question you don't want to keep. Agent 
 
 Beside the New bar at the top of the Conversations list, click the hourglass button, then click New in tab. The hourglass button turns off once that conversation starts. You can also run `Agent Plus: New Temporary Conversation` from the Command Palette. To make an ordinary conversation temporary while it's open in this window, right-click its row, choose `Make Temporary...`, then confirm.
 
-Agent Plus leaves temporary conversations out of every section of the Conversations list, and out of the conversation counts on the list's chips, in the status bar and on the activity bar badge. When you use the search box at the top of the list, you search only the conversations the list shows. A temporary conversation's editor tab shows "⏳ " before the title. The mark appears only on the tab. The rename box you open from the tab's menu shows the title without it, and if you type an hourglass there, OpenCode Agent Plus removes it before OpenCode stores the title.
+Agent Plus leaves temporary conversations out of every section of the Conversations list, and out of the conversation counts shown in the list, in the status bar and on the activity bar badge. When you use the search box at the top of the list, you search only the conversations the list shows. A temporary conversation's editor tab shows "⏳ " before the title. The mark appears only on the tab. The rename box you open from the tab's menu shows the title without it, and if you type an hourglass there, OpenCode Agent Plus removes it before OpenCode stores the title.
 
 ### Deleting a temporary conversation
 
