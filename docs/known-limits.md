@@ -29,6 +29,6 @@ In a Git repository, your files change before you confirm the rewind, as describ
 
 ## Windows and Connections
 
-If a [Remote-SSH](setup.md#remote-ssh) window loses its connection, it can keep your conversation open until you [take it over in another window](features.md#chat-tabs-and-windows) or VS Code stops the old window.
+If a [Remote-SSH](setup.md#remote-ssh) window loses its connection, it can keep your conversation open until you [take it over in another window](features.md#closing-reloading-and-other-windows) or VS Code stops the old window.
 
 Changing the [OpenCode or Bedrock settings](settings.md#settings-that-restart-opencode) during a turn ends that turn with an error.

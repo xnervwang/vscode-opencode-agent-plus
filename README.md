@@ -55,7 +55,7 @@ In a [Remote-SSH](docs/setup.md#remote-ssh) window, the extension and OpenCode r
 | [Conversations list](docs/features.md#the-conversations-list) | For each OpenCode conversation in this window's workspace folders or their linked Git worktrees (other checkouts of the same repository), you can see what it's doing and whether it's open in another VS Code window or in OpenCode's terminal interface, or is handling a prompt sent with `opencode run`, and you can rename, fork, archive or delete it. |
 | [Find Conversation](docs/features.md#the-conversations-list) | If you know part of an OpenCode conversation's title or ID, run `Agent Plus: Find Conversation by Title or ID...` from the Command Palette to find it. |
 | [Tab dots and envelopes](docs/features.md#chat-tabs-and-windows) | A green dot shows that a conversation is working and a red dot that it needs your permission or an answer; an envelope marks an unread reply. |
-| [One window at a time](docs/features.md#chat-tabs-and-windows) | You can take over a conversation that's open in another window; that window then stops any running turn and closes the conversation. |
+| [One window at a time](docs/features.md#closing-reloading-and-other-windows) | You can take over a conversation that's open in another window; that window then stops any running turn and closes the conversation. |
 
 ### With Agent Plus
 

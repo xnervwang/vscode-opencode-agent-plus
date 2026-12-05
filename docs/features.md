@@ -319,9 +319,9 @@ Only you can delete a conversation; models and supervisors cannot, by design. To
 
 Use a temporary conversation for a quick question you don't want to keep. Agent Plus deletes it after you close it (see [Deleting a temporary conversation](#deleting-a-temporary-conversation)). Temporary conversations need Agent Plus 1.13.0 or later.
 
-In the New bar at the top of the Conversations list, click the hourglass button ("Make the next new conversation temporary"), then click New in tab. The hourglass button turns off once that conversation starts. You can also run `Agent Plus: New Temporary Conversation` from the Command Palette. To make an ordinary conversation temporary while it's open in this window, right-click its row, choose `Make Temporary...`, then confirm.
+Beside the New bar at the top of the Conversations list, click the hourglass button, then click New in tab. The hourglass button turns off once that conversation starts. You can also run `Agent Plus: New Temporary Conversation` from the Command Palette. To make an ordinary conversation temporary while it's open in this window, right-click its row, choose `Make Temporary...`, then confirm.
 
-Agent Plus leaves temporary conversations out of every section of the Conversations list. When you use the search box at the top of the list, you search only the conversations the list shows. A temporary conversation's editor tab shows "⏳ " before the title. The mark appears only on the tab. The rename box you open from the tab's menu shows the title without it, and if you type an hourglass there, OpenCode Agent Plus removes it before OpenCode stores the title.
+Agent Plus leaves temporary conversations out of every section of the Conversations list and out of its counts and badges. When you use the search box at the top of the list, you search only the conversations the list shows. A temporary conversation's editor tab shows "⏳ " before the title. The mark appears only on the tab. The rename box you open from the tab's menu shows the title without it, and if you type an hourglass there, OpenCode Agent Plus removes it before OpenCode stores the title.
 
 ### Deleting a temporary conversation
 
