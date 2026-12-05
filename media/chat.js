@@ -180,6 +180,15 @@
     return out;
   }
 
+  /* Whether drawing `item` over `prev` (null for a new row) can change the rail, the list of your messages, the count
+     of what subagents did or what Focus view hides: a new row, a kind those show or Focus view keeps, or a change to
+     its subagent share (`wasShare` to `share`) or to whether it is hidden. A reply that grows changes none of them. */
+  const SIDE_KINDS = new Set(['user', 'compaction', 'permission', 'question']);
+  function sideChanged(prev, item, wasShare, share) {
+    if (!prev || !item || SIDE_KINDS.has(item.kind)) return true;
+    return wasShare !== share || (prev.hidden === true) !== (item.hidden === true);
+  }
+
   /* The index of the user message to pin at the top of the log: the last one scrolled out of sight above, unless the
      last line of its turn is within `height` of the top; -1 for none. `rects` are the { top, bottom, end } of the
      message boxes, in order, from the top of the log; `end`, the bottom of the last line of the message's turn, is
@@ -345,7 +354,7 @@
     };
   }
 
-  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, childLastShown, foldLines, folds, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
+  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, childLastShown, foldLines, folds, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -1462,10 +1471,13 @@
     }
     if (item.hidden === true) entry.el.hidden = true;
     const share = C.subagentShare(item);
+    const side = P.sideChanged(prev, item, entry.share, share);
     entry.share = share;
     entry.el.classList.toggle('sub-hide', share === 'hide');
     entry.el.classList.toggle('sub-fold', share === 'fold');
-    scheduleSide();
+    /* A row that grows can still move where a turn ends under the pinned prompt. */
+    if (side) scheduleSide();
+    else if (view.pin) schedulePin();
   }
 
   /* Shows Rewind and Fork from here on a user message only while the conversation is idle. */
@@ -1568,6 +1580,8 @@
   /* ---------- the rail, the list of your messages and the subagent filter ---------- */
 
   function keep(patch) { api.setState({ ...(api.getState() || {}), ...patch }); }
+  /* Whether rows carry Focus view's focus-out mark. */
+  let focusMarked = false;
   function scheduleSide() {
     if (sideFrame) return;
     sideFrame = requestAnimationFrame(() => { sideFrame = 0; renderSide(); });
@@ -1584,7 +1598,7 @@
     }
   }
   function renderSide() {
-    const entries = [...nodes.values()];
+    const entries = ordered;
     markDays(entries);
     const rows = C.outlineRows(entries.map((e) => e.item).filter(Boolean));
     const users = rows.filter((r) => r.kind === 'user').length;
@@ -1593,6 +1607,23 @@
     navBtn.setAttribute('aria-pressed', outlineOpen ? 'true' : 'false');
     navBtn.title = outlineOpen ? 'Hide the list of your messages' : 'Show a list of your messages';
     outlineEl.hidden = !(outlineOpen && rows.length);
+    /* A closed list is built when it opens. */
+    if (outlineOpen) fillOutline(rows);
+    const subs = entries.filter((e) => e.share).length;
+    subBtn.hidden = !subs;
+    subBtn.textContent = hideSubs ? `Subagents hidden (${subs})` : 'Subagents';
+    subBtn.setAttribute('aria-pressed', hideSubs ? 'true' : 'false');
+    subBtn.title = hideSubs ? 'Show what the subagents did' : 'Hide what the subagents did';
+    document.body.classList.toggle('hide-subagents', hideSubs);
+    /* The rows are marked only while Focus view is on, and cleared once when it goes off. */
+    if (view.focus || focusMarked) {
+      const out = view.focus ? P.focusHidden(entries.map((e) => e.item)) : null;
+      for (const e of entries) if (e.item) e.el.classList.toggle('focus-out', !!out && out.has(e.item.id));
+      focusMarked = view.focus;
+    }
+    schedulePin();
+  }
+  function fillOutline(rows) {
     const q = outlineFilter.value.trim().toLowerCase();
     const shown = q ? rows.filter((r) => {
       const full = r.kind === 'user' ? (nodes.get(r.id) && nodes.get(r.id).item.text) || r.label : r.label;
@@ -1613,15 +1644,6 @@
       return row;
     }));
     if (!shown.length && rows.length) outlineList.appendChild(el('div', 'outline-none', 'No message matches'));
-    const subs = entries.filter((e) => e.share).length;
-    subBtn.hidden = !subs;
-    subBtn.textContent = hideSubs ? `Subagents hidden (${subs})` : 'Subagents';
-    subBtn.setAttribute('aria-pressed', hideSubs ? 'true' : 'false');
-    subBtn.title = hideSubs ? 'Show what the subagents did' : 'Hide what the subagents did';
-    document.body.classList.toggle('hide-subagents', hideSubs);
-    const out = view.focus ? P.focusHidden(entries.map((e) => e.item)) : null;
-    for (const e of entries) if (e.item) e.el.classList.toggle('focus-out', !!out && out.has(e.item.id));
-    schedulePin();
   }
 
   /* ---------- Focus view and the pinned prompt ---------- */

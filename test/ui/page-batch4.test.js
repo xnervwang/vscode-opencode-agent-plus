@@ -58,6 +58,24 @@ test('the subagent filter hides what subagents did, folds the call that started 
   }
 });
 
+test('the rail, the outline and Focus view are worked out again for a new row, a message, a compaction, a request or a change to its share or its hiding, not for a reply that grows', () => {
+  const P = require('../../media/chat.js');
+  const text = { id: 'i2', kind: 'text', turn: 't1', text: 'a' };
+  assert.equal(P.sideChanged(null, text, undefined, ''), true, 'a new row, such as the next text of a turn, which Focus view keeps instead of the one before');
+  assert.equal(P.sideChanged(text, { ...text, text: 'ab' }, '', ''), false, 'a reply that grows');
+  const tool = { id: 'i3', kind: 'tool', state: 'running' };
+  assert.equal(P.sideChanged(tool, { ...tool, state: 'done', result: 'x' }, '', ''), false, 'a call that ends');
+  assert.equal(P.sideChanged(tool, { ...tool, child: { childId: 'c' } }, '', 'fold'), true, 'a call that starts a subagent');
+  assert.equal(P.sideChanged(tool, { ...tool, hidden: true }, '', ''), true);
+  for (const kind of ['user', 'compaction', 'permission', 'question']) {
+    const it = { id: 'i4', kind };
+    assert.equal(P.sideChanged(it, { ...it }, '', ''), true, kind);
+  }
+  assert.match(PAGE, /if \(side\) scheduleSide\(\);\n\s*else if \(view\.pin\) schedulePin\(\);/);
+  assert.match(PAGE, /if \(outlineOpen\) fillOutline\(rows\);/, 'a closed list is built when it opens');
+  assert.match(PAGE, /if \(view\.focus \|\| focusMarked\) \{/);
+});
+
 const SELF = { sourceId: 'opencode-plus', sessionId: 'ses_selfselfselfselfselfself' };
 const opencodeRow = (sessionId, title = '', lastActiveAt = 1) => ({ sourceId: 'opencode-plus', label: 'OpenCode Agent Plus', sessionId, title, lastActiveAt });
 
