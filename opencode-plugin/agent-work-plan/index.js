@@ -500,8 +500,9 @@ function stewardTable() {
   try { return JSON.parse(fs.readFileSync(path.join(claudeDataDir(), 'stewards.json'), 'utf8')); } catch (_) { return null; }
 }
 
-/* The sessions among `ids` that the table names as supervisors: an entry under their key that manages a conversation or
-   has All or New conversations on (steward_table.is_steward). steward.py reads the table again and decides the rest. */
+/* The sessions among `ids` that the table names as supervisors, that is, those with an entry under their key that
+   manages a conversation or has All or New conversations on (steward_table.is_steward). steward.py reads the table
+   again and decides the rest. */
 function supervisorsAmong(ids, table = stewardTable()) {
   const stewards = table && typeof table.stewards === 'object' && table.stewards ? table.stewards : {};
   const out = new Set();
