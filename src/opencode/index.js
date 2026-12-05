@@ -82,8 +82,11 @@ const CHILD_EVENTS = new Set(['text', 'reasoning', 'toolCall', 'toolResult']);
 const SUBAGENT_TOOLS = new Set(['subagent', 'task']);
 const providerList = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(x)) : []);
 
-/* Opening a conversation waits this long for its export after session/load has answered. */
+/* Opening a conversation waits this long for its export after session/load has answered and the export has started. */
 const EXPORT_WAIT_MS = 5000;
+/* At most this many of those exports run at once, the rest waiting their turn: tabs restored together would otherwise
+   start one each. */
+const EXPORTS_AT_ONCE = 2;
 const EXPORT_BUFFER = 64 * 1024 * 1024;
 const ANSI = /\x1b\[[0-9;?]*[ -\/]*[@-~]/g;
 const MIME = Object.freeze({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf' });
@@ -519,12 +522,30 @@ function createOpenCode(opts = {}) {
       .catch((e) => { log(`the export of ${id} was not JSON: ${e.message}`); return null; });
   }
 
-  /* Waits for the export at most `waitMs` after `after` settles; resolves with its times lookup, or null. */
+  /* The export of a conversation being opened, once one of EXPORTS_AT_ONCE places is free: { started, result }, where
+     `started` settles when it begins and `result` as exportOf()'s does. */
+  let exportsRunning = 0;
+  const exportsWaiting = [];
+  function exportInTurn(found, id) {
+    let begin = null;
+    const started = new Promise((resolve) => { begin = resolve; });
+    const result = started.then(() => exportOf(found, id)).finally(() => {
+      exportsRunning--;
+      const next = exportsWaiting.shift();
+      if (next) { exportsRunning++; next(); }
+    });
+    if (exportsRunning < EXPORTS_AT_ONCE) { exportsRunning++; begin(); } else exportsWaiting.push(begin);
+    return { started, result };
+  }
+
+  /* Waits for the export at most `waitMs` after `after` has settled and the export has started: a replay shown without
+     its times keeps none. Resolves with the times lookup, or null. */
   async function timesAfter(exporting, after, waitMs) {
     try { await after; } catch (_) { /* the caller handles it */ }
+    await exporting.started;
     let t = null;
     const late = new Promise((resolve) => { t = setTimeout(() => resolve(null), waitMs); if (t.unref) t.unref(); });
-    const v = await Promise.race([exporting, late]);
+    const v = await Promise.race([exporting.result, late]);
     clearTimeout(t);
     if (!v) return null;
     return times.lookupOf(v);
@@ -557,8 +578,6 @@ function createOpenCode(opts = {}) {
       modelGen: 0,
       loadedGen: 0,
       events: [],
-      /* What each replayed event came from: { mid, call }, for its time in the export. */
-      metas: [],
       replay: null,
       /* Shell commands moved to the background: tool call id -> { pid, title, status }. */
       background: new Map(),
@@ -1176,7 +1195,7 @@ function createOpenCode(opts = {}) {
     const rm = mapper.createMapper({ now });
     rm.replayStart();
     h.replay = { mapper: rm, events: [], metas: [], background: [] };
-    const exporting = exportOf(p.found, h.id);
+    const exporting = exportInTurn(p.found, h.id);
     let r;
     try {
       const loading = p.conn.request('session/load', { sessionId: h.id, cwd: h.cwd, mcpServers: [] }, { timeoutMs: 120000 });
@@ -1187,7 +1206,6 @@ function createOpenCode(opts = {}) {
       const look = await timesAfter(exporting, loading, exportWaitMs);
       const filled = look ? times.fillUsage(times.fillTimes(events, metas, look), metas, look) : { events, metas };
       h.events = filled.events;
-      h.metas = filled.metas;
       /* Only the export has the times of the last message and reply, which the conversation lists show. */
       if (look) {
         for (const e of h.events) {

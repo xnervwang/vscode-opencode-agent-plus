@@ -83,6 +83,36 @@ test('2.x: opening a conversation dates its replay from the export, not from the
   assert.equal(s.lastReplyAt, Math.max(...ends.map((e) => e.at)));
 });
 
+test('2.x: conversations opened together run two exports at a time, and one that waited its turn still dates its replay', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-times-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const starter = fakeStarter('v2-bgshell.jsonl');
+  const held = [];
+  let running = 0;
+  let most = 0;
+  const execFile = (file, args, opts, cb) => {
+    if (args[0] !== 'session' || args[1] !== 'export') return cb(Object.assign(new Error('Command failed'), { code: 1 }), '', 'not expected');
+    running++;
+    most = Math.max(most, running);
+    const done = () => { running--; cb(null, args[2] === BG ? fixture('v2-bg-export.json') : '{"info":{},"messages":[]}', ''); };
+    if (args[2] === BG) setImmediate(done); else held.push(done);
+    return undefined;
+  };
+  const oc = createOpenCode({ root, findOpenCode: () => ({ path: '/fake/bin/opencode', version: V2 }), startAcp: starter.start, idleStopMs: 0, execFile, isAlive: () => false, exportWaitMs: 200 });
+  t.after(() => { for (const d of held.splice(0)) d(); return oc.dispose(); });
+  await Promise.all(['ses_queuedexport0000000001', 'ses_queuedexport0000000002'].map((id) => oc.openSession(id, { cwd: CWD })));
+  assert.equal(held.length, 2, 'both exports still run once their wait is over');
+  const before = Date.now();
+  const opening = oc.openSession(BG, { cwd: CWD });
+  await new Promise((r) => setTimeout(r, 500));
+  assert.equal(running, 2, 'the third waits for a place');
+  held.shift()();
+  const s = await opening;
+  assert.equal(most, 2);
+  const shown = (await s.history()).filter((e) => e.type === 'userMessage');
+  assert.ok(shown.length > 0 && shown.every((e) => e.at < before), 'dated from the export, though it began after the wait would have ended');
+});
+
 test('2.x: a failed export leaves the replay as it was, and says nothing to the user', async (t) => {
   const { oc } = setup(t, 'v2-bgshell.jsonl', { exported: {} });
   const before = Date.now();
