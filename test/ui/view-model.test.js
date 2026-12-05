@@ -98,7 +98,7 @@ test('a result, an answer or a decision that comes after its turn lands on the l
   assert.deepEqual([q.decision, q.answer], ['answered', { a: 'x' }]);
 });
 
-test('a batch of events builds its list in place, ends as one event at a time does, and leaves the state it started from as it was', () => {
+test('a batch of events builds its list in place, ends in the same state as the events applied one by one, and leaves the starting state unchanged', () => {
   const start = run([{ type: 'turnStart', turnId: 't0', at: T0 }, { type: 'userMessage', text: 'first', at: T0 }, { type: 'text', delta: 'ok' }]);
   const items = start.items;
   const copy = items.slice();

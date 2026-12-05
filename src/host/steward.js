@@ -40,7 +40,7 @@ const MAX_TEXT = 20000;
 const MAX_LISTED = 200;
 const MAX_TITLE = 200;
 const POLL_MS = 5000;
-/* The folder's events within this long of the first one are taken together. */
+/* The folder is scanned this long after an event; events in the meantime start no other scan. */
 const EVENT_WAIT_MS = 100;
 /* A request older than this may be answered after its tool has stopped waiting (45 seconds, and deliver() can take about
    40). */
@@ -195,8 +195,8 @@ function createStewards(deps) {
     const want = !gone && !!core && [...known.values()].some(Boolean);
     if (want && !timer) {
       try {
-        /* An event that names a file is about a request only when the name has ".handoff-": on macOS one may name the
-           temporary file a request was renamed from, which has it too, or name none. */
+        /* Only an event that names no file, or a file with ".handoff-" in its name, can be about a request. On macOS
+           an event may name the temporary file a request was renamed from, whose name has ".handoff-" too. */
         watcher = watchDir(deps.dir(), (type, name) => {
           if (name && !String(name).includes('.handoff-')) return;
           if (soon) return;

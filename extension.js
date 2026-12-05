@@ -1018,8 +1018,9 @@ function start(context, log, gate, channel) {
     return true;
   }
 
-  /* The conversations a reply can link to. On OpenCode 2 they are the roots among the records the session list read
-     last, with the titles and the new conversations this window has; OpenCode 1 lists them over ACP. */
+  /* Reads the rows that the links in replies are made from. On OpenCode 2 they are the roots among the records the
+     session list read last, with the titles and the new conversations this window has; OpenCode 1 lists them over
+     ACP. */
   async function linkRows() {
     const found = await backend.detect().catch(() => null);
     if (!found || !(found.line >= 2)) return backend.listSessions();
@@ -1042,8 +1043,8 @@ function start(context, log, gate, channel) {
   /* The conversation's detached commands and `opencode run`s; a run gets its session's id and title once that session
      is found. */
   const runSessions = new Map();
-  /* One reading of /proc serves every chat tab that asks within a moment, and one timer has the tabs whose conversations
-     have detached commands or runs look again. */
+  /* Chat tabs that ask within a moment of each other share one reading of /proc, and one timer has the tabs whose
+     conversations have detached commands or runs look again. */
   const scanner = detaching.createScanner({
     isOpen: (id) => [...chats].some((c) => !c.disposed && c.conversation && c.conversation.id === id),
     look: (ids) => { for (const c of chats) if (!c.disposed && c.conversation && ids.includes(c.conversation.id)) c.lookForDetached(0); },

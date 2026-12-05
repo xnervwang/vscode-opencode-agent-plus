@@ -45,7 +45,7 @@
  * shown as a link and never fetched, so an image URL in a reply cannot send data anywhere.
  *
  * Replies link the other conversations they mention by title or id (agentPlusKit's mentions); a click opens one.
- * When the list of conversations changes, only the replies that name or link one that changed are drawn again.
+ * When the list of conversations changes, a reply is drawn again only if it names or links a conversation that changed.
  * A supervisor's message has a purple bar and background, and the sentences the supervisor added of its own are a
  * shade lighter. A message another conversation sent through Agent Plus is a row of its own on a grey fill, with a
  * coloured bar and a label naming the sender, whose title opens that conversation.
@@ -104,7 +104,7 @@
 
   /* Paces the drawing of a reply that is still streaming. A key is drawn again no sooner than max(16 ms, four times
      what its last drawing took), with the text it has by then, so the last change is always drawn; flush() draws
-     what waits at once. `draw(key)` draws, `now()` is a clock in milliseconds, and the timers are the page's. */
+     what waits at once. `now()` is a clock in milliseconds and the timers are the page's. */
   function pacer({ draw, now, setTimeout: later, clearTimeout: cancel }) {
     const waiting = new Map();
     const last = new WeakMap();
@@ -157,9 +157,8 @@
     }
     return out;
   }
-  /* What the extension's answer `ok` about a path, after the answer `was` (if any), changes in a drawn reply:
-     'linked' when the path is now known to be a file, 'unlinked' when a file it linked is gone, '' when nothing
-     changes. */
+  /* How a drawn reply changes when the extension answers `ok` about a path (`was` is its earlier answer, if any):
+     'linked' when the path is now known to be a file, 'unlinked' when a file it linked is gone, '' otherwise. */
   function fileTurn(was, ok) {
     if (ok) return was && was.ok ? '' : 'linked';
     return was && was.ok ? 'unlinked' : '';
@@ -204,7 +203,7 @@
      depends on the message it would show.
      `rects` may instead be { length, at(i), end(i) }, read only where needed: at(i) gives message i's { top, bottom },
      or null while it is not shown, and end(i) its turn's `end`. Since the boxes go down the log in order, the last
-     one scrolled out is found by halving, and only its turn's end is asked for. */
+     one scrolled out is found by binary search, and end(i) is called only for it. */
   function pinIndex(rects, height) {
     const list = Array.isArray(rects) ? { length: rects.length, at: (i) => rects[i], end: (i) => rects[i].end } : rects;
     const n = list && list.length > 0 ? list.length : 0;
@@ -288,7 +287,7 @@
   /* What changed from the conversation list `before` to `after` that links in replies depend on. `keys` holds the
      `<sourceId>:<sessionId>` of each conversation added, removed, or changed in its title, agent, folder or last
      activity; `words` holds, in lower case, what may now make or unmake a link in a reply's text: the first 8
-     characters of their ids (a whole id starts with them) and their titles before and after, as `titleOf` gives
+     characters of their ids and their titles before and after, as `titleOf` gives
      them. A title shorter than 2 characters is never linked. */
   function conversationChanges(before, after, titleOf) {
     const byKey = (list) => {
@@ -314,8 +313,8 @@
     for (const [k, c] of was) if (!now.has(k)) { keys.add(k); note(c); }
     return { keys, words: [...words] };
   }
-  /* Whether a reply with `text`, whose links point at the conversations keyed in `linked`, is drawn again for
-     `change` (conversationChanges). */
+  /* Whether `change` (conversationChanges) touches a reply: `text` is its text and `linked` the keys of the
+     conversations its links point at. */
   function touchedBy(text, linked, change) {
     if (linked) for (const k of linked) if (change.keys.has(k)) return true;
     if (!change.words.length) return false;
@@ -515,9 +514,9 @@
   const nodes = new Map();
   /* The entries of `nodes` in the log's order, for walking it from the end. */
   const ordered = [];
-  /* Each turn's latest row other than the user's message and the figures, which carries the figures. */
+  /* For each turn, the latest row that is neither the user's message nor the figures; the figures are drawn on it. */
   const turnLast = new Map();
-  /* The entries of the user's messages, in order, for the pinned prompt. */
+  /* The user's messages in log order; pinIndex() searches them for the message to pin. */
   const userEntries = [];
   /* True while a 'reset' draws the whole log. */
   let resetting = false;
@@ -562,7 +561,7 @@
   let convRev = -1;
   let convSelf = null;
   let convList = [];
-  /* The title colour of each conversation of the list, by `<sourceId>:<sessionId>` in lower case. */
+  /* Each listed conversation's title colour, keyed by `<sourceId>:<sessionId>` in lower case. */
   let colorBy = new Map();
   /* The supervisors of this conversation, as lower-case `<sourceId>:<sessionId>` keys ('supervisors'). */
   let supKeys = new Set();
@@ -760,7 +759,7 @@
       if (e.item && e.item.kind === 'tool') paintToolFile(e);
       else if (!e.text) continue;
       else if (gone) scheduleRender(e);
-      /* A newer text waits to be drawn, which links it anyway. */
+      /* A newer text is waiting to be drawn, and drawing it links the file anyway. */
       else if (e.rendered === e.text) { filesSeen = e.paths; linkFiles(e.body); filesSeen = null; }
     }
   }
@@ -792,7 +791,7 @@
 
   /* The reply the running turn is writing: the last entry, while the conversation is not idle. */
   const streaming = (entry) => !!head && head.status !== 'idle' && ordered[ordered.length - 1] === entry;
-  /* Entries drawn with the code block they end inside of left plain; they are drawn again once the turn ends. */
+  /* Entries whose last, still open code block was drawn plain; they are drawn again once the turn ends. */
   const plainOpen = new Set();
   function drawEntry(e) {
     const open = streaming(e) && P.openFence(e.text);
@@ -821,7 +820,8 @@
     setTimeout: (fn, ms) => setTimeout(fn, ms),
     clearTimeout: (t) => clearTimeout(t),
   });
-  /* At the end of a turn, what still waits is drawn at once and a block left plain is coloured. */
+  /* At the end of a turn, pace.flush() draws what still waits and the entries in plainOpen are drawn again with
+     their code coloured. */
   function turnEnded() {
     pace.flush();
     for (const e of plainOpen) scheduleRender(e);
@@ -839,7 +839,7 @@
 
   /* The time each turn's message was sent, which each reply row's delay is measured from. */
   const turnSent = new Map();
-  /* Sets a node's text only when it differs, so that an update which leaves it as it was does not lay it out again. */
+  /* Sets a node's text only when it differs: writing the same text still makes the page lay it out again. */
   function put(node, text) {
     if (node.textContent !== text) node.textContent = text;
   }
@@ -1624,8 +1624,8 @@
     if (entry.rewindBtn) entry.rewindBtn.hidden = !(caps.rewind && idle);
     if (entry.forkBtn) entry.forkBtn.hidden = !(caps.forkFrom && idle);
   }
-  /* What the user messages' buttons were last set for, so that they are set again only when the conversation turns
-     idle or busy, or the caps change. */
+  /* The idle state and caps the user messages' buttons were last set for; they are set again only when one of
+     these changes. */
   let rewindKey = '';
   function showRewinds() {
     const key = `${!!head && head.status === 'idle'} ${caps.rewind} ${caps.forkFrom}`;
@@ -1695,7 +1695,7 @@
 
   /* ---------- links to other conversations ---------- */
 
-  /* The conversations the links drawn by one drawEntry call point at, so that a change to the list redraws only
+  /* While drawEntry draws one entry, the conversations its links point at; a change to the list then redraws only
      the replies that link to what changed. */
   let linksSeen = null;
   function convLink(r, text) {
@@ -1880,7 +1880,7 @@
     const users = view.pin ? userEntries : [];
     const top = log.getBoundingClientRect().top;
     const shownAt = (k) => users[k].el.getClientRects().length > 0;
-    /* Message k's turn ends at the bottom of the last row shown before the next message shown, less its bottom
+    /* Message k's turn ends at the bottom of the last visible row before the next visible message, less its bottom
        padding, through which the line down the reply runs on below the text. */
     const endOf = (k) => {
       let j = k + 1;
@@ -2118,7 +2118,7 @@
   const cutTo = (text, n) => (text.length > n ? `${text.slice(0, n - 1)}…` : text);
   const entriesOf = (m) => (m ? [...listOf(m.subagents), ...listOf(m.detached), ...listOf(m.background), ...listOf(m.runs)] : []);
 
-  /* Its words are joined by no-break spaces, so that a narrow card wraps the line before it and not inside it. */
+  /* Its words are joined by no-break spaces, which keep it on one line when a narrow card wraps. */
   function startedText(ms) {
     if (!ms || !KIT) return '';
     const age = KIT.age(ms, hostNow());
@@ -2881,8 +2881,8 @@
 
   /* ---------- composer ---------- */
 
-  /* The box grows with its text by itself (field-sizing in chat.css). The draft is kept in the page's state at once
-     when something other than a key changes it, a moment after the last key, and at once when the page is hidden. */
+  /* The box grows with its text by itself (field-sizing in chat.css). Typing saves the draft into the page's state
+     a moment after the last key; any other change to it, and hiding the page, save it at once. */
   let draftTimer = 0;
   function saveDraft() {
     clearTimeout(draftTimer);
@@ -3079,8 +3079,8 @@
   function scrollEnd() {
     log.scrollTop = log.scrollHeight;
   }
-  /* A log at its end goes back to it in the frame after a message's changes, so that a burst of messages lays the
-     page out once rather than once each. */
+  /* A log at its end is scrolled back to it one frame after a message's changes; a burst of messages then lays
+     the page out once. */
   let endFrame = 0;
   function scheduleEnd() {
     if (endFrame) return;

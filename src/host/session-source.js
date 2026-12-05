@@ -12,8 +12,8 @@
  *              this machine report (allConversations).
  *   elsewhere  the terminal interface, `opencode run`, the background service (src/opencode/elsewhere.js), read every
  *              SCAN_MS (SLOW_SCAN_MS on macOS and Windows, where a reading starts processes) while the list asks for
- *              rows, and again when the terminal interface's tabs change or, at most every RESCAN_MS, OpenCode's
- *              database does. The core finds the other VS Code windows itself.
+ *              rows, again when the terminal interface's tabs change, and again after OpenCode's database changes,
+ *              but not within RESCAN_MS of the last reading. The core finds the other VS Code windows itself.
  *   kind       'subagent' for a session with a parent, 'background' for one an `opencode run` created, 'empty' for one
  *              with no message (it never ran a turn and is no fork), else 'user'.
  *   folders    the window's folders and the folders below them, and the linked worktrees of their repositories, which
@@ -155,7 +155,7 @@ function createSessionSource(deps) {
   let timers = [];
   let dbStamp = '';
   /* The terminal interface's tabs as the last poll saw them (null before the first), when what runs elsewhere was last
-     read, and whether a change to the database since has it read again. */
+     read, and whether the database has changed since then, which has it read again. */
   let tabsSeen = null;
   let scannedAt = 0;
   let rescanDue = false;
@@ -223,8 +223,8 @@ function createSessionSource(deps) {
   }
 
   /* The record of the conversation in front, and today's statistics, read for accountOf(). The record comes from the
-     last reading of the list; the statistics are read on a new day, or at most once a minute once OpenCode's database
-     has changed, as session-index.js holding() allows. */
+     last reading of the list; the statistics are read on a new day, or, after OpenCode's database has changed, at
+     most once a minute, as session-index.js holding() allows. */
   function readAccount(sessionId) {
     if (accountReading) return;
     accountReading = (async () => {
@@ -545,9 +545,9 @@ function createSessionSource(deps) {
       return accountOf(sessionId);
     },
 
-    /* For the extension: a change it made, which the next reading takes in from OpenCode's database at once. */
+    /* Called by the extension after a change it made; the next reading takes it in from OpenCode's database at once. */
     changed() { own = true; account.at = 0; fire(); accountChanged.fire(); },
-    /* For the extension: news of conversation `id`, such as a turn starting or ending or its title read again. The rows
+    /* Called with news of conversation `id`, such as a turn starting or ending or its title read again. The rows
        are built again, and OpenCode's database is read for them as for a change made elsewhere (session-index.js
        holding()), or at once when the last reading has no session `id`. */
     touched(id) {

@@ -58,7 +58,7 @@ test('the subagent filter hides what subagents did, folds the call that started 
   }
 });
 
-test('the rail, the outline and Focus view are worked out again for a new row, a message, a compaction, a request or a change to its share or its hiding, not for a reply that grows', () => {
+test('the rail, the outline and Focus view are worked out again for a new row, a message, a compaction, a request, or a change to its subagent share or to whether it is hidden, not for a reply that grows', () => {
   const P = require('../../media/chat.js');
   const text = { id: 'i2', kind: 'text', turn: 't1', text: 'a' };
   assert.equal(P.sideChanged(null, text, undefined, ''), true, 'a new row, such as the next text of a turn, which Focus view keeps instead of the one before');
@@ -126,7 +126,7 @@ test("Agent Plus's kit links an OpenCode session id in a reply's text and inline
   ]);
 });
 
-test('a change to the list of conversations draws again only the replies that name or link one that changed', () => {
+test('a change to the list of conversations redraws only the replies that name or link a conversation that changed', () => {
   const P = require('../../media/chat.js');
   const titleOf = (t) => kit.withoutMarks(t).replace(/\s+/g, ' ').trim();
   const a = opencodeRow('ses_aaaaaaaaaaaaaaaaaaaaaaaa', 'Refactor the parser', 10);
@@ -141,8 +141,8 @@ test('a change to the list of conversations draws again only the replies that na
 
   const renamed = P.conversationChanges(before, [{ ...a, title: '👑 Rewrite the parser' }, b], titleOf);
   assert.deepEqual(renamed.words.sort(), ['refactor the parser', 'rewrite the parser', 'ses_aaaa']);
-  assert.deepEqual(drawn(renamed), ['parser'], 'a rename draws again the reply that names it by its old title');
-  assert.deepEqual(drawn(P.conversationChanges(before, [a, { ...b, lastActiveAt: 20 }], titleOf)), ['notes'], 'and new activity the reply that names it by id, for the hover text');
+  assert.deepEqual(drawn(renamed), ['parser'], 'a rename redraws the reply that names the conversation by its old title');
+  assert.deepEqual(drawn(P.conversationChanges(before, [a, { ...b, lastActiveAt: 20 }], titleOf)), ['notes'], 'and new activity redraws the reply that names it by id, to update the hover text');
   assert.deepEqual(drawn(P.conversationChanges(before, [b], titleOf), { none: new Set(['opencode-plus:ses_aaaaaaaaaaaaaaaaaaaaaaaa']) }), ['parser', 'none'],
     'a conversation gone draws again the replies that link to it');
   assert.deepEqual(drawn(P.conversationChanges(before, before.map((c) => ({ ...c })), titleOf)), [], 'nothing changed, nothing drawn');

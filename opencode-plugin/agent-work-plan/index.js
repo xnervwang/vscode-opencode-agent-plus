@@ -98,8 +98,8 @@ function enabled() {
   return typeof given.enabled === 'boolean' ? given.enabled : true;
 }
 
-/* What one user message reads of the shared files, once: config.json's settings, whether the extension is installed,
-   whether plans are on (as enabled() decides), and Claude Code Plus's table of supervisors. */
+/* Everything a user message needs from the shared files, read once: config.json's settings, whether the extension is
+   installed, whether plans are on (as enabled() decides), and Claude Code Plus's table of supervisors. */
 function snapshotNow() {
   const { given, installed } = settingsNow();
   return { given, installed, on: installed && (typeof given.enabled === 'boolean' ? given.enabled : true), table: stewardTable() };
@@ -116,9 +116,9 @@ function settingsNow() {
   return { given, installed };
 }
 
-/* Which of the notes config.json leaves on: tellTimeZone on and replyImages off when not written, the note on a message
+/* The notes config.json turns on: tellTimeZone unless set false, replyImages only when set true, the note on a message
    from another conversation always, and none once the extension is uninstalled everywhere (as plan_common.settings
-   decides). `snap` is a snapshotNow() already taken. */
+   decides). */
 function notesOn(snap = settingsNow()) {
   const { given, installed } = snap;
   if (!installed) return [];
@@ -506,8 +506,7 @@ function stewardTable() {
 }
 
 /* The sessions among `ids` that the table names as supervisors: an entry under their key that manages a conversation or
-   has All or New conversations on (steward_table.is_steward). steward.py reads the table again and decides the rest.
-   `table` is one stewardTable() already read. */
+   has All or New conversations on (steward_table.is_steward). steward.py reads the table again and decides the rest. */
 function supervisorsAmong(ids, table = stewardTable()) {
   const stewards = table && typeof table.stewards === 'object' && table.stewards ? table.stewards : {};
   const out = new Set();
@@ -830,7 +829,7 @@ function clip(value) {
 }
 
 /*
- * The turn record nudge-work-plan.py reads in place of a transcript (plan_agent.py among the scripts says its shape):
+ * The turn record nudge-work-plan.py reads in place of a transcript (its shape is described in plan_agent.py):
  * the user's own messages in the session's context, the tool calls and reply texts of the turn, oldest first, and the
  * last usage. The turn began with message `turn.first`, or at `turn.at` when the context no longer has it; a message
  * the user types during the turn does not move its start. Without either, every call and reply is written. Returns

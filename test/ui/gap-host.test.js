@@ -311,7 +311,7 @@ test('while detached commands run, the panel looks for them every 30 seconds', a
   chat.dispose();
 });
 
-test('with recheck false the panel leaves looking again to the host', async (t) => {
+test('with recheck false the panel sets no timer of its own', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const flush = () => new Promise((r) => setImmediate(r));
   const conv = conversation();

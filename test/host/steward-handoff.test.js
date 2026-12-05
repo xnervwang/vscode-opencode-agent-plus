@@ -260,7 +260,7 @@ test('the folder watch and the poll take requests, and a result nobody read is r
   } finally { polled.dispose(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('the folder is read for requests only on an event that names a handoff file or no file, once for the events of a moment', async (t) => {
+test('the folder is read for requests only on an event that names a handoff file or no file, and once for a burst of events', async (t) => {
   const dir = tmp();
   let fire = null;
   const s = createStewards({ dir: () => dir, ids: () => [A], title: () => 'Fix the build', pollMs: 60000, watch: (d, fn) => { fire = fn; return { close() {} }; } });
@@ -275,7 +275,7 @@ test('the folder is read for requests only on an event that names a handoff file
     for (let i = 0; i < 5; i++) fire('rename', `${A}.handoff-k100000${i}.json`);
     fire('rename', null);
     await settle(200);
-    assert.strictEqual(scans(), 1, 'the events of a moment are taken together');
+    assert.strictEqual(scans(), 1, 'events close together are taken as one');
     fire('rename', undefined);
     await settle(200);
     assert.strictEqual(scans(), 2, 'an event naming no file is read');

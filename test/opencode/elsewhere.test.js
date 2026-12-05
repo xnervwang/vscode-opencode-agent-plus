@@ -82,7 +82,7 @@ test('macOS: lsof is asked only for the folders of OpenCode processes not seen b
   const known = new Map();
   assert.equal((await macProcesses(execFile, known))[0].cwd, '/Users/me/p501');
   assert.equal((await macProcesses(execFile, known))[0].cwd, '/Users/me/p501');
-  assert.deepEqual(asked, ['501'], 'the same process is not asked again');
+  assert.deepEqual(asked, ['501'], 'lsof is not asked about the same process again');
   ps += '  502 Wed Nov 26 06:00:00 2026     ttys004  /opt/homebrew/bin/opencode run hi\n';
   const got = await macProcesses(execFile, known);
   assert.deepEqual(got.map((p) => p.cwd), ['/Users/me/p501', '/Users/me/p502']);
@@ -93,7 +93,7 @@ test('macOS: lsof is asked only for the folders of OpenCode processes not seen b
   assert.deepEqual([...known.keys()].length, 1, 'the ones gone are forgotten');
 });
 
-test('the terminal interface\'s tabs have a stamp that changes when one writes them', async (t) => {
+test('the stamp of the terminal interface\'s tabs changes when tabs.json is written', async (t) => {
   const state = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-tabs-'));
   t.after(() => fs.rmSync(state, { recursive: true, force: true }));
   const e = createElsewhere({ platform: 'linux', proc: path.join(state, 'none'), stateDir: async () => state, active: async () => new Set(), memory: { get: () => ({}), set() {} }, ours: () => false });

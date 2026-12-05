@@ -170,7 +170,7 @@ test('a subagent session another window recorded stays out of the list; 1.x is n
   assert.deepEqual(v1.calls, []);
 });
 
-test('the record of which sessions are subagents\' is read again only once another window has written it', async (t) => {
+test('the list of subagent sessions is read again only after another window has written it', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-sub-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const file = path.join(root, 'opencode-sessions.json');

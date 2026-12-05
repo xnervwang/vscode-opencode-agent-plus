@@ -300,5 +300,5 @@ test("a subagent's progress alone is posted at most every 200 ms, with its last 
   assert.equal(updates().length, n + 2, 'a reply goes within a frame, and takes the waiting step with it');
   assert.deepEqual(updates().pop().items.map((i) => i.kind).sort(), ['text', 'tool']);
   t.mock.timers.tick(1000);
-  assert.equal(updates().length, n + 2, 'and nothing waits after it');
+  assert.equal(updates().length, n + 2, 'and no update follows');
 });

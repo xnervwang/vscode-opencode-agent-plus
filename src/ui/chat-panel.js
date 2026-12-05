@@ -108,7 +108,6 @@ const HIGHLIGHT = ['node_modules', '@highlightjs', 'cdn-assets'];
 const MAX_PATHS = 200;
 /* A file found is trusted for FILE_OK_MS and a missing one for FILE_MISS_MS, as a reply may name a file about to be written. */
 const FILE_OK_MS = 60000;
-/* While a detached command runs, a panel with `recheck` on looks again this often. */
 const DETACHED_RECHECK_MS = require('../host/detached').RECHECK_MS;
 const FILE_MISS_MS = 5000;
 const FILE_CACHE = new Map();
@@ -441,7 +440,7 @@ ${hl}<script src="${media('kit.js')}"></script>
     this.schedule(ev && ev.type === 'subagent' ? CHILD_FLUSH_MS : FLUSH_MS);
   }
 
-  /* Posts what changed `ms` from now, or sooner when a post is already due sooner. */
+  /* Posts what changed `ms` from now, unless a post is already due before then. */
   schedule(ms = FLUSH_MS) {
     if (!this.ready || !this.panel.visible || this.disposed) return;
     const due = Date.now() + ms;

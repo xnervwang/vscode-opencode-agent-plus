@@ -217,7 +217,7 @@ test('the scan and the database are watched once the list reads rows, and a chan
   assert.equal(fired, before + 1, 'a turn that began elsewhere is announced');
 });
 
-test('what runs elsewhere is read every 30 seconds (a minute on macOS and Windows), and again when the terminal interface\'s tabs change or, at most every 10 seconds, the database does', async () => {
+test('what runs elsewhere is read every 30 seconds (a minute on macOS and Windows), again when the terminal interface\'s tabs change, and again after the database changes, but not within 10 seconds of the last reading', async () => {
   assert.deepEqual([SCAN_MS, SLOW_SCAN_MS, RESCAN_MS], [30000, 60000, 10000]);
   for (const platform of ['darwin', 'win32']) {
     const { source, timers } = setup({ records: [rec('ses_a')], platform });
@@ -421,7 +421,7 @@ test("today's statistics are read again only once OpenCode's database has change
   db.stamp = 's2';
   clock.at = Date.UTC(2026, 10, 27, 8, 1);
   await read();
-  assert.equal(tries(), 3, 'a new day is read whatever the stamp');
+  assert.equal(tries(), 3, 'on a new day the figures are read again, whatever the stamp');
 });
 
 test('today starts at midnight in the user\'s time zone', () => {
@@ -563,8 +563,8 @@ test('with no background service, changes made elsewhere are announced and read 
   assert.equal(shown, 'T4');
 });
 
-/* A real session index over a database no background service serves, whose private server writes the database each
-   time it starts, as 2.4.1's does; `lists` counts its session.list runs. */
+/* A real session index with no background service running: each private server it starts writes the database, as
+   2.4.1's does. `lists` counts its session.list runs. */
 function privateIndex(t, clock = () => Date.UTC(2026, 10, 26, 8, 30)) {
   const fs = require('fs');
   const os = require('os');
@@ -621,7 +621,7 @@ test('news of a conversation the last reading has waits for the database like a 
   assert.equal(shown, 'T0');
   source.touched('ses_new');
   await settle();
-  assert.equal(ctl.lists, before + 1, 'a session the last reading lacks is');
+  assert.equal(ctl.lists, before + 1, 'news of a session the last reading lacks is read at once');
   assert.equal(shown, 'T1');
   ctl.version = 2;
   ctl.write('renamed');

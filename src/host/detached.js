@@ -167,7 +167,7 @@ function runSession(run, records, conversationId = '') {
  * One scanSessions() reading for every open conversation: of(sessionId, opts) reads /proc again only when the last
  * reading is older than `keepMs` or had another `rootPid`, so the conversations that ask together (tabs restored at once,
  * the timer below) share it; drop() makes the next ask read again. noted(id, count) keeps the conversations with detached
- * commands or runs, and while any of them is open (isOpen), one timer calls look(ids) every `every` ms with their ids.
+ * commands or runs, and while any of them is open (isOpen), one timer calls look() with their ids every `every` ms.
  */
 function createScanner({ scan = scanSessions, now = Date.now, keepMs = KEEP_MS, every = RECHECK_MS, isOpen = () => true, look = () => {}, timers = {} } = {}) {
   const start = timers.setInterval || setInterval;

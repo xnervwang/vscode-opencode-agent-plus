@@ -1497,7 +1497,7 @@ async function main() {
               boxSizes.push(await chat.evaluate(() => { const b = document.getElementById('input'); return { height: Math.round(b.getBoundingClientRect().height), scrolls: b.scrollHeight > b.clientHeight + 1 }; }));
             }
             check(boxSizes[0].height >= 40 && boxSizes[1].height > boxSizes[0].height && boxSizes[2].height === 200 && boxSizes[2].scrolls && boxSizes[3].height === boxSizes[0].height,
-              'the message box grows with its lines up to 200 pixels, then scrolls, and is one line high again once empty', boxSizes);
+              'the message box is as high with no text as with one line, higher with three, and 200 pixels high and scrolling with thirty', boxSizes);
 
             // 3j. A selection in an editor: the page offers it, and it goes with the message.
             const gapBeforeSplit = await logGap();
@@ -2176,7 +2176,7 @@ async function main() {
         await page.mouse.move(800, 600);
         if (toast) {
           await shot('07d-reload-stopped-turn', { features: ['turn stopped by a reload'],
-            expect: 'A notification at the bottom right, with an information icon, starts "[<time>] Closing or reloading the window stopped a turn that" (the rest of the sentence may be cut off with an ellipsis). Behind it the chat tab is back with the conversation; its last message asks to run `echo held`, followed at most by that command\'s tool row, which is not running, and the turn\'s figures (ctx, cost, model) on a line of their own. There is no Working line and no permission request above the message box, whose placeholder starts "Ask OpenCode", not "Queue another message…".' });
+            expect: 'A notification at the bottom right, with an information icon, starts "[<time>] Closing or reloading the window stopped a turn that" (the rest of the sentence may be cut off with an ellipsis). Behind it the chat tab is back with the conversation; its last message asks to run `echo held`. The only rows that may follow it are that command\'s tool row, which is not running, and the turn\'s figures (ctx, cost, model) on a line of their own. There is no Working line and no permission request above the message box, whose placeholder starts "Ask OpenCode", not "Queue another message…".' });
         }
         await call('await vscode.commands.executeCommand("notifications.clearAll"); return true;').catch(() => {});
       }

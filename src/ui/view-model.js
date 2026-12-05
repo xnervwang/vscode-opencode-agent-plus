@@ -234,12 +234,11 @@ function timeOf(s, at, now) {
   return s.lastAt || 0;
 }
 
-/* The list of items of the batch that inBatch runs, which append and replace change in place rather than copy. */
+/* The item list inBatch() is building; append() and replace() change it in place. */
 let building = null;
 
-/* Runs `fn` on `s` with its items copied once into a list that append and replace then change in place: the states
-   in between are thrown away, so none is ever compared with another, and copying the list for every event would
-   cost time in its square. The state `fn` returns holds that list. */
+/* Runs `fn` on `s` with its items copied once into `building`. The states in between are thrown away, so none is
+   ever compared with another, and copying the list for every event would take quadratic time. */
 function inBatch(s, fn) {
   const outer = building;
   building = s.items.slice();

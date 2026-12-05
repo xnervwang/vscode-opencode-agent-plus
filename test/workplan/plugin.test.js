@@ -592,7 +592,7 @@ test('with run-hooks.py there, one Python process answers for the plan and the n
   await stop();
 });
 
-test('a run-hooks.py that runs out of time is not followed by each script on its own; one whose output cannot be read is', { timeout: 40000 }, async () => {
+test('when run-hooks.py runs out of time the scripts are not then run one at a time; when its output cannot be read they are', { timeout: 40000 }, async () => {
   const env = makeEnv();
   env.config({ enabled: true, tellTimeZone: false, replyImages: false });
   fs.writeFileSync(path.join(env.hooks, 'run-hooks.py'), `${RECORDER}\nfunction main() { setTimeout(() => {}, 60000); }`);
@@ -605,7 +605,7 @@ test('a run-hooks.py that runs out of time is not followed by each script on its
   fs.writeFileSync(path.join(env.hooks, 'run-hooks.py'), `${RECORDER}\nfunction main() { console.log('not json'); }`);
   const garbled = prompt(SID, 'msg_2', 'go');
   await f.hooks.prompt(garbled);
-  /* tell-message-from.py has no stand-in here, so only the plan runs on its own. */
+  /* Of the scripts run on their own, only inject-work-plan.py has a stand-in here. */
   assert.deepEqual(env.runs().map((r) => r.name).slice(1), ['run-hooks.py', 'inject-work-plan.py']);
   assert.equal(garbled.metadata.agentWorkPlan, `<system-update>\nPLAN ${SID} msg_2\n</system-update>`);
   await stop();

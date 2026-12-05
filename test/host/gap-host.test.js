@@ -247,7 +247,7 @@ test('one reading of /proc sorts every conversation\'s processes, and serves the
   assert.equal(reads, 4, 'and after drop()');
 });
 
-test('while open conversations have detached commands, one timer has them all looked for again', () => {
+test('while open conversations have detached commands, a single timer looks for all of them again', () => {
   const timers = [];
   const looked = [];
   const open = new Set(['ses_a', 'ses_b']);

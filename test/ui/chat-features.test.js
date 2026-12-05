@@ -510,7 +510,7 @@ test('while a reply streams, the code block it is still writing stays plain; clo
     const streaming = P.markdownHtml(md, open, true);
     assert.equal((streaming.match(/hljs-keyword/g) || []).length, 1, 'the closed block is coloured, the open one is not');
     assert.match(streaming, /<pre><code>let b = 2;\n?<\/code><\/pre>/);
-    assert.equal((P.markdownHtml(md, open, false).match(/hljs-keyword/g) || []).length, 2, 'drawn after the turn, both are');
+    assert.equal((P.markdownHtml(md, open, false).match(/hljs-keyword/g) || []).length, 2, 'drawn after the turn, both blocks are coloured');
     assert.equal(P.markdownHtml(md, `${open}\n\`\`\``, true), md.render(`${open}\n\`\`\``), 'once closed it is drawn as before');
   }
   const PAGE = fs.readFileSync(path.join(ROOT, 'media', 'chat.js'), 'utf8');
@@ -518,7 +518,7 @@ test('while a reply streams, the code block it is still writing stays plain; clo
   assert.match(PAGE, /if \(h\.status === 'idle'\) turnEnded\(\);/);
 });
 
-test('a streaming reply is drawn again at a pace its drawing cost sets, with its latest text, and at once when the turn ends', () => {
+test('a streaming reply is redrawn with its latest text, less often the longer a drawing takes, and at once when the turn ends', () => {
   const P = require('../../media/chat.js');
   let now = 0;
   let cost = 10;
@@ -576,7 +576,7 @@ test('a streaming reply is drawn again at a pace its drawing cost sets, with its
   assert.equal(drawn.length, 5, 'a page drawn again from scratch forgets what waited');
 });
 
-test("a subagent's steps that an event does not touch stay the same objects, and the page keeps the rows of the steps that did not change", () => {
+test("a subagent's steps that an event does not touch stay the same objects, and the page keeps their rows", () => {
   const P = require('../../media/chat.js');
   let s = begin();
   s = vm.reduce(s, { type: 'toolCall', id: 'call_sub', name: 'subagent', input: {}, at: 11 });
@@ -592,7 +592,7 @@ test("a subagent's steps that an event does not touch stay the same objects, and
   s = vm.reduce(s, sub({ type: 'toolResult', id: 'k1', content: 'x' }), 15);
   const done = steps();
   assert.deepEqual([done[1] === after[1], done[0].state], [true, 'done']);
-  /* The page gets copies, so it compares the steps by what they hold. */
+  /* The page receives the state as copies, so keptSteps compares steps by their contents. */
   const was = JSON.parse(JSON.stringify({ dropped: 0, entries: after }));
   assert.deepEqual(P.keptSteps(was, JSON.parse(JSON.stringify({ dropped: 0, entries: done }))), [-1, 1]);
   assert.deepEqual(P.keptSteps(was, { dropped: 0, entries: was.entries.map((e) => ({ ...e })) }), [0, 1]);

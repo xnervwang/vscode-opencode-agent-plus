@@ -82,7 +82,7 @@ const CHILD_EVENTS = new Set(['text', 'reasoning', 'toolCall', 'toolResult']);
 const SUBAGENT_TOOLS = new Set(['subagent', 'task']);
 const providerList = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(x)) : []);
 
-/* Opening a conversation waits this long for its export after session/load has answered and the export has started. */
+/* How long opening a conversation waits for its export (see timesAfter()). */
 const EXPORT_WAIT_MS = 5000;
 /* At most this many of those exports run at once, the rest waiting their turn: tabs restored together would otherwise
    start one each. */
@@ -307,7 +307,7 @@ function createOpenCode(opts = {}) {
       const written = stampOf(fs.statSync(tmp));
       fs.renameSync(tmp, kindsFile);
       kindsSeen = written;
-    } catch (e) { log(`saving which sessions are subagents' failed: ${e.message}`); }
+    } catch (e) { log(`saving the list of subagent sessions failed: ${e.message}`); }
   }
   const isChild = (id) => !!parents.get(id);
 
@@ -320,7 +320,7 @@ function createOpenCode(opts = {}) {
       const args = server.subcommandArgs(p.found.version, ['api', 'session.list', '--param', `limit=${LOOKUP_ROWS}`]);
       execFile(p.found.path, args, { timeout: 30000, maxBuffer: 32 * 1024 * 1024, env: server.subcommandEnv(settings.env), windowsHide: true }, (err, stdout) => {
         const found = [];
-        if (err) log(`looking up which sessions are subagents' failed: ${String(err.message).slice(0, 300)}`);
+        if (err) log(`looking up the subagent sessions failed: ${String(err.message).slice(0, 300)}`);
         else {
           try {
             const v = JSON.parse(String(stdout));
@@ -522,8 +522,8 @@ function createOpenCode(opts = {}) {
       .catch((e) => { log(`the export of ${id} was not JSON: ${e.message}`); return null; });
   }
 
-  /* The export of a conversation being opened, once one of EXPORTS_AT_ONCE places is free: { started, result }, where
-     `started` settles when it begins and `result` as exportOf()'s does. */
+  /* The export of a conversation being opened, once one of EXPORTS_AT_ONCE places is free: { started, result }.
+     `started` settles when the export begins, and `result` with exportOf()'s result. */
   let exportsRunning = 0;
   const exportsWaiting = [];
   function exportInTurn(found, id) {

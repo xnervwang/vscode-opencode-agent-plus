@@ -109,7 +109,7 @@ test('a page drawn again from scratch folds its long messages after one layout, 
   assert.match(PAGE, /const last = turnLast\.get\(item\.turn\);/);
 });
 
-test('an update lays the page out once: the log goes back to its end in one frame after it, the buttons of your messages are set again only when the conversation turns idle or busy, and times are written only when they change', () => {
+test('an update lays the page out once: the log is scrolled back to its end a frame later, and the buttons of your messages and the times are written only when they change', () => {
   assert.match(PAGE, /m\.type === 'update'\) \{\n\s*const wasAtBottom = stick;\n\s*for \(const item of m\.items \|\| \[\]\) upsert\(item\);\n\s*if \(m\.head\) applyHead\(m\.head\);\n\s*if \(wasAtBottom\) scheduleEnd\(\);/);
   assert.match(PAGE, /endFrame = requestAnimationFrame\(\(\) => \{ endFrame = 0; if \(stick\) scrollEnd\(\); \}\);/, 'unless the user has scrolled away meanwhile');
   assert.match(PAGE, /if \(key === rewindKey\) return;\n\s*rewindKey = key;\n\s*for \(const entry of userEntries\) showRewind\(entry\);/);
@@ -361,7 +361,7 @@ test('the pinned prompt is the last of your messages scrolled out above, until t
   assert.equal(P.pinIndex([{ top: -100, bottom: -60, end: 300 }], 40), 0);
 });
 
-test('the pinned prompt reads only the boxes it needs: it halves its way to the last message scrolled out, steps over one not shown, and asks only for that turn\'s end', () => {
+test('the pinned prompt reads only the boxes it needs: a binary search finds the last message scrolled out, skipping hidden ones, and only that turn\'s end is asked for', () => {
   const boxes = Array.from({ length: 1000 }, (_, i) => ({ top: 100 * i - 59950, bottom: 100 * i - 59920 }));
   const read = [];
   const ends = [];
@@ -372,7 +372,7 @@ test('the pinned prompt reads only the boxes it needs: it halves its way to the 
   assert.deepEqual(ends, [599]);
   assert.equal(P.pinIndex(lazy(new Set([598, 599])), 40), 597, 'messages not shown are stepped over');
   assert.equal(P.pinIndex(lazy(new Set(boxes.map((_, i) => i))), 40), -1);
-  /* Against the boxes shown, read one by one from the top. */
+  /* A reference that reads the shown boxes one by one from the top; pinIndex must give the same answer. */
   const oneByOne = (rects, room) => {
     let at = -1;
     for (let i = 0; i < rects.length && rects[i].bottom < 1; i++) at = i;
