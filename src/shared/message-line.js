@@ -37,12 +37,14 @@ function usableSession(id) {
   return p.length <= MAX_ID && !p.some(breaks) && id[0] !== ' ' && id[id.length - 1] !== ' ';
 }
 
+/* Breaks as spaces and " as ', so that the text fits between the quotes of the first line. */
+const plain = (s) => points(s).map((c) => (breaks(c) ? ' ' : c === '"' ? "'" : c)).join('');
+
 function cleanTitle(title, sessionId = '') {
-  let s = String(title == null ? '' : title).replace(MARKS, ' ');
-  s = points(s).map((c) => (breaks(c) ? ' ' : c === '"' ? "'" : c)).join('');
+  let s = plain(String(title == null ? '' : title).replace(MARKS, ' '));
   s = trimSpaces(s.replace(/ {2,}/g, ' '));
   s = trimSpaces(points(s).slice(0, MAX_TITLE).join(''));
-  return s || String(sessionId || '');
+  return s || trimSpaces(points(plain(String(sessionId || ''))).slice(0, MAX_TITLE).join(''));
 }
 
 /* The first line for a message from conversation (sourceId, sessionId) titled `title`; '' when either id does not fit

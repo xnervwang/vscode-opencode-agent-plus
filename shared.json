@@ -1,5 +1,5 @@
 {
-  "core": "195686ce24e1047d912e325e5bbdcf4ff0892878",
+  "core": "e30b4e60404eaf78d36d164b0c8c5a54f7762756",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -140,12 +140,12 @@
     {
       "path": "src/shared/message-line.js",
       "from": "src/message-line.js",
-      "sha256": "10cd446660edfeab7a385259f425e23b4ebd0624246380a633865afb2eba8d2b"
+      "sha256": "86b8b21bddfe01b90de51e5998841e84320b40665e6ba77ae65b73471f13a8d2"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/messaging.py",
       "from": "shared/plugin/hooks/messaging.py",
-      "sha256": "9befa7eca23a0699f2e568b6b4234ba848a0af5040abe530ad2686a3efba2faa"
+      "sha256": "32a875f25c00e894ed4945aeb027a1e909498766150ee818f72a95847d9a10d4"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/tell-message-from.py",

@@ -11,8 +11,8 @@ The first line is
     Message from "<title>" (<source id>:<session id>), not from the user:
 
 and only the whole line counts. Agent Plus's src/message-line.js keeps the same rules, and the tests check the two
-against one set of examples: characters are counted as code points, and no regular expression class for white space is
-used, since its members differ between Python and JavaScript.
+against one set of examples. Both count code points and avoid regular expression classes for white space, whose members
+differ between Python and JavaScript.
 
 request_message() writes <shared folder>/messages/<key>.json and waits for <key>.result.json, which the VS Code window
 that takes the request writes. message.py runs it for an agent whose commands name the conversation in their
@@ -24,7 +24,7 @@ import re
 import time
 
 import plan_agent as A
-from plan_common import SESSION_NAME, write_atomic
+from plan_common import LOCK_SUFFIX, SESSION_NAME, write_atomic
 
 PREFIX = 'Message from "'
 MIDDLE = '" ('
@@ -49,14 +49,16 @@ def _usable_session(sid):
             and sid[0] != " " and sid[-1] != " ")
 
 
+def _plain(s):
+    """Breaks as spaces and " as ', so that the text fits between the quotes of the first line."""
+    return "".join(" " if _breaks(c) else "'" if c == '"' else c for c in s)
+
+
 def clean_title(title, session_id=""):
-    """The cleaned `title` (Agent Plus's docs/protocol.md, "The first line", gives the rules), or `session_id` when
-    nothing is left."""
-    s = MARKS.sub(" ", title if isinstance(title, str) else "")
-    s = "".join(" " if _breaks(c) else "'" if c == '"' else c for c in s)
+    s = _plain(MARKS.sub(" ", title if isinstance(title, str) else ""))
     s = re.sub(" {2,}", " ", s).strip(" ")
     s = s[:MAX_TITLE].strip(" ")
-    return s or (session_id or "")
+    return s or _plain(session_id if isinstance(session_id, str) else "")[:MAX_TITLE].strip(" ")
 
 
 def first_line(title, source_id, session_id):
@@ -72,7 +74,6 @@ def compose(title, source_id, session_id, text):
 
 
 def parse_line(line):
-    """One carriage return at the end of `line` is let through, for text whose lines end in CR LF."""
     if not isinstance(line, str):
         return None
     s = line[:-1] if line.endswith("\r") else line
@@ -261,7 +262,7 @@ def _count(v):
 
 def _lock(home=None):
     """Takes the lock; True when held. A lock older than PAIRS_LOCK_STALE was left by a process that died."""
-    lock = _pairs_path(home) + ".lock"
+    lock = _pairs_path(home) + LOCK_SUFFIX
     end = time.time() + PAIRS_LOCK_WAIT
     while True:
         try:
@@ -284,7 +285,7 @@ def _lock(home=None):
 
 def _unlock(home=None):
     try:
-        os.rmdir(_pairs_path(home) + ".lock")
+        os.rmdir(_pairs_path(home) + LOCK_SUFFIX)
     except OSError:
         pass
 
