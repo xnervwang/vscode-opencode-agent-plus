@@ -157,6 +157,13 @@
     }
     return out;
   }
+  /* What the extension's answer `ok` about a path, after the answer `was` (if any), changes in a drawn reply:
+     'linked' when the path is now known to be a file, 'unlinked' when a file it linked is gone, '' when nothing
+     changes. */
+  function fileTurn(was, ok) {
+    if (ok) return was && was.ok ? '' : 'linked';
+    return was && was.ok ? 'unlinked' : '';
+  }
   /* `text` as a path when all of it is one, as an inline code span may be; else null. */
   function codePathRef(text) {
     const t = String(text || '').trim();
@@ -427,7 +434,7 @@
     };
   }
 
-  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
+  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -729,22 +736,32 @@
       delete entry.summary.dataset.line;
     }
   }
+  /* A path that turns out to be a file is linked where the reply is already drawn; a reply is drawn again only to
+     take away the link of a file that is gone. */
   function filesAnswered(results) {
-    const changed = new Set();
+    const linked = new Set(), unlinked = new Set();
     for (const r of Array.isArray(results) ? results : []) {
       if (!r || typeof r.path !== 'string') continue;
       fileAsked.delete(r.path);
       const was = fileState.get(r.path);
       fileState.delete(r.path);
       fileState.set(r.path, { ok: r.ok === true, at: Date.now() });
-      if (!was || was.ok !== (r.ok === true)) changed.add(r.path);
+      const turn = P.fileTurn(was, r.ok === true);
+      if (turn === 'linked') linked.add(r.path);
+      else if (turn === 'unlinked') unlinked.add(r.path);
     }
     while (fileState.size > 3000) fileState.delete(fileState.keys().next().value);
-    if (!changed.size) return;
-    for (const e of nodes.values()) {
-      if (!e.paths || ![...e.paths].some((p) => changed.has(p))) continue;
+    if (!linked.size && !unlinked.size) return;
+    const names = (e, set) => { for (const p of e.paths) if (set.has(p)) return true; return false; };
+    for (const e of ordered) {
+      if (!e.paths) continue;
+      const gone = names(e, unlinked);
+      if (!gone && !names(e, linked)) continue;
       if (e.item && e.item.kind === 'tool') paintToolFile(e);
-      else if (e.text) scheduleRender(e);
+      else if (!e.text) continue;
+      else if (gone) scheduleRender(e);
+      /* A newer text waits to be drawn, which links it anyway. */
+      else if (e.rendered === e.text) { filesSeen = e.paths; linkFiles(e.body); filesSeen = null; }
     }
   }
 

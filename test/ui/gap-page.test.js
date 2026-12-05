@@ -118,6 +118,16 @@ test('an update lays the page out once: the log goes back to its end in one fram
   assert.match(PAGE, /stampIn\(entry\.time, item, item\.doneAt \? `\$\{stamp\(item\.at\)\}→\$\{clock\(item\.doneAt\)\}` : ''\);/, "a call's start and end times in one write");
 });
 
+test('a path that turns out to be a file is linked in the reply as drawn; the reply is drawn again only when a linked file is gone', () => {
+  assert.equal(P.fileTurn(undefined, true), 'linked', 'the first answer says it is a file');
+  assert.equal(P.fileTurn({ ok: false }, true), 'linked', 'a file written since');
+  assert.equal(P.fileTurn({ ok: true }, false), 'unlinked', 'a file deleted since');
+  assert.equal(P.fileTurn(undefined, false), '', 'never linked, nothing to take away');
+  assert.equal(P.fileTurn({ ok: false }, false), '');
+  assert.equal(P.fileTurn({ ok: true }, true), '');
+  assert.match(PAGE, /else if \(gone\) scheduleRender\(e\);\n[^\n]*\n\s*else if \(e\.rendered === e\.text\) \{ filesSeen = e\.paths; linkFiles\(e\.body\); filesSeen = null; \}/);
+});
+
 test("an edit's change: its old and new strings line by line, unchanged runs folded, in snake_case and camelCase", () => {
   const before = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'].join('\n');
   const after = ['a', 'B', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'K', 'l'].join('\n');
