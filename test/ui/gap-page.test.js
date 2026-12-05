@@ -109,6 +109,15 @@ test('a page drawn again from scratch folds its long messages after one layout, 
   assert.match(PAGE, /const last = turnLast\.get\(item\.turn\);/);
 });
 
+test('an update lays the page out once: the log goes back to its end in one frame after it, the buttons of your messages are set again only when the conversation turns idle or busy, and times are written only when they change', () => {
+  assert.match(PAGE, /m\.type === 'update'\) \{\n\s*const wasAtBottom = stick;\n\s*for \(const item of m\.items \|\| \[\]\) upsert\(item\);\n\s*if \(m\.head\) applyHead\(m\.head\);\n\s*if \(wasAtBottom\) scheduleEnd\(\);/);
+  assert.match(PAGE, /endFrame = requestAnimationFrame\(\(\) => \{ endFrame = 0; if \(stick\) scrollEnd\(\); \}\);/, 'unless the user has scrolled away meanwhile');
+  assert.match(PAGE, /if \(key === rewindKey\) return;\n\s*rewindKey = key;\n\s*for \(const entry of userEntries\) showRewind\(entry\);/);
+  assert.doesNotMatch(PAGE, /for \(const entry of nodes\.values\(\)\) showRewind\(entry\);/);
+  assert.match(PAGE, /put\(target, shown \|\| stamp\(item\.at\)\);/);
+  assert.match(PAGE, /stampIn\(entry\.time, item, item\.doneAt \? `\$\{stamp\(item\.at\)\}→\$\{clock\(item\.doneAt\)\}` : ''\);/, "a call's start and end times in one write");
+});
+
 test("an edit's change: its old and new strings line by line, unchanged runs folded, in snake_case and camelCase", () => {
   const before = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'].join('\n');
   const after = ['a', 'B', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'K', 'l'].join('\n');

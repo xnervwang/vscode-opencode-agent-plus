@@ -822,13 +822,18 @@
 
   /* The time each turn's message was sent, which each reply row's delay is measured from. */
   const turnSent = new Map();
-  function stampIn(target, item) {
-    target.textContent = stamp(item.at);
+  /* Sets a node's text only when it differs, so that an update which leaves it as it was does not lay it out again. */
+  function put(node, text) {
+    if (node.textContent !== text) node.textContent = text;
+  }
+  /* A row's time, or `shown` in its place, then its delay after the turn's message. */
+  function stampIn(target, item, shown) {
+    put(target, shown || stamp(item.at));
     const sent = item.turn != null ? turnSent.get(item.turn) : 0;
     let after = target.nextElementSibling && target.nextElementSibling.classList.contains('elapsed') ? target.nextElementSibling : null;
     if (sent && item.at >= sent) {
       if (!after) { after = el('span', 'elapsed'); target.after(after); }
-      after.textContent = seconds(item.at - sent);
+      put(after, seconds(item.at - sent));
     } else if (after) after.remove();
   }
 
@@ -1446,11 +1451,10 @@
         const asking = P.questionAsking(item, asked && asked.item);
         entry.el.className = `tool tl state-${item.state}${entry.open ? ' open' : ''}${prompt != null ? ' has-prompt' : ''}${asking ? ' asking' : ''}`;
         entry.el.hidden = !!item.questionItem && !asking;
-        stampIn(entry.time, item);
-        if (item.doneAt) entry.time.textContent = `${stamp(item.at)}→${clock(item.doneAt)}`;
+        stampIn(entry.time, item, item.doneAt ? `${stamp(item.at)}→${clock(item.doneAt)}` : '');
         entry.name.textContent = asking ? 'Question' : item.name;
-        entry.summary.textContent = item.summary || '';
-        entry.summary.title = item.summary || '';
+        put(entry.summary, item.summary || '');
+        if (entry.summary.title !== (item.summary || '')) entry.summary.title = item.summary || '';
         fromSubagent(entry.from, item.subagent);
         paintToolFile(entry, !!prev && prev.state === 'running' && item.state !== 'running');
         const result = item.result || '';
@@ -1602,6 +1606,15 @@
     const idle = !!head && head.status === 'idle';
     if (entry.rewindBtn) entry.rewindBtn.hidden = !(caps.rewind && idle);
     if (entry.forkBtn) entry.forkBtn.hidden = !(caps.forkFrom && idle);
+  }
+  /* What the user messages' buttons were last set for, so that they are set again only when the conversation turns
+     idle or busy, or the caps change. */
+  let rewindKey = '';
+  function showRewinds() {
+    const key = `${!!head && head.status === 'idle'} ${caps.rewind} ${caps.forkFrom}`;
+    if (key === rewindKey) return;
+    rewindKey = key;
+    for (const entry of userEntries) showRewind(entry);
   }
 
   /* ---------- images in replies ---------- */
@@ -2010,7 +2023,7 @@
 
     paintQueued(h);
 
-    for (const entry of nodes.values()) showRewind(entry);
+    showRewinds();
     renderBackground(h.background);
     chimeFor(h);
     renderStatus();
@@ -3046,6 +3059,13 @@
   function scrollEnd() {
     log.scrollTop = log.scrollHeight;
   }
+  /* A log at its end goes back to it in the frame after a message's changes, so that a burst of messages lays the
+     page out once rather than once each. */
+  let endFrame = 0;
+  function scheduleEnd() {
+    if (endFrame) return;
+    endFrame = requestAnimationFrame(() => { endFrame = 0; if (stick) scrollEnd(); });
+  }
   /* The log's size as the resize observer last saw it. A scroll while the size differs is the browser keeping a row
      in place as the log is resized (scroll anchoring), not the user leaving the end, so it leaves `stick` to the
      observer, whose callback comes after the scroll events of the same frame. */
@@ -3107,7 +3127,7 @@
       const wasAtBottom = stick;
       for (const item of m.items || []) upsert(item);
       if (m.head) applyHead(m.head);
-      if (wasAtBottom) scrollEnd();
+      if (wasAtBottom) scheduleEnd();
     } else if (m.type === 'models') {
       lastModels = m;
       applyModels(m);
@@ -3122,7 +3142,7 @@
     } else if (m.type === 'planBar') {
       const wasAtBottom = stick;
       applyPlanBar(m.summary && typeof m.summary === 'object' ? m.summary : null);
-      if (wasAtBottom) scrollEnd();
+      if (wasAtBottom) scheduleEnd();
     } else if (m.type === 'options') {
       applyOptions(m.options);
     } else if (m.type === 'permissionMode') {
@@ -3198,7 +3218,7 @@
       infoBtn.hidden = !caps.info;
       placeholder();
       applySelection(selectionLabel);
-      for (const entry of nodes.values()) showRewind(entry);
+      showRewinds();
     } else if (m.type === 'sound') {
       sound = { shown: m.shown === true, on: m.on === true };
       paintSound();
@@ -3212,7 +3232,7 @@
         : { state: 'error', reason: typeof m.reason === 'string' && m.reason ? m.reason : 'The image could not be read.' });
       const wasAtBottom = stick;
       for (const img of [...log.querySelectorAll('img.reply-image')]) if (img.dataset.src === src) drawImage(img, src);
-      if (wasAtBottom) scrollEnd();
+      if (wasAtBottom) scheduleEnd();
     } else if (m.type === 'draft') {
       if (!input.value.trim() && typeof m.text === 'string') {
         input.value = m.text;
