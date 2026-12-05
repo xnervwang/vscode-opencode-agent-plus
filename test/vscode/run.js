@@ -2176,7 +2176,7 @@ async function main() {
         await page.mouse.move(800, 600);
         if (toast) {
           await shot('07d-reload-stopped-turn', { features: ['turn stopped by a reload'],
-            expect: 'A notification at the bottom right, with an information icon, starts "[<time>] Closing or reloading the window stopped a turn that" (the rest of the sentence may be cut off with an ellipsis). Behind it the chat tab is back with the conversation; its last message asks to run `echo held`, followed at most by that command\'s tool row, which is not running. There is no Working line and no permission request above the message box, whose placeholder starts "Ask OpenCode", not "Queue another message…".' });
+            expect: 'A notification at the bottom right, with an information icon, starts "[<time>] Closing or reloading the window stopped a turn that" (the rest of the sentence may be cut off with an ellipsis). Behind it the chat tab is back with the conversation; its last message asks to run `echo held`, followed at most by that command\'s tool row, which is not running, and the turn\'s figures (ctx, cost, model) on a line of their own. There is no Working line and no permission request above the message box, whose placeholder starts "Ask OpenCode", not "Queue another message…".' });
         }
         await call('await vscode.commands.executeCommand("notifications.clearAll"); return true;').catch(() => {});
       }
