@@ -135,6 +135,8 @@ async function checkTabs(ctx, tabs) {
         return row ? row.querySelector('.info-value').textContent : '';
       }), 15000) || '';
       await f.press('#input', 'Escape').catch(() => {});
+      /* Off the info button, which each page would otherwise show hovered in the picture after the reload. */
+      await f.hover('#input').catch(() => {});
     }
     pages.push({ id: t.id, page: !!f, session });
   }

@@ -1544,7 +1544,7 @@ async function main() {
               check(gapAfterSplit !== null, 'a log at its end stays there when an editor opened beside the chat narrows it', { gapBeforeSplit, now: await logGap() });
             }
             await shot('11c-selection', { features: ['selection button'],
-              expect: 'The editor is split: colours.txt on the right with line 2 selected. In the chat, the row of buttons under the message box has a pill for colours.txt:2 with a selection icon (when the row has no room, the pill and the mode pill are cut short with an ellipsis, such as "colours.t…" and "Ask…"), and the box holds a chip "Selection colours.txt:2" with a × button.',
+              expect: 'The editor is split: colours.txt on the right with line 2 selected. In the chat, the row of buttons under the message box has a pill for colours.txt:2 with a selection icon (when the row has no room, the pill and the mode pill are cut short with an ellipsis, such as "colours.t…" and "Ask…"; when that is still not enough, the mode pill and the send button move to a second row, at its right end), and the box holds a chip "Selection colours.txt:2" with a × button.',
               part: '#workbench\\.parts\\.editor' });
             /* The row of buttons, with the selection pill in it, can wrap at these widths. The side bar is closed meanwhile,
                so that the chat beside the editor is wide enough for the widest box. */

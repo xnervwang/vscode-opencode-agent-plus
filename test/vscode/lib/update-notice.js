@@ -117,7 +117,7 @@ async function run(t) {
     { install: fromCli.said, listed: listed(), notices: await shown(), told: await toldAny(), running: r2 });
     await mark(said(later[1]));
     await shot('un2-installed-from-cli', { features: ['update notice'], part: '.notification-toast[data-test-update]', settle: 300,
-      expect: `A notification at the bottom right that starts with a time in brackets and says "${said(later[1])}", with a Reload Window button. The notification about ${later[0]} may still show above it; no other notification names a version of OpenCode Agent Plus.` });
+      expect: `A notification at the bottom right that starts with a time in brackets and says "${said(later[1])}", with a Reload Window button. The notification about ${later[0]} may still show below it; no other notification names a version of OpenCode Agent Plus.` });
 
     /* 3: the run's own package back. */
     const back = cli(vsix, true);
