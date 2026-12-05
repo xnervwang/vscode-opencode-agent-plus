@@ -53,7 +53,8 @@
  * but a subagent's request that still waits for the user stays. Both choices live in the page's state.
  *
  * Code blocks that name a language are coloured by highlight.js with the theme's colours; one without a language stays
- * plain, as guessing goes wrong on logs and output. The paths a reply names, and the file of a read, edit or write row,
+ * plain, as guessing goes wrong on logs and output. A reply that is streaming is drawn again at a pace its drawing cost
+ * sets, and the block it is still writing is coloured once it is closed or the turn ends. The paths a reply names, and the file of a read, edit or write row,
  * become links once the extension has checked that they are files. An edit's row opens to its change as red and green
  * lines, and a todowrite row to its list. Focus view hides all but your messages and the last reply of each turn; the
  * message whose reply is being read stays pinned at the top of the log.
@@ -74,6 +75,56 @@
     const name = String(lang || '').trim().split(/\s+/)[0].toLowerCase();
     if (!hl || !name || typeof code !== 'string' || code.length > HIGHLIGHT_MAX || typeof hl.getLanguage !== 'function' || !hl.getLanguage(name)) return '';
     try { return hl.highlight(code, { language: name, ignoreIllegals: true }).value; } catch (_) { return ''; }
+  }
+
+  /* Whether `text` ends inside a fenced code block: a line of three or more backticks or tildes, indented less than
+     four spaces, opens one, and a line of the same mark at least as long with nothing after it closes it. A fence in
+     a list or a quote is not seen. */
+  function openFence(text) {
+    let open = '';
+    for (const line of String(text || '').split('\n')) {
+      const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+      if (!m) continue;
+      if (!open) { if (m[1][0] === '~' || !m[2].includes('`')) open = m[1]; }
+      else if (m[1][0] === open[0] && m[1].length >= open.length && !m[2].trim()) open = '';
+    }
+    return !!open;
+  }
+
+  /* markdown-it's HTML for `src`. With `plainOpen`, the code block that `src` ends inside of, still being written, is
+     drawn without its language and so left plain. */
+  function markdownHtml(md, src, plainOpen) {
+    if (!plainOpen || !openFence(src)) return md.render(src);
+    const env = {};
+    const tokens = md.parse(src, env);
+    for (let i = tokens.length - 1; i >= 0; i--) if (tokens[i].type === 'fence') { tokens[i].info = ''; break; }
+    return md.renderer.render(tokens, md.options, env);
+  }
+
+  /* Paces the drawing of a reply that is still streaming. A key is drawn again no sooner than max(16 ms, four times
+     what its last drawing took), with the text it has by then, so the last change is always drawn; flush() draws
+     what waits at once. `draw(key)` draws, `now()` is a clock in milliseconds, and the timers are the page's. */
+  function pacer({ draw, now, setTimeout: later, clearTimeout: cancel }) {
+    const waiting = new Map();
+    const last = new WeakMap();
+    const run = (key) => {
+      waiting.delete(key);
+      const from = now();
+      draw(key);
+      const to = now();
+      last.set(key, { at: to, cost: to - from });
+    };
+    return {
+      schedule(key) {
+        if (waiting.has(key)) return;
+        const l = last.get(key);
+        const wait = l ? Math.max(0, l.at + Math.max(16, l.cost * 4) - now()) : 0;
+        waiting.set(key, later(() => run(key), wait));
+      },
+      flush() { for (const [key, timer] of [...waiting]) { cancel(timer); run(key); } },
+      clear() { for (const timer of waiting.values()) cancel(timer); waiting.clear(); },
+      get waiting() { return waiting.size; },
+    };
   }
 
   /* A path: an optional drive, ./, ../ or root, folders, and a name; then :line, :line:column or #Lline. */
@@ -294,7 +345,7 @@
     };
   }
 
-  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, childLastShown, foldLines, folds, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
+  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, childLastShown, foldLines, folds, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -306,7 +357,8 @@
   const C = window.ChatComposer;
   const P = window.ChatPage;
   const HL = window.hljs && typeof window.hljs.highlight === 'function' ? window.hljs : null;
-  /* The coloured HTML of the latest code blocks, since a reply that is still streaming is redrawn on every change. */
+  /* The coloured HTML of the latest code blocks, since a reply that is still streaming is drawn again as it grows; the
+     block it is still writing stays plain until it is closed (drawEntry). */
   const codeCache = P.boundedCache(120, 4e6, (html) => html.length);
   function codeHtml(str, lang) {
     if (!HL || !lang) return '';
@@ -607,13 +659,13 @@
 
   /* ---------- markdown ---------- */
 
-  function renderMarkdown(target, text) {
+  function renderMarkdown(target, text, plainOpen) {
     if (!md) {
       target.textContent = text;
       target.classList.add('plain');
       return;
     }
-    target.innerHTML = md.render(C.driveSlashes(text));
+    target.innerHTML = P.markdownHtml(md, C.driveSlashes(text), plainOpen);
     placeImages(target);
     linkConversations(target);
     linkFiles(target);
@@ -630,20 +682,40 @@
     }
   }
 
+  /* The reply the running turn is writing: the last entry, while the conversation is not idle. */
+  const streaming = (entry) => !!head && head.status !== 'idle' && ordered[ordered.length - 1] === entry;
+  /* Entries drawn with the code block they end inside of left plain; they are drawn again once the turn ends. */
+  const plainOpen = new Set();
+  function drawEntry(e) {
+    const open = streaming(e) && P.openFence(e.text);
+    filesSeen = e.paths = new Set();
+    renderMarkdown(e.body, e.text, open);
+    filesSeen = null;
+    e.rendered = e.text;
+    if (open) plainOpen.add(e); else plainOpen.delete(e);
+  }
   function scheduleRender(entry) {
     toRender.add(entry);
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
-      for (const e of toRender) {
-        filesSeen = e.paths = new Set();
-        renderMarkdown(e.body, e.text);
-        filesSeen = null;
-        e.rendered = e.text;
-      }
+      for (const e of toRender) drawEntry(e);
       toRender.clear();
       if (stick) scrollEnd();
     });
+  }
+  /* A streaming reply is drawn at the pace P.pacer sets, so that a long one does not take every frame. */
+  const pace = P.pacer({
+    draw: (e) => { if (e.rendered === e.text) return; drawEntry(e); if (stick) scrollEnd(); },
+    now: () => performance.now(),
+    setTimeout: (fn, ms) => setTimeout(fn, ms),
+    clearTimeout: (t) => clearTimeout(t),
+  });
+  /* At the end of a turn, what still waits is drawn at once and a block left plain is coloured. */
+  function turnEnded() {
+    pace.flush();
+    for (const e of plainOpen) scheduleRender(e);
+    plainOpen.clear();
   }
 
   /* ---------- items ---------- */
@@ -1241,7 +1313,8 @@
         stampIn(entry.time, item);
         if (item.text !== entry.text) {
           entry.text = item.text;
-          scheduleRender(entry);
+          if (streaming(entry)) pace.schedule(entry);
+          else scheduleRender(entry);
         }
         break;
       case 'tool': {
@@ -1741,6 +1814,7 @@
 
   function applyHead(h) {
     head = h;
+    if (h.status === 'idle') turnEnded();
     document.title = h.title || 'New conversation';
     document.body.dataset.status = h.status;
     paintSend();
@@ -2851,6 +2925,8 @@
       ordered.length = 0;
       turnSent.clear();
       toRender.clear();
+      pace.clear();
+      plainOpen.clear();
       log.replaceChildren();
       scheduleSide();
       for (const item of m.items || []) upsert(item);

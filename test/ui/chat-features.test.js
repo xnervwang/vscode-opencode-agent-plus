@@ -489,3 +489,89 @@ test('a conversation waiting on a question says so to the session list and Agent
     assert.equal(manager.snapshot('ses_a').lastActiveAt, before, 'a command list is no activity');
   });
 });
+
+test('while a reply streams, the code block it is still writing stays plain; closed, or once the turn ends, it is coloured', () => {
+  const P = require('../../media/chat.js');
+  const fs = require('fs');
+  assert.equal(P.openFence('text\n```js\nlet a'), true);
+  assert.equal(P.openFence('```js\nlet a\n```'), false);
+  assert.equal(P.openFence('```js\nlet a\n```\nmore\n~~~\nx'), true, 'a second block, fenced with tildes');
+  assert.equal(P.openFence('````\n```\nstill code'), true, 'a shorter fence does not close a longer one');
+  assert.equal(P.openFence('~~~\n```\n~~~'), false, 'nor does the other mark');
+  assert.equal(P.openFence('```js\nx\n``` not a close'), true, 'a closing fence has nothing after it');
+  assert.equal(P.openFence('inline ```code``` here'), false);
+  assert.equal(P.openFence('    ```\nindented code'), false, 'four spaces make an indented block, not a fence');
+  assert.equal(P.openFence('``` a`b\nnot a fence'), false, 'a backtick fence has no backtick after its mark');
+  const HLJS = path.join(ROOT, 'node_modules', '@highlightjs', 'cdn-assets', 'highlight.min.js');
+  if (fs.existsSync(HLJS)) {
+    const hljs = require(HLJS);
+    const md = require(path.join(ROOT, 'node_modules', 'markdown-it'))({ html: false, highlight: (s, l) => P.highlightCode(hljs, s, l) });
+    const open = '```js\nlet a = 1;\n```\n\n```js\nlet b = 2;';
+    const streaming = P.markdownHtml(md, open, true);
+    assert.equal((streaming.match(/hljs-keyword/g) || []).length, 1, 'the closed block is coloured, the open one is not');
+    assert.match(streaming, /<pre><code>let b = 2;\n?<\/code><\/pre>/);
+    assert.equal((P.markdownHtml(md, open, false).match(/hljs-keyword/g) || []).length, 2, 'drawn after the turn, both are');
+    assert.equal(P.markdownHtml(md, `${open}\n\`\`\``, true), md.render(`${open}\n\`\`\``), 'once closed it is drawn as before');
+  }
+  const PAGE = fs.readFileSync(path.join(ROOT, 'media', 'chat.js'), 'utf8');
+  assert.match(PAGE, /if \(streaming\(entry\)\) pace\.schedule\(entry\);\n\s*else scheduleRender\(entry\);/, 'only the reply being written is paced');
+  assert.match(PAGE, /if \(h\.status === 'idle'\) turnEnded\(\);/);
+});
+
+test('a streaming reply is drawn again at a pace its drawing cost sets, with its latest text, and at once when the turn ends', () => {
+  const P = require('../../media/chat.js');
+  let now = 0;
+  let cost = 10;
+  const drawn = [];
+  const timers = new Map();
+  let seq = 0;
+  const pace = P.pacer({
+    draw: (k) => { drawn.push(`${now}:${k.text}`); now += cost; },
+    now: () => now,
+    setTimeout: (fn, ms) => { timers.set(++seq, { fn, at: now + ms }); return seq; },
+    clearTimeout: (id) => { timers.delete(id); },
+  });
+  /* Runs the timers due by `to` in order, moving the clock to each. */
+  const until = (to) => {
+    const next = () => [...timers].sort((a, b) => a[1].at - b[1].at)[0];
+    for (let n = next(); n && n[1].at <= to; n = next()) {
+      timers.delete(n[0]);
+      now = Math.max(now, n[1].at);
+      n[1].fn();
+    }
+    now = Math.max(now, to);
+  };
+  const reply = { text: 'a' };
+  pace.schedule(reply);
+  until(0);
+  assert.deepEqual(drawn, ['0:a'], 'the first text at once');
+  for (const t of [12, 20, 30, 40]) { until(t); reply.text += 'b'; pace.schedule(reply); }
+  until(49);
+  assert.deepEqual(drawn, ['0:a'], 'a drawing that took 10 ms is not done again until 40 ms after it ended');
+  until(50);
+  assert.deepEqual(drawn, ['0:a', '50:abbbb'], 'then once, with the text it has by then');
+  until(65);
+  reply.text += 'c';
+  pace.schedule(reply);
+  assert.equal(pace.waiting, 1);
+  pace.flush();
+  assert.deepEqual(drawn.slice(2), ['65:abbbbc'], 'the end of the turn draws what waits at once');
+  until(1000);
+  assert.deepEqual([drawn.length, pace.waiting], [3, 0], 'and nothing after it');
+  cost = 1;
+  const quick = { text: 'q' };
+  pace.schedule(quick);
+  until(1000);
+  until(1002);
+  quick.text = 'qq';
+  pace.schedule(quick);
+  until(1016);
+  assert.deepEqual(drawn.slice(3), ['1000:q'], 'a cheap drawing still waits 16 ms');
+  until(1017);
+  assert.deepEqual(drawn.slice(3), ['1000:q', '1017:qq']);
+  quick.text = 'qqq';
+  pace.schedule(quick);
+  pace.clear();
+  until(5000);
+  assert.equal(drawn.length, 5, 'a page drawn again from scratch forgets what waited');
+});
