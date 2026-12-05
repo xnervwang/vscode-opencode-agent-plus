@@ -213,8 +213,8 @@ test('with no background service, a change made elsewhere waits until 30 seconds
   assert.equal(a.readStamp(), await a.stamp(), 'the rows match the database\'s current stamp');
 });
 
-/* Windows over one database that share the files of their private reads. Each private server writes the database as
-   it starts and answers with the title `ctl.title` holds then. It answers at once unless ctl.manual is set; then it
+/* Windows over one database that share the files of their private reads. When a private server answers, it writes
+   the database and returns the title in `ctl.title` at that time. It answers at once unless ctl.manual is set; then it
    waits until the test calls answer() on its entry in `runs`. write() is a write by someone else. */
 function sharedWindows(t, clock = { at: 1e12 }) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-shared-'));

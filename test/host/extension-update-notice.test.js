@@ -91,7 +91,7 @@ test('in Restricted Mode the list is not watched; once trusted, each later versi
   fs.rmSync(TMP, { recursive: true, force: true });
 
   assert.deepStrictEqual([untrusted, trusted], [0, [[[said(bump(1)), 'Reload Window']], 1]],
-    'nothing is said before the workspace is trusted; then one notice names the later version, and its Reload Window button reloads the window');
+    'nothing is said before the workspace is trusted; then one notice names the later version, and its button reloads the window');
   if (refused()) { t.skip(`this machine refused to watch another file (${refused()[1]})`); return; }
   assert.deepStrictEqual([later, same, disposed], [[said(bump(1)), said(bump(2))], 2, 2],
     'the list stays watched: a later version written after start is said once, and nothing is said for the running version written again or after the window closes');

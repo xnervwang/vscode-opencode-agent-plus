@@ -9,7 +9,7 @@
  * manifest; the first is installed from the window, as the Extensions view and Install from VSIX do, the second from
  * the command line of the VS Code that runs it. The editor neither restarts the extension nor tells it, so the
  * extension shows one notice for each later version, saying that the window runs the earlier one until it is reloaded.
- * The run's own package goes back in last, an earlier version, which says nothing, and the notice's Reload Window
+ * Last, the run's own package, an earlier version, goes back in and gets no notice; the second notice's Reload Window
  * button then starts the window again on it.
  */
 const cp = require('child_process');
@@ -47,7 +47,7 @@ async function run(t) {
   const running = () => call(`const e = vscode.extensions.getExtension(${JSON.stringify(ID)}); return e ? { version: e.packageJSON.version, active: e.isActive, pid: process.pid } : null;`);
   const listed = () => { try { return JSON.parse(fs.readFileSync(path.join(exts, 'extensions.json'), 'utf8')).filter((e) => e.identifier && e.identifier.id === ID).map((e) => e.version); } catch (_) { return []; } };
   /* A machine with no inotify instance or watch left for this user refuses the watch itself, which the extension logs;
-     then nothing here can be told, however the code behaves. The log is the newest window session's. */
+     then nothing in this step can be checked, whatever the code does. The log is the newest window session's. */
   const refused = () => {
     const newest = logFiles(path.join(user, 'logs'), ID).pop();
     let text = '';
@@ -65,7 +65,7 @@ async function run(t) {
   const was = await running();
   if (!check(!!was && was.active && listed().includes(was.version), 'the window runs the version of this extension that is installed', { running: was, listed: listed() })) return;
   if (!check(!!vsix && fs.existsSync(vsix), 'the package the run installed is there to repack', vsix)) return;
-  if (refused()) { console.log(`  note  a later version installed while the window runs is not checked: this machine refused to watch extensions.json (${refused()})`); return; }
+  if (refused()) { console.log(`  note  the update notice is not checked: this machine refused to watch extensions.json (${refused()})`); return; }
   const bump = (n) => was.version.split('.').map((x, i, a) => (i === a.length - 1 ? String(Number(x) + n) : x)).join('.');
   const later = [bump(1), bump(2)];
   const packed = later.map((v) => repack(vsix, path.join(dir, `update-${v}.vsix`), v));
@@ -146,7 +146,7 @@ async function run(t) {
     }
     const r4 = reloaded && await until(async () => { const r = await running().catch(() => null); return r && r.active ? r : null; }, 60000, 1000);
     verdict(clicked && !!r4 && r4.version === was.version && r4.pid !== was.pid,
-      `its Reload Window button reloads the window, which runs ${was.version} again`, { clicked, host: !!host, running: r4 || null });
+      `Reload Window on the second notice starts a new extension host that runs ${was.version}`, { clicked, host: !!host, running: r4 || null });
   } finally {
     if (!listed().every((v) => v === was.version)) cli(vsix, true);
     if (!reloaded) await reload().catch(() => {});
