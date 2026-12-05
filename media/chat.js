@@ -3145,6 +3145,9 @@
   log.addEventListener('scroll', () => {
     if (stick && log.scrollTop === endTop) return;
     if (!observed || `${log.clientWidth}x${log.clientHeight}` === seenSize) stick = atBottom();
+    /* At the top of the log the browser keeps no row in place as a slice goes in above it, so it would show each new
+       slice in turn: the rest go in at once and the log stays at the first message, as with the top button. */
+    if (log.scrollTop === 0 && staged.lastChild) { showStaged(); log.scrollTop = 0; }
   });
   /* The scrollbar's width, which the rail and an open request allow for. */
   const gutter = () => document.body.style.setProperty('--sb', `${Math.max(0, log.offsetWidth - log.clientWidth)}px`);
