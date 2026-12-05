@@ -130,9 +130,10 @@
   }
 
   /* The index of the user message to pin at the top of the log: the last one scrolled out of sight above, unless the
-     next is within `height` of the top; -1 for none. `rects` are the { top, bottom } of the message boxes, in order,
-     from the top of the log. `height` may be a function of that index, for a pin whose height depends on the message
-     it would show. */
+     last line of its turn is within `height` of the top; -1 for none. `rects` are the { top, bottom, end } of the
+     message boxes, in order, from the top of the log, `end` being the bottom of the last line of the message's turn;
+     for a turn with nothing shown yet, `end` is left out and the next message's top is used instead. `height` may be
+     a function of that index, for a pin whose height depends on the message it would show. */
   function pinIndex(rects, height) {
     let at = -1;
     for (let i = 0; i < (rects || []).length; i++) {
@@ -142,9 +143,11 @@
       else break;
     }
     if (at < 0) return -1;
+    const end = rects[at].end;
     const next = rects[at + 1];
-    if (!next) return at;
-    return next.top < (typeof height === 'function' ? height(at) : height) ? -1 : at;
+    if (typeof end !== 'number' && !next) return at;
+    const room = typeof height === 'function' ? height(at) : height;
+    return (typeof end === 'number' ? end : next.top) < room ? -1 : at;
   }
 
   /* The note a supervisor puts after each sentence it adds itself, such as "(the supervisor's arrangement)", in
@@ -1582,7 +1585,19 @@
   function updatePin() {
     const users = view.pin ? [...nodes.values()].filter((e) => e.item && e.item.kind === 'user' && e.el.getClientRects().length) : [];
     const top = log.getBoundingClientRect().top;
-    const rects = users.map((e) => { const r = (e.el.querySelector('.user-box') || e.el).getBoundingClientRect(); return { top: r.top - top, bottom: r.bottom - top }; });
+    /* Where the last line of message k's turn ends: the last row shown before the next message, less its bottom
+       padding, down which the reply's line runs on below the text. */
+    const endOf = (k) => {
+      const stop = users[k + 1] ? users[k + 1].el : null;
+      let last = null;
+      for (let n = users[k].el.nextElementSibling; n && n !== stop; n = n.nextElementSibling) if (n.getClientRects().length) last = n;
+      if (!last) return undefined;
+      return last.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(last).paddingBottom) || 0) - top;
+    };
+    const rects = users.map((e, k) => {
+      const r = (e.el.querySelector('.user-box') || e.el).getBoundingClientRect();
+      return { top: r.top - top, bottom: r.bottom - top, end: endOf(k) };
+    });
     const fill = (e) => {
       pinTime.textContent = stamp(e.item.at);
       if (pinText.textContent !== e.item.text) pinText.textContent = e.item.text;
@@ -1592,8 +1607,8 @@
       else { pinEl.classList.remove('peer-sup'); delete pinEl.dataset.peerColor; }
     };
     /* The room the pin needs: its height with the message it would show (one line or two, so measured with that
-       text in it), its 8px from the top, and a line of that message's turn below it; with less, the next message is
-       about to reach the top and the pin would only cover it. */
+       text in it), its 8px from the top, and a line of that message's turn below it; with less, only the line down
+       the reply would show under the pin, as if the message had no reply. */
     const height = (k) => {
       fill(users[k]);
       pinEl.hidden = false;

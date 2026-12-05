@@ -253,6 +253,40 @@ async function run(t) {
   await sleep(400);
   const covering = await pinState();
   check(!!close && !covering.shown, "the message before one 50 px from the top is not pinned", { close, covering });
+  /* A turn's last line just under where the pin sits, the next message well below that: only the line down the reply
+     would show under the pin, so nothing is pinned. Scrolled back up until a whole line of the turn shows under it,
+     the message is pinned. */
+  const placeTurnEnd = (below) => chat.evaluate((below) => {
+    const l = document.getElementById('log');
+    const p = document.getElementById('pinned');
+    const wasHidden = p.hidden;
+    p.hidden = false;
+    const pinBottom = p.offsetHeight + 8;
+    p.hidden = wasHidden;
+    const us = [...document.querySelectorAll('#log .msg.user')];
+    for (let i = us.length - 1; i >= 1; i--) {
+      let last = null;
+      for (let n = us[i - 1].nextElementSibling; n && n !== us[i]; n = n.nextElementSibling) if (n.getClientRects().length) last = n;
+      if (!last) continue;
+      const lt = l.getBoundingClientRect().top;
+      const prev = us[i - 1].querySelector('.user-box').getBoundingClientRect();
+      const end = last.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(last).paddingBottom) || 0);
+      const want = l.scrollTop + (end - lt) - pinBottom - below;
+      if (end - prev.bottom > pinBottom + below + 20 && want >= 0 && want <= l.scrollHeight - l.clientHeight) {
+        l.scrollTop = want;
+        return { index: i - 1, id: us[i - 1].dataset.id, gap: Math.round(us[i].getBoundingClientRect().top - end), pinBottom };
+      }
+    }
+    return null;
+  }, below);
+  const tailOnly = await placeTurnEnd(10);
+  await sleep(400);
+  const onTail = await pinState();
+  check(!!tailOnly && tailOnly.gap > 14 && !onTail.shown, 'with only the line down the reply under where the pin sits, the message is not pinned', { tailOnly, onTail });
+  const aLine = await placeTurnEnd(40);
+  await sleep(400);
+  const onLine = await pinState();
+  check(!!aLine && onLine.shown && onLine.item === aLine.id, 'with a whole line of its turn under the pin, the message is pinned', { aLine, onLine });
   await setting('pinPrompt', false);
   await until(async () => (await read('pinPrompt')) === false || null, 5000);
   await sleep(400);
