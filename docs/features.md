@@ -321,7 +321,7 @@ Use a temporary conversation for a quick question you don't want to keep. Agent 
 
 Beside the New bar at the top of the Conversations list, click the hourglass button, then click New in tab. The hourglass button turns off once that conversation starts. You can also run `Agent Plus: New Temporary Conversation` from the Command Palette. To make an ordinary conversation temporary while it's open in this window, right-click its row, choose `Make Temporary...`, then confirm.
 
-Agent Plus leaves temporary conversations out of every section of the Conversations list, and out of the counts in the list, the status bar and the activity bar badge. When you use the search box at the top of the list, you search only the conversations the list shows. A temporary conversation's editor tab shows "⏳ " before the title. The mark appears only on the tab. The rename box you open from the tab's menu shows the title without it, and if you type an hourglass there, OpenCode Agent Plus removes it before OpenCode stores the title.
+Agent Plus leaves temporary conversations out of every section of the Conversations list, and out of the conversation counts on the list's chips, in the status bar and on the activity bar badge. When you use the search box at the top of the list, you search only the conversations the list shows. A temporary conversation's editor tab shows "⏳ " before the title. The mark appears only on the tab. The rename box you open from the tab's menu shows the title without it, and if you type an hourglass there, OpenCode Agent Plus removes it before OpenCode stores the title.
 
 ### Deleting a temporary conversation
 
@@ -361,7 +361,7 @@ On OpenCode 2, you can choose `OpenCode Agent Plus: Rename Conversation` from th
 
 When you close a conversation's last tab, any running turn stops. Tabs you leave open return when you reload the window. Closing or reloading the VS Code window stops every turn running in that window. If you open the conversation again within the next 10 minutes, a notice explains why the turn stopped.
 
-A conversation can be open in only one VS Code window at a time. If you open it in a second window, choose "Take over here" in the notification. The first window stops any running turn and closes the conversation. If it hasn't released the conversation within 10 seconds, you can choose "Take over anyway". A window you reload takes back, without asking, the conversations its earlier extension host still holds.
+A conversation can be open in only one VS Code window at a time. If you open it in a second window, choose "Take over here" in the notification. The first window stops any running turn and closes the conversation. If it hasn't released the conversation within 10 seconds, you can choose "Take over anyway". A window you reload takes back its own conversations without asking, even while its extension host from before the reload (the process that runs extensions for the window) still holds them.
 
 When OpenCode Agent Plus updates, each VS Code window running the earlier version shows a notification with the newly installed version and a Reload Window button. You see the notification once for each new version. The window keeps running the earlier version until you reload it.
 
@@ -564,7 +564,7 @@ When tools run without asking, if your chat tab's message box is empty, a messag
 
 When no turn is running, Agent Plus lists the conversation as waiting for you until you send the message, delete it or change its first line, `Message from "<title>" …`. Agent Plus also shows a notice in the focused VS Code window, unless that window has the conversation open. With Agent Plus 1.15.0 or later, the notice says the conversation has a message for you to review.
 
-If the box already holds any text, OpenCode Agent Plus leaves the message out and tells the sender why. This applies both to your drafts and to messages from other conversations still waiting in the box. A message waiting in the box must keep its first line at the top of the box, or the chat does not recognize it when you send it.
+If the box already holds any text, OpenCode Agent Plus leaves the message out and tells the sender why. This applies both to your drafts and to messages from other conversations still waiting in the box. A message waiting in the box must keep its first line at the top of the box, or the chat does not show it as a message from the other conversation when you send it.
 
 ## Conversation Brief
 
