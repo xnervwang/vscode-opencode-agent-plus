@@ -117,6 +117,8 @@ const CONTEXT_OTHER_CHAT = `${brand.prefix}.otherChatLast`;
 const OTHER_CHAT = /claudeVSCodePanel/;
 /* Whether the chat pages chime. The footer's button sets it, and it stays on until muted, as in Claude Code Plus. */
 const SOUND_KEY = `${brand.prefix}.sound`;
+/* The newest conversations a reply can link to, as many as OpenCode's session/list gives by default. */
+const LINK_ROWS = 200;
 /* The name of this window in the locks it takes (src/host/locks.js windowToken). */
 const WINDOW_KEY = `${brand.prefix}.window`;
 const REWIND = 'Rewind';
@@ -348,7 +350,7 @@ function start(context, log, gate, channel) {
   const links = createConversationLinks({
     on: () => vscode.workspace.getConfiguration(brand.prefix).get('conversationLinks', true) !== false,
     active: () => chats.size > 0,
-    own: () => backend.listSessions(),
+    own: () => linkRows(),
     openCore: (target) => vscode.commands.executeCommand('agentPlus.openConversation', target),
     openOwn: async (id, handOff) => {
       const p = manager.panelOf(id);
@@ -1012,6 +1014,25 @@ function start(context, log, gate, channel) {
     const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => t.input && t.input.modified && t.input.modified.toString() === key);
     if (tabs.length) await Promise.resolve(vscode.window.tabGroups.close(tabs)).catch(() => {});
     return true;
+  }
+
+  /* The conversations a reply can link to. On OpenCode 2 they are the roots among the records the session list read
+     last, with the titles and the new conversations this window has; OpenCode 1 lists them over ACP. */
+  async function linkRows() {
+    const found = await backend.detect().catch(() => null);
+    if (!found || !(found.line >= 2)) return backend.listSessions();
+    let records;
+    try { records = await sessionIndex.all(); } catch (e) {
+      log(`reading OpenCode's records for the conversation links failed: ${(e && e.message) || e}`);
+      return backend.listSessions();
+    }
+    const rows = records.filter((r) => !r.parentId).map((r) => ({ id: r.id, title: titleOf(r.id) || r.title, cwd: r.cwd, lastActiveAt: r.lastActiveAt }));
+    const listed = new Set(rows.map((r) => r.id));
+    for (const s of manager.list()) {
+      if (listed.has(s.sessionId) || backend.isChild(s.sessionId)) continue;
+      rows.push({ id: s.sessionId, title: s.named ? s.title : '', cwd: s.cwd || '', lastActiveAt: s.lastActiveAt || 0 });
+    }
+    return rows.sort((a, b) => b.lastActiveAt - a.lastActiveAt).slice(0, LINK_ROWS);
   }
 
   /* Agent Plus's session list (src/host/session-source.js): OpenCode's own records of this window's folders, and where

@@ -170,6 +170,29 @@ test('a subagent session another window recorded stays out of the list; 1.x is n
   assert.deepEqual(v1.calls, []);
 });
 
+test('the record of which sessions are subagents\' is read again only once another window has written it', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-sub-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const file = path.join(root, 'opencode-sessions.json');
+  fs.writeFileSync(file, JSON.stringify({ format: 1, parents: {} }));
+  const { oc } = setup(t, 'v2-load.jsonl', V2, { root, execFile: (f, a, o, cb) => cb(null, JSON.stringify({ data: [], cursor: {} }), '') });
+  const reads = t.mock.method(fs, 'readFileSync');
+  const kindsReads = () => reads.mock.calls.filter((c) => c.arguments[0] === file).length;
+  const first = await oc.listSessions();
+  assert.ok(first.length >= 1);
+  const n = kindsReads();
+  await oc.listSessions();
+  await oc.listSessions();
+  assert.equal(kindsReads(), n, 'unchanged since this window wrote it: not read again');
+  const child = first[0].id;
+  fs.writeFileSync(file, JSON.stringify({ format: 1, parents: { [child]: 'ses_df3c3e455ffe3KZVShQ00LZ15D' } }));
+  const later = new Date(Date.now() + 60000);
+  fs.utimesSync(file, later, later);
+  const after = await oc.listSessions();
+  assert.equal(kindsReads(), n + 1);
+  assert.ok(!after.some((x) => x.id === child), 'a subagent another window recorded is left out');
+});
+
 test('2.x: a retry OpenCode schedules becomes a retry event, cleared when the next try starts', async (t) => {
   const { oc } = setup(t, 'v2-retry.jsonl', V2);
   const s = await oc.createSession(CWD, { model: 'fakeup/m1' });

@@ -266,8 +266,12 @@ function createOpenCode(opts = {}) {
   }
 
   /* Session id -> its parent session's id, '' for a root. Other windows add to the same file, so it is read again
-     before each list and merged before each write; it holds the newest KINDS_KEPT ids. */
+     before each list and merged before each write once its size or modification time has changed; it holds the newest
+     KINDS_KEPT ids. */
   const kindsFile = path.join(root, 'opencode-sessions.json');
+  const stampOf = (st) => `${st.ino}:${st.size}:${st.mtimeMs}`;
+  const kindsStamp = () => { try { return stampOf(fs.statSync(kindsFile)); } catch (_) { return ''; } };
+  let kindsSeen = kindsStamp();
   function readKinds() {
     try {
       const v = JSON.parse(fs.readFileSync(kindsFile, 'utf8'));
@@ -277,23 +281,29 @@ function createOpenCode(opts = {}) {
   }
   let parents = readKinds();
   function noteKinds(pairs) {
-    const merged = readKinds();
-    for (const [k, v] of parents) if (!merged.has(k)) merged.set(k, v);
+    const stamp = kindsStamp();
+    if (!stamp || stamp !== kindsSeen) {
+      const merged = readKinds();
+      for (const [k, v] of parents) if (!merged.has(k)) merged.set(k, v);
+      parents = merged;
+      kindsSeen = stamp;
+    }
     let dirty = false;
     for (const [id, parent] of pairs) {
-      if (merged.get(id) === parent) continue;
-      merged.delete(id);
-      merged.set(id, parent);
+      if (parents.get(id) === parent) continue;
+      parents.delete(id);
+      parents.set(id, parent);
       dirty = true;
     }
-    while (merged.size > KINDS_KEPT) merged.delete(merged.keys().next().value);
-    parents = merged;
+    while (parents.size > KINDS_KEPT) parents.delete(parents.keys().next().value);
     if (!dirty) return;
     try {
       fs.mkdirSync(root, { recursive: true, mode: 0o700 });
       const tmp = `${kindsFile}.${process.pid}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify({ format: 1, parents: Object.fromEntries(merged) }), { mode: 0o600 });
+      fs.writeFileSync(tmp, JSON.stringify({ format: 1, parents: Object.fromEntries(parents) }), { mode: 0o600 });
+      const written = stampOf(fs.statSync(tmp));
       fs.renameSync(tmp, kindsFile);
+      kindsSeen = written;
     } catch (e) { log(`saving which sessions are subagents' failed: ${e.message}`); }
   }
   const isChild = (id) => !!parents.get(id);
