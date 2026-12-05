@@ -64,7 +64,7 @@ async function run(t) {
   await until(() => ext('return !!(api && api.test);'), 60000);
   const was = await running();
   if (!check(!!was && was.active && listed().includes(was.version), 'the window runs the version of this extension that is installed', { running: was, listed: listed() })) return;
-  if (!check(!!vsix && fs.existsSync(vsix), 'the package the run installed is there to make later versions of', vsix)) return;
+  if (!check(!!vsix && fs.existsSync(vsix), 'the package the run installed is there to repack', vsix)) return;
   if (refused()) { console.log(`  note  a later version installed while the window runs is not checked: this machine refused to watch extensions.json (${refused()})`); return; }
   const bump = (n) => was.version.split('.').map((x, i, a) => (i === a.length - 1 ? String(Number(x) + n) : x)).join('.');
   const later = [bump(1), bump(2)];
@@ -100,7 +100,7 @@ async function run(t) {
     const r1 = await running();
     verdict(!fromWindow && !!listed1 && !!n1 && n1.buttons.includes('Reload Window') && !!r1 && r1.version === was.version && r1.pid === was.pid
       && await toldOf(later[0]) === 1,
-    `installed from the window, ${later[0]} is told once with a Reload Window button, while the window goes on running ${was.version} in the same extension host`,
+    `installed from the window, ${later[0]} gets one notice with a Reload Window button, while the window goes on running ${was.version} in the same extension host`,
     { install: fromWindow, listed: listed(), notices: await shown(), told: await toldAny(), running: r1 });
     await mark(said(later[0]));
     await shot('un1-installed-from-window', { features: ['update notice'], part: '.notification-toast[data-test-update]', settle: 300,
@@ -113,13 +113,13 @@ async function run(t) {
     const r2 = await running();
     verdict(fromCli.ok && !!listed2 && !!n2 && n2.buttons.includes('Reload Window') && !!r2 && r2.pid === was.pid
       && await toldOf(later[1]) === 1 && await toldOf(later[0]) === 1,
-    `installed from the command line, ${later[1]} is told the same way, and ${later[0]} is not told again`,
+    `installed from the command line, ${later[1]} gets the same notice, and ${later[0]} does not get a second`,
     { install: fromCli.said, listed: listed(), notices: await shown(), told: await toldAny(), running: r2 });
     await mark(said(later[1]));
     await shot('un2-installed-from-cli', { features: ['update notice'], part: '.notification-toast[data-test-update]', settle: 300,
       expect: `A notification at the bottom right that starts with a time in brackets and says "${said(later[1])}", with a Reload Window button. The notification about ${later[0]} may still show above it; no other notification names a version of OpenCode Agent Plus.` });
 
-    /* 3: the run's own package back, an earlier version than the one installed: nothing more is said. */
+    /* 3: the run's own package back. */
     const back = cli(vsix, true);
     const listed3 = back.ok && await until(() => { const l = listed(); return (l.includes(was.version) && !l.includes(later[1])) || null; }, 30000, 300);
     await sleep(3000);
@@ -127,7 +127,7 @@ async function run(t) {
     verdict(!!listed3 && sameList(told3, [said(later[0]), said(later[1])]),
       `with ${was.version} installed back over ${later[1]}, nothing more is said`, { install: back.said, listed: listed(), told: told3 });
 
-    /* 4: Reload Window on the notice of the last version told. */
+    /* 4: Reload Window on the second notice. */
     await call('await vscode.commands.executeCommand("notifications.showList"); return true;');
     await sleep(800);
     const before = Date.now();

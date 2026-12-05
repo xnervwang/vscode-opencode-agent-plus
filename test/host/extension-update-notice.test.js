@@ -4,10 +4,8 @@
 
 'use strict';
 /*
- * The extension watching the list of installed extensions for a later version of itself (src/host/update-notice.js),
- * in a stand-in editor: nothing in Restricted Mode, the list read once the workspace is trusted, and each later
- * version written into it afterwards said once, with a Reload Window button. The editor replaces the file as it
- * installs, so it is replaced here too.
+ * The whole extension, in a stand-in editor, watching the list of installed extensions for a later version of itself
+ * (src/host/update-notice.js).
  *
  * The extension is installed in this repository, which the work plan copies its plugin from, so the window runs a
  * profile other than the default one: that profile keeps its own extensions.json beside its global storage.
@@ -66,7 +64,7 @@ const context = {
   extension: { packageJSON: { version: HERE } },
 };
 
-test('in Restricted Mode the list is not watched; once trusted, a later version installed while this one runs is said once with Reload Window, and each one after it', async (t) => {
+test('in Restricted Mode the list is not watched; once trusted, each later version installed while this one runs is said once, with Reload Window', async (t) => {
   put(HERE);
   extension.activate(context);
   put(bump(1));
@@ -96,5 +94,5 @@ test('in Restricted Mode the list is not watched; once trusted, a later version 
     'nothing is said before the workspace is trusted; trusting it reads the list, says which later version is installed, and its button reloads the window');
   if (refused()) { t.skip(`this machine refused to watch another file (${refused()[1]})`); return; }
   assert.deepStrictEqual([later, same, disposed], [[said(bump(1)), said(bump(2))], 2, 2],
-    'the list stays watched: a later version written after start is said once, the running version written again says nothing, and nothing is said once the window closes');
+    'the list stays watched: a later version written after start is said once, and nothing is said for the running version written again or after the window closes');
 });

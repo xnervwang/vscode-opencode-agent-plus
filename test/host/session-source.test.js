@@ -249,7 +249,7 @@ test('what runs elsewhere is read every 30 seconds (a minute on macOS and Window
   assert.equal(scans(), 3, 'once');
 });
 
-test('rows another window read later are announced at the next poll, with the stamp unchanged and while a change made elsewhere waits', async () => {
+test('rows another window read later are announced at the next poll, even at the same stamp or while a change made elsewhere is held back', async () => {
   const clock = { at: Date.UTC(2026, 10, 26, 8, 30) };
   const db = { stamp: 's1', holding: 0 };
   const { source, timers } = setup({ records: [rec('ses_a')], clock, db });
@@ -264,7 +264,7 @@ test('rows another window read later are announced at the next poll, with the st
   await poll();
   assert.equal(told, 1, 'another window read the database after this one, and found it different');
   await poll();
-  assert.equal(told, 1, 'once for each such reading');
+  assert.equal(told, 1, 'not again for the same reading');
   db.theirs = '';
   db.stamp = 's2';
   db.holding = 20000;

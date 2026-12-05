@@ -266,7 +266,7 @@ test('a window takes the rows another window read at the same stamp, with no pri
   assert.equal(w.lists(), 2);
 });
 
-test('rows read at another stamp are not taken: a window whose stamp differs reads the database itself', async (t) => {
+test('rows read at another stamp are not taken, and the window reads the database itself', async (t) => {
   const w = sharedWindows(t);
   const a = w.make();
   const b = w.make();
@@ -330,7 +330,7 @@ test('a write by someone else while two windows read reaches both: the rows read
   ra.answer();
   assert.deepEqual(await pa, ['two'], "the write lands before a's private server answers");
   const s = await a.stamp();
-  assert.equal(await b.stamp(), s, 'the stamp maps the write away with the private read');
+  assert.equal(await b.stamp(), s, 'the write landed during a private read, so the stamp does not show it');
   assert.equal(b.readStamp(), s);
   assert.notEqual(await b.othersReading(), '');
   assert.deepEqual(await w.titles(b), ['two'], "b takes a's rows");

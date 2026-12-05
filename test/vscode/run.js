@@ -46,8 +46,8 @@
  * supervise_list and supervise_relay, the test plays the Claude Code Plus window that takes the request and has Agent
  * Plus confirm it with this extension, and the other conversation shows it as a message its supervisor sent for the
  * user (lib/supervisors.js). Last, later versions of this extension are installed while the window runs this one, from
- * the window and from the command line; the window says each once, with a Reload Window button (lib/update-notice.js).
- * With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @
+ * the window and from the command line; the window shows one notice for each, with a Reload Window button
+ * (lib/update-notice.js). With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @
  * lists, question forms and compaction line show only what it offers, and its tab offers Fork but not Rename. The
  * plugin writes what it does to <out>/plugin.jsonl (OPENCODE_AGENT_PLUS_PLAN_LOG).
  * After its own steps, the fake run also goes through the OpenCode 2 steps: with OPENCODE_AGENT_PLUS_FAKE_DEMO=1 the fake
@@ -927,7 +927,8 @@ async function main() {
           return f && await f.evaluate(() => !document.querySelector('#log [data-id^="zz"]')) ? f : null;
         }, 30000);
         check(!!chat, 'reloaded, the chat page shows the conversation again, without the items posted to it');
-        /* The click on the rail's bottom button left the pointer there, and the reloaded page draws that button hovered. */
+        /* The pointer is still on the rail's bottom button from an earlier click; the reloaded page would show that
+           button's hover highlight. */
         if (chat) await chat.hover('#input').catch(() => {});
       }
     }
@@ -1543,7 +1544,7 @@ async function main() {
               check(gapAfterSplit !== null, 'a log at its end stays there when an editor opened beside the chat narrows it', { gapBeforeSplit, now: await logGap() });
             }
             await shot('11c-selection', { features: ['selection button'],
-              expect: 'The editor is split: colours.txt on the right with line 2 selected; in the chat, in the row of buttons under the message box, a pill for colours.txt:2 with a selection icon (when the row has no room, the pill and the mode pill are cut short with an ellipsis, such as "colours.t…" and "Ask…"), and inside the box a chip "Selection colours.txt:2" with a × button.',
+              expect: 'The editor is split: colours.txt on the right with line 2 selected. In the chat, the row of buttons under the message box has a pill for colours.txt:2 with a selection icon (when the row has no room, the pill and the mode pill are cut short with an ellipsis, such as "colours.t…" and "Ask…"), and the box holds a chip "Selection colours.txt:2" with a × button.',
               part: '#workbench\\.parts\\.editor' });
             /* The row of buttons, with the selection pill in it, can wrap at these widths. The side bar is closed meanwhile,
                so that the chat beside the editor is wide enough for the widest box. */
@@ -2003,7 +2004,7 @@ async function main() {
             check(!!marked, 'the outline marks where the conversation was compacted', marked || await outlineOf(chat));
             if ((await outlineOf(chat)).shown) await chat.click('#navBtn').catch(() => {});
             await until(async () => !(await outlineOf(chat)).shown, 5000);
-            // The clicks left the pointer over the outline button and the focus on it; the picture shows neither.
+            // The clicks left hover and focus on the outline button; move both to the message box before the picture.
             await chat.hover('#input').catch(() => {});
             await chat.focus('#input').catch(() => {});
             await chat.evaluate(() => {

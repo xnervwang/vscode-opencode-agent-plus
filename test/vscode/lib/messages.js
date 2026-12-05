@@ -222,7 +222,7 @@ async function run(t) {
     'the box holds the message with its first line, and nothing was sent', box && { input: box.input, rows: box.rows.length, status: box.status });
   const waits = await until(async () => { const x = await listed(Y); return x && x.activity === 'waiting' && x.waitingFor && x.waitingFor.kind === 'heldMessage' ? x : null; }, 10000);
   check(!!waits && waits.state === 'prompt', 'Agent Plus lists Fix CI as waiting for the user while the message is held in its box', waits || await listed(Y));
-  // The picture shows the held wait in Agent Plus's session list too, whichever steps ran before.
+  // Open Agent Plus's session list whatever steps ran before, so the picture shows Fix CI waiting there too.
   await call('await vscode.commands.executeCommand("workbench.view.extension.agentPlusSessions"); return true;').catch(() => {});
   const heldDot = await until(async () => {
     for (const f of page.frames()) {

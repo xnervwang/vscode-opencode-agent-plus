@@ -23,7 +23,7 @@ const ID = 'xnervwang.opencode-agent-plus';
 const entry = (version, id = ID) => ({ identifier: { id }, version, relativeLocation: `${id}-${version}` });
 const pause = (ms) => new Promise((res) => setTimeout(res, ms));
 
-test('versions compare number by number, a missing last number counts as 0, and a version of another form is never behind or ahead', () => {
+test('older() compares versions number by number, and is false for a version of any other form', () => {
   assert.deepStrictEqual([un.older('1.11.2', '1.12.0'), un.older('1.9.0', '1.10.0'), un.older('1.12.0', '1.12.0'), un.older('1.12.1', '1.12.0'),
     un.older('1.12', '1.12.0'), un.older('1.12.0', '1.12'), un.older('1.12.0', '1.12.0-beta'), un.older('', '1.0.0')],
   [true, true, false, false, false, false, false, false]);
@@ -36,10 +36,10 @@ test('a window running 1.12.0 is told of a later version once, and of nothing el
     ['the same version installed again', [entry('1.12.0')], ''],
     ['an earlier version installed in its place', [entry('1.11.2')], ''],
     ['uninstalled, its entry gone', [entry('1.17.3', 'xnervwang.agent-plus')], ''],
-    ['a later version told already', [entry('1.12.5')], ''],
+    ['a later version the window was told of already', [entry('1.12.5')], ''],
     ['two entries of it, and another extension of a higher version', [entry('1.12.1'), entry('1.13.0'), entry('9.0.0', 'other.thing')], '1.13.0'],
     ['its id in other letter cases', [{ identifier: { id: 'XnervWang.OpenCode-Agent-Plus' }, version: '1.12.2' }], '1.12.2'],
-    ['a list that is not one', { version: '9.0.0' }, ''],
+    ['an object where the list should be', { version: '9.0.0' }, ''],
   ];
   for (const [what, list, want] of cases) assert.strictEqual(un.toTell(list, ID, '1.12.0', toldBefore), want, what);
 });
@@ -57,7 +57,7 @@ test('the default profile reads the extensions.json beside the installs; another
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-/* The watch and its reads, with the file system and the clock stood in for. */
+/* A fake file system and clock for the watch and its reads. */
 const stand = () => {
   const s = { armed: [], closed: 0, reads: 0, offered: [], logs: [], timers: [], text: '[]', refuse: '' };
   s.watch = (file, opts, fn) => {
@@ -68,7 +68,6 @@ const stand = () => {
   };
   s.later = (fn) => { s.timers.push(fn); return fn; };
   s.cancel = (t) => { s.timers = s.timers.filter((x) => x !== t); };
-  /* A file the watch finds missing is missing for a read too. */
   s.read = () => {
     s.reads++;
     if (s.refuse === 'ENOENT') { const e = new Error('ENOENT: no such file'); e.code = 'ENOENT'; throw e; }
