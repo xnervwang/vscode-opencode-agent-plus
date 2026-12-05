@@ -115,6 +115,9 @@ function createSessionManager(deps) {
       detached: e.detached,
     };
     if (e.state === 'waiting') out.waitingFor = e.waitingKind === 'question' ? { kind: 'question' } : { kind: 'permission', tool: e.waitingTool || '' };
+    /* A message from another conversation the page holds in its message box for the user to send (setHeld). Between
+       turns it is what the conversation waits for. */
+    else if (e.state === 'stopped' && e.held) { out.activity = 'waiting'; out.waitingFor = { kind: 'heldMessage' }; }
     if (e.lastTurnByUser === false) out.lastTurnByUser = false;
     return out;
   }
@@ -276,6 +279,12 @@ function createSessionManager(deps) {
     },
     panelOf(id) { const e = entries.get(id); return e && e.panels.size ? [...e.panels][e.panels.size - 1] : null; },
     seen(id) { const e = entries.get(id); if (e && e.unseen) { e.unseen = false; fire(id); } },
+    setHeld(id, on) {
+      const e = entries.get(id);
+      if (!e || !!e.held === !!on) return;
+      e.held = !!on;
+      fire(id);
+    },
     setDetached(id, count) {
       const e = entries.get(id);
       const n = Math.max(0, Math.floor(Number(count) || 0));

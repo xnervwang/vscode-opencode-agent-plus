@@ -93,7 +93,8 @@ function toConversation(s, steward = false) {
   if (steward) out.steward = true;
   if (out.activity === 'waiting') {
     const tool = s.waitingFor && typeof s.waitingFor.tool === 'string' ? s.waitingFor.tool.slice(0, 80) : '';
-    out.waitingFor = s.waitingFor && s.waitingFor.kind === 'question' ? { kind: 'question' } : tool ? { kind: 'permission', tool } : { kind: 'permission' };
+    const kind = s.waitingFor && s.waitingFor.kind;
+    out.waitingFor = kind === 'question' || kind === 'heldMessage' ? { kind } : tool ? { kind: 'permission', tool } : { kind: 'permission' };
   }
   return out;
 }
@@ -101,6 +102,8 @@ function toConversation(s, steward = false) {
 function waitReason(s) {
   if (!s || s.activity !== 'waiting') return '';
   const w = s.waitingFor || {};
+  /* Only a wait for approval or an answer turns a message away; a held message in the box does not. */
+  if (w.kind === 'heldMessage') return '';
   if (w.kind === 'question') return 'a question in its window is waiting for an answer';
   const tool = typeof w.tool === 'string' ? w.tool.slice(0, 80) : '';
   return tool ? `${tool} is waiting for approval in its window` : 'a tool is waiting for approval in its window';

@@ -22,7 +22,7 @@ The `todowrite` row starts open with one item per line: a filled blue circle mar
 
 ### Permission Prompts
 
-By default, OpenCode asks you before it edits files, runs commands, fetches web pages, or reads or writes files outside the project. OpenCode Agent Plus keeps a separate folder outside the project for each conversation. Under the default rules, OpenCode can write to [the conversation's own folder](#links-and-images-in-replies) without asking.
+By default, OpenCode asks you before it edits files, runs commands, fetches web pages, or reads or writes files outside the project. OpenCode Agent Plus keeps a separate folder outside the project for each conversation. Under the default rules, OpenCode can write to [the conversation's own folder](#links-and-images-in-replies) without asking. Turning off `opencodeAgentPlus.opencode.askPermissions`, or setting permission rules in `OPENCODE_CONFIG_CONTENT`, replaces these rules with OpenCode's own; see [When Tools Run Without Asking](#when-tools-run-without-asking).
 
 When OpenCode asks for permission, a framed box just above the input box starts with a question in bold, such as "Allow edit_file?". When OpenCode asks to run a shell command, the prompt shows the command as typed in a monospace font below the question. If the command has a description, it appears on a grey line below the command. For other requests, you see a short summary such as "Edit sum.js".
 
@@ -540,7 +540,7 @@ OpenCode follows the OpenCode Agent Plus rules in [Permission Prompts](#permissi
 
 `Edit automatically` does not count as running tools without asking. It lets OpenCode edit files inside the project folder your conversation works in. OpenCode still asks before running commands. See [Modes and Model Changes](#modes-and-model-changes).
 
-When tools run without asking, if your chat tab's message box is empty, the message waits there without raising the tab or taking focus. The sender learns it is waiting. You can send it to the model the same way you send your own message, or delete it.
+When tools run without asking, if your chat tab's message box is empty, the message waits there without raising the tab or taking focus. The sender learns it is waiting. You can send it to the model the same way you send your own message, or delete it. Until you send it, delete it or change its first line, Agent Plus 1.15.0 or later lists the conversation as waiting for you, and its notice says the conversation has a message from another conversation for you to review.
 
 If the box already holds any text, OpenCode Agent Plus leaves the message out and tells the sender why. This applies both to your drafts and to messages from other conversations still waiting in the box. The message must start at the top of the box for the chat to recognize its first line when you send it.
 

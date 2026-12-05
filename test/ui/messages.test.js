@@ -196,6 +196,21 @@ test("a message held for the user goes into the page's box without taking the fo
   } finally { chat.dispose(); }
 });
 
+test('the page says when its box holds a message from another conversation, and the hold ends with the tab', async () => {
+  const held = [];
+  const { panel, chat } = setup();
+  chat.onHeld = (on) => held.push(on);
+  try {
+    panel.fromPage({ type: 'ready' });
+    await settle(5);
+    panel.fromPage({ type: 'held', on: true });
+    panel.fromPage({ type: 'held', on: false });
+    panel.fromPage({ type: 'held', on: true });
+    assert.deepEqual(held, [true, false, true]);
+  } finally { chat.dispose(); }
+  assert.deepEqual(held, [true, false, true, false], 'closing the tab ends the hold');
+});
+
 test("a message delivered during a turn is queued with its sender, and the model gets its first line", async () => {
   const { panel, conversation, chat } = setup();
   try {

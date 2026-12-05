@@ -2877,10 +2877,21 @@
   /* The box grows with its text by itself (field-sizing in chat.css). Typing saves the draft into the page's state
      a moment after the last key; any other change to it, and hiding the page, save it at once. */
   let draftTimer = 0;
+  /* The first line of a message another conversation sent, while the box still starts with it (draftMessage). The host
+     hears 'held' each time that changes, and once when the page loads holding one. */
+  let heldLine = '';
+  let heldSaid = false;
+  function tellHeld() {
+    if (heldLine && !input.value.startsWith(heldLine)) heldLine = '';
+    if (!!heldLine === heldSaid) return;
+    heldSaid = !!heldLine;
+    api.postMessage({ type: 'held', on: heldSaid });
+  }
   function saveDraft() {
     clearTimeout(draftTimer);
     draftTimer = 0;
-    api.setState({ ...(api.getState() || {}), draft: input.value });
+    tellHeld();
+    api.setState({ ...(api.getState() || {}), draft: input.value, heldLine });
   }
   function saveDraftSoon() {
     clearTimeout(draftTimer);
@@ -3198,6 +3209,7 @@
         api.postMessage({ type: 'messageDrafted', id: m.id, ok: false, busy: true });
       } else {
         input.value = text;
+        heldLine = text.split('\n')[0];
         saveDraft();
         paintSend();
         api.postMessage({ type: 'messageDrafted', id: m.id, ok: !!text && input.value === text });
@@ -3287,7 +3299,9 @@
   const saved = api.getState();
   if (saved && typeof saved.draft === 'string') {
     input.value = saved.draft;
+    if (typeof saved.heldLine === 'string') heldLine = saved.heldLine;
   }
+  tellHeld();
   paintSend();
   input.focus();
   let tz = '';

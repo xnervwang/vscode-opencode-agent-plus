@@ -51,6 +51,8 @@
  *   recheck    optional false when the host calls lookForDetached itself while any of them runs; the panel then
  *              sets no timer of its own
  *   onDetached (count) => void: the number of detached commands and runs found the last time
+ *   onHeld     (on) => void: whether the message box holds a message another conversation sent, as draftMessage put
+ *              it there; it stops when the box no longer starts with that message's first line
  *   snapshot   () => the conversation's state in src/host/session-manager.js. Its background commands and subagents,
  *              with what `detached` found, make the agent map (src/host/agent-map.js), which the page gets as
  *              'agentMap' each time it changes
@@ -271,6 +273,7 @@ class ChatPanel {
     this.forkFrom = typeof opts.forkFrom === 'function' ? opts.forkFrom : null;
     this.detached = typeof opts.detached === 'function' ? opts.detached : null;
     this.onDetached = typeof opts.onDetached === 'function' ? opts.onDetached : null;
+    this.onHeld = typeof opts.onHeld === 'function' ? opts.onHeld : null;
     this.recheck = opts.recheck !== false;
     this.snapshot = typeof opts.snapshot === 'function' ? opts.snapshot : null;
     this.stopWork = typeof opts.stop === 'function' ? opts.stop : null;
@@ -948,6 +951,10 @@ ${hl}<script src="${media('kit.js')}"></script>
         if (done) done(msg.ok === true ? 'drafted' : msg.busy === true ? 'busy' : false);
         break;
       }
+      case 'held':
+        this.held = msg.on === true;
+        try { if (this.onHeld) this.onHeld(this.held); } catch (_) { /* nobody listening */ }
+        break;
       case 'scriptNotDelivered':
         this.rebuild.notDelivered(typeof msg.file === 'string' ? msg.file : '');
         break;
@@ -1176,6 +1183,7 @@ ${hl}<script src="${media('kit.js')}"></script>
     this.detachedTimer = null;
     this.waiting = [];
     for (const done of [...this.prefills.values()]) done(false);
+    if (this.held) { this.held = false; try { if (this.onHeld) this.onHeld(false); } catch (_) { /* nobody listening */ } }
     for (const off of this.subs) {
       try {
         off();

@@ -441,6 +441,7 @@ function start(context, log, gate, channel) {
       detached: detaching.supported() ? () => detachedOf(entry.id) : undefined,
       recheck: false,
       onDetached: (count) => { manager.setDetached(entry.id, count); scanner.noted(entry.id, count); },
+      onHeld: (on) => manager.setHeld(entry.id, on),
       snapshot: () => manager.snapshot(entry.id),
       stop: detaching.supported() ? (work) => stopWork(entry.id, work) : undefined,
       readRange: (file, from, to) => {
@@ -642,7 +643,9 @@ function start(context, log, gate, channel) {
   /* Connect a Model Provider. OpenCode is restarted only when no turn in this window is running, since a restart would
      end the turn. */
   /* Restarting OpenCode stops the background commands and subagents that run in it, but not a detached command. */
-  const idleHere = () => manager.list().every((s) => s.activity !== 'working' && s.activity !== 'waiting' && !(s.background && s.background.length));
+  /* A message held in a message box waits on nothing in OpenCode, so it does not hold a restart back. */
+  const asking = (s) => s.activity === 'waiting' && !(s.waitingFor && s.waitingFor.kind === 'heldMessage');
+  const idleHere = () => manager.list().every((s) => s.activity !== 'working' && !asking(s) && !(s.background && s.background.length));
   const whenIdle = () => new Promise((resolve) => {
     if (idleHere()) { resolve(); return; }
     const d = manager.onDidChange(() => { if (idleHere()) { d.dispose(); resolve(); } });

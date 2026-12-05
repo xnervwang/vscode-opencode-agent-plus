@@ -158,6 +158,18 @@ test('a delivery to a conversation waiting for an approval or a form is refused 
   assert.strictEqual(ap.waitReason({ activity: 'working' }), '');
 });
 
+test('a message held in the box is reported as a heldMessage wait and turns no delivery away', async () => {
+  const { manager, convs } = liveManager();
+  await manager.open(A);
+  const link = ap.createAgentPlusSource({ manager, planDir: () => '/p', reveal: async () => true, openHere: async () => true, trusted: () => true });
+  manager.setHeld(A, true);
+  const [row] = await link.source.listConversations();
+  assert.deepStrictEqual([row.activity, row.state, row.waitingFor], ['waiting', 'prompt', { kind: 'heldMessage' }]);
+  assert.strictEqual(ap.waitReason(manager.snapshot(A)), '');
+  assert.deepStrictEqual(await link.source.deliverAnswer(A, 'go on', { deliveryId: 'd2' }), { outcome: 'submitted' });
+  assert.deepStrictEqual(convs.get(A).sent, ['go on']);
+});
+
 test("listAllConversations gives every window's conversations except subagents'; timeZone is the zone the page reported", async () => {
   const { manager } = liveManager();
   await manager.open(A);
