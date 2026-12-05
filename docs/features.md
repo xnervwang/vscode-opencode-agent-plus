@@ -270,6 +270,7 @@ A dot or ring on the OpenCode mark shows the conversation's state:
 - A green dot means a turn is running.
 - A green ring means the turn has ended, but work it started is still running. This can be a command moved to the background, a subagent or, on Linux, a detached command or an `opencode run`.
 - A red dot means a permission request or question is waiting for you, or the conversation's work plan has a question for you. See [Work Plan and Plan Bar](#work-plan-and-plan-bar).
+- You also see a red dot when no turn is running and a message from another conversation is waiting in your chat tab's message box. See [When Tools Run Without Asking](#when-tools-run-without-asking).
 - A red ring means there's a plan question and a turn is still running.
 
 A dimmed row with an outlined stripe at the start means the conversation is open in another VS Code window or a tab of OpenCode's terminal interface, or `opencode run` is running it. The status dot stays at full brightness. Hover over the row to see the VS Code window's name or the terminal, folder, and process ID.
@@ -348,7 +349,9 @@ In Restricted Mode, OpenCode Agent Plus does not start, so the list has no OpenC
 
 ## Chat Tabs and Windows
 
-Each chat tab shows the OpenCode mark as its icon. The icon has a green dot while the conversation is working, a red dot while it waits for your permission or an answer, and no dot when it is idle. Once the turn ends, the tab icon shows a green ring while work the conversation started is still running. This can be a command moved to the background, a subagent or, on Linux, a detached command or an `opencode run`. If a background tab has an unread reply, an envelope appears after its title and disappears when you view the tab.
+Each chat tab shows the OpenCode mark as its icon. The icon has a green dot while the conversation is working, a red dot while it waits for your permission or an answer, and no dot when it is idle. You also see a red dot when no turn is running and a message from another conversation is waiting in the tab's message box.
+
+Once the turn ends, the tab icon shows a green ring while work the conversation started is still running. This can be a command moved to the background, a subagent or, on Linux, a detached command or an `opencode run`. If a background tab has an unread reply, an envelope appears after its title and disappears when you view the tab.
 
 On OpenCode 2, you can choose `OpenCode Agent Plus: Rename Conversation` from the tab's context menu or the `...` menu in the editor title bar. For `OpenCode Agent Plus: Fork Conversation`, see [Forking](#forking).
 
@@ -540,7 +543,7 @@ OpenCode follows the OpenCode Agent Plus rules in [Permission Prompts](#permissi
 
 `Edit automatically` does not count as running tools without asking. It lets OpenCode edit files inside the project folder your conversation works in. OpenCode still asks before running commands. See [Modes and Model Changes](#modes-and-model-changes).
 
-When tools run without asking, if your chat tab's message box is empty, the message waits there without raising the tab or taking focus. The sender learns it is waiting. You can send it to the model the same way you send your own message, or delete it. Until you send it, delete it or change its first line, Agent Plus 1.15.0 or later lists the conversation as waiting for you, and its notice says the conversation has a message from another conversation for you to review.
+When tools run without asking, if your chat tab's message box is empty, the message waits there without raising the tab or taking focus. The sender learns it is waiting. You can send it to the model the same way you send your own message, or delete it. When no turn is running, Agent Plus lists the conversation as waiting for you until you send the message, delete it or change its first line. With Agent Plus 1.15.0 or later, the notice says the conversation has a message from another conversation for you to review.
 
 If the box already holds any text, OpenCode Agent Plus leaves the message out and tells the sender why. This applies both to your drafts and to messages from other conversations still waiting in the box. The message must start at the top of the box for the chat to recognize its first line when you send it.
 
