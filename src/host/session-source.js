@@ -154,7 +154,7 @@ function createSessionSource(deps) {
   let pages = null;
   let timers = [];
   let dbStamp = '';
-  /* The last reading by another window that a poll announced (session-index.js othersReading()). */
+  /* The othersReading() key (session-index.js) that a poll last announced. */
   let announced = '';
   /* The terminal interface's tabs as the last poll saw them (null before the first), when what runs elsewhere was last
      read, and whether the database has changed since then. */
@@ -197,8 +197,8 @@ function createSessionSource(deps) {
     if (s && dbStamp && s !== dbStamp) rescanDue = true;
     if ((tabsSeen !== null && tabs !== tabsSeen) || (rescanDue && now() - scannedAt >= RESCAN_MS)) rescanNow();
     tabsSeen = tabs;
-    /* Rows another window read, which the list takes without a private read: no reason to wait, even with the stamp
-       unchanged, when they were read after this window's and differ. Each such reading is announced once. */
+    /* Rows that another window read and the list would take (othersReading()) cost this window no private read, so
+       they are announced without the wait, even at an unchanged stamp, and each reading only once. */
     const theirs = s && dbStamp && typeof deps.index.othersReading === 'function' ? await deps.index.othersReading(s).catch(() => '') : '';
     const news = !!theirs && theirs !== announced;
     if (s && dbStamp && (s !== dbStamp || news)) {

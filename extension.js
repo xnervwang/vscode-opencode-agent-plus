@@ -179,8 +179,8 @@ function start(context, log, gate, channel) {
     if (told.length > 50) told.shift();
     return Promise.resolve(noticeTime.info(vscode, text, ...buttons)).catch(() => undefined);
   };
-  /* A later version of this extension installed while this window runs this one: the editor says nothing, and the
-     window goes on running this build until it is reloaded (src/host/update-notice.js). */
+  /* The editor says nothing when a later version of this extension is installed, and this window goes on running this
+     build until it is reloaded (src/host/update-notice.js). */
   if (context.globalStorageUri) {
     const running = String(require('./package.json').version);
     const reload = 'Reload Window';
