@@ -52,7 +52,7 @@
  *              sets no timer of its own
  *   onDetached (count) => void: the number of detached commands and runs found the last time
  *   onHeld     (on) => void: whether the message box holds a message another conversation sent, as draftMessage put
- *              it there; it stops when the box no longer starts with that message's first line
+ *              it there; it stops when the box no longer starts with that message's first line or the tab closes
  *   snapshot   () => the conversation's state in src/host/session-manager.js. Its background commands and subagents,
  *              with what `detached` found, make the agent map (src/host/agent-map.js), which the page gets as
  *              'agentMap' each time it changes

@@ -26,7 +26,7 @@
  *               { itemId }, forkFrom { itemId }, info, setSound { on }, image { id, src }, background, stopWork { key },
  *               openConversation { sourceId, sessionId }, setPermissionMode { mode }, checkPaths { paths },
  *               openFile { path, line, col }, setFocusView { on }, prefilled { id, ok }, messageDrafted { id, ok, busy },
- *               openSupervisor { sourceId, sessionId, title }.
+ *               openSupervisor { sourceId, sessionId, title }, held { on }.
  *
  * With each message the page sends the editor's selection, or else the file open in the editor (the composer settings
  * say which), shown lit on the pill under the box; the pill's × leaves it out of this message, and a click on a selection
