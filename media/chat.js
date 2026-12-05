@@ -517,6 +517,11 @@
   const userEntries = [];
   /* True while a 'reset' draws the whole log. */
   let resetting = false;
+  /* The rows of a reset the log does not show yet, in its order and out of the page. Each frame spends SLICE_MS on
+     the waiting replies and then on moving these rows to the top of the log, from their end up, so that no frame
+     lays out or draws the whole of a long conversation. */
+  const staged = document.createElement('div');
+  const SLICE_MS = 25;
   function lastEntry(ok) {
     for (let i = ordered.length - 1; i >= 0; i--) if (ok(ordered[i])) return ordered[i];
     return null;
@@ -804,13 +809,42 @@
   }
   function scheduleRender(entry) {
     toRender.add(entry);
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      for (const e of toRender) drawEntry(e);
-      toRender.clear();
-      if (stick) scrollEnd();
-    });
+    if (!frame) frame = requestAnimationFrame(drawFrame);
+  }
+  /* A frame's share of the drawing: the waiting replies the log shows, from its end up, then, with time left, staged
+     rows; a reply in a row still staged is drawn as the row is shown. One scroll to the end lays the frame out. */
+  function drawFrame() {
+    frame = 0;
+    const until = performance.now() + SLICE_MS;
+    const waiting = [...toRender];
+    let drew = false;
+    let i = waiting.length - 1;
+    for (; i >= 0 && performance.now() < until; i--) {
+      const e = waiting[i];
+      if (staged.contains(e.el)) continue;
+      drawEntry(e);
+      toRender.delete(e);
+      drew = true;
+    }
+    if (i < 0 && showStaged(until)) drew = true;
+    if (drew && stick) scrollEnd();
+    if (!frame && (staged.lastChild || toRender.size)) frame = requestAnimationFrame(drawFrame);
+  }
+  /* Moves rows from the end of `staged` to the top of the log, drawing their replies: at least one and then until
+     `until`, or with no `until` all of them. False when there were none. */
+  function showStaged(until) {
+    if (!staged.lastChild) return false;
+    const slice = document.createDocumentFragment();
+    do {
+      const row = staged.lastChild;
+      slice.prepend(row);
+      const e = nodes.get(row.dataset.id);
+      if (e && toRender.has(e)) { drawEntry(e); toRender.delete(e); }
+    } while (staged.lastChild && (until === undefined || performance.now() < until));
+    log.prepend(slice);
+    if (!frame && (staged.lastChild || toRender.size)) frame = requestAnimationFrame(drawFrame);
+    schedulePin();
+    return true;
   }
   /* A streaming reply is drawn at the pace P.pacer sets, so that a long one does not take every frame. */
   const pace = P.pacer({
@@ -1335,7 +1369,7 @@
       entry.row.dataset.id = `${item.id}-row`;
     }
     if (entry.el.parentElement !== entry.row) entry.row.appendChild(entry.el);
-    if (!entry.row.parentElement) log.appendChild(entry.row);
+    if (!entry.row.parentElement) (resetting ? staged : log).appendChild(entry.row);
   }
 
   /* A narrow log shows only the badge's compass and name, and a click on the badge opens the conversation. */
@@ -1685,7 +1719,7 @@
       ordered.push(entry);
       if (item.kind === 'user') userEntries.push(entry);
       else if (item.kind !== 'figures') turnLast.set(item.turn, entry);
-      if (item.kind !== 'figures') log.appendChild(entry.el);
+      if (item.kind !== 'figures') (resetting ? staged : log).appendChild(entry.el);
     }
     fill(entry, item);
   }
@@ -1930,6 +1964,7 @@
   }
   function jumpTo(entry) {
     if (!entry) return;
+    showStaged();
     scrollLogTo(entry.el, false);
     entry.el.classList.add('flash');
     setTimeout(() => entry.el.classList.remove('flash'), 1200);
@@ -1937,6 +1972,7 @@
   /* The user's message before (`dir` -1) or after (1) the one at the top of the log; before the first is the first,
      after the last is the end. */
   function stepTo(dir) {
+    showStaged();
     const top = log.getBoundingClientRect().top;
     const users = [...nodes.values()].filter((e) => e.item && e.item.kind === 'user' && !e.el.hidden);
     const off = (e) => e.el.getBoundingClientRect().top - top - 8;
@@ -1945,7 +1981,7 @@
     else scrollEnd();
   }
   navBtn.addEventListener('click', () => { outlineOpen = !outlineOpen; keep({ outline: outlineOpen }); renderSide(); if (outlineOpen) outlineFilter.focus(); });
-  $('railTop').addEventListener('click', () => { log.scrollTop = 0; });
+  $('railTop').addEventListener('click', () => { showStaged(); log.scrollTop = 0; });
   $('railBottom').addEventListener('click', () => { scrollEnd(); stick = true; });
   $('railPrev').addEventListener('click', () => stepTo(-1));
   $('railNext').addEventListener('click', () => stepTo(1));
@@ -3150,11 +3186,14 @@
       pace.clear();
       plainOpen.clear();
       log.replaceChildren();
+      staged.replaceChildren();
       scheduleSide();
       resetting = true;
       try { for (const item of m.items || []) upsert(item); } finally { resetting = false; }
       if (m.head) applyHead(m.head);
+      /* Shows the end of the log and scrolls to it once; the rows above follow a slice a frame. */
       stick = true;
+      showStaged(performance.now() + SLICE_MS);
       scrollEnd();
     } else if (m.type === 'update') {
       const wasAtBottom = stick;
