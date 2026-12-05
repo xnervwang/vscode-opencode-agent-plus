@@ -234,7 +234,6 @@ function timeOf(s, at, now) {
   return s.lastAt || 0;
 }
 
-/* The item list inBatch() is building; append() and replace() change it in place. */
 let building = null;
 
 /* Runs `fn` on `s` with its items copied once into `building`. The states in between are thrown away, so none is
@@ -994,7 +993,7 @@ function fromRecords(records, opts = {}) {
   return inBatch(initialState(), (s) => replay(s, records, setModel));
 }
 
-/* fromRecords' work: the records reduced onto `s` in order. */
+/* Does the work of fromRecords(): reduces `records` onto `s` in order. */
 function replay(s, records, setModel) {
   let lastAt = 0;
   let n = 0;

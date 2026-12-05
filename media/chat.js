@@ -92,8 +92,8 @@
     return !!open;
   }
 
-  /* markdown-it's HTML for `src`. With `plainOpen`, the code block that `src` ends inside of, still being written, is
-     drawn without its language and so left plain. */
+  /* markdown-it's HTML for `src`. With `plainOpen`, the code block still open at the end of `src` is drawn without
+     its language and so left plain. */
   function markdownHtml(md, src, plainOpen) {
     if (!plainOpen || !openFence(src)) return md.render(src);
     const env = {};
@@ -104,7 +104,7 @@
 
   /* Paces the drawing of a reply that is still streaming. A key is drawn again no sooner than max(16 ms, four times
      what its last drawing took), with the text it has by then, so the last change is always drawn; flush() draws
-     what waits at once. `now()` is a clock in milliseconds and the timers are the page's. */
+     what waits at once. */
   function pacer({ draw, now, setTimeout: later, clearTimeout: cancel }) {
     const waiting = new Map();
     const last = new WeakMap();
@@ -188,8 +188,9 @@
   }
 
   /* Whether drawing `item` over `prev` (null for a new row) can change the rail, the list of your messages, the count
-     of what subagents did or what Focus view hides: a new row, a kind those show or Focus view keeps, or a change to
-     its subagent share (`wasShare` to `share`) or to whether it is hidden. A reply that grows changes none of them. */
+     of what subagents did or what Focus view hides: a new row, a row of a kind one of them shows or Focus view keeps,
+     or a change to its subagent share (`wasShare` to `share`) or to whether it is hidden. A reply that grows changes
+     none of them. */
   const SIDE_KINDS = new Set(['user', 'compaction', 'permission', 'question']);
   function sideChanged(prev, item, wasShare, share) {
     if (!prev || !item || SIDE_KINDS.has(item.kind)) return true;
@@ -284,11 +285,11 @@
       open: 'Open the supervisor ↗', tip: `An instruction from ${name ? `supervisor ${name}` : 'a supervisor'} to this conversation. Click to open the supervisor's conversation.` };
   }
 
-  /* What changed from the conversation list `before` to `after` that links in replies depend on. `keys` holds the
-     `<sourceId>:<sessionId>` of each conversation added, removed, or changed in its title, agent, folder or last
-     activity; `words` holds, in lower case, what may now make or unmake a link in a reply's text: the first 8
-     characters of their ids and their titles before and after, as `titleOf` gives
-     them. A title shorter than 2 characters is never linked. */
+  /* The changes between the conversation lists `before` and `after` that matter to the links in replies. `keys`
+     holds the `<sourceId>:<sessionId>` of each conversation added, removed, or changed in its title, agent, folder or
+     last activity; `words` holds, in lower case, what may now make or unmake a link in a reply's text: the first 8
+     characters of their ids and their titles before and after, as `titleOf` gives them. A title shorter than 2
+     characters is never linked. */
   function conversationChanges(before, after, titleOf) {
     const byKey = (list) => {
       const m = new Map();
@@ -313,8 +314,8 @@
     for (const [k, c] of was) if (!now.has(k)) { keys.add(k); note(c); }
     return { keys, words: [...words] };
   }
-  /* Whether `change` (conversationChanges) touches a reply: `text` is its text and `linked` the keys of the
-     conversations its links point at. */
+  /* Whether `change` (conversationChanges) touches a reply: `linked` holds the keys of the conversations its links
+     point at. */
   function touchedBy(text, linked, change) {
     if (linked) for (const k of linked) if (change.keys.has(k)) return true;
     if (!change.words.length) return false;
@@ -516,7 +517,7 @@
   const ordered = [];
   /* For each turn, the latest row that is neither the user's message nor the figures; the figures are drawn on it. */
   const turnLast = new Map();
-  /* The user's messages in log order; pinIndex() searches them for the message to pin. */
+  /* The user's messages, in log order. */
   const userEntries = [];
   /* True while a 'reset' draws the whole log. */
   let resetting = false;
@@ -736,7 +737,7 @@
     }
   }
   /* A path that turns out to be a file is linked where the reply is already drawn; a reply is drawn again only to
-     take away the link of a file that is gone. */
+     remove the link to a file that is gone. */
   function filesAnswered(results) {
     const linked = new Set(), unlinked = new Set();
     for (const r of Array.isArray(results) ? results : []) {
@@ -820,8 +821,7 @@
     setTimeout: (fn, ms) => setTimeout(fn, ms),
     clearTimeout: (t) => clearTimeout(t),
   });
-  /* At the end of a turn, pace.flush() draws what still waits and the entries in plainOpen are drawn again with
-     their code coloured. */
+  /* At the end of a turn, the entries in plainOpen are drawn again with their code coloured. */
   function turnEnded() {
     pace.flush();
     for (const e of plainOpen) scheduleRender(e);
@@ -1050,7 +1050,7 @@
     } catch (_) { /* clipped or not JSON */ }
     return raw;
   }
-  /* inputShown of a tool row's input, worked out again only when the input changes. */
+  /* inputShown(raw) for a tool row, cached on the entry until the raw input changes. */
   function shownInput(entry, raw) {
     if (entry.inputText === undefined || entry.inputRaw !== raw) { entry.inputRaw = raw; entry.inputText = inputShown(raw); }
     return entry.inputText;
@@ -1136,7 +1136,7 @@
     const m = measureFold(entry);
     if (m) applyFold(entry, m);
   }
-  /* Measures every message before folding any, so that the page is laid out once rather than once for each. */
+  /* Measures every message before folding any: measuring between folds would lay the page out once per message. */
   function paintFolds(entries) {
     const sizes = entries.map(measureFold);
     entries.forEach((e, i) => { if (sizes[i]) applyFold(e, sizes[i]); });
@@ -1624,8 +1624,7 @@
     if (entry.rewindBtn) entry.rewindBtn.hidden = !(caps.rewind && idle);
     if (entry.forkBtn) entry.forkBtn.hidden = !(caps.forkFrom && idle);
   }
-  /* The idle state and caps the user messages' buttons were last set for; they are set again only when one of
-     these changes. */
+  /* The idle state and caps the user messages' buttons were last set for. */
   let rewindKey = '';
   function showRewinds() {
     const key = `${!!head && head.status === 'idle'} ${caps.rewind} ${caps.forkFrom}`;
@@ -1695,8 +1694,6 @@
 
   /* ---------- links to other conversations ---------- */
 
-  /* While drawEntry draws one entry, the conversations its links point at; a change to the list then redraws only
-     the replies that link to what changed. */
   let linksSeen = null;
   function convLink(r, text) {
     if (linksSeen) linksSeen.add(`${r.sourceId}:${r.sessionId}`);
@@ -1774,7 +1771,7 @@
     navBtn.setAttribute('aria-pressed', outlineOpen ? 'true' : 'false');
     navBtn.title = outlineOpen ? 'Hide the list of your messages' : 'Show a list of your messages';
     outlineEl.hidden = !(outlineOpen && rows.length);
-    /* A closed list is built when it opens. */
+    /* The list is filled only while it is open. */
     if (outlineOpen) fillOutline(rows);
     const subs = entries.filter((e) => e.share).length;
     subBtn.hidden = !subs;

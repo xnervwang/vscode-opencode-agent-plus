@@ -77,7 +77,7 @@ test('the page loads highlight.js before its own script, and colours its classes
   assert.match(notices, /highlight\.js 11\.12\.0[\s\S]*BSD 3-Clause/);
 });
 
-test('the caches of coloured code and of images forget their oldest entries past a count or a number of characters, never the newest', () => {
+test('the caches of coloured code and of images drop their oldest entries when they hold too many entries or too many characters, but never the newest one', () => {
   const c = P.boundedCache(3, 20, (v) => v.length);
   c.set('a', '12345').set('b', '12345');
   assert.deepEqual([c.size, c.chars], [2, 12]);
@@ -128,7 +128,7 @@ test('a path that turns out to be a file is linked in the reply as drawn; the re
   assert.match(PAGE, /else if \(gone\) scheduleRender\(e\);\n[^\n]*\n\s*else if \(e\.rendered === e\.text\) \{ filesSeen = e\.paths; linkFiles\(e\.body\); filesSeen = null; \}/);
 });
 
-test('the message box grows with its text by its style alone, and a key only queues the draft to be kept, at once when the page is hidden', () => {
+test('the message box grows with its text by its style alone; a key saves the draft a moment later, and hiding the page saves it at once', () => {
   assert.match(CSS, /#input \{[^}]*field-sizing: content;\s*min-height: 40px;\s*max-height: 200px;/);
   assert.doesNotMatch(PAGE, /autosize|input\.style\.height/, 'no measuring of the box on every key');
   assert.match(PAGE, /input\.addEventListener\('input', \(\) => \{\n\s*saveDraftSoon\(\);/);
@@ -372,7 +372,7 @@ test('the pinned prompt reads only the boxes it needs: a binary search finds the
   assert.deepEqual(ends, [599]);
   assert.equal(P.pinIndex(lazy(new Set([598, 599])), 40), 597, 'messages not shown are stepped over');
   assert.equal(P.pinIndex(lazy(new Set(boxes.map((_, i) => i))), 40), -1);
-  /* A reference that reads the shown boxes one by one from the top; pinIndex must give the same answer. */
+  /* A reference that reads the shown boxes one by one from the top. */
   const oneByOne = (rects, room) => {
     let at = -1;
     for (let i = 0; i < rects.length && rects[i].bottom < 1; i++) at = i;

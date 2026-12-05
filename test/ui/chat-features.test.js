@@ -490,7 +490,7 @@ test('a conversation waiting on a question says so to the session list and Agent
   });
 });
 
-test('while a reply streams, the code block it is still writing stays plain; closed, or once the turn ends, it is coloured', () => {
+test('while a reply streams, the code block it is still writing stays plain until the block is closed or the turn ends', () => {
   const P = require('../../media/chat.js');
   const fs = require('fs');
   assert.equal(P.openFence('text\n```js\nlet a'), true);
@@ -573,7 +573,7 @@ test('a streaming reply is redrawn with its latest text, less often the longer a
   pace.schedule(quick);
   pace.clear();
   until(5000);
-  assert.equal(drawn.length, 5, 'a page drawn again from scratch forgets what waited');
+  assert.equal(drawn.length, 5, 'clear(), which a reset of the page calls, drops the drawing that was waiting');
 });
 
 test("a subagent's steps that an event does not touch stay the same objects, and the page keeps their rows", () => {

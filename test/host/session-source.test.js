@@ -148,7 +148,7 @@ test('rows ask who holds a conversation\'s lock only for the ones that have a lo
   assert.equal(by.ses_two.processes, 2, 'open here and held by another window');
   locked.current = null;
   await source.listSessions({ folders: ['/w/p'] });
-  assert.equal(calls.filter((c) => c[0] === 'holder').length, 5, 'a folder that cannot be listed: every row asks');
+  assert.equal(calls.filter((c) => c[0] === 'holder').length, 5, 'when the lock folder cannot be listed, holder() is called for every row');
 });
 
 test('rows: one open here has the title this window knows, and the records read are handed to the extension', async () => {
@@ -601,7 +601,7 @@ function privateSource(t, ctl, extra = {}) {
 
 const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 2)); };
 
-test('news of a conversation the last reading has waits for the database like a change made elsewhere; news of a session it lacks, and a rename from the list, are read at once', async (t) => {
+test('news of a conversation found in the last reading waits for the database like a change made elsewhere; news of a session not found there, and a rename from the list, are read at once', async (t) => {
   const ctl = privateIndex(t);
   const { source } = privateSource(t, ctl);
   let shown = '';
@@ -621,7 +621,7 @@ test('news of a conversation the last reading has waits for the database like a 
   assert.equal(shown, 'T0');
   source.touched('ses_new');
   await settle();
-  assert.equal(ctl.lists, before + 1, 'news of a session the last reading lacks is read at once');
+  assert.equal(ctl.lists, before + 1, 'news of a session not in the last reading is read at once');
   assert.equal(shown, 'T1');
   ctl.version = 2;
   ctl.write('renamed');
@@ -631,7 +631,7 @@ test('news of a conversation the last reading has waits for the database like a 
   assert.equal(shown, 'T2');
 });
 
-test('opening or describing a conversation the last reading has starts no private server; one it lacks is read at once', async (t) => {
+test('opening or describing a conversation found in the last reading starts no private server; one not found there is read at once', async (t) => {
   const ctl = privateIndex(t);
   const { source, calls } = privateSource(t, ctl);
   await source.listSessions({ folders: ['/w/p'] });
@@ -639,10 +639,10 @@ test('opening or describing a conversation the last reading has starts no privat
   ctl.write('a turn ran elsewhere');
   assert.equal((await source.runSessionAction('open', ['ses_a'], {})).results[0].outcome, 'done');
   assert.match((await source.describeDeletion(['ses_a']))[0].what, /^The conversation, from/);
-  assert.equal(ctl.lists, 1, 'the rows read last serve');
+  assert.equal(ctl.lists, 1, 'the rows read last are used, with no new listing');
   assert.deepEqual(calls, [['open', 'ses_a']]);
   assert.equal((await source.runSessionAction('open', ['ses_gone'], {})).results[0].outcome, 'done');
-  assert.equal(ctl.lists, 2, 'a session they lack is looked for at once');
+  assert.equal(ctl.lists, 2, 'a session not among them is looked for at once');
   await source.describeDeletion(['ses_other']);
   assert.equal(ctl.lists, 2, 'and the database has not changed since');
 });

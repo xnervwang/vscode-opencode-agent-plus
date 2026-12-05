@@ -273,7 +273,7 @@ async function run(t) {
   const longAsk = await request('claude-code', CC, 'The release notes have a plan.\nDemo: page-long');
   const longTurn = await until(async () => { const x = await look(yf); return x.rows.length >= 7 && x.status === 'idle'
     && (await yf.evaluate(() => document.getElementById('log').textContent.includes('Step 40 of the plan'))) ? x : null; }, 30000);
-  check(!!longAsk && longAsk.outcome === 'submitted' && !!longTurn, "Release work's next message is delivered and answered with the long demo turn", { longAsk, rows: longTurn && longTurn.rows.length });
+  check(!!longAsk && longAsk.outcome === 'submitted' && !!longTurn, "Release work's next message is submitted, and the long demo turn answers it", { longAsk, rows: longTurn && longTurn.rows.length });
   const past = await yf.evaluate(() => {
     const log = document.getElementById('log');
     const box = [...log.querySelectorAll('.msg.user.peer .user-box')][6];

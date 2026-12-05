@@ -22,9 +22,9 @@ const { roleOf, RUN_CREATES_WITHIN_MS } = require('../opencode/elsewhere');
 
 const MAX_LISTED = 20;
 const CMDLINE_CHARS = 300;
-/* While a conversation has detached commands or runs, they are looked for again this often. */
+/* How often a conversation's detached commands and runs are looked for again, while it has any. */
 const RECHECK_MS = 30000;
-/* How long one reading serves the conversations that ask after it. */
+/* How long a reading is reused for the conversations that ask after it. */
 const KEEP_MS = 2000;
 /* OpenCode can date a session a little before the `opencode run` process that made it: the two times come from
    different clocks. */
@@ -166,8 +166,9 @@ function runSession(run, records, conversationId = '') {
 /*
  * One scanSessions() reading for every open conversation: of(sessionId, opts) reads /proc again only when the last
  * reading is older than `keepMs` or had another `rootPid`, so the conversations that ask together (tabs restored at once,
- * the timer below) share it; drop() makes the next ask read again. noted(id, count) keeps the conversations with detached
- * commands or runs, and while any of them is open (isOpen), one timer calls look() with their ids every `every` ms.
+ * the timer below) share it; after drop(), the next of() reads again. noted(id, count) keeps the conversations with
+ * detached commands or runs, and while any of them is open (isOpen), one timer calls look() with their ids every
+ * `every` ms.
  */
 function createScanner({ scan = scanSessions, now = Date.now, keepMs = KEEP_MS, every = RECHECK_MS, isOpen = () => true, look = () => {}, timers = {} } = {}) {
   const start = timers.setInterval || setInterval;

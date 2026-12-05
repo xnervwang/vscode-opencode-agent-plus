@@ -40,7 +40,6 @@ const MAX_TEXT = 20000;
 const MAX_LISTED = 200;
 const MAX_TITLE = 200;
 const POLL_MS = 5000;
-/* The folder is scanned this long after an event; events in the meantime start no other scan. */
 const EVENT_WAIT_MS = 100;
 /* A request older than this may be answered after its tool has stopped waiting (45 seconds, and deliver() can take about
    40). */

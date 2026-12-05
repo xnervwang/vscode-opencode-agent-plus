@@ -311,8 +311,7 @@ function createSessionIndex(deps) {
       if (own) { await own.view(id, idle); return; }
       const svc = await service();
       await ask(svc, `/api/session/${encodeURIComponent(id)}/view`, () => fromPrivate([['sessionID', id]], { operation: 'session.view', data: { idle } }), { method: 'POST', body: { idle } });
-      /* Only this row changed, so the cached rows are kept with it updated; the write still counts as a change for
-         the next read. */
+      /* The write still counts as a change for the next read. */
       if (cache) cache.rows = cache.rows.map((r) => (r.id === id ? { ...r, viewedAt: Math.max(r.viewedAt, num(idle)) } : r));
     },
     /* OpenCode's cost and token totals for all sessions from `from` to `to` (epoch milliseconds). */

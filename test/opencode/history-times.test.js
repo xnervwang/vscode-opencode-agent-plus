@@ -83,7 +83,7 @@ test('2.x: opening a conversation dates its replay from the export, not from the
   assert.equal(s.lastReplyAt, Math.max(...ends.map((e) => e.at)));
 });
 
-test('2.x: conversations opened together run two exports at a time, and one that waited its turn still dates its replay', async (t) => {
+test('2.x: conversations opened together run two exports at a time, and one that had to wait for a free place still gets the times of its replay', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-times-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const starter = fakeStarter('v2-bgshell.jsonl');

@@ -118,7 +118,7 @@ test('a batch of events builds its list in place, ends in the same state as the 
   assert.deepEqual(batch, one);
   assert.equal(start.items, items);
   assert.deepEqual(start.items, copy, 'the state it started from keeps its own list');
-  assert.equal(batch.items[0], start.items[0], 'and the items it did not touch');
+  assert.equal(batch.items[0], start.items[0], 'items the batch did not touch stay the same objects');
   const next = vm.reduce(batch, { type: 'text', delta: '!' }, T0);
   assert.notEqual(next.items, batch.items, 'after the batch, each event copies the list again');
   assert.deepEqual(vm.changedItems(batch, next).map((i) => i.kind), ['text']);

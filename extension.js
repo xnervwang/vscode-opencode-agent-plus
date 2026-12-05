@@ -1043,8 +1043,6 @@ function start(context, log, gate, channel) {
   /* The conversation's detached commands and `opencode run`s; a run gets its session's id and title once that session
      is found. */
   const runSessions = new Map();
-  /* Chat tabs that ask within a moment of each other share one reading of /proc, and one timer has the tabs whose
-     conversations have detached commands or runs look again. */
   const scanner = detaching.createScanner({
     isOpen: (id) => [...chats].some((c) => !c.disposed && c.conversation && c.conversation.id === id),
     look: (ids) => { for (const c of chats) if (!c.disposed && c.conversation && ids.includes(c.conversation.id)) c.lookForDetached(0); },

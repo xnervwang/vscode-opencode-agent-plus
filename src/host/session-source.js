@@ -155,7 +155,7 @@ function createSessionSource(deps) {
   let timers = [];
   let dbStamp = '';
   /* The terminal interface's tabs as the last poll saw them (null before the first), when what runs elsewhere was last
-     read, and whether the database has changed since then, which has it read again. */
+     read, and whether the database has changed since then. */
   let tabsSeen = null;
   let scannedAt = 0;
   let rescanDue = false;

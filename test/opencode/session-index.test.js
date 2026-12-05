@@ -172,7 +172,7 @@ test('a write by anyone else, or a turn marked seen, is still taken for a change
   assert.equal(calls.length, n + 1, 'the other window reads a turn marked seen');
 });
 
-test('a turn marked seen keeps the rows read, with that row\'s viewed time; the write is read once the wait is over', async (t) => {
+test('marking a turn seen updates that row\'s viewed time in the rows already read, and the write itself is read once the wait is over', async (t) => {
   const { a, calls, clock } = twoWindows(t);
   assert.equal(a.known('ses_a'), false, 'nothing is known before the first reading');
   await a.list({ folders: ['/w'] });

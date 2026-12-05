@@ -260,7 +260,7 @@ module.exports = {
   /* supervise_peek: the title, state, plan and latest reply of `key`. */
   peek: (page, handle, supKey, key) => tool(page, handle, idOf(supKey), `Use the supervise_peek tool to read ${key}.`, SAID),
   /* Has the fake model of `key` start a turn of its own that asks to run a shell command, and resolves once this
-     extension's list of conversations, the one Agent Plus gets, shows it waiting on a permission. */
+     extension's list of conversations shows it waiting on a permission. */
   waitOnPermission: async (page, handle, key) => {
     const id = idOf(key);
     const played = await handle.call('const own = globalThis.__opencodeAgentPlusFakeOwnTurn; const go = own && own.get(arg.id); return go ? go(arg.prompt) : false;',

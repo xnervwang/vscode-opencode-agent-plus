@@ -84,8 +84,8 @@ const providerList = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'st
 
 /* How long opening a conversation waits for its export (see timesAfter()). */
 const EXPORT_WAIT_MS = 5000;
-/* At most this many of those exports run at once, the rest waiting their turn: tabs restored together would otherwise
-   start one each. */
+/* How many of those exports may run at once; the rest wait their turn. Without the limit, tabs restored together
+   would start one export each. */
 const EXPORTS_AT_ONCE = 2;
 const EXPORT_BUFFER = 64 * 1024 * 1024;
 const ANSI = /\x1b\[[0-9;?]*[ -\/]*[@-~]/g;
@@ -522,8 +522,8 @@ function createOpenCode(opts = {}) {
       .catch((e) => { log(`the export of ${id} was not JSON: ${e.message}`); return null; });
   }
 
-  /* The export of a conversation being opened, once one of EXPORTS_AT_ONCE places is free: { started, result }.
-     `started` settles when the export begins, and `result` with exportOf()'s result. */
+  /* Starts the export of a conversation being opened once one of EXPORTS_AT_ONCE places is free, and returns
+     { started, result }. */
   let exportsRunning = 0;
   const exportsWaiting = [];
   function exportInTurn(found, id) {
@@ -538,8 +538,8 @@ function createOpenCode(opts = {}) {
     return { started, result };
   }
 
-  /* Waits for the export at most `waitMs` after `after` has settled and the export has started: a replay shown without
-     its times keeps none. Resolves with the times lookup, or null. */
+  /* Waits up to `waitMs` for the export, counted from when `after` has settled and the export has started: a replay
+     shown without its times keeps none. Resolves with the times lookup, or null. */
   async function timesAfter(exporting, after, waitMs) {
     try { await after; } catch (_) { /* the caller handles it */ }
     await exporting.started;

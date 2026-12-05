@@ -220,7 +220,7 @@ test('an opencode run the conversation started is listed on its own', (t) => {
   assert.deepEqual(detached.scan({ sessionId: session, rootPid: 500, proc, self: 99999 }).map((d) => d.pid), [777]);
 });
 
-test('one reading of /proc sorts every conversation\'s processes, and serves the conversations that ask within a moment', (t) => {
+test('one reading of /proc sorts every conversation\'s processes, and is shared by the conversations that ask within a moment', (t) => {
   const session = 'ses_dedf9bb86ffeQWHYoj0gKnGLyB';
   const proc = fakeProc(t, session);
   const all = detached.scanSessions({ rootPid: 500, proc, self: 99999 });
