@@ -410,7 +410,7 @@ async function run(ctx) {
     /* The agent map's cards of `kind` ('detached' or 'run'): their text and whether their Stop is enabled. */
     const cards = (kind) => f.evaluate((k) => [...document.querySelectorAll(`#background .map-work .map-item[data-key^="${k}:"]`)].map((it) => {
       const stop = it.querySelector('.map-stop');
-      return { key: it.dataset.key, text: it.querySelector('.map-card').textContent, stop: !!stop && !stop.disabled && stop.getAttribute('aria-disabled') !== 'true' };
+      return { key: it.dataset.key, text: it.querySelector('.map-card').textContent.replace(/\u00a0/g, ' '), stop: !!stop && !stop.disabled && stop.getAttribute('aria-disabled') !== 'true' };
     }), kind);
     const stopCard = (key) => f.click(`#background .map-item[data-key="${key}"] .map-stop`);
     const child = spawn('sleep', ['287'], { detached: true, stdio: 'ignore', env: { ...process.env, OPENCODE_SESSION_ID: autoId } });

@@ -1815,10 +1815,11 @@
   const cutTo = (text, n) => (text.length > n ? `${text.slice(0, n - 1)}…` : text);
   const entriesOf = (m) => (m ? [...listOf(m.subagents), ...listOf(m.detached), ...listOf(m.background), ...listOf(m.runs)] : []);
 
+  /* Its words are joined by no-break spaces, so that a narrow card wraps the line before it and not inside it. */
   function startedText(ms) {
     if (!ms || !KIT) return '';
     const age = KIT.age(ms, hostNow());
-    return `started ${KIT.stamp(ms, false)}${age === 'now' ? ', just now' : `, ${age} ago`}`;
+    return `started ${KIT.stamp(ms, false)}${age === 'now' ? ', just now' : `, ${age} ago`}`.replace(/ /g, '\u00a0');
   }
   /* `lead` is what the entry is and its pid; tickMap() redoes the start time after it. */
   function fillMeta(meta) {

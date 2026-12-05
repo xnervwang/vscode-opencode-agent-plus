@@ -1098,7 +1098,7 @@ async function main() {
                 subCard = await chat.evaluate(() => {
                   const it = document.querySelector('#background .map-agents .map-item');
                   const stop = it && it.querySelector('.map-stop');
-                  return it && stop ? { text: it.querySelector('.map-card').textContent, off: stop.getAttribute('aria-disabled') === 'true', why: stop.title,
+                  return it && stop ? { text: it.querySelector('.map-card').textContent.replace(/\u00a0/g, ' '), off: stop.getAttribute('aria-disabled') === 'true', why: stop.title,
                     pill: document.querySelector('#background > summary').textContent } : null;
                 });
               }
@@ -1793,7 +1793,7 @@ async function main() {
             if (bgLine) await chat.click('#background summary');
             const bgRows = bgLine && await chat.evaluate(() => [...document.querySelectorAll('#background .map-work .map-item')].map((r) => {
               const stop = r.querySelector('.map-stop');
-              return { text: r.querySelector('.map-card').textContent, stop: stop ? (stop.getAttribute('aria-disabled') === 'true' ? 'off' : 'on') : 'none' };
+              return { text: r.querySelector('.map-card').textContent.replace(/\u00a0/g, ' '), stop: stop ? (stop.getAttribute('aria-disabled') === 'true' ? 'off' : 'on') : 'none' };
             }));
             check(/^1 command$/.test(bgLine || '') && !!bgRows && bgRows.some((r) => /sleep 25/.test(r.text) && /background command · pid \d+ · started /.test(r.text)),
               'a command moved to the background shows on the background pill under the input box, and in its agent map with what it runs, its pid and when it started', { bgLine, bgRows });
