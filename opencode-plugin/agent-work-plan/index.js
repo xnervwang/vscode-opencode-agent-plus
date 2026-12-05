@@ -790,7 +790,7 @@ function sessions() {
     ids: () => [...map.keys()],
     get(id) {
       let s = map.get(id);
-      if (s) { map.delete(id); } else { s = { turnId: '', resume: '', resumeNotes: '', nudgedTurn: '', model: null, usage: null }; }
+      if (s) { map.delete(id); } else { s = { turnId: '', turnFirst: '', turnAt: 0, turnOpen: false, resume: '', resumeNotes: '', nudgedTurn: '', model: null, usage: null }; }
       map.set(id, s);
       while (map.size > MAX_SESSIONS) map.delete(map.keys().next().value);
       return s;
@@ -831,14 +831,18 @@ function clip(value) {
 
 /*
  * The turn record nudge-work-plan.py reads in place of a transcript (plan_agent.py among the scripts says its shape):
- * the user's own messages, each tool call and the text of each reply in the session's context, oldest first, and the
- * last usage. Returns { lines, reply }.
+ * the user's own messages in the session's context, the tool calls and reply texts of the turn, oldest first, and the
+ * last usage. The turn began with message `turn.first`, or at `turn.at` when the context no longer has it; a message
+ * the user types during the turn does not move its start. Without either, every call and reply is written. Returns
+ * { lines, reply }, `reply` being the last reply text in the context.
  */
-function turnRecord(messages, sessionID, s) {
+function turnRecord(messages, sessionID, s, turn = {}) {
   const plan = planPath(sessionID);
   const given = Array.isArray(messages) ? messages : (messages && (messages.items || messages.data)) || [];
   const list = (Array.isArray(given) ? given : []).slice()
     .sort((a, b) => ((a && a.time && a.time.created) || 0) - ((b && b.time && b.time.created) || 0));
+  const first = turn.first ? list.find((m) => m && m.type === 'user' && m.id === turn.first) : null;
+  const since = (first && first.time && first.time.created) || turn.at || 0;
   const lines = [];
   let reply = '';
   for (const m of list) {
@@ -851,6 +855,7 @@ function turnRecord(messages, sessionID, s) {
       for (const p of m.content) {
         if (!p || typeof p !== 'object') continue;
         if (p.type === 'tool') {
+          if (((p.time && p.time.created) || at) < since) continue;
           const input = p.state && p.state.input;
           const row = { type: 'tool_call', timestamp: stamp((p.time && p.time.created) || at, true), name: str(p.name), input: clip(input) };
           if (TOOL_NAMES.includes(row.name)) row.plan = plan;
@@ -860,7 +865,7 @@ function turnRecord(messages, sessionID, s) {
         }
       }
       if (text) {
-        lines.push({ type: 'assistant_text', timestamp: stamp((m.time && (m.time.completed || m.time.created)) || at, true), text });
+        if (at >= since) lines.push({ type: 'assistant_text', timestamp: stamp((m.time && (m.time.completed || m.time.created)) || at, true), text });
         reply = text;
       }
     }
@@ -960,6 +965,8 @@ async function setup(ctx) {
     await syncTools(snap);
     const said = ev.prompt && typeof ev.prompt.text === 'string' ? ev.prompt.text : '';
     s.turnId = String(ev.messageID || `${sessionID}-${Date.now()}`);
+    /* A message sent while a turn runs joins it, so only the first since the last turn ended starts one. */
+    if (!s.turnOpen) { s.turnOpen = true; s.turnFirst = s.turnId; s.turnAt = Date.now(); }
     const pending = s.resume;
     const notesAfter = s.resumeNotes;
     s.resume = '';
@@ -1048,13 +1055,16 @@ async function setup(ctx) {
 
   async function onTurnEnd(sessionID) {
     const s = state.peek(sessionID);
+    /* Taken now: a message sent while the context is read below starts the next turn. */
+    const turn = s ? { first: s.turnFirst, at: s.turnAt } : {};
+    if (s) s.turnOpen = false;
     /* Only a turn this instance injected, and only once: the reminder's own message starts no turn, and a compaction's
      * execution ends with no new prompt. */
     if (!s || !s.turnId || s.nudgedTurn === s.turnId || nudgeMode() === 'off' || !enabled()) return;
     s.nudgedTurn = s.turnId;
     let messages = [];
     try { messages = await ctx.session.context({ sessionID }); } catch (e) { log('context-error', { error: String(e && e.message || e) }); }
-    const { lines, reply } = turnRecord(messages, sessionID, s);
+    const { lines, reply } = turnRecord(messages, sessionID, s, turn);
     const text = await withRecord(lines, (file) => hookText('nudge-work-plan.py', {
       hook_event_name: 'Stop', session_id: sessionID, turn_id: s.turnId, transcript_path: file,
       last_assistant_message: reply, stop_hook_active: false, ...usageFields(s) }));

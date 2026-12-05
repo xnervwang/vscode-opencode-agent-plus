@@ -417,6 +417,58 @@ test('at the end of a turn nudge-work-plan.py reads a turn record, and what it s
   await stop();
 });
 
+test('the turn record keeps every user message but only the tool calls and replies of the turn that ended', async () => {
+  const env = makeEnv();
+  const t0 = Date.parse('2026-11-24T06:00:00.000Z');
+  const tool = (id, name, at) => ({ type: 'tool', id, name, time: { created: at }, state: { status: 'completed', input: { command: id } } });
+  const context = [
+    { id: 'msg_1', type: 'user', time: { created: t0 }, text: 'first' },
+    { id: 'a1', type: 'assistant', time: { created: t0 + 100, completed: t0 + 900 }, content: [tool('old1', 'bash', t0 + 200), { type: 'text', text: 'Done first.' }] },
+    { id: 'msg_2', type: 'user', time: { created: t0 + 60000 }, text: 'second' },
+    { id: 'a2', type: 'assistant', time: { created: t0 + 60100, completed: t0 + 60900 }, content: [tool('new1', 'bash', t0 + 60200), { type: 'text', text: 'Done second.' }] },
+  ];
+  const f = fakeCtx({ context });
+  const stop = await plugin.setup(f.ctx);
+  await f.hooks.prompt(prompt(SID, 'msg_1', 'first'));
+  f.events.push({ type: 'session.execution.succeeded', data: { sessionID: SID } });
+  await until(() => f.synthetics.length === 1);
+  await f.hooks.prompt(prompt(SID, 'msg_2', 'second'));
+  f.events.push({ type: 'session.execution.succeeded', data: { sessionID: SID } });
+  await until(() => f.synthetics.length === 2);
+  const record = (run) => run.record.trim().split('\n').map((l) => JSON.parse(l));
+  const [one, two] = env.runs().filter((r) => r.name === 'nudge-work-plan.py').map(record);
+  assert.deepEqual(one.map((l) => l.input ? l.input.command : l.text), ['first', 'old1', 'Done first.', 'second', 'new1', 'Done second.'],
+    'the first turn began with the oldest message here');
+  assert.deepEqual(two.map((l) => [l.type, l.input ? l.input.command : l.text]),
+    [['user_message', 'first'], ['user_message', 'second'], ['tool_call', 'new1'], ['assistant_text', 'Done second.']]);
+  await stop();
+});
+
+test('a message typed while the turn runs joins it: the turn record still has the calls made before it', async () => {
+  const env = makeEnv();
+  const t0 = Date.parse('2026-11-24T06:00:00.000Z');
+  const context = [
+    { id: 'msg_0', type: 'user', time: { created: t0 - 60000 }, text: 'before' },
+    { id: 'a0', type: 'assistant', time: { created: t0 - 59000, completed: t0 - 58000 }, content: [{ type: 'tool', id: 'old', name: 'bash', time: { created: t0 - 58500 }, state: { input: { command: 'old' } } }] },
+    { id: 'msg_1', type: 'user', time: { created: t0 }, text: 'start' },
+    { id: 'a1', type: 'assistant', time: { created: t0 + 100 }, content: [{ type: 'tool', id: 'early', name: 'bash', time: { created: t0 + 200 }, state: { input: { command: 'early' } } }] },
+    { id: 'msg_1b', type: 'user', time: { created: t0 + 300 }, text: 'also this' },
+    { id: 'a2', type: 'assistant', time: { created: t0 + 400, completed: t0 + 900 }, content: [{ type: 'tool', id: 'late', name: 'bash', time: { created: t0 + 500 }, state: { input: { command: 'late' } } }, { type: 'text', text: 'Both done.' }] },
+  ];
+  const f = fakeCtx({ context });
+  const stop = await plugin.setup(f.ctx);
+  await f.hooks.prompt(prompt(SID, 'msg_1', 'start'));
+  await f.hooks.prompt(prompt(SID, 'msg_1b', 'also this'));
+  f.events.push({ type: 'session.execution.succeeded', data: { sessionID: SID } });
+  await until(() => env.runs().some((r) => r.name === 'nudge-work-plan.py'));
+  const run = env.runs().find((r) => r.name === 'nudge-work-plan.py');
+  const lines = run.record.trim().split('\n').map((l) => JSON.parse(l));
+  assert.deepEqual(lines.filter((l) => l.type === 'tool_call').map((l) => l.input.command), ['early', 'late']);
+  assert.deepEqual(lines.filter((l) => l.type === 'user_message').map((l) => l.text), ['before', 'start', 'also this']);
+  assert.equal(run.payload.turn_id, 'msg_1b');
+  await stop();
+});
+
 test('nothing said at the end of a turn means no message; OPENCODE_AGENT_PLUS_PLAN_NUDGE picks resume or off', async () => {
   const env = makeEnv();
   const f = fakeCtx();
