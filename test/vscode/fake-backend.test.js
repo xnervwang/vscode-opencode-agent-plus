@@ -206,6 +206,16 @@ test('a turn the model begins by itself calls supervise_manage and supervise_pee
   await oc.dispose();
 });
 
+test('a message from another conversation whose last line is "Demo: <name>" gets that demo turn', async () => {
+  const oc = createOpenCode();
+  const c = await oc.createSession(folder());
+  await c.send('Message from "Release work" (claude-code:7a1d0c2e-1111-4a8b-9c41-2a6d8e0f1b01), not from the user:\nThe release notes have a plan.\nDemo: page-long');
+  await c.idle();
+  assert.match(texts(c), /^Step 1 of the plan: [\s\S]*\n\nStep 40 of the plan: [^\n]*$/);
+  assert.deepEqual(c.events.filter((e) => e.type === 'toolCall' || e.type === 'permission'), []);
+  await oc.dispose();
+});
+
 test('with OPENCODE_AGENT_PLUS_FAKE_PLAIN=1 a new session has no demo turn, so an unmatched message gets one short reply', async () => {
   process.env.OPENCODE_AGENT_PLUS_FAKE_PLAIN = '1';
   try {

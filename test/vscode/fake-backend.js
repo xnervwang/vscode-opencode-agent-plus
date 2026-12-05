@@ -18,8 +18,8 @@
  * a model's (PROMPTS below): a turn may write files in the folder, start a subagent, move a
  * command to the background, ask a question, or start a turn of its own when its background work ends.
  * A message a supervisor sent for the user (its first line names the supervisor), and one another conversation sent
- * through Agent Plus (its first line names the sender), is answered by the prompt on its last line, or else with a short
- * reply of its own, never with the script's next turn. A supervisor's notice or hand-off gets a short reply too.
+ * through Agent Plus (its first line names the sender), is answered by the prompt or the "Demo: <name>" on its last line,
+ * or else with a short reply of its own, never with the script's next turn. A supervisor's notice or hand-off gets a short reply too.
  * Agent Plus's three-agent window test (peer-harness.js) sets OPENCODE_AGENT_PLUS_FAKE_PLAIN=1: a new session then has
  * no demo turns.
  */
@@ -503,6 +503,8 @@ function createOpenCode() {
       const peer = from ? null : messageLine.messageFrom(text);
       const body = from ? from[1] : peer ? peer.body : null;
       const asked = body !== null ? (body.trim().split(/\r?\n/).pop() || '').trim() : text.trim();
+      const demo = body !== null ? /^Demo: ([\w-]+)$/.exec(asked) : null;
+      if (demo && DEMOS[demo[1]]) return DEMOS[demo[1]]();
       for (const [re, make] of PROMPTS) {
         const m = re.exec(asked);
         if (m) return make(m, t);

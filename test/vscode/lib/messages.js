@@ -257,10 +257,25 @@ async function run(t) {
   check(!!fromQueue && fromQueue.outcome === 'submitted' && fromQueue.count === 1 && !!r6 && r6.label === 'Message from Docs pass' && r6.body === 'Check the docs once this turn is over.',
     "once the turn is over, the queued message is drawn as from Docs pass, counted from one again after the user's own message", { fromQueue, r6 });
 
-  // M9. Scrolled past a message from another conversation, its copy pinned over the log has its sender's bar and fill.
+  // M9. The counts Agent Plus keeps in pairs.json.
+  let pairs = {};
+  try { pairs = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(mail, 'pairs.json'), 'utf8')).pairs.map((p) => [[p.a, p.b].sort().join(' & '), p.n])); } catch (_) { /* none */ }
+  const pair = (a, b) => [a, b].sort().join(' & ');
+  check(pairs[pair(`opencode-plus:${X}`, `opencode-plus:${Y}`)] === 1 && pairs[pair(`claude-code:${CC}`, `opencode-plus:${Y}`)] === 2
+    && pairs[pair(`codex:${CX}`, `opencode-plus:${Y}`)] === 1 && pairs[pair(`claude-code:${LEAD}`, `opencode-plus:${Y}`)] === 1,
+  "each pair keeps its own count: one each, two for Release work, and one for Docs pass, counted again after the user's message", pairs);
+
+  // M10. Scrolled past a message from another conversation, its copy pinned over the log has its sender's bar and fill.
+  //      A message is pinned only with a line of its turn showing under the pin, and the other messages here have a
+  //      one-line reply, so Release work sends one more, answered with the long demo turn. It starts Release work's
+  //      count again, which is why M9 reads the counts first.
+  const longAsk = await request('claude-code', CC, 'The release notes have a plan.\nDemo: page-long');
+  const longTurn = await until(async () => { const x = await look(yf); return x.rows.length >= 7 && x.status === 'idle'
+    && (await yf.evaluate(() => document.getElementById('log').textContent.includes('Step 40 of the plan'))) ? x : null; }, 30000);
+  check(!!longAsk && longAsk.outcome === 'submitted' && !!longTurn, "Release work's next message is delivered and answered with the long demo turn", { longAsk, rows: longTurn && longTurn.rows.length });
   const past = await yf.evaluate(() => {
     const log = document.getElementById('log');
-    const box = [...log.querySelectorAll('.msg.user.peer .user-box')][1];
+    const box = [...log.querySelectorAll('.msg.user.peer .user-box')][6];
     if (!box) return null;
     const below = box.getBoundingClientRect().bottom - log.getBoundingClientRect().top + log.scrollTop;
     if (below + 2 + log.clientHeight > log.scrollHeight) return { fits: false };
@@ -276,15 +291,7 @@ async function run(t) {
   check(!!pinned && pinned.text === past.text && pinned.bar === past.bar && pinned.color === 'red' && pinned.image.includes(past.fill) && /^rgb\(/.test(pinned.fill),
     "scrolled past Release work's message, the copy pinned over the log has its red bar and its grey fill over the page's background", { past, pinned });
   await picture('mc6-message-pinned', { features: ['message from another conversation', 'pinned prompt'],
-    expect: 'Fix CI scrolled so that Release work\'s first message has just gone above the top of the log. Pinned over the top of the log is a copy of it: its time and "The release notes are ready for review." on a faint grey background with a red bar on its left, as the message itself has, not the blue of the user\'s own messages; nothing of the rows under it shows through it. Below it the reply "Noted; on it." and the next messages.' });
-
-  // M10. The counts Agent Plus keeps in pairs.json.
-  let pairs = {};
-  try { pairs = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(mail, 'pairs.json'), 'utf8')).pairs.map((p) => [[p.a, p.b].sort().join(' & '), p.n])); } catch (_) { /* none */ }
-  const pair = (a, b) => [a, b].sort().join(' & ');
-  check(pairs[pair(`opencode-plus:${X}`, `opencode-plus:${Y}`)] === 1 && pairs[pair(`claude-code:${CC}`, `opencode-plus:${Y}`)] === 2
-    && pairs[pair(`codex:${CX}`, `opencode-plus:${Y}`)] === 1 && pairs[pair(`claude-code:${LEAD}`, `opencode-plus:${Y}`)] === 1,
-  "each pair keeps its own count: one each, two for Release work, and one for Docs pass, counted again after the user's message", pairs);
+    expect: 'Fix CI scrolled so that Release work\'s last message has just gone above the top of the log. Pinned over the top of the log is a copy of it: its time and "The release notes have a plan." with "Demo: page-long" after it, on one or two lines, on a faint grey background with a red bar on its left, as the message itself has, not the blue of the user\'s own messages; nothing of the rows under it shows through it. Below it the reply\'s paragraphs "Step 1 of the plan: …", "Step 2 of the plan: …" and on.' });
 
   await call(DISPOSE);
   fs.rmSync(colours, { force: true });
