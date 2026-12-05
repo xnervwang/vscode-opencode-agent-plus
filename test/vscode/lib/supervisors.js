@@ -261,7 +261,7 @@ async function run(t) {
       "with a reply not read yet, OpenCode lead's tab title and its session list row both show the crown, then the envelope", both);
     await page.mouse.move(2, 450);
     await shot('sv3-supervisor-crown-and-envelope', { features: ['supervisor crown', 'unread envelope'],
-      expect: 'The Docs pass chat tab is in front. In the tab bar, the "OpenCode lead" tab shows its title, then a crown, then an envelope. In the side bar\'s session list, the "OpenCode lead" row has the same crown and envelope after its title. No other tab or row has a crown. No error notice.' });
+      expect: 'The Docs pass chat tab is in front. In the tab bar, the "OpenCode lead" tab shows its title, then a crown, then an envelope. In the side bar\'s session list, the "OpenCode lead" row has a crown and then an envelope after its title. No other tab or row has a crown. No error notice.' });
 
     // V8. Taken off the table, as the Supervisor panel writes it once nothing is ticked.
     const table = path.join(data, 'stewards.json');
