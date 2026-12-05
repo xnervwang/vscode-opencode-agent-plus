@@ -197,8 +197,6 @@ function createSessionSource(deps) {
     if (s && dbStamp && s !== dbStamp) rescanDue = true;
     if ((tabsSeen !== null && tabs !== tabsSeen) || (rescanDue && now() - scannedAt >= RESCAN_MS)) rescanNow();
     tabsSeen = tabs;
-    /* Rows that another window read and the list would take (othersReading()) cost this window no private read, so
-       they are announced without the wait, even at an unchanged stamp, and each reading only once. */
     const theirs = s && dbStamp && typeof deps.index.othersReading === 'function' ? await deps.index.othersReading(s).catch(() => '') : '';
     const news = !!theirs && theirs !== announced;
     if (s && dbStamp && (s !== dbStamp || news)) {

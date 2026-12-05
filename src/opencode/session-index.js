@@ -26,14 +26,13 @@
  * second) as well.
  *
  * After its private server lists the sessions, the window shares the rows in `rowsFile` with their hash, the stamp from
- * stamp() before the read, and the time the read ended. Another window with the same stamp uses those rows instead of
- * running a private read if it has no rows for that stamp or its rows are older and differ from the shared rows. Even
- * with the same stamp, the later read includes any write by someone else that landed before the private server
- * answered, so sharing its rows puts that write in every window's list. One that lands after it answers, or while the
- * day's statistics are read, goes unseen until something other than a private read writes the database again. A window
- * can use the day's statistics in `statsFile` for the recorded end time or a later one if the stamp, start of day and
- * time zone match. Windows do not wait for each other, so two windows that see a change at the same moment each run a
- * private read.
+ * stamp() before the read, and the time the read ended. Another window with the same stamp can use those rows instead
+ * of running a private read. Even with the same stamp, a later read includes any write by someone else that landed
+ * before the private server answered, so sharing its rows puts that write in every window's list. A write by someone
+ * else that lands after the private server answers, or while the day's statistics are read, goes unseen until something
+ * other than a private read writes the database again. A window can use the day's statistics in `statsFile` for the
+ * recorded end time or a later one if the stamp, start of day and time zone match. Windows do not wait for each other,
+ * so two windows that see a change at the same moment each run a private read.
  *
  * Each private read costs most of a second of CPU, and while a turn runs anywhere OpenCode writes the database all the
  * time. So with no background service, a change is read no sooner than HOLD_MS after the last private read of the
@@ -167,12 +166,9 @@ function createSessionIndex(deps) {
     } catch (e) { log(`noting a private read of OpenCode's database failed: ${e.message}`); }
   }
 
-  /* A shared file is parsed again only when its inode, size or modification time changes. */
   const parsed = new Map();
-  /* Rows in `rowsFile` read before the last invalidate() are not taken. */
   let takenAfter = 0;
 
-  /* A shared file's content, or null unless it can be read and parses as format 1. */
   function sharedRead(file) {
     if (!file) return null;
     let st;
@@ -197,8 +193,6 @@ function createSessionIndex(deps) {
     } catch (e) { log(`sharing a reading of OpenCode's database failed: ${e.message}`); }
   }
 
-  /* The reading in `rowsFile` if it is for stamp `s` and all() takes it: this window has no rows for `s`, or older ones
-     that differ. */
   function theirRows(s) {
     const v = s ? sharedRead(deps.rowsFile) : null;
     if (!v || v.stamp !== s || !Array.isArray(v.rows) || typeof v.sig !== 'string' || v.at < takenAfter) return null;
@@ -264,8 +258,8 @@ function createSessionIndex(deps) {
 
   const store = () => (typeof deps.store === 'function' ? Promise.resolve().then(() => deps.store()).catch(() => null) : Promise.resolve(null));
 
-  /* Every session OpenCode has, newest first, one page after another: the records, the session.list rows they were
-     made from, and whether any page came from a private server. */
+  /* Every session OpenCode has, newest first, one page after another: the records and the session.list rows they were
+     made from. */
   async function readAll() {
     const own = await store();
     if (own) return { rows: ((await own.rows()) || []).map(toRecord).filter(Boolean), raw: [], privately: false };
@@ -348,8 +342,7 @@ function createSessionIndex(deps) {
       return hit || (await all({ fresh: true })).find((r) => r.id === id) || null;
     },
     holding,
-    /* A key naming the reading in `rowsFile` that all() would now take instead of a private read (theirRows()), or ''
-       when there is none. `s` is the database's stamp, stamp() when left out. */
+    /* `s` is the database's stamp, stamp() when left out. */
     async othersReading(s) {
       if (await store()) return '';
       const v = theirRows(s === undefined ? await stamp() : s);
@@ -394,7 +387,6 @@ function createSessionIndex(deps) {
       if (own) return own.stats(from, to, timeZone);
       const params = [['from', String(Math.floor(from))], ['to', String(Math.floor(to))], ...(timeZone ? [['timezone', timeZone]] : [])];
       const svc = await service();
-      /* At an unchanged stamp no session has changed, so totals read up to an earlier `to` hold for this `to` too. */
       const v = await ask(svc, `/api/experimental/session/stats?${params.map(([k, x]) => `${k}=${encodeURIComponent(x)}`).join('&')}`, async () => {
         const s = await stamp();
         const key = { from: Math.floor(from), timeZone: timeZone || '' };

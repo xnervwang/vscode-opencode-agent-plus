@@ -38,7 +38,7 @@
  *   src/host/agent-map.js         the chat tab's agent map: what a conversation started that still runs
  *   src/host/agent-stop.js        the agent map's Stop button for those processes (Linux)
  *   src/host/messages.js          whether a conversation open here made the request to message another one
- *   src/host/update-notice.js     a later version of this extension installed while this window runs this one
+ *   src/host/update-notice.js     telling the window that a later version of the extension is installed
  *
  * OPENCODE_AGENT_PLUS_TEST_BACKEND, an absolute path to a module shaped like src/opencode/index.js, stands in for OpenCode in
  * the window tests; OPENCODE_AGENT_PLUS_TEST_CONTROL makes activate() return a few internals for them.
@@ -179,8 +179,6 @@ function start(context, log, gate, channel) {
     if (told.length > 50) told.shift();
     return Promise.resolve(noticeTime.info(vscode, text, ...buttons)).catch(() => undefined);
   };
-  /* The editor says nothing when a later version of this extension is installed, and this window goes on running this
-     build until it is reloaded (src/host/update-notice.js). */
   if (context.globalStorageUri) {
     const running = String(require('./package.json').version);
     const reload = 'Reload Window';
