@@ -575,3 +575,28 @@ test('a streaming reply is drawn again at a pace its drawing cost sets, with its
   until(5000);
   assert.equal(drawn.length, 5, 'a page drawn again from scratch forgets what waited');
 });
+
+test("a subagent's steps that an event does not touch stay the same objects, and the page keeps the rows of the steps that did not change", () => {
+  const P = require('../../media/chat.js');
+  let s = begin();
+  s = vm.reduce(s, { type: 'toolCall', id: 'call_sub', name: 'subagent', input: {}, at: 11 });
+  const sub = (event) => ({ type: 'subagent', childId: 'ses_c', title: 'Look', status: 'running', toolId: 'call_sub', event });
+  const steps = () => s.items.find((i) => i.kind === 'tool').child.entries;
+  s = vm.reduce(s, sub({ type: 'toolCall', id: 'k1', name: 'read', input: { path: 'a' } }), 12);
+  s = vm.reduce(s, sub({ type: 'text', delta: 'Found' }), 13);
+  const before = steps();
+  s = vm.reduce(s, sub({ type: 'text', delta: ' it.' }), 14);
+  const after = steps();
+  assert.equal(after[0], before[0], 'the call the text did not touch');
+  assert.notEqual(after[1], before[1]);
+  s = vm.reduce(s, sub({ type: 'toolResult', id: 'k1', content: 'x' }), 15);
+  const done = steps();
+  assert.deepEqual([done[1] === after[1], done[0].state], [true, 'done']);
+  /* The page gets copies, so it compares the steps by what they hold. */
+  const was = JSON.parse(JSON.stringify({ dropped: 0, entries: after }));
+  assert.deepEqual(P.keptSteps(was, JSON.parse(JSON.stringify({ dropped: 0, entries: done }))), [-1, 1]);
+  assert.deepEqual(P.keptSteps(was, { dropped: 0, entries: was.entries.map((e) => ({ ...e })) }), [0, 1]);
+  assert.deepEqual(P.keptSteps(was, { dropped: 1, entries: [{ ...was.entries[1] }, { kind: 'text', text: 'new' }] }), [1, -1], 'a step that fell off the front moves the rest up');
+  assert.deepEqual(P.keptSteps(null, { entries: done }), [-1, -1]);
+  assert.deepEqual(P.keptSteps(was, { dropped: 0, entries: [{ kind: 'reasoning', text: was.entries[0].text }] }), [-1], 'another kind is another step');
+});

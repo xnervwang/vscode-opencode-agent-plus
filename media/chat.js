@@ -310,6 +310,21 @@
     return !!inCall && !!child && typeof child.status === 'string' && !!child.status && child.status !== 'running';
   }
 
+  /* For each step of `child`, the index of the same step among `was.entries`, the steps last drawn when `was.dropped`
+     had fallen off the front, or -1 for a step that is new or changed since. */
+  function keptSteps(was, child) {
+    const before = (was && was.entries) || [];
+    const shift = ((child && child.dropped) || 0) - ((was && was.dropped) || 0);
+    return ((child && child.entries) || []).map((e, i) => {
+      const j = i + shift;
+      const b = j >= 0 ? before[j] : null;
+      const same = !!b && !!e && b.kind === e.kind && (e.kind === 'tool'
+        ? b.id === e.id && b.name === e.name && b.summary === e.summary && b.state === e.state && b.result === e.result
+        : b.text === e.text);
+      return same ? j : -1;
+    });
+  }
+
   function childLastShown(child, result) {
     const last = String((child && child.last) || '');
     if (!last) return false;
@@ -354,7 +369,7 @@
     };
   }
 
-  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, childLastShown, foldLines, folds, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
+  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -778,24 +793,34 @@
     c.box.append(c.head, c.last, c.details, c.list);
     return c;
   }
+  function stepRow(e, open) {
+    if (e.kind !== 'tool') return el('div', e.kind === 'reasoning' ? 'child-reasoning' : 'child-text', e.text);
+    const d = el('details', `child-tool state-${e.state}`);
+    const s = el('summary');
+    s.append(el('span', 'tool-name', e.name), el('span', 'tool-summary', e.summary || ''), el('span', 'tool-state', TOOL_STATE_WORDS[e.state] || ''));
+    d.append(s);
+    if (e.result) d.append(el('pre', null, e.result));
+    d.dataset.step = e.id || '';
+    d.open = open.has(d.dataset.step);
+    return d;
+  }
+  /* The steps' rows; a step unchanged since they were last drawn keeps its row, and a call's row that is drawn again
+     stays open if it was. */
   function childList(c) {
     const child = c.child;
     if (!child) return;
-    const rows = [];
-    if (child.dropped) rows.push(el('div', 'child-more', `${child.dropped} earlier step${child.dropped === 1 ? '' : 's'} not shown`));
-    for (const e of child.entries || []) {
-      if (e.kind === 'tool') {
-        const d = el('details', `child-tool state-${e.state}`);
-        const s = el('summary');
-        s.append(el('span', 'tool-name', e.name), el('span', 'tool-summary', e.summary || ''), el('span', 'tool-state', TOOL_STATE_WORDS[e.state] || ''));
-        d.append(s);
-        if (e.result) d.append(el('pre', null, e.result));
-        rows.push(d);
-      } else {
-        rows.push(el('div', e.kind === 'reasoning' ? 'child-reasoning' : 'child-text', e.text));
-      }
+    const was = c.drawn;
+    const keep = P.keptSteps(was, child);
+    const open = new Set(was ? was.rows.filter((r) => r.open && r.dataset.step).map((r) => r.dataset.step) : []);
+    const rows = (child.entries || []).map((e, i) => (keep[i] >= 0 ? was.rows[keep[i]] : stepRow(e, open)));
+    c.drawn = { dropped: child.dropped || 0, entries: child.entries || [], rows };
+    if (child.dropped) {
+      if (!c.more) c.more = el('div', 'child-more');
+      c.more.textContent = `${child.dropped} earlier step${child.dropped === 1 ? '' : 's'} not shown`;
     }
-    c.list.replaceChildren(...rows);
+    const all = child.dropped ? [c.more, ...rows] : rows;
+    const shown = c.list.children;
+    if (all.length !== shown.length || all.some((r, i) => shown[i] !== r)) c.list.replaceChildren(...all);
   }
   function fillChild(c, child, result, inCall) {
     c.child = child;
@@ -933,6 +958,18 @@
       if (v && typeof v.command === 'string') return v.command;
     } catch (_) { /* clipped or not JSON */ }
     return raw;
+  }
+  /* inputShown of a tool row's input, worked out again only when the input changes. */
+  function shownInput(entry, raw) {
+    if (entry.inputText === undefined || entry.inputRaw !== raw) { entry.inputRaw = raw; entry.inputText = inputShown(raw); }
+    return entry.inputText;
+  }
+  /* Sets the text of `target` unless it is what was last set there through the entry's `key`, which spares
+     comparing against or replacing a long text on every update. */
+  function setText(entry, key, target, text) {
+    if (entry[key] === text) return;
+    entry[key] = text;
+    target.textContent = text;
   }
 
   /* An edit's change: a row per line, red for removed and green for added, with line numbers when the whole file was
@@ -1354,10 +1391,10 @@
         entry.todoBox.hidden = !todos;
         /* A list is read at once, so its row starts open. */
         if (todos && !entry.shownOnce) { entry.shownOnce = true; setOpen(entry, true); }
-        entry.inPre.textContent = prompt != null ? prompt : inputShown(item.input);
+        setText(entry, 'inShown', entry.inPre, prompt != null ? prompt : shownInput(entry, item.input));
         entry.inBox.hidden = prompt != null ? !prompt : !item.input || item.input === '{}' || !!change || !!todos;
         entry.outBox.hidden = !result || (!!todos && item.state !== 'error');
-        entry.outPre.textContent = result;
+        setText(entry, 'outShown', entry.outPre, result);
         /* A subagent's call shows the prompt it gave, on one line until opened, and the result it got back. */
         if (prompt != null) entry.head.title = entry.open ? 'Fold the prompt' : 'Show the whole prompt';
         else entry.head.title = asking ? 'Answer it in the box above the message box' : entry.open ? 'Hide the input and result' : 'Show the input and result';

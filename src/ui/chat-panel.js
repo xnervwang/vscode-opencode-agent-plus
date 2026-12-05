@@ -113,6 +113,8 @@ const DETACHED_RECHECK_MS = require('../host/detached').RECHECK_MS;
 const FILE_MISS_MS = 5000;
 const FILE_CACHE = new Map();
 const FLUSH_MS = 16;
+/* A subagent's progress alone is posted at most this often; any other change still goes within FLUSH_MS. */
+const CHILD_FLUSH_MS = 200;
 /* This extension's source id at Agent Plus (src/host/agentplus-source.js). */
 const SOURCE_ID = 'opencode-plus';
 
@@ -436,15 +438,22 @@ ${hl}<script src="${media('kit.js')}"></script>
         this.onDidChangeState(vm.head(this.state));
       } catch (e) { /* the caller's listener must not break the panel */ }
     }
-    this.schedule();
+    this.schedule(ev && ev.type === 'subagent' ? CHILD_FLUSH_MS : FLUSH_MS);
   }
 
-  schedule() {
-    if (!this.ready || !this.panel.visible || this.timer || this.disposed) return;
+  /* Posts what changed `ms` from now, or sooner when a post is already due sooner. */
+  schedule(ms = FLUSH_MS) {
+    if (!this.ready || !this.panel.visible || this.disposed) return;
+    const due = Date.now() + ms;
+    if (this.timer) {
+      if (due >= this.due) return;
+      clearTimeout(this.timer);
+    }
+    this.due = due;
     this.timer = setTimeout(() => {
       this.timer = null;
       this.flush();
-    }, FLUSH_MS);
+    }, ms);
   }
 
   flush() {

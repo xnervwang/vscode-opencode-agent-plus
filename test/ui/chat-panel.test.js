@@ -270,3 +270,35 @@ test('onDidChangeState hears status and title changes, not every delta', async (
   assert.deepEqual(heard, ['working:', 'working:Greeting', 'idle:Greeting']);
   chat.dispose();
 });
+
+test("a subagent's progress alone is posted at most every 200 ms, with its last change; any other change goes within a frame", (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const vscode = createFakeVscode();
+  const panel = createFakePanel();
+  const listeners = new Set();
+  const conversation = { id: 'ses_paced', on(fn) { listeners.add(fn); return () => listeners.delete(fn); }, send() {}, abort() {}, setModel: async () => {}, setOption: async () => {} };
+  const fire = (ev) => { for (const fn of [...listeners]) fn(ev); };
+  const chat = new ChatPanel({ vscode, panel, extensionUri: Uri.file(ROOT), conversation, listModels: async () => MODELS, respond() {}, model: MODELS[0] });
+  t.after(() => chat.dispose());
+  panel.fromPage({ type: 'ready' });
+  const updates = () => panel.posted.filter((m) => m.type === 'update');
+  fire({ type: 'turnStart', turnId: 't1', at: 1 });
+  fire({ type: 'toolCall', id: 'call_sub', name: 'task', input: { prompt: 'look' }, at: 2 });
+  t.mock.timers.tick(16);
+  const n = updates().length;
+  assert.ok(n >= 1, 'the call goes within a frame');
+  const step = (k) => fire({ type: 'subagent', childId: 'ses_c', title: 'Look', status: 'running', toolId: 'call_sub', event: { type: 'text', delta: String(k) } });
+  for (let k = 0; k < 10; k++) { step(k); t.mock.timers.tick(15); }
+  assert.equal(updates().length, n, 'not within 200 ms of the first step');
+  t.mock.timers.tick(50);
+  assert.equal(updates().length, n + 1, 'then once');
+  assert.equal(updates().pop().items.find((i) => i.kind === 'tool').child.last, '0123456789', 'with every step so far');
+  step(10);
+  t.mock.timers.tick(10);
+  fire({ type: 'text', delta: 'Still looking.' });
+  t.mock.timers.tick(16);
+  assert.equal(updates().length, n + 2, 'a reply goes within a frame, and takes the waiting step with it');
+  assert.deepEqual(updates().pop().items.map((i) => i.kind).sort(), ['text', 'tool']);
+  t.mock.timers.tick(1000);
+  assert.equal(updates().length, n + 2, 'and nothing waits after it');
+});

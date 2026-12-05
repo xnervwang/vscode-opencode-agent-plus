@@ -350,6 +350,7 @@ function subagentOf(ev) {
 
 /* ---------- subagents ---------- */
 
+/* A subagent's steps after event `e`: only the step it changes is a new object. */
 function childStep(c, e) {
   let entries = c.entries.slice();
   const last = entries[entries.length - 1];
@@ -360,7 +361,8 @@ function childStep(c, e) {
   } else if (e.type === 'toolCall') {
     entries.push({ kind: 'tool', id: e.id, name: e.name || 'tool', summary: summarizeInput(e.name, e.input), state: 'running', result: '' });
   } else if (e.type === 'toolResult') {
-    const i = entries.map((x) => x.kind === 'tool' && x.id === e.id).lastIndexOf(true);
+    let i = entries.length - 1;
+    while (i >= 0 && !(entries[i].kind === 'tool' && entries[i].id === e.id)) i--;
     const patch = { state: e.isError ? 'error' : 'done', result: clip(e.content, CHILD_TEXT) };
     if (i >= 0) entries[i] = { ...entries[i], ...patch };
     else entries.push({ kind: 'tool', id: e.id, name: 'tool', summary: '', ...patch });
