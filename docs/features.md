@@ -263,7 +263,7 @@ If OpenCode's background service is not running, OpenCode Agent Plus starts a sh
 
 When you start or fork a conversation in this window, OpenCode Agent Plus reads OpenCode's records immediately. It also does so when you open, rename or delete a conversation from the Conversations list. For a conversation open in this window, the row immediately shows turn starts and ends and title changes (including renames from the chat tab), because the window already knows about these changes and does not need to read OpenCode's records again.
 
-When you see a reply in VS Code, the unread envelope disappears from the conversation's row immediately, without OpenCode Agent Plus reading OpenCode's records. [Account & usage](#account--usage), at the top of the Conversations list, shows the conversation's cost and token counts. These values, like other details held only in OpenCode's records, update only when OpenCode Agent Plus next reads those records. With OpenCode's background service running, OpenCode Agent Plus reads changes made by other programs without the 30-second wait.
+When you see a reply in VS Code, the envelope that marks an unread reply disappears from the conversation's row immediately, without OpenCode Agent Plus reading OpenCode's records. [Account & usage](#account--usage), at the top of the Conversations list, shows the conversation's cost and token counts. These values, like other details held only in OpenCode's records, update only when OpenCode Agent Plus next reads those records. With OpenCode's background service running, OpenCode Agent Plus reads changes made by other programs without the 30-second wait.
 
 A dot or ring on the OpenCode mark shows the conversation's state:
 
@@ -321,7 +321,7 @@ Use a temporary conversation for a quick question you don't want to keep. Agent 
 
 Beside the New bar at the top of the Conversations list, click the hourglass button, then click New in tab. The hourglass button turns off once that conversation starts. You can also run `Agent Plus: New Temporary Conversation` from the Command Palette. To make an ordinary conversation temporary while it's open in this window, right-click its row, choose `Make Temporary...`, then confirm.
 
-Agent Plus leaves temporary conversations out of every section of the Conversations list and out of its counts and badges. When you use the search box at the top of the list, you search only the conversations the list shows. A temporary conversation's editor tab shows "⏳ " before the title. The mark appears only on the tab. The rename box you open from the tab's menu shows the title without it, and if you type an hourglass there, OpenCode Agent Plus removes it before OpenCode stores the title.
+Agent Plus leaves temporary conversations out of every section of the Conversations list, and out of the counts in the list, the status bar and the activity bar badge. When you use the search box at the top of the list, you search only the conversations the list shows. A temporary conversation's editor tab shows "⏳ " before the title. The mark appears only on the tab. The rename box you open from the tab's menu shows the title without it, and if you type an hourglass there, OpenCode Agent Plus removes it before OpenCode stores the title.
 
 ### Deleting a temporary conversation
 
@@ -361,7 +361,7 @@ On OpenCode 2, you can choose `OpenCode Agent Plus: Rename Conversation` from th
 
 When you close a conversation's last tab, any running turn stops. Tabs you leave open return when you reload the window. Closing or reloading the VS Code window stops every turn running in that window. If you open the conversation again within the next 10 minutes, a notice explains why the turn stopped.
 
-A conversation can be open in only one VS Code window at a time. If you open it in a second window, choose "Take over here" in the notification. The first window stops any running turn and closes the conversation. If it hasn't released the conversation within 10 seconds, you can choose "Take over anyway". Reloading the first window takes the conversation back without asking.
+A conversation can be open in only one VS Code window at a time. If you open it in a second window, choose "Take over here" in the notification. The first window stops any running turn and closes the conversation. If it hasn't released the conversation within 10 seconds, you can choose "Take over anyway". A window you reload takes back, without asking, the conversations its earlier extension host still holds.
 
 When OpenCode Agent Plus updates, each VS Code window running the earlier version shows a notification with the newly installed version and a Reload Window button. You see the notification once for each new version. The window keeps running the earlier version until you reload it.
 
@@ -422,7 +422,7 @@ conversation has a lead and you have work plans on in [Token Mode](#token-mode).
 time, after a lead change and after the conversation is compacted. Otherwise it gets one line. Only the first note after
 a switch says who took over and from whom.
 
-If no VS Code window shows the lead's conversation, the note says so and tells the model to put questions for you in your
+If no VS Code window has the lead's conversation open, the note says so and tells the model to put questions for you in your
 conversation's work plan. No handoff is sent. If supervisors observe the conversation but none leads it, the note says no
 supervisor leads it, and the model has no `steward_handoff` tool.
 
@@ -487,7 +487,7 @@ In the message outline on the right, a compass appears before each message from 
 
 You can pick your OpenCode Agent Plus conversation as the supervisor in Claude Code Plus's Supervisor panel. Tick the conversations you want it to supervise. Whether it leads or observes each one follows the rules in [Claude Code Plus Supervisors](#claude-code-plus-supervisors). It can supervise Claude Code, Codex and OpenCode Agent Plus conversations.
 
-You need OpenCode 2 with the work plan plugin, which requires Python, Agent Plus 1.17.0 or later, and Claude Code Plus installed on the same machine. Claude Code Plus tracks which supervisor looks after each conversation.
+You need OpenCode 2 with the work plan plugin (which requires Python), Agent Plus 1.17.0 or later, and Claude Code Plus, all on the machine where OpenCode Agent Plus runs. Claude Code Plus tracks which supervisor looks after each conversation.
 
 Each message to the supervisor's model includes a list of the conversations it looks after, with each one's current state. If nothing has changed since the previous message, one sentence says so. The supervisor guide, which tells the model how to act as a supervisor, comes with the first message your conversation receives as a supervisor, after each compaction and whenever the guide changes. The model receives the list and the guide whether work plans are on or off.
 
@@ -548,7 +548,7 @@ Agent Plus checks the time of your last message. Incoming messages do not change
 
 ### How the Chat Shows a Message
 
-The chat hides the first line. The message appears in its own grey row. In high contrast themes, the row has no background. A 3-pixel bar on the left matches the colour of the sender's title in the [Conversations list](#the-conversations-list). The chat gets that colour from the same list that [links to other conversations](#links-and-images-in-replies) use. The bar is grey if the sender's title has no colour or if `opencodeAgentPlus.conversationLinks` is off.
+The chat hides the first line. The message appears in its own grey row. In high contrast themes, the row has no background. A 3-pixel bar on the left matches the colour of the sender's title in the [Conversations list](#the-conversations-list). The bar is grey if the sender's title has no colour or if `opencodeAgentPlus.conversationLinks` is off.
 
 Above the message, you see the time it went to the model and a label. The label reads `Message from <title>` in English or `来自 <title> 的消息` in Chinese. Click the title to open the sender's conversation through Agent Plus. OpenCode Agent Plus conversations open in this VS Code window unless already open in another window.
 
@@ -556,7 +556,7 @@ When the sender is one of your conversation's supervisors, the bar is purple ins
 
 ### When Tools Run Without Asking
 
-OpenCode follows the OpenCode Agent Plus rules in [Permission Prompts](#permission-prompts) when `opencodeAgentPlus.opencode.askPermissions` is on (the default) and `OPENCODE_CONFIG_CONTENT` sets no permission rules. If the setting is off or `OPENCODE_CONFIG_CONTENT` sets permission rules, OpenCode's own permission rules apply. OpenCode inherits `OPENCODE_CONFIG_CONTENT` from VS Code's environment or from `opencodeAgentPlus.opencode.environment`. When OpenCode's own permission rules apply, OpenCode Agent Plus does not read them. It treats your conversation as running tools without asking, even if your rules require a prompt, because OpenCode's built-in build agent runs tools without asking by default.
+OpenCode follows the OpenCode Agent Plus rules in [Permission Prompts](#permission-prompts) when `opencodeAgentPlus.opencode.askPermissions` is on (the default) and `OPENCODE_CONFIG_CONTENT` sets no permission rules. If the setting is off or `OPENCODE_CONFIG_CONTENT` sets permission rules, OpenCode's own permission rules apply. OpenCode inherits `OPENCODE_CONFIG_CONTENT` from VS Code's environment or from `opencodeAgentPlus.opencode.environment`. When OpenCode's own permission rules apply, OpenCode Agent Plus does not read them. It treats your conversation as running tools without asking, even if your rules require a prompt, because OpenCode's default agent, `build`, runs tools without asking when no rule says otherwise.
 
 `Edit automatically` does not count as running tools without asking. It lets OpenCode edit files inside the project folder your conversation works in. OpenCode still asks before running commands. See [Modes and Model Changes](#modes-and-model-changes).
 
@@ -564,7 +564,7 @@ When tools run without asking, if your chat tab's message box is empty, a messag
 
 When no turn is running, Agent Plus lists the conversation as waiting for you until you send the message, delete it or change its first line, `Message from "<title>" …`. Agent Plus also shows a notice in the focused VS Code window, unless that window has the conversation open. With Agent Plus 1.15.0 or later, the notice says the conversation has a message for you to review.
 
-If the box already holds any text, OpenCode Agent Plus leaves the message out and tells the sender why. This applies both to your drafts and to messages from other conversations still waiting in the box. The message must start at the top of the box for the chat to recognize its first line when you send it.
+If the box already holds any text, OpenCode Agent Plus leaves the message out and tells the sender why. This applies both to your drafts and to messages from other conversations still waiting in the box. A message waiting in the box must keep its first line at the top of the box, or the chat does not recognize it when you send it.
 
 ## Conversation Brief
 
