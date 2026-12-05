@@ -540,6 +540,25 @@ test('with run-hooks.py there, one Python process answers for the plan and the n
   await stop();
 });
 
+test('a run-hooks.py that runs out of time is not followed by each script on its own; one whose output cannot be read is', { timeout: 40000 }, async () => {
+  const env = makeEnv();
+  env.config({ enabled: true, tellTimeZone: false, replyImages: false });
+  fs.writeFileSync(path.join(env.hooks, 'run-hooks.py'), `${RECORDER}\nfunction main() { setTimeout(() => {}, 60000); }`);
+  const f = fakeCtx();
+  const stop = await plugin.setup(f.ctx);
+  const slow = prompt(SID, 'msg_1', 'go');
+  await f.hooks.prompt(slow);
+  assert.deepEqual(env.runs().map((r) => r.name), ['run-hooks.py']);
+  assert.deepEqual(slow.metadata, { source: 'x' }, 'nothing to keep from a runner stopped at its time limit');
+  fs.writeFileSync(path.join(env.hooks, 'run-hooks.py'), `${RECORDER}\nfunction main() { console.log('not json'); }`);
+  const garbled = prompt(SID, 'msg_2', 'go');
+  await f.hooks.prompt(garbled);
+  /* tell-message-from.py has no stand-in here, so only the plan runs on its own. */
+  assert.deepEqual(env.runs().map((r) => r.name).slice(1), ['run-hooks.py', 'inject-work-plan.py']);
+  assert.equal(garbled.metadata.agentWorkPlan, `<system-update>\nPLAN ${SID} msg_2\n</system-update>`);
+  await stop();
+});
+
 test('after a compaction the notes are sent again, separately from the plan, so turning plans off leaves them in', async () => {
   const env = makeEnv();
   for (const [name, text] of Object.entries(NOTE_SCRIPTS)) fs.writeFileSync(path.join(env.hooks, name), text);

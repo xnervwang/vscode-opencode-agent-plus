@@ -200,8 +200,10 @@ async function hookTexts(scripts, payload, key = '') {
       }
       return out;
     }
-    log('hook', { script: RUNNER, missing: r.missing, code: r.code, stderr: r.stderr && r.stderr.slice(-400) });
-    if (r.missing) return Object.fromEntries(scripts.map((n) => [n, '']));
+    log('hook', { script: RUNNER, missing: r.missing, code: r.code, killed: r.killed, stderr: r.stderr && r.stderr.slice(-400) });
+    /* Without Python, or once the runner has used up its time, running each script on its own would only add to the
+       wait; they run alone when the runner failed or printed something else. */
+    if (r.missing || r.killed) return Object.fromEntries(scripts.map((n) => [n, '']));
   }
   const out = {};
   for (const name of scripts) out[name] = name === STEWARD_SCRIPT ? await stewardText(key) : await hookText(name, payload);
