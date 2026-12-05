@@ -31,7 +31,7 @@ import sys
 import time
 
 # Set before the import below: see inject-work-plan.py.
-sys.dont_write_bytecode = True
+sys.dont_write_bytecode = not getattr(sys, "pycache_prefix", None)
 # The script's folder on the import path: see inject-work-plan.py.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 

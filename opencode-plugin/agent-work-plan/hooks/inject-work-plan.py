@@ -49,15 +49,16 @@ it. The mark is written as soon as the plan has been read, before the check that
 are all closed injects nothing, but those hooks still need the mark for new work started in that turn. A conversation
 with no plan, or one whose plan does not parse, gets no mark.
 """
-import hashlib
 import json
 import os
 import sys
 import time
+import zlib
 
 # Set before the import below: importing a module next to this one otherwise leaves compiled bytecode in the installed
 # plugin directory, and a hook that runs on every turn should leave nothing behind in a directory the platform manages.
-sys.dont_write_bytecode = True
+# hook_runner.py points bytecode at the plugin's data directory instead (sys.pycache_prefix), and there it may be written.
+sys.dont_write_bytecode = not getattr(sys, "pycache_prefix", None)
 # A Python started from a ._pth file, as the embeddable build for Windows is, does not put the script's folder on
 # the import path, and plan_path is in it.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -382,7 +383,9 @@ def main():
     if closed:
         head += " · %d closed" % closed
     missing = unsaid(nodes)
-    digest = hashlib.sha1("\n".join([head, ",".join(missing), str(left)] + [o[1] for o in out]).encode("utf-8")).hexdigest()
+    # Only compared with the last one, so a checksum is enough.
+    digest = "%08x" % (zlib.crc32("\n".join([head, ",".join(missing), str(left)] + [o[1] for o in out]).encode("utf-8"))
+                       & 0xffffffff)
     last = read_side_json(path, INJECTED_SUFFIX)
     compacted = read_side_text(path, COMPACTED_SUFFIX)
     whole = not last or (bool(compacted) and last.get("compacted") != compacted)
@@ -397,8 +400,10 @@ def main():
             text += " " + hint
     else:
         text = block(plan, nodes, path, head, missing, out, left, now, whole, limits["brief"], hint)
-    write_quietly(side_file(path, INJECTED_SUFFIX), json.dumps(
-        {"digest": digest, "compacted": compacted if whole else last.get("compacted", ""), "tops": len(nodes)}))
+    shown = {"digest": digest, "compacted": compacted if whole else last.get("compacted", ""), "tops": len(nodes)}
+    # Each write is an event for every window watching the plan folder.
+    if shown != last:
+        write_quietly(side_file(path, INJECTED_SUFFIX), json.dumps(shown))
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": payload.get("hook_event_name", "UserPromptSubmit"),
         "additionalContext": text,

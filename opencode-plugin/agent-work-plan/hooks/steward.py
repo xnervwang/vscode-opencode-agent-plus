@@ -54,11 +54,26 @@ one. The seen file keeps a short hash of the skill the steward was last told abo
 file is from a build that kept none, the turn also gives SKILL_CHANGED, which tells it to load the skill again.
 """
 
-import hashlib
-import json
 import os
-import shlex
 import sys
+
+
+def nothing_to_say(argv):
+    """True for the hook form (no --key) when the data directory it is given has no supervisors' table: then no
+    conversation is managed and the turn gets nothing, so nothing else is imported. A table being written for the first
+    time is read on the next turn; looking for its lock would mean listing a directory that holds every plan."""
+    given = argv[1] if len(argv) > 1 else ""
+    if "--key" in argv or not given or "$" in given or not os.path.isabs(given):
+        return False
+    return not os.path.exists(os.path.join(given, "stewards.json"))
+
+
+if __name__ == "__main__" and nothing_to_say(sys.argv):
+    sys.exit(0)
+
+import hashlib  # noqa: E402
+import json  # noqa: E402
+import shlex  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -428,8 +443,11 @@ def turn_text(sid, directory, own=None, record=True):
         text += "\n" + note
     if not record:
         return text
-    write_quietly(seen_path, json.dumps({"states": {m: now.get(m, STOPPED) for m in ids}, "digest": digest, "compacted": compacted,
-                                         "skill": version, "roles": {m: roles[m][0] for m in ids}}))
+    kept = {"states": {m: now.get(m, STOPPED) for m in ids}, "digest": digest, "compacted": compacted, "skill": version,
+            "roles": {m: roles[m][0] for m in ids}}
+    # Each write is an event for every window watching the plugin's data directory.
+    if kept != last:
+        write_quietly(seen_path, json.dumps(kept))
     return text
 
 

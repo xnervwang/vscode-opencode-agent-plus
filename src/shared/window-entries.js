@@ -11,6 +11,9 @@
  * extension in that window reported in. An extension host can live on for a while after its computer slept or lost its
  * connection and a new window took over, with nothing on the screen; once its `pageAt` is older than NO_PAGE_MS,
  * others() marks its entry `drawn: false`. Entries from older builds have no `pageAt` and count as drawn.
+ *
+ * A window that was killed or crashed never withdraws its entry. Asked to with `dropAfter`, which only a trusted window
+ * should do, others() removes an entry written that long ago, going by the modification time of one it cannot read.
  */
 const fs = require('fs');
 const path = require('path');
@@ -20,6 +23,8 @@ const WINDOWS_DIR = 'windows';
 /* An entry older than this is from a window that has closed or stopped writing. */
 const STALE_MS = 120000;
 const NO_PAGE_MS = 5 * 60000;
+/* A live window rewrites its entry at least every STALE_MS / 2, so one this old was left by a window that is gone. */
+const DROP_MS = 10 * 60000;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const alivePid = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
@@ -44,15 +49,25 @@ function withdraw(planDir, pid = process.pid) {
   try { fs.unlinkSync(entryFile(planDir, pid)); } catch (_) { /* never written */ }
 }
 
-function others(planDir, { self = process.pid, now = Date.now(), alive = alivePid } = {}) {
+function others(planDir, { self = process.pid, now = Date.now(), alive = alivePid, dropAfter = 0 } = {}) {
+  const dir = path.join(planDir, WINDOWS_DIR);
   let names = [];
-  try { names = fs.readdirSync(path.join(planDir, WINDOWS_DIR)).filter((n) => /^\d+\.json$/.test(n)); } catch (_) { return []; }
+  try { names = fs.readdirSync(dir).filter((n) => /^\d+\.json$/.test(n)); } catch (_) { return []; }
   const out = [];
   for (const n of names) {
     const pid = Number(n.slice(0, -5));
     if (pid === self) continue;
-    let d;
-    try { d = JSON.parse(fs.readFileSync(path.join(planDir, WINDOWS_DIR, n), 'utf8')); } catch (_) { continue; }
+    const file = path.join(dir, n);
+    let d = null;
+    try { d = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { d = null; }
+    if (dropAfter > 0) {
+      let at = d && typeof d === 'object' && typeof d.at === 'number' ? d.at : null;
+      if (at === null) { try { at = fs.statSync(file).mtimeMs; } catch (_) { at = now; } }
+      if (now - at >= dropAfter) {
+        try { fs.unlinkSync(file); } catch (_) { /* another window removed it */ }
+        continue;
+      }
+    }
     if (!d || typeof d !== 'object' || !(now - d.at < STALE_MS) || !alive(pid)) continue;
     out.push(Object.assign({}, d, { pid, name: typeof d.name === 'string' ? d.name : '', folders: Array.isArray(d.folders) ? d.folders : [],
       drawn: !(typeof d.pageAt === 'number' && now - d.pageAt > NO_PAGE_MS),
@@ -61,9 +76,9 @@ function others(planDir, { self = process.pid, now = Date.now(), alive = alivePi
   return out;
 }
 
-function shownElsewhere(planDir, { self, now, alive, id = ID } = {}) {
+function shownElsewhere(planDir, { self, now, alive, id = ID, dropAfter } = {}) {
   const out = new Map();
-  for (const w of others(planDir, { self, now, alive })) {
+  for (const w of others(planDir, { self, now, alive, dropAfter })) {
     if (!w.drawn) continue;
     const label = w.name || 'untitled';
     for (const s of w.sessions) {
@@ -75,4 +90,4 @@ function shownElsewhere(planDir, { self, now, alive, id = ID } = {}) {
   return out;
 }
 
-module.exports = { publisher, withdraw, others, shownElsewhere, WINDOWS_DIR, STALE_MS, NO_PAGE_MS };
+module.exports = { publisher, withdraw, others, shownElsewhere, WINDOWS_DIR, STALE_MS, NO_PAGE_MS, DROP_MS };

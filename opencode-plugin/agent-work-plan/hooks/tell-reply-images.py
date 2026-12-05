@@ -27,11 +27,11 @@ import os
 import sys
 
 # Set before the import below: see inject-work-plan.py.
-sys.dont_write_bytecode = True
+sys.dont_write_bytecode = not getattr(sys, "pycache_prefix", None)
 # The script's folder on the import path: see inject-work-plan.py.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from plan_path import (IMAGES_TOLD_SUFFIX, fixture_compacted, fixture_reply, fixture_scratch_suffix,
+from plan_path import (IMAGES_TOLD_SUFFIX, PANEL_FIXED, fixture_compacted, fixture_reply, fixture_scratch_suffix,
                        fixture_session_meta, in_panel, latest_reply_matches, open_tail, plan_file, read_payload,
                        scratch_dir, settings, side_file, write_quietly)
 
@@ -72,10 +72,14 @@ def respond(payload, directory=None):
     limits = settings(directory)
     event = payload.get("hook_event_name", "UserPromptSubmit")
     folder = folder_for(payload)
-    holds = bool(limits["replyImages"]) and bool(folder) and in_panel(payload)
+    on = bool(limits["replyImages"]) and bool(folder)
     path = told_file(payload, directory)
     told = read_told(path) if path else None
     was_told = bool(told and told.get("told"))
+    # Told about this folder means in_panel() held then; where its answer is fixed, it is not asked again.
+    if on and PANEL_FIXED and event != "SessionStart" and was_told and told.get("folder") == folder:
+        return ""
+    holds = on and in_panel(payload)
     if not holds:
         if not was_told:
             return ""
@@ -174,6 +178,15 @@ def selftest():
         check("  and asking for an absolute path, and for an image from the web to be downloaded first",
               "absolute path" in said and "download it there first" in said)
         check("the next message is not told again", ask(message) == "")
+        asked = []
+        real = globals()["in_panel"]
+        globals()["in_panel"] = lambda payload: asked.append(1) or real(payload)
+        try:
+            again = ask(message)
+        finally:
+            globals()["in_panel"] = real
+        check("  and where the panel is settled when a conversation starts, the next message does not ask where it is shown",
+              again == "" and bool(asked) != PANEL_FIXED)
         check("a compaction tells it again", ask(compacted).startswith("This panel shows images"))
         check("and the message after it is not told a third time", ask(message) == "")
         setting(False)
@@ -183,7 +196,8 @@ def selftest():
         setting(True)
         check("turned back on, it is told again", ask(message).startswith("This panel shows images"))
         shown_in("elsewhere")
-        check("a conversation the panel does not show is told images are no longer shown", ask(message) == NO_LONGER)
+        if not PANEL_FIXED:
+            check("a conversation the panel does not show is told images are no longer shown", ask(message) == NO_LONGER)
         fresh = dict(message, session_id=example_id(1))
         check("and a new one outside the panel is told nothing", ask(fresh) == "")
         shown_in("panel")

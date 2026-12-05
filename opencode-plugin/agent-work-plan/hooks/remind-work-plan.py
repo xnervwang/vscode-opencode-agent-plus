@@ -27,10 +27,9 @@ import json
 import os
 import sys
 
-sys.dont_write_bytecode = True
+sys.dont_write_bytecode = not getattr(sys, "pycache_prefix", None)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from changes import changes
 from plan_path import (REMIND_EVENT, TURN_FIELD, any_in, event_calls, keeps_plan, plan_file, read_payload, read_turn,
                        remind_how, settings, write_turn)
 
@@ -66,6 +65,8 @@ def main():
     limits = settings()
     if not limits["enabled"]:
         return 0
+    # Imported only here: most batches return above.
+    from changes import changes
     turn["calls"] = count(turn.get("calls")) + len(work)
     turn["changes"] = count(turn.get("changes")) + sum(1 for tool, given in work if changes(tool, given))
     # Reading what another session sent is not work on a row; changing things is.

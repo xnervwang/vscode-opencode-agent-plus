@@ -43,6 +43,12 @@ MAX_SAID_CHARS = 2000
 # Text that reaches a conversation as a user message without the user typing it.
 NOT_TYPED = ("<cross-session-message", "<task-notification") + STEWARD_NOTICES
 STATE_WORDS = {"busy": "working", "shell": "running a command", "waiting": "waiting for the user", "idle": "idle"}
+# A raw transcript line holding this is a row with a tool result block: neither a message the user typed nor a reply.
+# The quotes inside a JSON string are escaped, so the text can only be the row's own structure.
+TOOL_RESULT = '"type":"tool_result"'
+# A raw transcript line holding this is a row with a tool result block: neither a message the user typed nor a reply.
+# The quotes inside a JSON string are escaped, so the text can only be the row's own structure.
+TOOL_RESULT = '"type":"tool_result"'
 # How a hand-over note and a new lead's first message begin.
 LEAD_LINE = re.compile(r'^From your (?:new )?lead supervisor "(.*)": ')
 REPLY_SUFFIX = ".reply.json"
@@ -54,19 +60,24 @@ def claude_dir():
     return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
 
 
-def state_of(sid):
-    folder = os.path.join(claude_dir(), "sessions")
-    found = []
-    for path in glob.glob(os.path.join(folder, "*.json")):
+def records_of(sid):
+    """Claude Code's session records for `sid` that name a process, as (pid, status, cwd)."""
+    out = []
+    for path in glob.glob(os.path.join(claude_dir(), "sessions", "*.json")):
         try:
             with open(path, encoding="utf-8") as fh:
                 rec = json.load(fh)
         except (OSError, ValueError):
             continue
         if isinstance(rec, dict) and str(rec.get("sessionId") or "").lower() == sid and isinstance(rec.get("pid"), int):
-            if not alive(rec["pid"]):
-                continue
-            found.append(STATE_WORDS.get(rec.get("status"), "running"))
+            out.append((rec["pid"], rec.get("status"), rec.get("cwd") if isinstance(rec.get("cwd"), str) else ""))
+    return out
+
+
+def state_of(sid, records=None):
+    """`records` is records_of(sid) when the caller has read it."""
+    found = [STATE_WORDS.get(status, "running") for pid, status, _ in (records_of(sid) if records is None else records)
+             if alive(pid)]
     if not found:
         return "not running"
     return next((w for w in found if w != "idle"), "idle")
@@ -117,7 +128,27 @@ def title_line(plan, table, key, now_ms=None):
     return 'title: "%s", set by %s%s%s.' % (rec["title"], who, at, wait)
 
 
-def transcript(sid):
+def project_folder(cwd):
+    """The folder under projects/ where Claude Code keeps the conversations started in `cwd`: every character but a
+    letter or digit turned into a hyphen. "" past 200 characters, where Claude Code adds a hash of its own
+    (steward-relay.py filed_under)."""
+    name = re.sub(r"[^a-zA-Z0-9]", "-", cwd) if isinstance(cwd, str) else ""
+    return name if 0 < len(name) <= 200 else ""
+
+
+def transcript(sid, cwds=()):
+    """The newest transcript of `sid`: looked for first in the project folders of `cwds`, the folders its session
+    records name, then in every project folder."""
+    found = []
+    for cwd in cwds:
+        name = project_folder(cwd)
+        path = os.path.join(claude_dir(), "projects", name, sid + ".jsonl") if name else ""
+        try:
+            found.append((os.path.getmtime(path), path))
+        except OSError:
+            pass
+    if found:
+        return max(found)[1]
     hits = glob.glob(os.path.join(claude_dir(), "projects", "*", sid + ".jsonl"))
     return max(hits, key=os.path.getmtime) if hits else ""
 
@@ -140,6 +171,8 @@ def latest_reply(path):
         return ""
     texts = []
     for line in tail.lines(TAIL_BYTES):
+        if TOOL_RESULT in line:
+            continue
         try:
             row = json.loads(line)
         except ValueError:
@@ -169,13 +202,15 @@ def prompt_text(row):
     return "\n".join(str(b.get("text") or "") for b in listed(content) if isinstance(b, dict) and b.get("type") == "text").strip()
 
 
-def user_said(path):
-    """The user's latest messages in a transcript, oldest first, as (time, text)."""
+def user_said(path, limit=MAX_SAID):
+    """The user's latest `limit` messages in a transcript, oldest first, as (time, text)."""
     tail = open_tail(path)
     if tail is None:
         return []
     out = []
     for line in tail.lines(TAIL_BYTES):
+        if TOOL_RESULT in line:
+            continue
         try:
             row = json.loads(line)
         except ValueError:
@@ -186,13 +221,13 @@ def user_said(path):
         if not text or text.startswith(NOT_TYPED) or is_message(text) or (out and out[-1][1] == text):
             continue
         out.append((str(row.get("timestamp") or "")[:19].replace("T", " "), text))
-        if len(out) >= MAX_SAID:
+        if len(out) >= limit:
             break
     return list(reversed(out))
 
 
-def recorded_plan(directory, key):
-    for entry in steward_table.read(directory).values():
+def recorded_plan(directory, key, table=None):
+    for entry in (steward_table.read(directory) if table is None else table).values():
         if entry["paths"].get(key):
             return entry["paths"][key]
     return ""
@@ -239,14 +274,15 @@ def said_lines(found):
 
 
 def other_lines(key, directory, said):
-    plan = recorded_plan(directory, key)
+    table = steward_table.read(directory)
+    plan = recorded_plan(directory, key, table)
     fmt, body = reply_file(plan) if plan else (0, None)
     if said:
         found = [(utc(x.get("at")), x["text"].strip()) for x in listed(body.get("said"))
                  if isinstance(x, dict) and isinstance(x.get("text"), str) and x["text"].strip() and not is_message(x["text"])] \
             if fmt == REPLY_FORMAT else []
         return said_lines(found)
-    lines = ["source: " + steward_table.label_of(key), title_line(plan, steward_table.read(directory), key),
+    lines = ["source: " + steward_table.label_of(key), title_line(plan, table, key),
              "state: " + agent_states.words(agent_states.read().get(key)), "plan:"]
     lines += ["  " + line for line in (plan_lines(plan) if plan else [
         "(where its plan is was not recorded; the Supervisor panel records it when the conversation is ticked)"])]
@@ -271,11 +307,12 @@ def peek(caller, key, said=False, data=None):
     directory = data or steward_table.claude_data_dir()
     if steward_table.is_other(k):
         return "\n".join(other_lines(k, directory, said))
-    path = transcript(k)
+    records = records_of(k)
+    path = transcript(k, [cwd for _, _, cwd in records])
     if said:
         return "\n".join(said_lines(user_said(path) if path else []))
     plan = os.path.join(directory, k + ".json")
-    lines = [title_line(plan, steward_table.read(directory), k), "state: " + state_of(k), "plan:"]
+    lines = [title_line(plan, steward_table.read(directory), k), "state: " + state_of(k, records), "plan:"]
     lines += ["  " + line for line in plan_lines(plan)]
     lines += ["latest reply:", (latest_reply(path) if path else "") or "(none found)"]
     return "\n".join(lines)

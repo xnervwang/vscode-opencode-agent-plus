@@ -12,19 +12,20 @@ when it is there, adds a note saying the message is not the user's and how to an
 turn, so the note costs nothing until a message arrives. A message typed into a turn already running starts no turn of
 its own; the skill on messages covers that case.
 """
+import io
 import json
 import os
 import sys
 
 # Set before the import below: see inject-work-plan.py.
-sys.dont_write_bytecode = True
+sys.dont_write_bytecode = not getattr(sys, "pycache_prefix", None)
 # The script's folder on the import path: see inject-work-plan.py.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from plan_path import read_payload  # noqa: E402
-from messaging import messages_in  # noqa: E402
-
 MAX_NAMED = 5
+# The first line of such a message begins with this (messaging.first_line). The quote after it is escaped in the event's
+# JSON, so only this part is looked for in the raw input; without it nothing else is imported.
+MARK = b"Message from "
 
 
 def note(found):
@@ -45,13 +46,20 @@ def respond(payload):
     """The note for this event, or "" when its text holds no such message."""
     if payload.get("hook_event_name", "UserPromptSubmit") != "UserPromptSubmit":
         return ""
+    from messaging import messages_in
     found = messages_in(payload.get("prompt"))
     return note(found) if found else ""
 
 
 def main():
     try:
-        payload = read_payload()
+        raw = sys.stdin.buffer.read()
+    except Exception:
+        return 0
+    if MARK not in raw:
+        return 0
+    try:
+        payload = json.loads(raw.decode("utf-8"))
     except Exception:
         return 0
     if not isinstance(payload, dict):
@@ -71,6 +79,25 @@ def selftest():
             failures.append(label)
 
     line = 'Message from "Release work" (codex:0199a1b2-c3d4), not from the user:'
+
+    def run(payload):
+        stdin, stdout = sys.stdin, sys.stdout
+        sys.stdin = io.TextIOWrapper(io.BytesIO(json.dumps(payload).encode("utf-8")), encoding="utf-8")
+        sys.stdout = io.StringIO()
+        try:
+            main()
+            return sys.stdout.getvalue()
+        finally:
+            sys.stdin, sys.stdout = stdin, stdout
+
+    check("an event with no message prints nothing", run({"hook_event_name": "UserPromptSubmit", "prompt": "Please rebase."}) == "")
+    check("  and imports neither plan_common nor messaging", "plan_common" not in sys.modules and "messaging" not in sys.modules)
+    printed = run({"hook_event_name": "UserPromptSubmit", "prompt": line + "\nPlease rebase."})
+    try:
+        printed = json.loads(printed)["hookSpecificOutput"]["additionalContext"]
+    except (ValueError, KeyError, TypeError):
+        printed = ""
+    check("an event with a message prints the note", '"Release work" (codex:0199a1b2-c3d4)' in printed)
     said = respond({"hook_event_name": "UserPromptSubmit", "prompt": line + "\nPlease rebase."})
     check("a message from another conversation gets the note", said.startswith("You received a message from another conversation"))
     check("  naming the sender by title and key", '"Release work" (codex:0199a1b2-c3d4)' in said)

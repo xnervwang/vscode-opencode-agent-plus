@@ -628,17 +628,24 @@ def write_turn(plan, turn):
     return write_quietly(turn_file(plan), json.dumps(turn))
 
 
-def this_turn(plan, payload):
-    """The mark beside `plan` if it is for this event's turn, else None."""
+# For `mark` below: the caller has not read the turn mark, so it is read here.
+UNREAD_MARK = object()
+
+
+def this_turn(plan, payload, mark=UNREAD_MARK):
+    """The mark beside `plan` if it is for this event's turn, else None. `mark` is read_turn(plan) when the caller has
+    already read it."""
     prompt = payload.get(A.TURN_FIELD)
-    turn = read_turn(plan) if isinstance(prompt, str) and prompt else None
+    if not isinstance(prompt, str) or not prompt:
+        return None
+    turn = read_turn(plan) if mark is UNREAD_MARK else mark
     return turn if turn and turn.get("prompt") == prompt else None
 
 
-def turn_began(plan, payload):
+def turn_began(plan, payload, mark=UNREAD_MARK):
     """Start time (epoch seconds) of this event's turn, from the mark beside `plan`; None if the mark is missing or is
     for another turn."""
-    turn = this_turn(plan, payload)
+    turn = this_turn(plan, payload, mark)
     began = turn.get("began") if turn else None
     return float(began) if isinstance(began, (int, float)) and not isinstance(began, bool) else None
 
@@ -665,15 +672,15 @@ def peer_message(prompt):
     return isinstance(prompt, str) and PEER_START.match(prompt) is not None
 
 
-def notice_turn(plan, payload):
+def notice_turn(plan, payload, mark=UNREAD_MARK):
     """Whether this event's turn was begun by a steward notice, as the injection marked it."""
-    turn = this_turn(plan, payload)
+    turn = this_turn(plan, payload, mark)
     return bool(turn and turn.get("notice") is True)
 
 
-def peer_turn(plan, payload):
+def peer_turn(plan, payload, mark=UNREAD_MARK):
     """Whether this event's turn was begun by a message from another session, as the injection marked it."""
-    turn = this_turn(plan, payload)
+    turn = this_turn(plan, payload, mark)
     return bool(turn and turn.get("peer") is True)
 
 
@@ -729,23 +736,32 @@ PROGRESS_WORDS = ("done", "finished", "unfinished", "completed", "in progress", 
 _WORD = "(?:%s)" % "|".join(re.escape(w) for w in sorted(PROGRESS_WORDS, key=len, reverse=True))
 _SEP_AFTER = u"(?:-\\s|[\u2013\u2014:\uff1a|\uff5c\u00b7])"
 _SEP_BEFORE = u"(?:\\s-|[\u2013\u2014:\uff1a|\uff5c\u00b7])"
-STALE = (
-    ("a date", re.compile(r"(?<!\d)(?:19|20)\d\d[-/]\d{1,2}[-/]\d{1,2}(?!\d)")),
-    ("a date", re.compile(u"(?<!\\d)\\d{4}\\s*\u5e74\\s*\\d{1,2}\\s*\u6708|(?<!\\d)\\d{1,2}\\s*\u6708\\s*\\d{1,2}\\s*[\u65e5\u53f7]")),
-    ("a date", re.compile(r"(?<![A-Za-z])%s\.? %s(?![0-9A-Za-z])|(?<![0-9A-Za-z])%s %s(?![A-Za-z])" % (_MONTH, _DAY, _DAY, _MONTH))),
-    ("a percentage", re.compile(u"\\d+(?:\\.\\d+)?\\s*[%\uff05]|\u767e\u5206\u4e4b")),
-    ("a progress word", re.compile(r"(?<![a-z])wip(?![a-z])", re.I)),
-    ("a progress word", re.compile(u"[\\[(\uff08\u3010]\\s*%s\\s*[\\])\uff09\u3011]" % _WORD, re.I)),
-    ("a progress word", re.compile(u"^\\s*%s\\s*%s|%s\\s*%s\\s*[.!\u3002\uff01]?\\s*$" % (_WORD, _SEP_AFTER, _SEP_BEFORE, _WORD), re.I)),
-    ("a progress count", re.compile(u"[\\[(\uff08\u3010]\\s*\\d+\\s*/\\s*\\d+\\s*[\\])\uff09\u3011]|(?<![a-z])step \\d+ of \\d+(?![0-9a-z])", re.I)),
-    ("a progress mark", re.compile(u"[\u2705\u2714\u2611\u2713]")),
-)
+# Compiled by the first stale_in call rather than at import: every hook imports this module and few of them check a
+# title.
+STALE = None
+
+
+def _stale_rules():
+    global STALE
+    if STALE is None:
+        STALE = (
+            ("a date", re.compile(r"(?<!\d)(?:19|20)\d\d[-/]\d{1,2}[-/]\d{1,2}(?!\d)")),
+            ("a date", re.compile(u"(?<!\\d)\\d{4}\\s*\u5e74\\s*\\d{1,2}\\s*\u6708|(?<!\\d)\\d{1,2}\\s*\u6708\\s*\\d{1,2}\\s*[\u65e5\u53f7]")),
+            ("a date", re.compile(r"(?<![A-Za-z])%s\.? %s(?![0-9A-Za-z])|(?<![0-9A-Za-z])%s %s(?![A-Za-z])" % (_MONTH, _DAY, _DAY, _MONTH))),
+            ("a percentage", re.compile(u"\\d+(?:\\.\\d+)?\\s*[%\uff05]|\u767e\u5206\u4e4b")),
+            ("a progress word", re.compile(r"(?<![a-z])wip(?![a-z])", re.I)),
+            ("a progress word", re.compile(u"[\\[(\uff08\u3010]\\s*%s\\s*[\\])\uff09\u3011]" % _WORD, re.I)),
+            ("a progress word", re.compile(u"^\\s*%s\\s*%s|%s\\s*%s\\s*[.!\u3002\uff01]?\\s*$" % (_WORD, _SEP_AFTER, _SEP_BEFORE, _WORD), re.I)),
+            ("a progress count", re.compile(u"[\\[(\uff08\u3010]\\s*\\d+\\s*/\\s*\\d+\\s*[\\])\uff09\u3011]|(?<![a-z])step \\d+ of \\d+(?![0-9a-z])", re.I)),
+            ("a progress mark", re.compile(u"[\u2705\u2714\u2611\u2713]")),
+        )
+    return STALE
 
 
 def stale_in(title):
     """(what it is, the text) for the first part of `title` that goes stale, or None."""
     text = " ".join(str(title or "").split())
-    for kind, rx in STALE:
+    for kind, rx in _stale_rules():
         m = rx.search(text)
         if m:
             return kind, m.group(0).strip()

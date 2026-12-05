@@ -51,7 +51,7 @@ import sys
 
 # Set before the import below: see inject-work-plan.py. A hook that runs on every turn leaves no bytecode behind in the
 # installed plugin directory.
-sys.dont_write_bytecode = True
+sys.dont_write_bytecode = not getattr(sys, "pycache_prefix", None)
 # The script's folder on the import path: see inject-work-plan.py.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -60,8 +60,8 @@ from changes import shell_command  # noqa: F401  (kept beside changes so both re
 from plan_path import (AFTER_OFFER, BRIEF_AFTER_MOVES, BRIEF_WIDTH, BRIEFED_SUFFIX, CLOSED_STATES, COMPACTED_SUFFIX,
                        MAYBE_CALL, MAYBE_USER, NOTE_WORD, NUDGED_SUFFIX, OFFERED_SUFFIX, QUESTION_WORD, SETTLED_SUFFIX,
                        STOP_REENTERS, WAITING_ON_WORD, ask_how, brief_how, brief_of, children, epoch, listed, notice_turn,
-                       offer_how, open_tail, peer_turn, plan_file, read_payload, settings, settle_how, side_file, spoke,
-                       stop_output, tool_calls, turn_began, write_quietly)
+                       offer_how, open_tail, peer_turn, plan_file, read_payload, read_turn, settings, settle_how, side_file,
+                       spoke, stop_output, tool_calls, turn_began, write_quietly)
 
 # Every threshold this uses is in plan_path.DEFAULTS, where the editor's settings can override it.
 
@@ -75,13 +75,17 @@ def spellings(path):
     return {s for s in (path, json.dumps(path, ensure_ascii=False)[1:-1], path.replace("\\", "/")) if s}
 
 
-def turn_shape(tail, plan="", began=None):
+def turn_shape(tail, plan="", began=None, enough=None):
     """Shape of the current turn: (start time in epoch seconds, tool calls, changes, user turns, whether a tool call
     went to the plan).
 
     With a plan, `began` (plan_path.turn_began) marks the turn's start and the backward walk stops at the first older
     line, without counting turns; otherwise the turn starts at the user's last message. Only the tail is read, so the
     count of turns is a lower bound, which can only make this quieter.
+
+    `enough` is (tool calls, user turns) for a caller that only asks whether both reach those numbers. The walk then
+    stops at the turn's start when it has fewer tool calls, and otherwise once that many user turns are counted; the
+    count of turns stays a lower bound.
 
     Going to the plan is looked for only in the calls the model made, never anywhere else in the turn: the path is also
     in the text this plugin injects at the start of every turn, so a search across whole rows would always find it. A
@@ -112,6 +116,8 @@ def turn_shape(tail, plan="", began=None):
             turns += 1
             if in_turn:
                 in_turn, started = False, epoch(row.get("timestamp"))
+            if enough is not None and (tools < enough[0] or turns >= enough[1]):
+                break
             continue
         calls = tool_calls(row) if in_turn and maybe_call else []
         if calls:
@@ -152,7 +158,7 @@ def offer_once(payload, path, tools, turns, limits):
     if not write_quietly(marker, ""):
         return 0
     return speak(payload, (
-        "This conversation is keeping no work plan. You have spoken %d times and this turn used %d tools, which is "
+        "This conversation is keeping no work plan. You have spoken at least %d times and this turn used %d tools, which is "
         "long enough for the thread it started on to be out of sight. If the work has more than one strand to come "
         "back to, %s - the skill agent-work-plan:maintain says what a row holds and what the states mean.%s This is "
         "said once per conversation and will not be raised again." % (turns, tools, offer_how(path), AFTER_OFFER)))
@@ -197,15 +203,27 @@ def doing_rows(nodes, prefix=""):
     return out
 
 
-def settle(payload, path):
+# For `plan` below: not read yet, or read and found unreadable.
+UNREAD = object()
+UNREADABLE = object()
+
+
+def read_plan(path):
+    """The plan's parsed JSON, or UNREADABLE."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except Exception:
+        return UNREADABLE
+
+
+def settle(payload, path, plan=UNREAD):
     """One reminder per set of rows still `doing` at the end of a turn; none when this Stop follows one that kept the
     turn going (stop_hook_active)."""
     if payload.get("stop_hook_active"):
         return None
-    try:
-        with open(path, encoding="utf-8") as fh:
-            plan = json.load(fh)
-    except Exception:
+    plan = read_plan(path) if plan is UNREAD else plan
+    if plan is UNREADABLE:
         return None
     rows = doing_rows(plan.get("nodes") if isinstance(plan, dict) else None)
     if not rows:
@@ -281,7 +299,7 @@ def waits_on_user(nodes):
     return False
 
 
-def unrecorded_question(payload, path, tail):
+def unrecorded_question(payload, path, tail, plan=UNREAD, began=UNREAD):
     """Speaks when the last reply asks the user something and the plan has no record of it.
 
     The Conversations view lists only the questions written on rows, and a conversation told to put its questions there
@@ -292,21 +310,22 @@ def unrecorded_question(payload, path, tail):
     conversation waiting for them and a reply often ends by bringing that question up again. A new question asked while
     an older one is open is not caught. It stays quiet on a Stop that follows one that kept the turn going
     (stop_hook_active), or it would ask again after its own reminder.
+
+    `began` is the turn's start as turn_shape gives it, when the caller has it.
     """
     if payload.get("stop_hook_active"):
         return None
     reply = payload.get("last_assistant_message")
     if not isinstance(reply, str) or not asks_user(reply):
         return None
-    began = turn_began(path, payload)
-    if began is None:
-        began = turn_shape(tail)[0]
+    if began is UNREAD:
+        began = turn_began(path, payload)
+        if began is None:
+            began = turn_shape(tail, enough=(0, 1))[0]
     if began is None:
         return None
-    try:
-        with open(path, encoding="utf-8") as fh:
-            plan = json.load(fh)
-    except Exception:
+    plan = read_plan(path) if plan is UNREAD else plan
+    if plan is UNREADABLE:
         return None
     nodes = plan.get("nodes") if isinstance(plan, dict) else None
     if asked_since(nodes, began) or waits_on_user(nodes):
@@ -331,8 +350,10 @@ def main():
     limits = settings()
     if not limits["enabled"]:
         return 0
+    # Read once here and handed to each check below.
+    mark = read_turn(path)
     # Anything asked of a steward at the end of a notice's turn costs it one more reply to the user, about nothing.
-    if notice_turn(path, payload):
+    if notice_turn(path, payload, mark):
         return 0
     tail = open_tail(payload.get("transcript_path"))
     if tail is None:
@@ -341,16 +362,19 @@ def main():
         # Offered once already: nothing left to say, and nothing worth reading the transcript for.
         if os.path.exists(side_file(path, OFFERED_SUFFIX)):
             return 0
-        started, tools, _, turns, _ = turn_shape(tail)
+        started, tools, _, turns, _ = turn_shape(tail, enough=(limits["offerMinToolCalls"], limits["offerMinTurns"]))
         if started is None:
             return 0
         return offer_once(payload, path, tools, turns, limits)
-    shape = turn_shape(tail, path, turn_began(path, payload))
+    # With a plan the count of user turns is not used, so the walk can stop at the turn's start.
+    shape = turn_shape(tail, path, turn_began(path, payload, mark), enough=(0, 1))
     # A message from another session that was only read or passed on left nothing to record; asking costs a reply.
-    if shape[2] == 0 and peer_turn(path, payload):
+    if shape[2] == 0 and peer_turn(path, payload, mark):
         return 0
-    texts = [t for t in (reconcile(path, limits, shape), settle(payload, path), unrecorded_question(payload, path, tail),
-                         brief_due(payload, path, shape, limits)) if t]
+    plan = read_plan(path)
+    texts = [t for t in (reconcile(path, limits, shape), settle(payload, path, plan),
+                         unrecorded_question(payload, path, tail, plan, shape[0]),
+                         brief_due(payload, path, shape, limits, plan)) if t]
     return speak(payload, "\n\n".join(texts)) if texts else 0
 
 
@@ -486,18 +510,14 @@ def moved_since(nodes, started):
     return False
 
 
-def brief_due(payload, path, shape, limits):
+def brief_due(payload, path, shape, limits, plan=UNREAD):
     """One paragraph asking for whichever parts of the brief are out of date, or None.
 
     Nothing is asked when stop_hook_active is set, because that Stop follows this hook's own reminder.
     """
     if not limits["brief"] or payload.get("stop_hook_active"):
         return None
-    try:
-        with open(path, encoding="utf-8") as fh:
-            plan = json.load(fh)
-    except Exception:
-        return None
+    plan = read_plan(path) if plan is UNREAD else plan
     if not isinstance(plan, dict):
         return None
     if BRIEF_AFTER_MOVES and (shape[0] is None or not moved_since(listed(plan.get("nodes")), shape[0])):

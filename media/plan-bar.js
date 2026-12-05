@@ -209,6 +209,7 @@ var agentPlusPlanBar = (function () {
     if (o.css) el.style.cssText = o.css;
     el.style.display = 'none';
     var shown = null, summary = null, width = 0, compact = false, drawn = '', list = null, timer = 0, hovering = false, key = '';
+    var paintedWidth = -1;
     var win = doc.defaultView || (typeof window === 'object' ? window : null);
     var call = function (fn) { if (typeof fn === 'function') { try { fn(); } catch (e) { /* the page's own handler */ } } };
 
@@ -247,6 +248,7 @@ var agentPlusPlanBar = (function () {
     }
 
     function paint() {
+      paintedWidth = width;
       var m = model(summary, width, compact);
       shown = m;
       if (!m) {
@@ -341,7 +343,13 @@ var agentPlusPlanBar = (function () {
     var bar = {
       el: el,
       /* The summary to draw, or null to hide the bar. */
-      update: function (next) { summary = next && typeof next === 'object' ? next : null; paint(); },
+      update: function (next) {
+        var s = next && typeof next === 'object' ? next : null;
+        /* model() reads only the summary and the width, so the same summary at the same width draws the same bar. */
+        if (s === summary && width === paintedWidth) return;
+        summary = s;
+        paint();
+      },
       /* For a page that knows the bar's width before the bar is laid out. */
       fit: function (w) {
         var next = +w > 0 ? +w : 0;

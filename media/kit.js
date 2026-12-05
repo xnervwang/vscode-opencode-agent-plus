@@ -263,7 +263,14 @@ var agentPlusKit = (function () {
         ix.bare[first].push(entry);
       }
     }
-    for (var f in ix.bare) ix.bare[f].sort(function (a, b) { return b.title.length - a.title.length; });
+    var heads = '';
+    for (var f in ix.bare) {
+      ix.bare[f].sort(function (a, b) { return b.title.length - a.title.length; });
+      heads += '\\u' + ('000' + f.charCodeAt(0).toString(16)).slice(-4);
+    }
+    /* The first characters of the bare titles, one code unit each as charAt gives them, so the scan in mentions() jumps
+       from one candidate to the next. */
+    ix.heads = heads ? new RegExp('[' + heads + ']', 'g') : null;
     return ix;
   }
 
@@ -308,12 +315,15 @@ var agentPlusKit = (function () {
         if (e) add(at + 1 + lead, at + 1 + lead + inner.trim().length, 'quoted', e.best, e.others);
         at = s.indexOf(LQ, close + 1);
       }
-      for (var i = 0; i < s.length; i++) {
-        var list = own(ix.bare, s.charAt(i)) ? ix.bare[s.charAt(i)] : null;
-        for (var j = 0; list && j < list.length; j++) {
-          var t = list[j].title;
-          if (s.substr(i, t.length) === t && apart(s, i - 1, WORD_CHAR) && apart(s, i + t.length, WORD_CHAR)) {
-            add(i, i + t.length, 'title', list[j].best, list[j].others);
+      var heads = ix.heads;
+      if (heads) heads.lastIndex = 0;
+      while (heads && (m = heads.exec(s))) {
+        var i = m.index, list = ix.bare[s.charAt(i)];
+        for (var j = 0; j < list.length; j++) {
+          var t = list[j].title, end = i + t.length;
+          if (s.charCodeAt(end - 1) === t.charCodeAt(t.length - 1) && s.substr(i, t.length) === t
+              && apart(s, i - 1, WORD_CHAR) && apart(s, end, WORD_CHAR)) {
+            add(i, end, 'title', list[j].best, list[j].others);
           }
         }
       }

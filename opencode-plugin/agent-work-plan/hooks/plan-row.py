@@ -41,7 +41,7 @@ import sys
 import time
 
 # Set before the import below: see inject-work-plan.py.
-sys.dont_write_bytecode = True
+sys.dont_write_bytecode = not getattr(sys, "pycache_prefix", None)
 # The script's folder on the import path: see inject-work-plan.py.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -249,7 +249,8 @@ def save_archive(path, rows):
 
 
 def bring_back(nodes, number, kept, back):
-    """Put back every archived row on the way down to row `number`, from `kept`, recording the numbers in `back`."""
+    """Put back every archived row on the way down to row `number`, from the archive `kept()` returns, recording the
+    numbers in `back`."""
     level, prefix = nodes, ""
     for part in str(number).split("."):
         if not part.isdigit() or int(part) < 1 or not isinstance(level, list) or int(part) > len(level):
@@ -257,7 +258,8 @@ def bring_back(nodes, number, kept, back):
         num = prefix + part
         i = int(part) - 1
         if archived(level[i]):
-            whole = dict(kept[num]) if num in kept else dict(level[i], archived=None)
+            rows = kept()
+            whole = dict(rows[num]) if num in rows else dict(level[i], archived=None)
             whole.pop("row", None)
             whole.pop("archived", None)
             level[i] = whole
@@ -328,7 +330,14 @@ CREATES = ("add", "summary", "status")
 
 def change(path, args):
     plan = load(path, args.action in CREATES)
-    kept = load_archive(path)
+    # Read only when a placeholder is put back or rows are moved out, which most changes do neither of.
+    loaded = []
+
+    def kept():
+        if not loaded:
+            loaded.append(load_archive(path))
+        return loaded[0]
+
     back = set()
     for number in (getattr(args, "row", None), getattr(args, "under", None)):
         if number:
@@ -337,10 +346,11 @@ def change(path, args):
     moved = {}
     move_out(plan["nodes"], "", time.time() - ARCHIVE_AFTER, moved)
     if moved:
-        save_archive(path, dict(kept, **moved))
+        save_archive(path, dict(kept(), **moved))
     save(path, plan)
-    if back - set(moved) or moved:
-        save_archive(path, dict({k: v for k, v in kept.items() if k not in back}, **moved))
+    # With no row put back that stayed in the plan, the archive already holds what it should.
+    if back - set(moved):
+        save_archive(path, dict({k: v for k, v in kept().items() if k not in back}, **moved))
     if (getattr(args, "waiting_on", None) or "").strip() == "session":
         said += ". " + SESSION_HINT
     return said

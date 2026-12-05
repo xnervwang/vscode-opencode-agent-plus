@@ -329,13 +329,18 @@ def limit_reason(n, limit, other):
 def last_user_at(key, home=None, now_ms=None):
     """The latest `lastUserAt` for conversation `key` in the attention files of Agent Plus's live windows, in epoch
     milliseconds, or 0."""
+    return last_users_at([key], home, now_ms)[key]
+
+
+def last_users_at(keys, home=None, now_ms=None):
+    """last_user_at() for each of `keys`, as a dict, from one reading of the attention files."""
     now = time.time() * 1000 if now_ms is None else now_ms
     folder = os.path.join(home or shared_home(), "attention")
-    best = 0
+    best = dict.fromkeys(keys, 0)
     try:
         names = os.listdir(folder)
     except OSError:
-        return 0
+        return best
     for name in names:
         if not name.endswith(".json"):
             continue
@@ -349,10 +354,11 @@ def last_user_at(key, home=None, now_ms=None):
                 or not isinstance(d.get("items"), list):
             continue
         for it in d["items"][:200]:
-            if isinstance(it, dict) and "%s:%s" % (it.get("sourceId"), it.get("sessionId")) == key:
+            key = "%s:%s" % (it.get("sourceId"), it.get("sessionId")) if isinstance(it, dict) else None
+            if key in best:
                 v = it.get("lastUserAt")
-                if isinstance(v, (int, float)) and not isinstance(v, bool) and v > best:
-                    best = v
+                if isinstance(v, (int, float)) and not isinstance(v, bool) and v > best[key]:
+                    best[key] = v
     return best
 
 

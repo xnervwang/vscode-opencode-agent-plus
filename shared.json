@@ -1,5 +1,5 @@
 {
-  "core": "fb2fa2f43b3b973a0657c1e554e9ad11f708f074",
+  "core": "e47ab8452fb6701b3c6419b2da7f4db4ba254bae",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -54,12 +54,12 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_common.py",
       "from": "shared/plugin/hooks/plan_common.py",
-      "sha256": "d81057dc45ab5fdd4caa9c086b8163a14eb11f89dacdd51622ffab8ddf2c0dc9"
+      "sha256": "f63c673f6a0ca4cd42bf4663e6bb94fc57ca5893f2b2dd0be9149cc3d7617bce"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan-row.py",
       "from": "shared/plugin/hooks/plan-row.py",
-      "sha256": "8f7b143dfa37139cda493297a478c244f7ef29d561840cd367d04f6e6c99c035"
+      "sha256": "63b0f3f9b73140a866fc347be303078ff05366a9a04926b329a07971a2b6be4c"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/changes.py",
@@ -69,37 +69,37 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/inject-work-plan.py",
       "from": "shared/plugin/hooks/inject-work-plan.py",
-      "sha256": "deac125e85c2b11dc8367c330a69004af6dc2e1df4c3227ca4970cdfbdd7bbb1"
+      "sha256": "98682f81d3825473d4bc5fb5abb228ead33d850130cf4f0a7e3d250e002d9937"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/resume-work-plan.py",
       "from": "shared/plugin/hooks/resume-work-plan.py",
-      "sha256": "6ad8f3d82c1f40be3600f2bc944f5a62714604f9979955690d3f97a8cb556842"
+      "sha256": "0535120ce2d05509663618b669880be9138e5b70955c91a0573d5a6e7ae12323"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/tell-time-zone.py",
       "from": "shared/plugin/hooks/tell-time-zone.py",
-      "sha256": "87cd3c1c5338e227808b45415fe325a64d1ccfd9acf5569af3383dcbf04c6902"
+      "sha256": "b773fa157357b08caaecd5f24d383ff841eb6e5db3662f896810ed7421d5b6da"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/tell-reply-images.py",
       "from": "shared/plugin/hooks/tell-reply-images.py",
-      "sha256": "983c11fe93bb48464e2a207ee920d03790bcd4e261b36d07dfee16c62022548e"
+      "sha256": "c8b158b3eb2a348b271878bf548fa633d502c25cb749a4cbf1ff2ca4894b3b08"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/nudge-work-plan.py",
       "from": "shared/plugin/hooks/nudge-work-plan.py",
-      "sha256": "b0538117e89d7068c27b90813919da8cfce4a01d1cf54e60c9663d040122e394"
+      "sha256": "8d3e07a971ac5f9de4a50507a06ff20ee7df667a6ac90cee9cab90fe087d8bd2"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/remind-work-plan.py",
       "from": "shared/plugin/hooks/remind-work-plan.py",
-      "sha256": "3aeb151a47428caec2d9dfce14975e3af3dbeec3c0640c0c3ce1a83122eef350"
+      "sha256": "31896fb44d0542116bf1a26c5b0958c46d9637067affbea0601df3e20e4f4ee7"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_agent.py",
       "from": "shared/plugin/opencode/plan_agent.py",
-      "sha256": "628d8c177874ecd32a25986229942dff013ba11f71c4fca6a808e5a3d69a35f9"
+      "sha256": "5a9f811bd393679da4d845c35b37e047f6539d07b0f66ed6e9d249b96090c880"
     },
     {
       "path": "src/shared/title-marks.js",
@@ -114,7 +114,7 @@
     {
       "path": "src/shared/window-entries.js",
       "from": "shared/host/window-entries.js",
-      "sha256": "92f25cdc42903944884fe8a59742a1bb1b273f19fcef3cbdd58f1011e1a07ea5"
+      "sha256": "a497d09b825484df4224b8f5082e80563b0e8d883257ee2c3081f1156d389eec"
     },
     {
       "path": "src/shared/text-width.js",
@@ -124,12 +124,12 @@
     {
       "path": "media/plan-bar.js",
       "from": "shared/page/plan-bar.js",
-      "sha256": "7be97e89637483e376425817176901385672cb5badbf27cdc1ff1330978fdb95"
+      "sha256": "9f50272ee8b7da2c102a3c16defdcea749207b8fb10dad4f753cdd8b6d649e0c"
     },
     {
       "path": "media/kit.js",
       "from": "shared/page/kit.js",
-      "sha256": "eb988e9c5c9658828afb5bfa0e377056cb24e1d96d4600914340427eb9a6bc46"
+      "sha256": "01ae5bfe1b7f39c7c07810e339d4f15549207269b00183adbea211cc459c3cfe"
     },
     {
       "path": "opencode-plugin/skills/retitle/SKILL.md",
@@ -145,12 +145,12 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/messaging.py",
       "from": "shared/plugin/hooks/messaging.py",
-      "sha256": "90121480be0d072e853e212313ef51b4925ff907ed781034ba79d4166d6d0b65"
+      "sha256": "95ad88f149a86c78b6c43b570ba133fe799edd3e7c84ef2e6e2c25d94f2fcd9f"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/tell-message-from.py",
       "from": "shared/plugin/hooks/tell-message-from.py",
-      "sha256": "df55b890649bd90afe3e4f43fa757ee9818bc8ce56a61abc2fb6277af1c3fcd1"
+      "sha256": "51da18e1f31cba45859fedea64b925f76dc1ac0831956f2b280233a1d2b85f3c"
     },
     {
       "path": "opencode-plugin/skills/messages/SKILL.md",
@@ -176,7 +176,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/peeking.py",
       "from": "shared/plugin/hooks/peeking.py",
-      "sha256": "c25579fa43fe25a30da59a00069b1c40b0672be259ab62ca98874aeb0a825949"
+      "sha256": "fbf25eb0d6849de9f6a542c9a0f6a0f5552a3786a3b2f707a1fdbddc4deb26b8"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/steward_table.py",
@@ -196,7 +196,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/steward.py",
       "from": "shared/plugin/claude/steward.py",
-      "sha256": "0cd0d3d50e43371fb9eb99657112f6af58f6108c8a743b624affc6408f87cdf1"
+      "sha256": "f9a2cac5fbf8f62fd33c90a4ae5fea7a89934fff1ab23ab888b76c08f56e0305"
     },
     {
       "path": "opencode-plugin/skills/supervisor/SKILL.md",
