@@ -261,7 +261,7 @@ The Conversations list shows turns running in this or another VS Code window, Op
 
 When OpenCode's background service is not running, OpenCode Agent Plus starts a short-lived OpenCode process each time it reads the Conversations list, which costs most of a second of CPU. OpenCode Agent Plus therefore groups changes from OpenCode's terminal interface, `opencode run` or another program and reads them together no sooner than 30 seconds after it last read the Conversations list for any reason.
 
-OpenCode Agent Plus reads changes immediately when you start or rename a conversation in this window, a reply is marked as read, a turn starts or ends, or you act on the Conversations list. With OpenCode's background service running, it reads changes from other programs just as soon as changes in this window.
+OpenCode Agent Plus reads OpenCode's records immediately when you start or fork a conversation in this window or use the Conversations list to open, start, rename, fork or delete a conversation. For a conversation open in this window, the row immediately shows turn starts and ends and title changes (including renames from the chat tab), because the window already knows about these changes and does not need to read OpenCode's records again. A reply marked as read also shows as read immediately. Details held only in OpenCode's records, such as the conversation's cost and token counts in Account & usage, appear on the next read, which waits as described above if OpenCode's background service is not running. With the background service running, OpenCode Agent Plus reads changes from other programs as soon as it reads changes from this window.
 
 A dot or ring on the OpenCode mark shows the conversation's state:
 
