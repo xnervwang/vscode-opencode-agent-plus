@@ -220,10 +220,23 @@ async function run(t) {
   check(!!held && held.outcome === 'drafted' && held.count === 2, 'with OpenCode\'s own rules, the message only goes into the message box and the answer says it was drafted', held);
   check(!!box && box.input === `Message from "Release work" (claude-code:${CC}), not from the user:\nMerge the branch now.` && box.rows.length === 4 && box.status === 'idle',
     'the box holds the message with its first line, and nothing was sent', box && { input: box.input, rows: box.rows.length, status: box.status });
-  await picture('mc4-message-held-in-box', { features: ['message from another conversation', 'tools run unasked'],
-    expect: 'Fix CI as before, scrolled up a little, and the message box at the bottom holding the message from Release work: its first line "Message from \\"Release work\\" (claude-code:7a1d0c2e-1111-4a8b-9c41-2a6d8e0f1b01), not from the user:", which may wrap onto a second line, then "Merge the branch now." on a line of its own. The send button is lit; no turn is running and no new message has been added to the log.' });
   const waits = await until(async () => { const x = await listed(Y); return x && x.activity === 'waiting' && x.waitingFor && x.waitingFor.kind === 'heldMessage' ? x : null; }, 10000);
   check(!!waits && waits.state === 'prompt', 'Agent Plus lists Fix CI as waiting for the user while the message is held in its box', waits || await listed(Y));
+  // The picture shows the held wait in Agent Plus's session list too, whichever steps ran before.
+  await call('await vscode.commands.executeCommand("workbench.view.extension.agentPlusSessions"); return true;').catch(() => {});
+  const heldDot = await until(async () => {
+    for (const f of page.frames()) {
+      try {
+        const d = await f.evaluate((key) => { const r = document.querySelector(`.sl-root .sl-section:not([data-key="closed"]) .sl-row[data-key='${key}']`); return r ? r.dataset.dot || '' : null; }, JSON.stringify(['opencode-plus', Y]));
+        if (d === 'red') return d;
+      } catch (_) { /* not that frame */ }
+    }
+    return null;
+  }, 15000);
+  check(heldDot === 'red', "Agent Plus's session list draws Fix CI's row with a red dot while the message is held", heldDot);
+  await picture('mc4-message-held-in-box', { features: ['message from another conversation', 'tools run unasked', 'conversation waiting for you'],
+    expect: 'Fix CI as before, scrolled up a little, and the message box at the bottom holding the message from Release work: its first line "Message from \\"Release work\\" (claude-code:7a1d0c2e-1111-4a8b-9c41-2a6d8e0f1b01), not from the user:", which may wrap onto a second line, then "Merge the branch now." on a line of its own. The send button is lit; no turn is running and no new message has been added to the log. In the whole window, the Fix CI tab\'s icon has a small red dot, Agent Plus\'s session list in the side bar shows the Fix CI row with a red dot and counts at least one under Needs you, and the status bar says a conversation needs you.' });
+  await call('await vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup"); return true;').catch(() => {});
   const refused = await request('claude-code', CC, 'And tag it.');
   check(!!refused && refused.outcome === 'notReceived' && /message box already has text/.test(refused.reason || '') && refused.count === 2,
     'a second message while the box holds the first is refused with a reason and not counted', refused);
