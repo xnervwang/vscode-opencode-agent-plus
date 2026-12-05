@@ -242,6 +242,12 @@ function indexOf(id) {
   return Number(String(id).slice(1)) - 1;
 }
 
+/* The latest item that `ok` accepts, or undefined. */
+function lastItem(s, ok) {
+  for (let i = s.items.length - 1; i >= 0; i--) if (ok(s.items[i])) return s.items[i];
+  return undefined;
+}
+
 function replace(s, id, patch) {
   const i = indexOf(id);
   const old = s.items[i];
@@ -373,7 +379,7 @@ function toolItemOf(s, toolId) {
   if (!toolId) return null;
   const id = s.turn && s.turn.tools[toolId];
   if (id) return id;
-  const found = [...s.items].reverse().find((it) => it.kind === 'tool' && it.toolId === toolId);
+  const found = lastItem(s, (it) => it.kind === 'tool' && it.toolId === toolId);
   return found ? found.id : null;
 }
 
@@ -754,7 +760,7 @@ function reduce(s, ev, now) {
       };
       let itemId = s.turn && s.turn.tools[ev.id];
       if (!itemId) {
-        const found = [...s.items].reverse().find((it) => it.kind === 'tool' && it.toolId === ev.id);
+        const found = lastItem(s, (it) => it.kind === 'tool' && it.toolId === ev.id);
         itemId = found && found.id;
       }
       if (itemId) {
@@ -804,7 +810,7 @@ function reduce(s, ev, now) {
 
     case 'questionSettled': {
       const itemId = s.pending[ev.requestId] ||
-        ([...s.items].reverse().find((it) => it.kind === 'question' && it.requestId === ev.requestId) || {}).id;
+        (lastItem(s, (it) => it.kind === 'question' && it.requestId === ev.requestId) || {}).id;
       if (!itemId) return s;
       const pending = { ...s.pending };
       delete pending[ev.requestId];
@@ -814,7 +820,7 @@ function reduce(s, ev, now) {
     /* The user's answer to a question, kept on its row: OpenCode's events do not carry it, and a page
        drawn again from the state (after a rewind) needs it to show the answer. */
     case 'ui.questionAnswer': {
-      const it = [...s.items].reverse().find((x) => x.kind === 'question' && x.requestId === String(ev.requestId || ''));
+      const it = lastItem(s, (x) => x.kind === 'question' && x.requestId === String(ev.requestId || ''));
       if (!it || !ev.content || typeof ev.content !== 'object') return s;
       return replace(s, it.id, { answer: { ...ev.content } });
     }
@@ -849,7 +855,7 @@ function reduce(s, ev, now) {
 
     case 'permissionSettled': {
       const itemId = s.pending[ev.requestId] ||
-        ([...s.items].reverse().find((it) => it.kind === 'permission' && it.requestId === ev.requestId) || {}).id;
+        (lastItem(s, (it) => it.kind === 'permission' && it.requestId === ev.requestId) || {}).id;
       if (!itemId) return s;
       const pending = { ...s.pending };
       delete pending[ev.requestId];

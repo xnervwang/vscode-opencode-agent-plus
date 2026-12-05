@@ -268,7 +268,33 @@
     return height > lines * lineHeight + 1;
   }
 
-  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, childLastShown, foldLines, folds, HIGHLIGHT_MAX, FOLDS_KEPT };
+  /* A map that holds at most `count` entries and `chars` characters of keys and values together, `sizeOf` giving a
+     value's. Setting an entry forgets the oldest ones past either limit, never the one just set. */
+  function boundedCache(count, chars, sizeOf) {
+    const map = new Map();
+    let total = 0;
+    const weight = (k, v) => String(k).length + (sizeOf(v) || 0);
+    return {
+      get: (k) => map.get(k),
+      has: (k) => map.has(k),
+      get size() { return map.size; },
+      get chars() { return total; },
+      set(k, v) {
+        if (map.has(k)) total -= weight(k, map.get(k));
+        map.set(k, v);
+        total += weight(k, v);
+        for (const [old, was] of map) {
+          if (map.size <= count && total <= chars) break;
+          if (old === k) continue;
+          map.delete(old);
+          total -= weight(old, was);
+        }
+        return this;
+      },
+    };
+  }
+
+  return { highlightCode, pathRefs, codePathRef, focusHidden, pinIndex, supervisorParts, badgeLanguage, badgeWords, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, childLastShown, foldLines, folds, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -281,7 +307,7 @@
   const P = window.ChatPage;
   const HL = window.hljs && typeof window.hljs.highlight === 'function' ? window.hljs : null;
   /* The coloured HTML of the latest code blocks, since a reply that is still streaming is redrawn on every change. */
-  const codeCache = new Map();
+  const codeCache = P.boundedCache(120, 4e6, (html) => html.length);
   function codeHtml(str, lang) {
     if (!HL || !lang) return '';
     const key = `${lang}\n${str}`;
@@ -289,7 +315,6 @@
     if (html === undefined) {
       html = P.highlightCode(HL, str, lang);
       codeCache.set(key, html);
-      while (codeCache.size > 120) codeCache.delete(codeCache.keys().next().value);
     }
     return html;
   }
@@ -347,6 +372,12 @@
   const BUSY_PLACEHOLDER = 'Queue another message…';
 
   const nodes = new Map();
+  /* The entries of `nodes` in the log's order, for walking it from the end. */
+  const ordered = [];
+  function lastEntry(ok) {
+    for (let i = ordered.length - 1; i >= 0; i--) if (ok(ordered[i])) return ordered[i];
+    return null;
+  }
   const toRender = new Set();
   let head = null;
   let skew = 0;
@@ -1375,8 +1406,9 @@
 
   const IMG_DATA = /^data:image\/(?:png|jpeg|gif|webp|svg\+xml)[;,]/i;
   const IMG_WEB = /^https?:\/\//i;
-  /* src -> { state: 'loading' | 'ok' | 'error', url?, reason? }, the newest kept. */
-  const imageCache = new Map();
+  /* src -> { state: 'loading' | 'ok' | 'error', url?, reason? }, the newest kept: at most 80, and their data: URLs
+     together no longer than a few of the largest images the extension sends. */
+  const imageCache = P.boundedCache(80, 64e6, (v) => (v && v.url ? v.url.length : 0));
   const imageWaiting = new Map();
   let imageSeq = 0;
   function drawImage(img, src) {
@@ -1409,7 +1441,6 @@
       if (!imageCache.has(src)) {
         const id = `img${++imageSeq}`;
         imageCache.set(src, { state: 'loading' });
-        while (imageCache.size > 80) imageCache.delete(imageCache.keys().next().value);
         imageWaiting.set(id, src);
         api.postMessage({ type: 'image', id, src });
       }
@@ -1422,6 +1453,7 @@
     if (!entry) {
       entry = create(item);
       nodes.set(item.id, entry);
+      ordered.push(entry);
       if (item.kind !== 'figures') log.appendChild(entry.el);
     }
     fill(entry, item);
@@ -2090,7 +2122,7 @@
       statusEl.className = 'working';
       let doing = '';
       if (view.focus) {
-        const run = [...nodes.values()].reverse().find((e) => e.item && e.item.kind === 'tool' && e.item.state === 'running');
+        const run = lastEntry((e) => e.item && e.item.kind === 'tool' && e.item.state === 'running');
         if (run) doing = ` · ${run.item.name}${run.item.summary ? ` ${run.item.summary}` : ''}`;
       }
       statusEl.textContent = `${head.turnStartedAt ? `Working · ${seconds(hostNow() - head.turnStartedAt)}` : 'Working'}${doing}`;
@@ -2816,6 +2848,7 @@
       heard = null;
       foldWatch.disconnect();
       nodes.clear();
+      ordered.length = 0;
       turnSent.clear();
       toRender.clear();
       log.replaceChildren();

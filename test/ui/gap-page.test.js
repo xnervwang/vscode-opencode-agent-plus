@@ -77,6 +77,22 @@ test('the page loads highlight.js before its own script, and colours its classes
   assert.match(notices, /highlight\.js 11\.12\.0[\s\S]*BSD 3-Clause/);
 });
 
+test('the caches of coloured code and of images forget their oldest entries past a count or a number of characters, never the newest', () => {
+  const c = P.boundedCache(3, 20, (v) => v.length);
+  c.set('a', '12345').set('b', '12345');
+  assert.deepEqual([c.size, c.chars], [2, 12]);
+  c.set('c', '1234567890');
+  assert.deepEqual([c.has('a'), c.has('b'), c.has('c'), c.chars], [false, true, true, 17], 'the oldest goes once the characters pass the limit');
+  c.set('d', 'x').set('e', 'y');
+  assert.deepEqual([c.has('b'), c.size], [false, 3], 'and once the entries pass the count');
+  c.set('big', 'z'.repeat(50));
+  assert.deepEqual([c.size, c.get('big').length], [1, 50], 'one entry over the limit on its own is kept');
+  c.set('big', 'small');
+  assert.equal(c.chars, 8, 'setting a key again counts only its new value');
+  assert.match(PAGE, /const codeCache = P\.boundedCache\(120, /);
+  assert.match(PAGE, /const imageCache = P\.boundedCache\(80, /);
+});
+
 test("an edit's change: its old and new strings line by line, unchanged runs folded, in snake_case and camelCase", () => {
   const before = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'].join('\n');
   const after = ['a', 'B', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'K', 'l'].join('\n');

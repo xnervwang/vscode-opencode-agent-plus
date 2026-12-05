@@ -74,6 +74,30 @@ test('tool calls become cards that take their result, and an error marks the car
   assert.equal(s.items[4].text, 'One failed.', 'text after a tool card starts a new block');
 });
 
+test('a result, an answer or a decision that comes after its turn lands on the latest item with that id', () => {
+  let s = run([
+    { type: 'turnStart', turnId: 't1', at: T0 },
+    { type: 'toolCall', id: 'c1', name: 'bash', input: { command: 'a' }, at: T0 },
+    { type: 'permission', requestId: 'r1', request: { kind: 'command', tool: 'bash', summary: 'Run a' } },
+    { type: 'turnEnd', turnId: 't1', reason: 'endTurn', at: T0 + 1000 },
+    { type: 'turnStart', turnId: 't2', at: T0 + 2000 },
+    { type: 'toolCall', id: 'c1', name: 'bash', input: { command: 'b' }, at: T0 + 2000 },
+    { type: 'permission', requestId: 'r1', request: { kind: 'command', tool: 'bash', summary: 'Run b' } },
+    { type: 'question', requestId: 'q1', message: 'Which?', schema: { type: 'object', properties: { a: { type: 'string' } } } },
+    { type: 'turnEnd', turnId: 't2', reason: 'endTurn', at: T0 + 3000 },
+  ]);
+  s = vm.reduce(s, { type: 'toolResult', id: 'c1', content: 'late', isError: false }, T0 + 4000);
+  s = vm.reduce(s, { type: 'permissionSettled', requestId: 'r1', decision: 'deny' }, T0 + 4000);
+  s = vm.reduce(s, { type: 'ui.questionAnswer', requestId: 'q1', content: { a: 'x' } }, T0 + 4000);
+  s = vm.reduce(s, { type: 'questionSettled', requestId: 'q1', action: 'accept' }, T0 + 4000);
+  const calls = s.items.filter((i) => i.kind === 'tool');
+  const asks = s.items.filter((i) => i.kind === 'permission');
+  assert.deepEqual(calls.map((i) => i.result), ['', 'late']);
+  assert.deepEqual(asks.map((i) => i.decision), ['cancelled', 'deny']);
+  const q = s.items.find((i) => i.kind === 'question');
+  assert.deepEqual([q.decision, q.answer], ['answered', { a: 'x' }]);
+});
+
 test('long tool results are clipped with a count of what was left out', () => {
   const s = run([
     { type: 'toolCall', id: 'c1', name: 'bash', input: { command: 'cat big' }, at: T0 },
