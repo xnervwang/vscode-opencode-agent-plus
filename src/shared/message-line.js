@@ -37,7 +37,7 @@ function usableSession(id) {
   return p.length <= MAX_ID && !p.some(breaks) && id[0] !== ' ' && id[id.length - 1] !== ' ';
 }
 
-/* Breaks as spaces and " as ', so that the text fits between the quotes of the first line. */
+/* Keeps a line break or a " in the text from ending the first line or its quoted title. */
 const plain = (s) => points(s).map((c) => (breaks(c) ? ' ' : c === '"' ? "'" : c)).join('');
 
 function cleanTitle(title, sessionId = '') {

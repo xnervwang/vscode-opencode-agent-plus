@@ -12,7 +12,7 @@ The first line is
 
 and only the whole line counts. Agent Plus's src/message-line.js keeps the same rules, and the tests check the two
 against one set of examples. Both count code points and avoid regular expression classes for white space, whose members
-differ between Python and JavaScript.
+differ between JavaScript and Python.
 
 request_message() writes <shared folder>/messages/<key>.json and waits for <key>.result.json, which the VS Code window
 that takes the request writes. message.py runs it for an agent whose commands name the conversation in their
@@ -50,7 +50,7 @@ def _usable_session(sid):
 
 
 def _plain(s):
-    """Breaks as spaces and " as ', so that the text fits between the quotes of the first line."""
+    """Keeps a line break or a " in the text from ending the first line or its quoted title."""
     return "".join(" " if _breaks(c) else "'" if c == '"' else c for c in s)
 
 
