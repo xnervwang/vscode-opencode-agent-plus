@@ -529,6 +529,8 @@
   let ticker = null;
   let frame = 0;
   let stick = true;
+  /* Where scrollEnd last put the log. */
+  let endTop = -1;
 
   /* Page features the extension turned on (caps). */
   let caps = { images: false, files: false, selection: false, rewind: false, info: false, replyImages: false, connect: false, forkFrom: false, detached: false };
@@ -3071,6 +3073,7 @@
   const atBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 40;
   function scrollEnd() {
     log.scrollTop = log.scrollHeight;
+    endTop = log.scrollTop;
   }
   /* A log at its end is scrolled back to it one frame after a message's changes; a burst of messages then lays
      the page out once. */
@@ -3084,7 +3087,12 @@
      observer, whose callback comes after the scroll events of the same frame. */
   const observed = typeof ResizeObserver === 'function';
   let seenSize = `${log.clientWidth}x${log.clientHeight}`;
-  log.addEventListener('scroll', () => { if (!observed || `${log.clientWidth}x${log.clientHeight}` === seenSize) stick = atBottom(); });
+  /* scrollEnd's own scroll event comes a frame later, maybe after a message added rows that scheduleEnd is to follow;
+     a log still where scrollEnd left it was not scrolled away from its end. */
+  log.addEventListener('scroll', () => {
+    if (stick && log.scrollTop === endTop) return;
+    if (!observed || `${log.clientWidth}x${log.clientHeight}` === seenSize) stick = atBottom();
+  });
   /* The scrollbar's width, which the rail and an open request allow for. */
   const gutter = () => document.body.style.setProperty('--sb', `${Math.max(0, log.offsetWidth - log.clientWidth)}px`);
   gutter();

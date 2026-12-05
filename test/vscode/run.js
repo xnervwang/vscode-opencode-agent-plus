@@ -896,6 +896,27 @@ async function main() {
         const placeAfter = await chat.evaluate(() => document.getElementById('log').scrollTop);
         check(placeBefore.room > 40 && Math.abs(placeAfter - placeBefore.top) <= 2,
           'and the log is back where it was in the whole log before the subagents were hidden, though it was scrolled to the top meanwhile', { placeBefore, placeAfter });
+        /* The page's scroll to the end raises its scroll event in the next frame, before that frame's animation callbacks;
+           a message dispatched in between, right after that scroll, adds rows the log must still follow. */
+        await chat.click('#railBottom');
+        const raced = await chat.evaluate(() => new Promise((done) => {
+          const log = document.getElementById('log');
+          const now = Date.now();
+          const send = (items) => window.dispatchEvent(new MessageEvent('message', { data: { type: 'update', now, items } }));
+          const tool = (id) => ({ id, kind: 'tool', name: 'bash', summary: `echo ${id}`, input: `{"command":"echo ${id}"}`, state: 'done', result: id, at: now, doneAt: now });
+          const frame = () => new Promise((r) => requestAnimationFrame(r));
+          frame().then(frame).then(() => {
+            send([tool('zz6')]);
+            requestAnimationFrame(() => {
+              const before = log.scrollHeight;
+              send(['zz7', 'zz8', 'zz9', 'zza', 'zzb'].map(tool));
+              const grew = log.scrollHeight - before;
+              frame().then(frame).then(() => done({ grew, gap: Math.round(log.scrollHeight - log.scrollTop - log.clientHeight) }));
+            });
+          });
+        }));
+        check(raced.grew > 60 && raced.gap < 2,
+          'a log at its end follows rows a message adds in the frame the page scrolled it to the end, before that scroll is reported', raced);
         /* Those items were posted to the page only, one of them a request still open; reloaded, the page draws the
            conversation as the extension has it. */
         await call('await vscode.commands.executeCommand("workbench.action.webview.reloadWebviewAction"); return true;');
@@ -1576,6 +1597,8 @@ async function main() {
             check(askingRow.rows === 1 && askingRow.name === 'Question' && /\d\d:\d\d:\d\d/.test(askingRow.time) && askingRow.above && askingRow.rest === 0
               && !!askingRow.dot && askingRow.dot === askingRow.replyDot && askingRow.idle && askingRow.submit > 0 && askingRow.submit < askingRow.other / 3,
             'while the question waits, the log keeps one row for it, its time and "Question" with a grey dot, above the question box; Submit is a button, not a row as wide as the own-answer box', askingRow);
+            const askingGap = await logGap();
+            check(askingGap < 2, 'while the question waits, the log stays at its end, so the question box covers none of the rows above it', { askingGap });
             await shot('12-question', { features: ['question form', 'question row in the log'],
               expect: 'In the log, above the question box, a row with a grey dot on the thin line, its small time and "Question" in bold, and nothing after it. Above the message box (the plan bar may sit between them), a framed question box: a tab-like heading with the question\'s short name, the question about red or blue, each choice a row with a round button (Red, Blue), an own-answer box as wide as the question box, then a small faded grey Submit button with a Cancel button beside it, and a hint about Esc.',
               part: '#workbench\\.parts\\.editor' });
@@ -1598,6 +1621,8 @@ async function main() {
             });
             check(askedOnce.calls === 0 && /red|blue/i.test(askedOnce.asked) && /→/.test(askedOnce.time),
               "the question shows once, in place of the question tool's row, which goes once it is answered", askedOnce);
+            const answeredGap = await logGap();
+            check(answeredGap < 2, 'once the question is answered, the log is at its end and shows the reply', { answeredGap });
             await shot('12b-answered', { features: ['question answered'],
               expect: 'The answered question appears once in the log, with no question tool row above it: its time on a line of its own (a start and an end time), then "Question" in bold with the question about red or blue in grey, "Answered: … Blue" under that, then a framed copy of the form: Blue\'s choice is checked and in bold, the other choice is faded (an empty box for your own answer may be missing), and there are no buttons; below it the reply "Blue" (or "blue"), its time followed by the figures.',
               part: '#workbench\\.parts\\.editor' });
