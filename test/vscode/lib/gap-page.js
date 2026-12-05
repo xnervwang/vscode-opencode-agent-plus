@@ -254,7 +254,7 @@ async function run(t) {
   const covering = await pinState();
   check(!!close && !covering.shown, "the message before one 50 px from the top is not pinned", { close, covering });
   /* The last line of a turn 10 px under where the pin would sit, the next message well below it: less than a line of
-     the turn would show under the pin, so nothing is pinned. At 40 px the message is pinned. */
+     the turn would show under the pin. */
   const placeTurnEnd = (below) => chat.evaluate((below) => {
     const l = document.getElementById('log');
     const p = document.getElementById('pinned');

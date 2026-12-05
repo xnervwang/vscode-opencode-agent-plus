@@ -211,7 +211,7 @@ test('the permission mode: Edit automatically and Ask before edits switch to bui
   chat.dispose();
 });
 
-test('the permission mode: the page is told whether OpenCode\'s own permission rules apply when it loads and whenever the setting changes, and Bypass permissions switches to build with Edit automatically off', async () => {
+test('the permission mode: the page is told whether OpenCode\'s own permission rules apply when it loads and whenever the setting changes, and Bypass permissions switches to build', async () => {
   const conv = conversation();
   conv.opts = [{ id: 'mode', name: 'Mode', value: 'plan', values: [{ value: 'build', name: 'Build' }, { value: 'plan', name: 'Plan' }] }];
   let auto = true;
@@ -225,7 +225,7 @@ test('the permission mode: the page is told whether OpenCode\'s own permission r
   assert.equal(posted(panel, 'permissionMode').pop().bypass, false);
   bypassed = true;
   for (const fn of changes) fn();
-  assert.equal(posted(panel, 'permissionMode').pop().bypass, true, 'an open page learns when askPermissions is turned off');
+  assert.equal(posted(panel, 'permissionMode').pop().bypass, true);
   panel.fromPage({ type: 'setPermissionMode', mode: 'build:bypass' });
   await settle();
   assert.deepEqual(conv.set, [['mode', 'build']]);

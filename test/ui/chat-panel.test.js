@@ -91,7 +91,7 @@ test('the page gets the whole view when it loads, then only what changed', async
     panel.posted.length = 0;
     panel.fromPage({ type: 'send', text: 'fix the test' });
     const lastUpdate = () => panel.posted.filter((m) => m.type === 'update').pop();
-    await until(() => { const u = lastUpdate(); return u && u.head.status === 'waiting'; }, 5000, 'an update that says the turn waits');
+    await until(() => { const u = lastUpdate(); return u && u.head.status === 'waiting'; }, 5000, 'an update that says the turn stopped at its permission request');
     assert.deepEqual(conversation.sent, ['fix the test']);
     const updates = panel.posted.filter((m) => m.type === 'update');
     assert.ok(updates.length < conversation.events.length, 'events are coalesced into fewer posts');
