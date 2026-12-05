@@ -98,6 +98,13 @@ function enabled() {
   return typeof given.enabled === 'boolean' ? given.enabled : true;
 }
 
+/* What one user message reads of the shared files, once: config.json's settings, whether the extension is installed,
+   whether plans are on (as enabled() decides), and Claude Code Plus's table of supervisors. */
+function snapshotNow() {
+  const { given, installed } = settingsNow();
+  return { given, installed, on: installed && (typeof given.enabled === 'boolean' ? given.enabled : true), table: stewardTable() };
+}
+
 /* config.json's settings, {} when it is missing, and whether the extension is still installed somewhere (as
    plan_common.settings decides by its markers). */
 function settingsNow() {
@@ -111,9 +118,9 @@ function settingsNow() {
 
 /* Which of the notes config.json leaves on: tellTimeZone on and replyImages off when not written, the note on a message
    from another conversation always, and none once the extension is uninstalled everywhere (as plan_common.settings
-   decides). */
-function notesOn() {
-  const { given, installed } = settingsNow();
+   decides). `snap` is a snapshotNow() already taken. */
+function notesOn(snap = settingsNow()) {
+  const { given, installed } = snap;
   if (!installed) return [];
   return NOTES.filter((n) => (n === NOTES[0] ? given.tellTimeZone !== false : n === NOTES[1] ? given.replyImages === true : true));
 }
@@ -493,11 +500,15 @@ const CLAUDE_DATA = 'agent-work-plan-claude-code-extras';
 const claudeDataDir = () => path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'plugins', 'data', CLAUDE_DATA);
 const supervisorKey = (sessionID) => `${SOURCE_ID}:${sessionID}`;
 
+/* Claude Code Plus's table of supervisors, or null. */
+function stewardTable() {
+  try { return JSON.parse(fs.readFileSync(path.join(claudeDataDir(), 'stewards.json'), 'utf8')); } catch (_) { return null; }
+}
+
 /* The sessions among `ids` that the table names as supervisors: an entry under their key that manages a conversation or
-   has All or New conversations on (steward_table.is_steward). steward.py reads the table again and decides the rest. */
-function supervisorsAmong(ids) {
-  let table;
-  try { table = JSON.parse(fs.readFileSync(path.join(claudeDataDir(), 'stewards.json'), 'utf8')); } catch (_) { return new Set(); }
+   has All or New conversations on (steward_table.is_steward). steward.py reads the table again and decides the rest.
+   `table` is one stewardTable() already read. */
+function supervisorsAmong(ids, table = stewardTable()) {
   const stewards = table && typeof table.stewards === 'object' && table.stewards ? table.stewards : {};
   const out = new Set();
   for (const id of ids) {
@@ -598,12 +609,21 @@ async function superviseTool(tool, sessionID, input, context) {
 }
 
 /* The supervisor skill, ../skills/supervisor/SKILL.md beside the plugin, without its frontmatter and source line, and
-   its version as steward.py names it (the first 8 hex digits of the file's SHA-1). */
+   its version as steward.py names it (the first 8 hex digits of the file's SHA-1). Read again only when the file's size
+   or modification time has changed. */
+let skillKept = null;
 function supervisorSkill() {
+  const file = path.join(__dirname, '..', 'skills', 'supervisor', 'SKILL.md');
+  let st;
+  try { st = fs.statSync(file); } catch (_) { return null; }
+  const key = `${st.size}:${st.mtimeMs}`;
+  if (skillKept && skillKept.key === key) return skillKept.skill;
   let bytes;
-  try { bytes = fs.readFileSync(path.join(__dirname, '..', 'skills', 'supervisor', 'SKILL.md')); } catch (_) { return null; }
+  try { bytes = fs.readFileSync(file); } catch (_) { return null; }
   const text = bytes.toString('utf8').replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^<!--[^\n]*-->\n/m, '').trim();
-  return text ? { text, version: crypto.createHash('sha1').update(bytes).digest('hex').slice(0, 8) } : null;
+  const skill = text ? { text, version: crypto.createHash('sha1').update(bytes).digest('hex').slice(0, 8) } : null;
+  skillKept = { key, skill };
+  return skill;
 }
 const skillToldPath = (sessionID) => path.join(plansDir(), 'stewards-told', `${sessionID}.supervisor.json`);
 
@@ -885,12 +905,13 @@ async function setup(ctx) {
   let tools = null;
   let toolsSet = '';
   let toolsBusy = Promise.resolve();
-  const syncTools = () => {
+  const syncTools = (snap = null) => {
     toolsBusy = toolsBusy.then(async () => {
-      const on = enabled();
+      const now = snap || snapshotNow();
+      const on = now.on;
       const watched = on && state.ids().some(hasSteward);
       const messages = messagesOn();
-      const supervising = settingsNow().installed && supervisorsAmong(state.ids()).size > 0;
+      const supervising = now.installed && supervisorsAmong(state.ids(), now.table).size > 0;
       const want = (on ? (watched ? 'plan+steward+title' : 'plan+title') : 'title') + (messages ? '+messages' : '') + (supervising ? '+supervise' : '');
       const canAdd = !!ctx.tool && typeof ctx.tool.transform === 'function';
       if (want === toolsSet || (want && !canAdd && !tools)) return;
@@ -935,16 +956,17 @@ async function setup(ctx) {
     const sessionID = ev && ev.sessionID;
     if (!SESSION.test(String(sessionID || ''))) return;
     const s = state.get(sessionID);
-    await syncTools();
+    const snap = snapshotNow();
+    await syncTools(snap);
     const said = ev.prompt && typeof ev.prompt.text === 'string' ? ev.prompt.text : '';
     s.turnId = String(ev.messageID || `${sessionID}-${Date.now()}`);
     const pending = s.resume;
     const notesAfter = s.resumeNotes;
     s.resume = '';
     s.resumeNotes = '';
-    const on = enabled();
-    const supervisor = settingsNow().installed && supervises(sessionID);
-    const scripts = [...(on ? ['inject-work-plan.py'] : []), ...notesOn(), ...(supervisor ? [STEWARD_SCRIPT] : [])];
+    const on = snap.on;
+    const supervisor = snap.installed && supervisorsAmong([sessionID], snap.table).has(sessionID);
+    const scripts = [...(on ? ['inject-work-plan.py'] : []), ...notesOn(snap), ...(supervisor ? [STEWARD_SCRIPT] : [])];
     /* Nothing on: no Python at all. */
     if (!scripts.length) {
       if (notesAfter) ev.metadata = { ...(ev.metadata || {}), [META_KEY]: wrap(notesAfter) };

@@ -559,6 +559,34 @@ test('a run-hooks.py that runs out of time is not followed by each script on its
   await stop();
 });
 
+test('a user message reads config.json and the supervisors\' table once each, and the supervisor skill is read again only once it has changed', async (t) => {
+  const env = makeEnv();
+  env.config({ enabled: true, tellTimeZone: true, replyImages: false });
+  const claude = path.join(env.root, 'claude');
+  const saved = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = claude;
+  t.after(() => { if (saved === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = saved; });
+  const table = path.join(claude, 'plugins', 'data', 'agent-work-plan-claude-code-extras', 'stewards.json');
+  fs.mkdirSync(path.dirname(table), { recursive: true });
+  fs.writeFileSync(table, JSON.stringify({ version: 5, stewards: { [`opencode-plus:${SID}`]: { manages: ['claude-code:3f2b6c1e-0000-4000-8000-0000000000cc'], at: 1 } } }));
+  const skill = require.resolve('../../opencode-plugin/skills/supervisor/SKILL.md');
+  const f = fakeCtx();
+  const stop = await plugin.setup(f.ctx);
+  const reads = t.mock.method(fs, 'readFileSync');
+  const count = (file) => reads.mock.calls.filter((c) => c.arguments[0] === file).length;
+  const first = prompt(SID, 'msg_1', 'go');
+  await f.hooks.prompt(first);
+  assert.match(first.metadata.agentWorkPlan, /You are a supervisor: follow the supervisor skill below/);
+  assert.equal(count(path.join(env.plans, 'config.json')), 1);
+  assert.equal(count(table), 1);
+  await f.hooks.prompt(prompt(SID, 'msg_2', 'again'));
+  await f.hooks.prompt(prompt(SID, 'msg_3', 'again'));
+  assert.equal(count(path.join(env.plans, 'config.json')), 3, 'once a message');
+  assert.equal(count(table), 3);
+  assert.equal(count(skill), 1, 'the skill file is read once, and not again while it is unchanged');
+  await stop();
+});
+
 test('after a compaction the notes are sent again, separately from the plan, so turning plans off leaves them in', async () => {
   const env = makeEnv();
   for (const [name, text] of Object.entries(NOTE_SCRIPTS)) fs.writeFileSync(path.join(env.hooks, name), text);
