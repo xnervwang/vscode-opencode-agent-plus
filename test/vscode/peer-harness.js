@@ -128,6 +128,8 @@ async function tool(page, handle, id, prompt, re) {
   return got || '';
 }
 
+/* The command whose permission request waitOnPermission() leaves open. */
+const WAIT_COMMAND = 'echo waited';
 /* How a notice to a supervisor, or a hand-off to one, begins (src/notices.js). */
 const NOTICE = /^\s*(?:Supervisor notice from |Steward notice from |Handoff from )/;
 /* What each supervisor's tool returns, as supervise-tool.py prints it: describe()'s words for a request, peek()'s text. */
@@ -257,6 +259,27 @@ module.exports = {
   relay: (page, handle, supKey, key, text) => tool(page, handle, idOf(supKey), `Use the supervise_relay tool to pass ${key} this message: ${text}`, SAID),
   /* supervise_peek: the title, state, plan and latest reply of `key`. */
   peek: (page, handle, supKey, key) => tool(page, handle, idOf(supKey), `Use the supervise_peek tool to read ${key}.`, SAID),
+  /* Has the fake model of `key` start a turn of its own that asks to run a shell command, and resolves once this
+     extension lists the conversation as waiting on a permission, as Agent Plus is told. */
+  waitOnPermission: async (page, handle, key) => {
+    const id = idOf(key);
+    const played = await handle.call('const own = globalThis.__opencodeAgentPlusFakeOwnTurn; const go = own && own.get(arg.id); return go ? go(arg.prompt) : false;',
+      { id, prompt: `Run the command \`${WAIT_COMMAND}\` with the shell tool, then reply with only the word done.` });
+    if (!played) throw new Error(`waitOnPermission: the fake backend of ${key} has no turn that asks for a permission`);
+    const waits = await until(async () => {
+      const list = await handle.ext('return api.test.source.listConversations();').catch(() => []);
+      const c = (list || []).find((x) => x.sessionId === id);
+      return c && c.waitingFor && c.waitingFor.kind === 'permission' ? c : null;
+    }, 30000, 300);
+    if (!waits) throw new Error(`waitOnPermission: ${key} was not listed as waiting on a permission within 30 s`);
+  },
+  /* Denies that request on the conversation's page, and waits for the turn to end. */
+  endPermission: async (page, handle, key) => {
+    const f = await pageOf(page, handle, idOf(key));
+    const deny = f.locator('#log .permission:not(.settled) button[data-decision="deny"]').last();
+    await deny.click({ timeout: 15000 });
+    if (!await idle(f)) throw new Error(`endPermission: ${key} did not finish the turn within 60 s of the denial`);
+  },
   /* The text of the newest notice or hand-off on the supervisor's page, or null. */
   lastNotice: async (page, handle, supKey) => {
     const f = await pageOf(page, handle, idOf(supKey));
