@@ -8,8 +8,9 @@
  * still run. OpenCode 2.4.1 gives every command its shell tool runs OPENCODE_SESSION_ID=<the ACP session id>, and a
  * detached one keeps it while its parent becomes init. So on Linux, a process whose environment names the conversation
  * and that is not under the `opencode acp` this window started is one of them. /proc is read only when asked (a turn
- * starts or ends, the background list opens); a process whose environment cannot be read (another user's) is skipped.
- * Other systems have no such list.
+ * starts or ends, the background list opens), and one reading sorts every process by the conversation it names
+ * (scanSessions); a process whose environment cannot be read (another user's) is skipped. Other systems have no such
+ * list.
  *
  * An `opencode run` the conversation started is listed on its own with the session it runs, wherever it sits in the
  * process tree. Neither it nor the processes above or below it count as detached commands: a wrapper such as `nohup sh
@@ -21,6 +22,10 @@ const { roleOf, RUN_CREATES_WITHIN_MS } = require('../opencode/elsewhere');
 
 const MAX_LISTED = 20;
 const CMDLINE_CHARS = 300;
+/* While a conversation has detached commands or runs, they are looked for again this often. */
+const RECHECK_MS = 30000;
+/* How long one reading serves the conversations that ask after it. */
+const KEEP_MS = 2000;
 /* OpenCode can date a session a little before the `opencode run` process that made it: the two times come from
    different clocks. */
 const RUN_STARTS_BEFORE_MS = 2000;
@@ -44,19 +49,28 @@ function bootTime(proc) {
   } catch (_) { return 0; }
 }
 
+const SESSION_VAR = 'OPENCODE_SESSION_ID=';
+
+/* The value of OPENCODE_SESSION_ID in a NUL-separated environment, or ''. */
+function sessionOf(env) {
+  const at = `\0${env}`.indexOf(`\0${SESSION_VAR}`);
+  if (at < 0) return '';
+  const from = at + SESSION_VAR.length;
+  const end = env.indexOf('\0', from);
+  return env.slice(from, end < 0 ? env.length : end);
+}
+
 /*
- * Processes of conversation `sessionId`: { detached, runs }. `detached` are those outside the tree of `rootPid` that
- * are not a run or above or below one, [{ pid, command, startedAt }]; `runs` its `opencode run` processes,
- * [{ pid, command, startedAt, folder, session, fork }], where `session` is the one named with -s, if any. Each oldest
- * first, at most MAX_LISTED. `proc` is the /proc folder (tests pass another) and `ticks` the clock ticks per second
- * (100 on Linux).
+ * Processes of each conversation: a Map from session id to { detached, runs }. `detached` are those outside the tree
+ * of `rootPid` that are not a run or above or below one, [{ pid, command, startedAt }]; `runs` its `opencode run`
+ * processes, [{ pid, command, startedAt, folder, session, fork }], where `session` is the one named with -s, if any. Each
+ * oldest first, at most MAX_LISTED. `only` keeps one session id. `proc` is the /proc folder (tests pass another) and
+ * `ticks` the clock ticks per second (100 on Linux).
  */
-function scanAll({ sessionId, rootPid = 0, proc = '/proc', ticks = 100, self = process.pid } = {}) {
-  const none = { detached: [], runs: [] };
-  if (!sessionId) return none;
+function scanSessions({ rootPid = 0, proc = '/proc', ticks = 100, self = process.pid, only = '' } = {}) {
+  const out = new Map();
   let names;
-  try { names = fs.readdirSync(proc).filter((n) => /^\d+$/.test(n)); } catch (_) { return none; }
-  const want = `OPENCODE_SESSION_ID=${sessionId}`;
+  try { names = fs.readdirSync(proc).filter((n) => /^\d+$/.test(n)); } catch (_) { return out; }
   const stats = new Map();
   const ofPid = (pid) => {
     if (!stats.has(pid)) stats.set(pid, statOf(proc, String(pid)));
@@ -79,40 +93,52 @@ function scanAll({ sessionId, rootPid = 0, proc = '/proc', ticks = 100, self = p
     return chain;
   };
   const boot = bootTime(proc);
-  const away = [];
-  const runs = [];
+  const found = new Map();
   for (const name of names) {
     const pid = Number(name);
     if (pid === self) continue;
     let env;
     try { env = fs.readFileSync(path.join(proc, name, 'environ'), 'utf8'); } catch (_) { continue; }
-    if (!env.split('\0').includes(want)) continue;
+    const id = sessionOf(env);
+    if (!id || (only && id !== only)) continue;
     let argv;
     try { argv = fs.readFileSync(path.join(proc, name, 'cmdline'), 'utf8').split('\0').filter(Boolean); } catch (_) { continue; }
     if (!argv.length) continue;
     const cmd = argv.join(' ');
     const s = ofPid(pid);
     const startedAt = s && boot ? Math.round((boot + s.start / ticks) * 1000) : 0;
-    const found = { pid, command: cmd.length > CMDLINE_CHARS ? `${cmd.slice(0, CMDLINE_CHARS - 1)}…` : cmd, startedAt };
+    const one = { pid, command: cmd.length > CMDLINE_CHARS ? `${cmd.slice(0, CMDLINE_CHARS - 1)}…` : cmd, startedAt };
+    if (!found.has(id)) found.set(id, { away: [], runs: [] });
+    const bucket = found.get(id);
     const role = roleOf(argv);
     if (role && role.role === 'run') {
       let folder = '';
       try { folder = fs.readlinkSync(path.join(proc, name, 'cwd')); } catch (_) { /* gone, or not readable */ }
-      runs.push({ ...found, folder, session: role.session, fork: role.fork });
+      bucket.runs.push({ ...one, folder, session: role.session, fork: role.fork });
       continue;
     }
     if (rootPid && under(pid)) continue;
-    away.push(found);
+    bucket.away.push(one);
   }
-  const runPids = new Set(runs.map((r) => r.pid));
-  const nearRun = new Set();
-  for (const d of away) if (above(d.pid).some((p) => runPids.has(p))) nearRun.add(d.pid);
-  for (const r of runs) for (const p of above(r.pid)) nearRun.add(p);
   const order = (a, b) => a.startedAt - b.startedAt || a.pid - b.pid;
-  return {
-    detached: away.filter((d) => !nearRun.has(d.pid)).sort(order).slice(0, MAX_LISTED),
-    runs: runs.sort(order).slice(0, MAX_LISTED),
-  };
+  for (const [id, { away, runs }] of found) {
+    const runPids = new Set(runs.map((r) => r.pid));
+    const nearRun = new Set();
+    for (const d of away) if (above(d.pid).some((p) => runPids.has(p))) nearRun.add(d.pid);
+    for (const r of runs) for (const p of above(r.pid)) nearRun.add(p);
+    out.set(id, {
+      detached: away.filter((d) => !nearRun.has(d.pid)).sort(order).slice(0, MAX_LISTED),
+      runs: runs.sort(order).slice(0, MAX_LISTED),
+    });
+  }
+  return out;
+}
+
+/* scanSessions() for conversation `sessionId` alone: { detached, runs }. */
+function scanAll({ sessionId, ...opts } = {}) {
+  const none = { detached: [], runs: [] };
+  if (!sessionId) return none;
+  return scanSessions({ ...opts, only: sessionId }).get(sessionId) || none;
 }
 
 function scan(opts = {}) {
@@ -137,10 +163,47 @@ function runSession(run, records, conversationId = '') {
   return r ? { sessionId: r.id, title: typeof r.title === 'string' ? r.title : '' } : null;
 }
 
+/*
+ * One scanSessions() reading for every open conversation: of(sessionId, opts) reads /proc again only when the last
+ * reading is older than `keepMs` or had another `rootPid`, so the conversations that ask together (tabs restored at once,
+ * the timer below) share it; drop() makes the next ask read again. noted(id, count) keeps the conversations with detached
+ * commands or runs, and while any of them is open (isOpen), one timer calls look(ids) every `every` ms with their ids.
+ */
+function createScanner({ scan = scanSessions, now = Date.now, keepMs = KEEP_MS, every = RECHECK_MS, isOpen = () => true, look = () => {}, timers = {} } = {}) {
+  const start = timers.setInterval || setInterval;
+  const stop = timers.clearInterval || clearInterval;
+  let last = null;
+  const running = new Set();
+  let timer = null;
+  const sync = () => {
+    for (const id of [...running]) if (!isOpen(id)) running.delete(id);
+    if (running.size && !timer) {
+      timer = start(() => {
+        sync();
+        if (running.size) look([...running]);
+      }, every);
+      if (timer && typeof timer.unref === 'function') timer.unref();
+    } else if (!running.size && timer) { stop(timer); timer = null; }
+  };
+  return {
+    of(sessionId, opts = {}) {
+      const rootPid = opts.rootPid || 0;
+      if (!last || now() - last.at >= keepMs || last.rootPid !== rootPid) last = { at: now(), rootPid, found: scan({ ...opts, rootPid }) };
+      return last.found.get(sessionId) || { detached: [], runs: [] };
+    },
+    drop() { last = null; },
+    noted(id, count) {
+      if (count > 0) running.add(id); else running.delete(id);
+      sync();
+    },
+    dispose() { running.clear(); sync(); },
+  };
+}
+
 /* Whether this system can list them: Linux, with a readable /proc. */
 function supported(platform = process.platform, proc = '/proc') {
   if (platform !== 'linux') return false;
   try { return fs.statSync(path.join(proc, 'self')).isDirectory(); } catch (_) { return false; }
 }
 
-module.exports = { scan, scanAll, runSession, supported, statOf, bootTime, MAX_LISTED };
+module.exports = { scan, scanAll, scanSessions, createScanner, runSession, supported, statOf, bootTime, MAX_LISTED, RECHECK_MS, KEEP_MS };

@@ -311,6 +311,27 @@ test('while detached commands run, the panel looks for them every 30 seconds', a
   chat.dispose();
 });
 
+test('with recheck false the panel leaves looking again to the host', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const flush = () => new Promise((r) => setImmediate(r));
+  const conv = conversation();
+  let asked = 0;
+  const counts = [];
+  const { panel, chat } = panelFor(conv, { recheck: false, detached: () => { asked++; return [{ pid: 777, command: 'sleep 287', startedAt: 5 }]; }, onDetached: (n) => counts.push(n) });
+  panel.fromPage({ type: 'ready' });
+  t.mock.timers.tick(0);
+  await flush();
+  assert.deepEqual(counts, [1]);
+  t.mock.timers.tick(120000);
+  await flush();
+  assert.equal(asked, 1);
+  chat.lookForDetached(0);
+  t.mock.timers.tick(0);
+  await flush();
+  assert.equal(asked, 2, 'it looks when the host asks');
+  chat.dispose();
+});
+
 test('the conversation\'s opencode runs reach the page with their sessions and are counted with the detached commands', async () => {
   const conv = conversation();
   const counts = [];

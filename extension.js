@@ -435,7 +435,8 @@ function start(context, log, gate, channel) {
       },
       forkFrom: backend.canForkBefore() ? (target) => forkFromMessage(entry.id, target) : undefined,
       detached: detaching.supported() ? () => detachedOf(entry.id) : undefined,
-      onDetached: (count) => manager.setDetached(entry.id, count),
+      recheck: false,
+      onDetached: (count) => { manager.setDetached(entry.id, count); scanner.noted(entry.id, count); },
       snapshot: () => manager.snapshot(entry.id),
       stop: detaching.supported() ? (work) => stopWork(entry.id, work) : undefined,
       readRange: (file, from, to) => {
@@ -1018,8 +1019,15 @@ function start(context, log, gate, channel) {
   /* The conversation's detached commands and `opencode run`s; a run gets its session's id and title once that session
      is found. */
   const runSessions = new Map();
+  /* One reading of /proc serves every chat tab that asks within a moment, and one timer has the tabs whose conversations
+     have detached commands or runs look again. */
+  const scanner = detaching.createScanner({
+    isOpen: (id) => [...chats].some((c) => !c.disposed && c.conversation && c.conversation.id === id),
+    look: (ids) => { for (const c of chats) if (!c.disposed && c.conversation && ids.includes(c.conversation.id)) c.lookForDetached(0); },
+  });
+  subs.push(scanner);
   async function detachedOf(id) {
-    const found = detaching.scanAll({ sessionId: id, rootPid: (backend.info() || {}).pid || 0 });
+    const found = scanner.of(id, { rootPid: (backend.info() || {}).pid || 0 });
     if (!found.runs.length) return found.detached;
     const records = await sessionIndex.all().catch(() => []);
     const runs = found.runs.map((r) => {
@@ -1035,6 +1043,7 @@ function start(context, log, gate, channel) {
 
   async function stopWork(id, work) {
     const r = await agentStop.stopEntry(work, { sessionId: id, protect: [(backend.info() || {}).pid || 0] });
+    scanner.drop();
     log(`stop ${work.kind} ${work.pid || work.id} of ${id}: ${r.ok ? `signalled ${r.signalled.join(' ')}${r.killed.length ? `, killed ${r.killed.join(' ')}` : ''}` : r.said}`);
     return r;
   }
@@ -1233,7 +1242,7 @@ function start(context, log, gate, channel) {
         if (retitling) for (const t of vscode.window.tabGroups.all.flatMap((g) => g.tabs)) if (ap.isChatTab(t) && t.isActive) retitleSoon(ap.sessionOfUri(t.input.uri));
         return retitling;
       },
-      autoEdit: (id) => autoEdit.get(id), rescanDetached: () => { for (const c of chats) c.lookForDetached(0); return chats.size; },
+      autoEdit: (id) => autoEdit.get(id), rescanDetached: () => { scanner.drop(); for (const c of chats) c.lookForDetached(0); return chats.size; },
       canForkBefore: () => backend.canForkBefore(), restartOpenCode: () => backend.restart(plan.launch(settings.options())).then(() => true),
       loginLaunch: async () => loginLaunch({ found: await backend.detect(), env: plan.launch(settings.options()).env, authMethods: (backend.info() || {}).authMethods }) };
   }

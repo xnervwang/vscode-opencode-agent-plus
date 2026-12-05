@@ -48,6 +48,8 @@
  *              title }] }, or a promise of either: the conversation's detached commands and `opencode run`s
  *              (src/host/detached.js), looked for when a turn starts or ends and when the agent map opens, and
  *              every DETACHED_RECHECK_MS while any of them runs
+ *   recheck    optional false: the host looks again itself (lookForDetached) while any of them runs, so the panel does
+ *              not
  *   onDetached (count) => void: the number of detached commands and runs found the last time
  *   snapshot   () => the conversation's state in src/host/session-manager.js. Its background commands and subagents,
  *              with what `detached` found, make the agent map (src/host/agent-map.js), which the page gets as
@@ -107,7 +109,7 @@ const MAX_PATHS = 200;
 /* A file found is trusted for FILE_OK_MS and a missing one for FILE_MISS_MS, as a reply may name a file about to be written. */
 const FILE_OK_MS = 60000;
 /* While a detached command runs, the panel checks again this often; each check reads every process's environment. */
-const DETACHED_RECHECK_MS = 30000;
+const DETACHED_RECHECK_MS = require('../host/detached').RECHECK_MS;
 const FILE_MISS_MS = 5000;
 const FILE_CACHE = new Map();
 const FLUSH_MS = 16;
@@ -268,6 +270,7 @@ class ChatPanel {
     this.forkFrom = typeof opts.forkFrom === 'function' ? opts.forkFrom : null;
     this.detached = typeof opts.detached === 'function' ? opts.detached : null;
     this.onDetached = typeof opts.onDetached === 'function' ? opts.onDetached : null;
+    this.recheck = opts.recheck !== false;
     this.snapshot = typeof opts.snapshot === 'function' ? opts.snapshot : null;
     this.stopWork = typeof opts.stop === 'function' ? opts.stop : null;
     this.found = { detached: [], runs: [] };
@@ -686,7 +689,7 @@ ${hl}<script src="${media('kit.js')}"></script>
         this.postMap();
         const count = list.length + runs.length;
         try { if (this.onDetached) this.onDetached(count); } catch (_) { /* nobody listening */ }
-        if (count && !this.detachedTimer) this.lookForDetached(DETACHED_RECHECK_MS);
+        if (count && this.recheck && !this.detachedTimer) this.lookForDetached(DETACHED_RECHECK_MS);
       }, () => {});
     }, ms);
     if (typeof this.detachedTimer.unref === 'function') this.detachedTimer.unref();

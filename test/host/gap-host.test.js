@@ -220,6 +220,58 @@ test('an opencode run the conversation started is listed on its own', (t) => {
   assert.deepEqual(detached.scan({ sessionId: session, rootPid: 500, proc, self: 99999 }).map((d) => d.pid), [777]);
 });
 
+test('one reading of /proc sorts every conversation\'s processes, and serves the conversations that ask within a moment', (t) => {
+  const session = 'ses_dedf9bb86ffeQWHYoj0gKnGLyB';
+  const proc = fakeProc(t, session);
+  const all = detached.scanSessions({ rootPid: 500, proc, self: 99999 });
+  assert.deepEqual([...all.keys()].sort(), ['ses_dedf9bb86ffeQWHYoj0gKnGLyB', 'ses_other']);
+  assert.deepEqual(all.get(session), detached.scanAll({ sessionId: session, rootPid: 500, proc, self: 99999 }));
+  assert.deepEqual(all.get('ses_other').detached.map((d) => d.pid), [778]);
+  let reads = 0;
+  const clock = { at: 1000 };
+  const scanner = detached.createScanner({ scan: (o) => { reads++; return detached.scanSessions({ ...o, proc, self: 99999 }); }, now: () => clock.at });
+  assert.deepEqual(scanner.of(session, { rootPid: 500 }).detached.map((d) => d.pid), [777]);
+  assert.deepEqual(scanner.of('ses_other', { rootPid: 500 }).detached.map((d) => d.pid), [778]);
+  assert.deepEqual(scanner.of('ses_none', { rootPid: 500 }), { detached: [], runs: [] });
+  assert.equal(reads, 1, 'three conversations, one reading');
+  clock.at += detached.KEEP_MS - 1;
+  scanner.of(session, { rootPid: 500 });
+  assert.equal(reads, 1);
+  clock.at += 1;
+  scanner.of(session, { rootPid: 500 });
+  assert.equal(reads, 2, 'read again once it is older than KEEP_MS');
+  scanner.of(session, { rootPid: 600 });
+  assert.equal(reads, 3, 'and for another OpenCode process');
+  scanner.drop();
+  scanner.of(session, { rootPid: 600 });
+  assert.equal(reads, 4, 'and after drop()');
+});
+
+test('while open conversations have detached commands, one timer has them all looked for again', () => {
+  const timers = [];
+  const looked = [];
+  const open = new Set(['ses_a', 'ses_b']);
+  const scanner = detached.createScanner({ scan: () => new Map(), isOpen: (id) => open.has(id), look: (ids) => looked.push(ids.slice().sort()),
+    timers: { setInterval: (fn, ms) => { const x = { fn, ms, on: true }; timers.push(x); return x; }, clearInterval: (x) => { x.on = false; } } });
+  scanner.noted('ses_a', 0);
+  assert.equal(timers.length, 0, 'nothing running, no timer');
+  scanner.noted('ses_a', 2);
+  scanner.noted('ses_b', 1);
+  assert.equal(timers.length, 1, 'one timer for both');
+  assert.equal(timers[0].ms, detached.RECHECK_MS);
+  timers[0].fn();
+  assert.deepEqual(looked, [['ses_a', 'ses_b']]);
+  open.delete('ses_b');
+  timers[0].fn();
+  assert.deepEqual(looked.pop(), ['ses_a'], 'a conversation no longer open is left out');
+  scanner.noted('ses_a', 0);
+  assert.equal(timers[0].on, false, 'stopped once nothing runs');
+  scanner.noted('ses_a', 1);
+  assert.equal(timers.length, 2);
+  scanner.dispose();
+  assert.equal(timers[1].on, false);
+});
+
 test('runSession() picks the session named with -s, or else the first one created in the run\'s folder around its start', () => {
   const at = 1795590000000;
   const records = [
