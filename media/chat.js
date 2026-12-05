@@ -194,21 +194,40 @@
      last line of its turn is within `height` of the top; -1 for none. `rects` are the { top, bottom, end } of the
      message boxes, in order, from the top of the log; `end`, the bottom of the last line of the message's turn, is
      left out for a turn with nothing shown yet. `height` may be a function of that index, for a pin whose height
-     depends on the message it would show. */
+     depends on the message it would show.
+     `rects` may instead be { length, at(i), end(i) }, read only where needed: at(i) gives message i's { top, bottom },
+     or null while it is not shown, and end(i) its turn's `end`. Since the boxes go down the log in order, the last
+     one scrolled out is found by halving, and only its turn's end is asked for. */
   function pinIndex(rects, height) {
+    const list = Array.isArray(rects) ? { length: rects.length, at: (i) => rects[i], end: (i) => rects[i].end } : rects;
+    const n = list && list.length > 0 ? list.length : 0;
+    /* The first box shown from i towards `stop`, as [index, rect], or null. */
+    const shown = (i, dir, stop) => {
+      for (; dir > 0 ? i <= stop : i >= stop; i += dir) { const r = list.at(i); if (r) return [i, r]; }
+      return null;
+    };
+    /* A box with less than a pixel showing counts as scrolled out. With half-pixel line heights, the last box can
+       stop a fraction of a pixel below the top of the log. */
     let at = -1;
-    for (let i = 0; i < (rects || []).length; i++) {
-      /* A box with less than a pixel showing counts as scrolled out. With half-pixel line heights, the last box can
-         stop a fraction of a pixel below the top of the log. */
-      if (rects[i].bottom < 1) at = i;
-      else break;
+    let lo = 0, hi = n - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const ahead = shown(mid, 1, hi);
+      if (ahead) {
+        if (ahead[1].bottom < 1) { at = ahead[0]; lo = ahead[0] + 1; } else hi = mid - 1;
+        continue;
+      }
+      const back = shown(mid - 1, -1, lo);
+      if (!back) break;
+      if (back[1].bottom < 1) { at = back[0]; break; }
+      hi = back[0] - 1;
     }
     if (at < 0) return -1;
-    const end = rects[at].end;
-    const next = rects[at + 1];
+    const end = list.end(at);
+    const next = shown(at + 1, 1, n - 1);
     if (typeof end !== 'number' && !next) return at;
     const room = typeof height === 'function' ? height(at) : height;
-    return (typeof end === 'number' ? end : next.top) < room ? -1 : at;
+    return (typeof end === 'number' ? end : next[1].top) < room ? -1 : at;
   }
 
   /* The note a supervisor puts after each sentence it adds itself, such as "(the supervisor's arrangement)", in
@@ -491,6 +510,8 @@
   const ordered = [];
   /* Each turn's latest row other than the user's message and the figures, which carries the figures. */
   const turnLast = new Map();
+  /* The entries of the user's messages, in order, for the pinned prompt. */
+  const userEntries = [];
   /* True while a 'reset' draws the whole log. */
   let resetting = false;
   function lastEntry(ok) {
@@ -1136,6 +1157,7 @@
         const actions = el('div', 'user-actions');
         actions.append(entry.forkBtn, entry.rewindBtn);
         const box = el('div', 'user-box');
+        entry.box = box;
         entry.body = el('div', 'bubble');
         entry.att = el('div', 'user-att');
         /* The time folds with the words, so that they still wrap under it. */
@@ -1634,7 +1656,8 @@
       entry = create(item);
       nodes.set(item.id, entry);
       ordered.push(entry);
-      if (item.kind !== 'figures' && item.kind !== 'user') turnLast.set(item.turn, entry);
+      if (item.kind === 'user') userEntries.push(entry);
+      else if (item.kind !== 'figures') turnLast.set(item.turn, entry);
       if (item.kind !== 'figures') log.appendChild(entry.el);
     }
     fill(entry, item);
@@ -1824,21 +1847,29 @@
     pinFrame = requestAnimationFrame(() => { pinFrame = 0; updatePin(); });
   }
   function updatePin() {
-    const users = view.pin ? [...nodes.values()].filter((e) => e.item && e.item.kind === 'user' && e.el.getClientRects().length) : [];
+    const users = view.pin ? userEntries : [];
     const top = log.getBoundingClientRect().top;
-    /* Message k's turn ends at the bottom of the last row shown before the next message, less its bottom padding,
-       through which the line down the reply runs on below the text. */
+    const shownAt = (k) => users[k].el.getClientRects().length > 0;
+    /* Message k's turn ends at the bottom of the last row shown before the next message shown, less its bottom
+       padding, through which the line down the reply runs on below the text. */
     const endOf = (k) => {
-      const stop = users[k + 1] ? users[k + 1].el : null;
+      let j = k + 1;
+      while (j < users.length && !shownAt(j)) j++;
+      const stop = j < users.length ? users[j].el : null;
       let last = null;
       for (let n = users[k].el.nextElementSibling; n && n !== stop; n = n.nextElementSibling) if (n.getClientRects().length) last = n;
       if (!last) return undefined;
       return last.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(last).paddingBottom) || 0) - top;
     };
-    const rects = users.map((e, k) => {
-      const r = (e.el.querySelector('.user-box') || e.el).getBoundingClientRect();
-      return { top: r.top - top, bottom: r.bottom - top, end: endOf(k) };
-    });
+    const rects = {
+      length: users.length,
+      at: (k) => {
+        if (!shownAt(k)) return null;
+        const r = (users[k].box || users[k].el).getBoundingClientRect();
+        return { top: r.top - top, bottom: r.bottom - top };
+      },
+      end: endOf,
+    };
     const fill = (e) => {
       pinTime.textContent = stamp(e.item.at);
       if (pinText.textContent !== e.item.text) pinText.textContent = e.item.text;
@@ -3059,6 +3090,7 @@
       foldWatch.disconnect();
       nodes.clear();
       ordered.length = 0;
+      userEntries.length = 0;
       turnLast.clear();
       turnSent.clear();
       toRender.clear();

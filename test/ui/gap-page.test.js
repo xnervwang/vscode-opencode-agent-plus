@@ -332,6 +332,41 @@ test('the pinned prompt is the last of your messages scrolled out above, until t
   assert.equal(P.pinIndex([{ top: -100, bottom: -60, end: 300 }], 40), 0);
 });
 
+test('the pinned prompt reads only the boxes it needs: it halves its way to the last message scrolled out, steps over one not shown, and asks only for that turn\'s end', () => {
+  const boxes = Array.from({ length: 1000 }, (_, i) => ({ top: 100 * i - 59950, bottom: 100 * i - 59920 }));
+  const read = [];
+  const ends = [];
+  const lazy = (hidden = new Set()) => ({ length: boxes.length, at: (i) => { read.push(i); return hidden.has(i) ? null : boxes[i]; }, end: (i) => { ends.push(i); return undefined; } });
+  assert.equal(P.pinIndex(lazy(), 40), 599);
+  assert.equal(P.pinIndex(boxes, 40), 599, 'as with the list of every box');
+  assert.ok(read.length <= 24, `${read.length} boxes read of 1000`);
+  assert.deepEqual(ends, [599]);
+  assert.equal(P.pinIndex(lazy(new Set([598, 599])), 40), 597, 'messages not shown are stepped over');
+  assert.equal(P.pinIndex(lazy(new Set(boxes.map((_, i) => i))), 40), -1);
+  /* Against the boxes shown, read one by one from the top. */
+  const oneByOne = (rects, room) => {
+    let at = -1;
+    for (let i = 0; i < rects.length && rects[i].bottom < 1; i++) at = i;
+    if (at < 0) return -1;
+    const { end } = rects[at];
+    const next = rects[at + 1];
+    if (typeof end !== 'number' && !next) return at;
+    return (typeof end === 'number' ? end : next.top) < room ? -1 : at;
+  };
+  let seed = 7;
+  const rand = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+  for (let run = 0; run < 200; run++) {
+    const n = Math.floor(rand() * 12);
+    let y = -400 + rand() * 300;
+    const all = [];
+    for (let i = 0; i < n; i++) { const h = 20 + rand() * 60; all.push({ top: y, bottom: y + h, end: rand() < 0.5 ? y + h + rand() * 200 : undefined, hidden: rand() < 0.25 }); y += h + rand() * 120; }
+    const shown = all.filter((b) => !b.hidden);
+    const old = oneByOne(shown, 40);
+    const got = P.pinIndex({ length: all.length, at: (i) => (all[i].hidden ? null : all[i]), end: (i) => all[i].end }, 40);
+    assert.equal(got < 0 ? -1 : shown.indexOf(all[got]), old, JSON.stringify(all));
+  }
+});
+
 test('a long message of yours or a supervisor\'s folds at opencodeAgentPlus.foldedMessageLines lines, and the page gets the setting again whenever it changes', async () => {
   const props = PKG.contributes.configuration.properties;
   const prop = props['opencodeAgentPlus.foldedMessageLines'];
