@@ -98,6 +98,36 @@ test('a result, an answer or a decision that comes after its turn lands on the l
   assert.deepEqual([q.decision, q.answer], ['answered', { a: 'x' }]);
 });
 
+test('a batch of events builds its list in place, ends as one event at a time does, and leaves the state it started from as it was', () => {
+  const start = run([{ type: 'turnStart', turnId: 't0', at: T0 }, { type: 'userMessage', text: 'first', at: T0 }, { type: 'text', delta: 'ok' }]);
+  const items = start.items;
+  const copy = items.slice();
+  const events = [];
+  for (let k = 1; k <= 40; k++) {
+    events.push({ type: 'turnStart', turnId: `t${k}`, at: T0 + k }, { type: 'userMessage', text: `q${k}`, at: T0 + k },
+      { type: 'text', delta: 'Look' }, { type: 'text', delta: 'ing.' },
+      { type: 'toolCall', id: `c${k}`, name: 'bash', input: { command: `echo ${k}` }, at: T0 + k },
+      { type: 'permission', requestId: `r${k}`, request: { kind: 'command', tool: 'bash', summary: `Run echo ${k}` } },
+      { type: 'permissionSettled', requestId: `r${k}`, decision: 'allowOnce' },
+      { type: 'toolResult', id: `c${k}`, content: String(k), isError: false, at: T0 + k },
+      { type: 'turnEnd', turnId: `t${k}`, reason: 'endTurn', at: T0 + k });
+  }
+  const batch = vm.reduceAll(events, start, T0);
+  let one = start;
+  for (const ev of events) one = vm.reduce(one, ev, T0);
+  assert.deepEqual(batch, one);
+  assert.equal(start.items, items);
+  assert.deepEqual(start.items, copy, 'the state it started from keeps its own list');
+  assert.equal(batch.items[0], start.items[0], 'and the items it did not touch');
+  const next = vm.reduce(batch, { type: 'text', delta: '!' }, T0);
+  assert.notEqual(next.items, batch.items, 'after the batch, each event copies the list again');
+  assert.deepEqual(vm.changedItems(batch, next).map((i) => i.kind), ['text']);
+  const restored = vm.fromRecords([{ kind: 'message', at: T0, message: { role: 'user', content: [{ type: 'text', text: 'hi' }] } },
+    { kind: 'message', at: T0 + 1, message: { role: 'assistant', content: [{ type: 'text', text: 'hello' }] } }]);
+  const later = vm.reduce(restored, { type: 'text', delta: ' there' }, T0 + 2);
+  assert.deepEqual([restored.items.length, restored.items[1].text, vm.changedItems(restored, later).length], [3, 'hello', 1], 'a restored history is changed as any other state');
+});
+
 test('long tool results are clipped with a count of what was left out', () => {
   const s = run([
     { type: 'toolCall', id: 'c1', name: 'bash', input: { command: 'cat big' }, at: T0 },

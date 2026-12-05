@@ -1391,15 +1391,18 @@
         entry.todoBox.hidden = !todos;
         /* A list is read at once, so its row starts open. */
         if (todos && !entry.shownOnce) { entry.shownOnce = true; setOpen(entry, true); }
-        setText(entry, 'inShown', entry.inPre, prompt != null ? prompt : shownInput(entry, item.input));
         entry.inBox.hidden = prompt != null ? !prompt : !item.input || item.input === '{}' || !!change || !!todos;
         entry.outBox.hidden = !result || (!!todos && item.state !== 'error');
-        setText(entry, 'outShown', entry.outPre, result);
         /* A subagent's call shows the prompt it gave, on one line until opened, and the result it got back. */
         if (prompt != null) entry.head.title = entry.open ? 'Fold the prompt' : 'Show the whole prompt';
         else entry.head.title = asking ? 'Answer it in the box above the message box' : entry.open ? 'Hide the input and result' : 'Show the input and result';
         if (item.state === 'error' && (!prev || prev.state !== 'error')) setOpen(entry, true);
         else entry.head.setAttribute('aria-expanded', entry.open ? 'true' : 'false');
+        /* Any other closed row gets its input and output once it is opened. */
+        if (entry.open || prompt != null) {
+          setText(entry, 'inShown', entry.inPre, prompt != null ? prompt : shownInput(entry, item.input));
+          setText(entry, 'outShown', entry.outPre, result);
+        }
         if (item.child) {
           if (!entry.childC) { entry.childC = childBox(); entry.el.appendChild(entry.childC.box); }
           entry.childC.box.hidden = false;

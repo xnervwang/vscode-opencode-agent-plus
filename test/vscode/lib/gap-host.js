@@ -195,7 +195,8 @@ async function run(ctx) {
     return (await userCount(f)) > n11c && await idle(f) ? true : null;
   }, real ? 240000 : 60000, 300);
   const edited = real ? fs.existsSync(target) && /OTTER/.test(fs.readFileSync(target, 'utf8'))
-    : await f.evaluate(() => document.querySelector('#log').textContent.includes('Edited sum.js'));
+    : await f.evaluate(() => [...document.querySelectorAll('#log .tool.state-done')].some((t) => t.querySelector('.tool-name').textContent === 'edit_file'
+      && t.querySelector('.tool-summary').textContent === 'sum.js'));
   const shownRequests = await f.evaluate(() => document.querySelectorAll('#log .permission').length);
   check(!!done11c && edited && asked === 0 && shownRequests === 0, 'with Edit automatically the edit went through and no request was shown', { done: !!done11c, edited, asked, shownRequests });
   await call(`const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => t.input instanceof vscode.TabInputCustom && t.input.uri.path.split("/")[1] === arg);

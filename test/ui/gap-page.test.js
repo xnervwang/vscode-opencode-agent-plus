@@ -93,6 +93,13 @@ test('the caches of coloured code and of images forget their oldest entries past
   assert.match(PAGE, /const imageCache = P\.boundedCache\(80, /);
 });
 
+test("a closed tool row gets its input and output once it is opened; a subagent's call shows them while closed", () => {
+  assert.match(PAGE, /if \(item\.state === 'error' && \(!prev \|\| prev\.state !== 'error'\)\) setOpen\(entry, true\);[\s\S]{0,200}if \(entry\.open \|\| prompt != null\) \{\n\s*setText\(entry, 'inShown', entry\.inPre, prompt != null \? prompt : shownInput\(entry, item\.input\)\);\n\s*setText\(entry, 'outShown', entry\.outPre, result\);/,
+    'after a failed call has opened its row');
+  assert.match(PAGE, /if \(entry && entry\.head === toolHead && !entry\.el\.classList\.contains\('asking'\)\) \{ setOpen\(entry, !entry\.open\); fill\(entry, entry\.item\); \}/, 'opening a row draws it again');
+  assert.match(CSS, /\.tool\.open > \.tool-body \{/, 'a closed row hides its body');
+});
+
 test("an edit's change: its old and new strings line by line, unchanged runs folded, in snake_case and camelCase", () => {
   const before = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'].join('\n');
   const after = ['a', 'B', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'K', 'l'].join('\n');

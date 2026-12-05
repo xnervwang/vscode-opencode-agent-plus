@@ -9,7 +9,9 @@
  * `now` the caller passes.
  *
  * Items only ever get appended or replaced in place, and every change replaces just the objects it touches, so
- * changedItems() finds what to post to the page by identity. Item `i<n>` sits at index n-1.
+ * changedItems() finds what to post to the page by identity. Item `i<n>` sits at index n-1. reduceAll() and
+ * fromRecords() build one list in place for the whole batch, and the state they return holds it; the state passed in
+ * keeps its own.
  *
  * The reducer also takes two actions of the panel:
  *   { type: 'ui.model', model }   the model now in use (ModelInfo, or { id, contextWindow } when not in the list)
@@ -232,9 +234,25 @@ function timeOf(s, at, now) {
   return s.lastAt || 0;
 }
 
+/* The list of items of the batch that inBatch runs, which append and replace change in place rather than copy. */
+let building = null;
+
+/* Runs `fn` on `s` with its items copied once into a list that append and replace then change in place: the states
+   in between are thrown away, so none is ever compared with another, and copying the list for every event would
+   cost time in its square. The state `fn` returns holds that list. */
+function inBatch(s, fn) {
+  const outer = building;
+  building = s.items.slice();
+  try { return fn({ ...s, items: building }); } finally { building = outer; }
+}
+
 function append(s, item) {
   const seq = s.seq + 1;
   const id = `i${seq}`;
+  if (s.items === building) {
+    building.push({ id, ...item });
+    return { s: { ...s, seq }, id };
+  }
   return { s: { ...s, seq, items: [...s.items, { id, ...item }] }, id };
 }
 
@@ -252,6 +270,10 @@ function replace(s, id, patch) {
   const i = indexOf(id);
   const old = s.items[i];
   if (!old) return s;
+  if (s.items === building) {
+    building[i] = { ...old, ...patch };
+    return s;
+  }
   const items = s.items.slice();
   items[i] = { ...old, ...patch };
   return { ...s, items };
@@ -944,9 +966,10 @@ function reduce(s, ev, now) {
 }
 
 function reduceAll(events, state, now) {
-  let s = state || initialState();
-  for (const ev of events) s = reduce(s, ev, now);
-  return s;
+  return inBatch(state || initialState(), (s) => {
+    for (const ev of events) s = reduce(s, ev, now);
+    return s;
+  });
 }
 
 /* ---------- a saved session ---------- */
@@ -969,7 +992,11 @@ function fromRecords(records, opts = {}) {
     const info = lookup(providerId, modelId) || { id: modelId, contextWindow: 0 };
     return reduce(s, { type: 'ui.model', model: info });
   };
-  let s = initialState();
+  return inBatch(initialState(), (s) => replay(s, records, setModel));
+}
+
+/* fromRecords' work: the records reduced onto `s` in order. */
+function replay(s, records, setModel) {
   let lastAt = 0;
   let n = 0;
   for (const r of Array.isArray(records) ? records : []) {
