@@ -76,7 +76,7 @@ In the Command Palette, search for `OpenCode Agent Plus:` to find these commands
 
 To add an MCP server, run `opencode mcp add` or edit OpenCode's configuration file.
 
-With a chat tab in front, press Cmd+Shift+Esc on macOS, or the Windows or Super key with Shift+Esc on Windows and Linux, to start a new conversation. Use `Agent Plus: Reopen Closed Conversation` (Cmd+Shift+T on macOS or Ctrl+Shift+T on Windows and Linux) to reopen the last conversation whose tab you closed, or click a conversation in the Recently closed section of Agent Plus's [Conversations list](features.md#the-conversations-list) to reopen it.
+With a chat tab in front, press Cmd+Shift+Esc on macOS, or the Windows or Super key with Shift+Esc on Windows and Linux, to start a new conversation. Use `Agent Plus: Reopen Closed Conversation` (Cmd+Shift+T on macOS or Ctrl+Shift+T on Windows and Linux) to reopen the last conversation whose tab you closed, other than a temporary one, or click a conversation in the Recently closed section of Agent Plus's [Conversations list](features.md#the-conversations-list) to reopen it.
 
 Choose Add to Conversation from the editor's context menu to put a reference to the open file or its selected lines in the input box of the chat tab in front, or from the Explorer's context menu to add references to the files you selected there.
 
