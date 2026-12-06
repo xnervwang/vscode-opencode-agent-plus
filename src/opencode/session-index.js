@@ -43,7 +43,6 @@ const fsDefault = require('fs');
 const path = require('path');
 const httpDefault = require('http');
 const { writeAtomic } = require('../shared/files');
-const { tooOld, tooOldError } = require('./server');
 
 const PAGE = 1000;
 const MOST = 20000;
@@ -238,8 +237,10 @@ function createSessionIndex(deps) {
 
   async function fromPrivate(params, { operation = 'session.list', data } = {}) {
     const found = await deps.found();
-    /* Started, an OpenCode without the api subcommand would print its help each time. */
-    if (found && tooOld(found.version)) throw tooOldError(found.version);
+    /* Started, an OpenCode without the api subcommand would print its help each time. Required here, not at the top:
+       nothing loads server.js in Restricted Mode, where this file is loaded. */
+    const server = require('./server');
+    if (found && server.tooOld(found.version)) throw server.tooOldError(found.version);
     const args = ['api', operation, ...params.flatMap(([k, v]) => ['--param', `${k}=${v}`]), ...(data === undefined ? [] : ['-d', JSON.stringify(data)]), '--standalone'];
     /* session.view marks a turn seen, a change the other windows have to read; the other operations only read. */
     const reads = operation !== 'session.view';

@@ -385,7 +385,8 @@ function createSessionSource(deps) {
       throw e;
     }
     setNotice(null);
-    if (missing || old) { missing = false; old = ''; retellAccount(); }
+    /* An OpenCode updated from one too old has had no statistics read: Account & usage reads them at the next ask. */
+    if (missing || old) { if (old) account.at = 0; missing = false; old = ''; retellAccount(); }
     if (typeof deps.noted === 'function') { try { deps.noted(records); } catch (e) { log(`noting OpenCode's records failed: ${e.message}`); } }
     const known = deps.elsewhere.noteRuns(records, reading);
     const far = await others();
