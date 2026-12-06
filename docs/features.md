@@ -68,7 +68,7 @@ When the editor reports an error or warning, you can choose Fix with OpenCode Ag
 
 ### Dragging Files onto a Chat Tab
 
-Hold Shift as you drag files from the Explorer or an editor tab and drop them anywhere on the chat tab's page: on the conversation, on the input box or beside it. The input box gets an `@` reference to each file. Without Shift, VS Code handles the drop itself. The chat tab skips folders. If you drop only folders, a note says "A folder cannot be added to a conversation; add the files in it."
+Hold Shift as you drag files from the Explorer or an editor tab and drop them anywhere on the chat tab's page. The input box gets an `@` reference to each file. Without Shift, VS Code handles the drop itself. The chat tab skips folders. If you drop only folders, a note says "A folder cannot be added to a conversation; add the files in it."
 
 Shift-drag also works anywhere on the chat tab for image files from outside VS Code. These images are attached to the message the same way as [images you paste into the input box](#images-sending-and-queuing). The tab skips other files dropped from outside VS Code. A note above the input box names them and says that only images can be attached.
 
