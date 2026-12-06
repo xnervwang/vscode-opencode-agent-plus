@@ -174,8 +174,7 @@ function asksQuestions(version) {
   return true;
 }
 
-/* The oldest OpenCode whose conversations this extension can read: an earlier one has no `api` subcommand, and prints
-   its help instead of answering. */
+/* An OpenCode before this version has no `api` subcommand: it prints its help instead of answering. */
 const OLDEST = Object.freeze({ major: 1, minor: 19, patch: 6, text: '1.19.6' });
 const UPDATE_HINT = 'Update OpenCode 2 with npm install -g @opencode/cli@latest, or OpenCode 1 with npm install -g opencode-ai@latest, and reload the window.';
 
