@@ -1440,7 +1440,8 @@ async function main() {
                   const glyph = x.querySelector('.apb-icon');
                   const icon = parse(getComputedStyle(glyph).color);
                   const drawn = over(icon, under);
-                  /* In a light theme the plan bar mixes black into some icons, the percentage it sets in --apb-deep-<state>. */
+                  /* In a light theme the plan bar mixes black into some icons, the percentage it sets in
+                     --apb-deep-<state>. */
                   const deep = getComputedStyle(glyph).getPropertyValue(`--apb-deep-${s}`).trim() || '0%';
                   bubbles[s] = { icon: drawn.map(Math.round), off: off(icon, probe(`color-mix(in srgb, var(--vscode-${theme[s]}), black ${deep})`)), deep,
                     grey: Math.max(...drawn) - Math.min(...drawn) <= 16,
@@ -1742,8 +1743,8 @@ async function main() {
             if (!pinNarrow || !pinNarrow.narrow) console.log(`  note  no pinned copy over a narrow log at 11c (${JSON.stringify(pinNarrow)}), so its narrow layout is not checked`);
             else check(pinNarrow.timeBottom <= pinNarrow.textTop + 1 && Math.abs(pinNarrow.timeLeft - pinNarrow.textLeft) <= 1,
               "over a narrow log the pinned copy of your message has its time on a line above its text, as the log's own messages do", pinNarrow);
-            /* An answered request that wraps puts its answer at the start of a line, where its dot falls in the strip the
-               row cuts away left of its text. */
+            /* An answered request that wraps puts its answer at the start of a line, where its dot falls in the strip
+               the row cuts away left of its text. */
             const permWrap = await chat.evaluate(() => [...document.querySelectorAll('#log .permission.settled')].map((p) => {
               const r = p.querySelector('.perm-result'), t = p.querySelector('.perm-title');
               if (!r || !t || !r.textContent || !r.getClientRects().length) return null;
