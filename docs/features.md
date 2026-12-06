@@ -111,7 +111,7 @@ If you switch to a model that does not support your chosen effort, it uses its d
 
 ### Reply Figures
 
-The last row of text in each reply starts with the time it arrived, followed by figures such as `2m10s · ctx 33% · $0.42 · grok-4.7 (US) low`. If the turn ends with something other than text, the figures appear on their own line.
+The last row of text in each reply starts with the time it arrived, followed by figures such as `2m10s · ctx 33% · cost $0.42 · grok-4.7 (US) low`. If the turn ends with something other than text, the figures appear on their own line.
 
 The duration, model and effort are for that reply. If a Bedrock model ID has a geography prefix, the model name ends with that geography in parentheses, such as (US) or (India). The percentage shows how much of the context window is in use, and the cost is the total OpenCode reports for the conversation so far. Hover over the figures to see the same values with labels.
 

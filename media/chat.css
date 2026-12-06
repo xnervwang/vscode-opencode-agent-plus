@@ -89,6 +89,7 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
   position: relative;
   display: flex;
   min-height: 0;
+  container: middle / inline-size;
 }
 /* A column, so that an open request can be pushed down to the message box when the conversation is short. The
    scrollbar's room is kept whether or not it shows, and chat.js puts its width in --sb for what lines up with it. */
@@ -146,17 +147,28 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
   display: none;
 }
 
-/* A day's first message of yours starts with the date between two lines. */
-.msg.user[data-day]::before {
-  content: attr(data-day);
+/* A day's first message of yours starts with the date between two wavy lines, in Claude Code's colour and spacing.
+   The waves are a mask over the text colour, so they follow the theme. */
+.day-line {
   display: flex;
   align-items: center;
+  gap: 10px;
   margin: 4px 0 14px;
+  color: var(--vscode-disabledForeground, var(--muted));
+}
+.day-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 0.9em;
-  color: var(--muted);
-  background: linear-gradient(var(--rule), var(--rule)) left center / calc(50% - 4.5em) 1px no-repeat,
-    linear-gradient(var(--rule), var(--rule)) right center / calc(50% - 4.5em) 1px no-repeat;
-  justify-content: center;
+}
+.day-wave {
+  flex: 1;
+  min-width: 32px;
+  height: 7px;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg width='14' height='7' viewBox='0 0 14 7' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 3.5 Q 3.5 0, 7 3.5 T 14 3.5' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") left center / 14px 7px repeat-x;
 }
 
 /* The user's messages: boxed, with a bar down the left edge in the theme's focus colour and the time before the text,
@@ -518,6 +530,11 @@ a.peer-name:focus-visible {
   background: var(--vscode-progressBar-background);
   animation: pulse 1.2s ease-in-out infinite;
 }
+/* A call waiting on a permission request keeps the plain grey dot, as Claude Code draws it. */
+.tl.state-running.waiting::before {
+  background: var(--muted);
+  animation: none;
+}
 @keyframes pulse {
   50% { opacity: 0.35; }
 }
@@ -526,6 +543,24 @@ a.peer-name:focus-visible {
 }
 .msg.reply.tl::before {
   top: 27px;
+}
+/* As in Claude Code, the line runs from the dot of a reply's first row to the dot of its last, and a reply of one row
+   has none. */
+.tl:not(.tl + .tl)::after {
+  top: 22px;
+}
+.msg.reply.tl:not(.tl + .tl)::after {
+  top: 30px;
+}
+.tl:not(:has(+ .tl))::after {
+  bottom: auto;
+  height: 23px;
+}
+.msg.reply.tl:not(:has(+ .tl))::after {
+  height: 31px;
+}
+.tl:not(.tl + .tl):not(:has(+ .tl))::after {
+  display: none;
 }
 
 .md > :first-child {
@@ -572,6 +607,11 @@ a.peer-name:focus-visible {
   border: 0.5px solid var(--rule);
   border-radius: 4px;
   overflow-x: auto;
+}
+/* Light themes give a code block the page's own grey, so there it takes the editor's background, the white of the
+   call boxes here and in Claude Code. */
+body.vscode-light .md pre {
+  background: var(--vscode-editor-background);
 }
 .md pre code {
   color: inherit;
@@ -1063,12 +1103,14 @@ details.reasoning .md {
 .q-option .q-hint::before {
   content: none;
 }
+/* Claude Code's size: 16px inside a 1.5px border. */
 .q-option input {
   appearance: none;
   -webkit-appearance: none;
   flex: none;
-  width: 18px;
-  height: 18px;
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
   margin: 0 4px 0 0;
   border: 1.5px solid var(--muted);
   border-radius: 50%;
@@ -1620,11 +1662,12 @@ body.vscode-light .rail-btn {
   flex: none;
   padding: 0 20px 16px;
 }
+/* Its words end 30px above the message box, as Claude Code's spinner row does. */
 #status {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 8px 6px;
+  margin: 0 0 29px 6px;
   color: var(--muted);
 }
 #status::before {
@@ -2543,13 +2586,14 @@ body.vscode-high-contrast .ring:not(.high) .fill {
   color: color-mix(in srgb, var(--vscode-foreground) 70%, transparent);
   text-decoration: line-through;
 }
+/* Faded as Claude Code fades a finished item: the row at 70%, its words struck through in the description colour at
+   70% again. */
 .todo-cancelled {
-  opacity: 0.4;
+  opacity: 0.7;
 }
 .todo-cancelled .todo-text {
-  font-style: italic;
-}
-.todo-cancelled .todo-text {
+  color: var(--muted);
+  opacity: 0.7;
   text-decoration: line-through;
 }
 
@@ -2650,6 +2694,17 @@ body.focus-view .focus-out {
     margin-right: 0;
   }
   .msg.user .meta {
+    line-height: 16px;
+  }
+}
+/* The pinned copy sits over the log, outside it, so its rule reads #middle, which the log fills: 600px of the log's
+   content plus its 55px of padding and 10px scrollbar. */
+@container middle (max-width: 665px) {
+  #pinned {
+    display: block;
+  }
+  #pinned > .time {
+    display: block;
     line-height: 16px;
   }
 }

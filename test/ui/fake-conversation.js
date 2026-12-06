@@ -42,7 +42,7 @@ function demoTurns() {
       { type: 'usage', input: 4200, output: 120, contextUsed: 4320, costUsd: 0.0123 },
       { type: 'toolCall', id: 'tool-2', name: 'edit_file', input: { path: 'sum.js', old_string: 'a - b', new_string: 'a + b' } },
       {
-        type: 'permission', requestId: 'perm-1',
+        type: 'permission', requestId: 'perm-1', toolId: 'tool-2',
         request: {
           kind: 'edit', tool: 'edit_file', summary: 'Edit sum.js', path: 'sum.js',
           diff: { path: 'sum.js', before: 'module.exports = (a, b) => a - b;\n', after: 'module.exports = (a, b) => a + b;\n' },

@@ -145,11 +145,16 @@ function emptyGitRepo(dir) {
   fs.writeFileSync(path.join(g, 'info', 'exclude'), '');
 }
 
-/* Converts a time the page shows (MM/DD HH:MM:SS, the page's local time) to epoch milliseconds, in the year of `near`. */
+/* Converts a time the page shows (HH:MM:SS for today, MM/DD HH:MM:SS for another day, YYYY/MM/DD HH:MM:SS for another
+   year, in the page's local time) to epoch milliseconds; the date it leaves out is that of `near`. */
 function pageTime(text, near) {
-  const m = /(\d\d)\/(\d\d) (\d\d):(\d\d):(\d\d)/.exec(String(text || ''));
+  const m = /(?:(?:(\d{4})\/)?(\d\d)\/(\d\d) )?(\d\d):(\d\d):(\d\d)/.exec(String(text || ''));
   if (!m) return 0;
-  return new Date(new Date(near).getFullYear(), Number(m[1]) - 1, Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5])).getTime();
+  const n = new Date(near);
+  const year = m[1] ? Number(m[1]) : n.getFullYear();
+  const month = m[2] ? Number(m[2]) - 1 : n.getMonth();
+  const day = m[3] ? Number(m[3]) : n.getDate();
+  return new Date(year, month, day, Number(m[4]), Number(m[5]), Number(m[6])).getTime();
 }
 
 const need = (name) => require(DEPS ? path.join(DEPS, 'node_modules', name) : name);
@@ -705,8 +710,30 @@ async function main() {
           'the request\'s first line is the question and the line below names the call, as in Claude Code', box);
         const waitIcon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return /tab-waiting-dark-/.test(i) ? i : null; }, 10000);
         check(!!waitIcon, "while it waits, the chat tab's icon is the logo with a red dot", waitIcon || await iconOf((await tabOf(sessionId) || {}).label || ''));
-        await shot('03-permission', { features: ['streamed reply', 'tool rows', 'permission request'],
-          expect: 'The user message "Hello there, please fix the failing test" in a box with a blue bar down its left edge; below it a reasoning block and a reply that starts "I\'ll look at the test first.", each on the thin line down the left with a dot; a read_file tool row (green dot, "2 lines"), an edit_file row still running (blue dot); and, right above the message box, a framed permission box: "Allow edit_file?" in bold with a small down-pointing arrow at the right end of that row, "Edit sum.js" on the line below it, then the numbered rows 1 Allow once (highlighted), 2 Allow in this project, 3 Deny and a View diff row.',
+        const waitRow = await chat.evaluate(() => {
+          const r = [...document.querySelectorAll('#log .tool')].find((e) => e.querySelector('.tool-name').textContent === 'edit_file');
+          const reply = document.querySelector('#log .msg.reply.tl');
+          if (!r || !reply) return null;
+          const dot = getComputedStyle(r, '::before');
+          return { waiting: r.classList.contains('waiting'), state: r.querySelector('.tool-state').textContent, dot: dot.backgroundColor, animation: dot.animationName,
+            replyDot: getComputedStyle(reply, '::before').backgroundColor };
+        });
+        check(!!waitRow && waitRow.waiting && waitRow.state === '' && waitRow.animation === 'none' && waitRow.dot === waitRow.replyDot,
+          "while the request is open, the call asking has a still grey dot like a reply row's and no state word after it, as in Claude Code", waitRow);
+        const dayLine = await chat.evaluate(() => {
+          const u = document.querySelector('#log .msg.user');
+          const d = u && u.querySelector(':scope > .day-line');
+          if (!d) return null;
+          const waves = [...d.querySelectorAll('.day-wave')];
+          return { first: u.firstElementChild === d, label: d.querySelector('.day-label').textContent, waves: waves.length,
+            masked: waves.every((w) => /^url\(/.test(getComputedStyle(w).maskImage)), height: Math.round(waves[0] ? waves[0].getBoundingClientRect().height : 0),
+            time: u.querySelector('.meta .time').textContent };
+        });
+        check(!!dayLine && dayLine.first && /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), [A-Z][a-z]{2} \d{1,2}$/.test(dayLine.label) && dayLine.waves === 2 && dayLine.masked && dayLine.height === 7
+          && /^\d\d:\d\d:\d\d$/.test(dayLine.time),
+          "the day's first message starts with its date between two wavy lines, and a time from today has no date in front, as in Claude Code Plus", dayLine);
+        await shot('03-permission', { features: ['streamed reply', 'tool rows', 'permission request', 'date line'],
+          expect: 'At the top the day\'s date (such as "Sat, Dec 5") between two thin wavy grey lines. Under it the user message "Hello there, please fix the failing test" in a box with a blue bar down its left edge, its time only hours, minutes and seconds; below it a reasoning block and a reply that starts "I\'ll look at the test first.", each on the thin line down the left with a dot; a read_file tool row (green dot, "2 lines"), an edit_file row waiting on the request (a grey dot, not blue, and nothing after "sum.js"); and, right above the message box, a framed permission box: "Allow edit_file?" in bold with a small down-pointing arrow at the right end of that row, "Edit sum.js" on the line below it, then the numbered rows 1 Allow once (highlighted), 2 Allow in this project, 3 Deny and a View diff row.',
           part: '#workbench\\.parts\\.editor' });
         // 3a. Folding a permission request with its arrow, across a reload of the page.
         if (asked) {
@@ -770,8 +797,23 @@ async function main() {
         check(done, 'after Allow once the turn finishes with its last reply');
         const stopIcon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return /tab-stopped-dark-/.test(i) ? i : null; }, 10000);
         check(!!stopIcon, "once the turn is over, the chat tab's icon is the plain logo", stopIcon);
+        /* The rows of the first reply, from the row after your message to the last row before anything else. */
+        const replyLine = await chat.evaluate(() => {
+          const u = document.querySelector('#log .msg.user');
+          const rows = [];
+          for (let n = u && u.nextElementSibling; n && n.classList.contains('tl'); n = n.nextElementSibling) rows.push(n);
+          if (rows.length < 2) return null;
+          const px = (v) => parseFloat(v) || 0;
+          const dotMiddle = (e) => { const b = getComputedStyle(e, '::before'); return px(b.top) + px(b.height) / 2; };
+          const a = getComputedStyle(rows[0], '::after'), z = getComputedStyle(rows[rows.length - 1], '::after');
+          const last = rows[rows.length - 1];
+          return { rows: rows.length, firstStart: px(a.top), firstDot: dotMiddle(rows[0]), lastEnd: px(z.top) + px(z.height), lastDot: dotMiddle(last),
+            lastHeight: Math.round(last.getBoundingClientRect().height) };
+        });
+        check(!!replyLine && Math.abs(replyLine.firstStart - replyLine.firstDot) <= 1 && Math.abs(replyLine.lastEnd - replyLine.lastDot) <= 1 && replyLine.lastHeight > replyLine.lastEnd + 10,
+          "the line down the reply runs from its first row's dot to its last row's dot, not to the bottom of the last row, as in Claude Code", replyLine);
         await shot('04-reply', { features: ['reply', 'reply figures'],
-          expect: 'Below your message\'s box the reply hangs on a thin line down the left with a dot on each row. The answered permission is a row like the tool rows: its time on a line of its own, then edit_file ending in "· Allowed once" and a small View diff button; the reply row reads "Fixed: sum subtracted instead of adding." with a code block, and its small grey time is followed by the turn\'s figures (a duration, ctx and the model name).',
+          expect: 'Below your message\'s box the reply hangs on a thin line down the left with a dot on each row; the line starts at the first row\'s dot and stops at the last row\'s dot, not below it. The answered permission is a row like the tool rows: its time on a line of its own, then edit_file ending in "· Allowed once" and a small View diff button; the reply row reads "Fixed: sum subtracted instead of adding." with a code block, and its small grey time is followed by the turn\'s figures (a duration, ctx, "cost" and an amount, and the model name).',
           part: '#workbench\\.parts\\.editor' });
 
         // 4z. Rename from the chat tab's menu: the tab, the page and the list show the new title.
@@ -860,7 +902,7 @@ async function main() {
 
         // 4u. The outline of the two messages.
         await outlineStep(chat, '04u-outline',
-          'Over the top right of the conversation a framed list with a "Filter your messages" box lists the two user messages, each with its date and time ("Hello there, please fix the failing test", then "Say: The copy is …"); the log is scrolled to the first message, which has a thin focus-coloured outline; the middle of the five small buttons on the right edge, the one that opens and closes the list, shows a chevron pointing right, while it points left with the list closed.');
+          'Over the top right of the conversation a framed list with a "Filter your messages" box lists the two user messages, each with its time, which has a date in front only for another day ("Hello there, please fix the failing test", then "Say: The copy is …"); the log is scrolled to the first message, which has a thin focus-coloured outline; the middle of the five small buttons on the right edge, the one that opens and closes the list, shows a chevron pointing right, while it points left with the list closed.');
 
         // 4t. The subagent filter, on subagent items posted to the page the way the extension posts them.
         const quiet = await subagentView(chat);
@@ -1071,7 +1113,7 @@ async function main() {
             part: '#workbench\\.parts\\.editor' });
           // 3z3. On OpenCode 1 the outline and the Subagents button behave as on OpenCode 2.
           await outlineStep(chat, '04z3-v1-outline',
-            'The chat page of OpenCode 1.19.6 with the framed list of its user messages open over the top right, each with its date and time; the middle button of the rail on the right edge is pressed; no "Subagents" pill under the message box.');
+            'The chat page of OpenCode 1.19.6 with the framed list of its user messages open over the top right, each with its time, which has a date in front only for another day; the middle button of the rail on the right edge is pressed; no "Subagents" pill under the message box.');
           const v1Subs = await subagentView(chat);
           check(!v1Subs.button, 'with no subagent in the conversation there is no Subagents button', v1Subs);
         }
@@ -1543,8 +1585,20 @@ async function main() {
               const gapAfterSplit = await until(async () => { const g = await logGap(); return g < 40 ? g : null; }, 3000);
               check(gapAfterSplit !== null, 'a log at its end stays there when an editor opened beside the chat narrows it', { gapBeforeSplit, now: await logGap() });
             }
-            await shot('11c-selection', { features: ['selection button'],
-              expect: 'The editor is split: colours.txt on the right with line 2 selected. In the chat, the row of buttons under the message box has a pill for colours.txt:2 with a selection icon, and the box holds a chip "Selection colours.txt:2" with a × button. In a narrow chat the pill and the mode pill may be cut short with an ellipsis, such as "colours.t…" and "Ask…", and the mode pill and the send button may sit at the right end of a second row.',
+            /* With the editor beside it the log is narrow enough for its messages to put their time on a line of its own. */
+            const pinNarrow = await chat.evaluate(() => {
+              const p = document.getElementById('pinned');
+              const meta = document.querySelector('#log .msg.user .meta');
+              if (!p || p.hidden || !meta) return null;
+              const t = p.querySelector('.time').getBoundingClientRect(), x = p.querySelector('.pinned-text').getBoundingClientRect();
+              return { narrow: getComputedStyle(meta).float === 'none', logWidth: document.getElementById('log').clientWidth, timeBottom: Math.round(t.bottom), textTop: Math.round(x.top),
+                timeLeft: Math.round(t.left), textLeft: Math.round(x.left) };
+            });
+            if (!pinNarrow || !pinNarrow.narrow) console.log(`  note  no pinned copy over a narrow log at 11c (${JSON.stringify(pinNarrow)}), so its narrow layout is not checked`);
+            else check(pinNarrow.timeBottom <= pinNarrow.textTop + 1 && Math.abs(pinNarrow.timeLeft - pinNarrow.textLeft) <= 1,
+              "over a narrow log the pinned copy of your message has its time on a line above its text, as the log's own messages do", pinNarrow);
+            await shot('11c-selection', { features: ['selection button', 'pinned message in a narrow log'],
+              expect: 'The editor is split: colours.txt on the right with line 2 selected. In the chat, the row of buttons under the message box has a pill for colours.txt:2 with a selection icon, and the box holds a chip "Selection colours.txt:2" with a × button. In a narrow chat the pill and the mode pill may be cut short with an ellipsis, such as "colours.t…" and "Ask…", and the mode pill and the send button may sit at the right end of a second row. If a copy of your message is pinned at the top of the log, its time is on a line of its own above its text, as on the messages in the log.',
               part: '#workbench\\.parts\\.editor' });
             /* The row of buttons, with the selection pill in it, can wrap at these widths. The side bar is closed meanwhile,
                so that the chat beside the editor is wide enough for the widest box. */
@@ -1965,7 +2019,7 @@ async function main() {
           // 3z. The outline of the messages so far; the fake run went through it in its own steps.
           if (real && step('outline')) {
             await outlineStep(chat, '23e-outline',
-              'Over the top right of the conversation a framed list lists every user message with its date and time ("列出工作目录下的文件" first), each cut to one line; the log is scrolled to the first message, which has a thin focus-coloured outline; the middle button of the rail on the right edge is pressed.');
+              'Over the top right of the conversation a framed list lists every user message with its time, which has a date in front only for another day ("列出工作目录下的文件" first), each cut to one line; the log is scrolled to the first message, which has a thin focus-coloured outline; the middle button of the rail on the right edge is pressed.');
           }
 
           if (step('compact')) {

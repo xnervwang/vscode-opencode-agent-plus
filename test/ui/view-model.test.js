@@ -173,6 +173,46 @@ test('ending a turn cancels open permission requests and stops running tools', (
   assert.equal(s.items[2].text, 'Stopped.');
 });
 
+test('the call a permission request names waits on it until the request is answered', () => {
+  let s = run([
+    { type: 'turnStart', turnId: 't1', at: T0 },
+    { type: 'toolCall', id: 'c1', name: 'bash', input: { command: 'ls' }, at: T0 },
+    { type: 'toolCall', id: 'c2', name: 'bash', input: { command: 'pwd' }, at: T0 },
+    { type: 'permission', requestId: 'r1', toolId: 'c1', request: { kind: 'execute', tool: 'bash', summary: 'ls', command: 'ls' } },
+  ]);
+  const [first, second, req] = s.items;
+  assert.equal(first.permissionItem, req.id, 'the named call, not the latest one of its name');
+  assert.equal(second.permissionItem, undefined);
+  assert.equal(req.toolItem, first.id);
+  s = vm.reduce(s, { type: 'permissionSettled', requestId: 'r1', decision: 'allowOnce' }, T0 + 9000);
+  assert.equal(s.items[0].permissionItem, null);
+  assert.equal(s.items[0].state, 'running');
+});
+
+test('a permission request that names no call marks the latest running call of its tool; one naming an unknown call marks none', () => {
+  const s = run([
+    { type: 'turnStart', turnId: 't1', at: T0 },
+    { type: 'toolCall', id: 'c1', name: 'bash', input: { command: 'ls' }, at: T0 },
+    { type: 'toolCall', id: 'c2', name: 'bash', input: { command: 'pwd' }, at: T0 },
+    { type: 'permission', requestId: 'r1', request: { kind: 'execute', tool: 'bash', summary: 'pwd', command: 'pwd' } },
+  ]);
+  assert.equal(s.items[1].permissionItem, s.items[2].id);
+  const other = vm.reduce(s, { type: 'permission', requestId: 'r2', toolId: 'ses_child:c9', request: { kind: 'execute', tool: 'bash', summary: 'ls', command: 'ls' } }, T0 + 9000);
+  assert.equal(other.items[0].permissionItem, undefined);
+  assert.equal(other.items[3].toolItem, undefined);
+});
+
+test('ending a turn clears the mark of a call still waiting on a request', () => {
+  const s = run([
+    { type: 'turnStart', turnId: 't1', at: T0 },
+    { type: 'toolCall', id: 'c1', name: 'bash', input: { command: 'sleep 100' }, at: T0 },
+    { type: 'permission', requestId: 'r1', toolId: 'c1', request: { kind: 'execute', tool: 'bash', summary: 'sleep 100', command: 'sleep 100' } },
+    { type: 'turnEnd', turnId: 't1', reason: 'aborted', at: T0 + 5000 },
+  ]);
+  assert.equal(s.items[0].permissionItem, null);
+  assert.equal(s.items[1].decision, 'cancelled');
+});
+
 test('a message sent while working shows as queued until its turn starts', () => {
   let s = run([
     { type: 'turnStart', turnId: 't1', at: T0 },
@@ -222,7 +262,7 @@ test('reply figures: duration, context share, cost so far and model', () => {
   assert.equal(f.contextPct, 33);
   assert.ok(Math.abs(f.costUsd - 0.42) < 1e-9);
   assert.equal(f.model, 'grok-4.7 (US)');
-  assert.equal(f.text, '2m10s · ctx 33% · $0.42 · grok-4.7 (US)');
+  assert.equal(f.text, '2m10s · ctx 33% · cost $0.42 · grok-4.7 (US)');
 
   const s2 = vm.reduceAll([
     { type: 'turnStart', turnId: 't2', at: T0 + 200000 },
@@ -232,7 +272,7 @@ test('reply figures: duration, context share, cost so far and model', () => {
   const f2 = s2.items[s2.items.length - 1];
   assert.ok(Math.abs(f2.turnCostUsd - 0.08) < 1e-9, 'the turn cost is its own');
   assert.ok(Math.abs(f2.costUsd - 0.5) < 1e-9, 'the shown cost is the conversation so far');
-  assert.equal(f2.text, '5s · ctx 35% · $0.50 · grok-4.7 (US)');
+  assert.equal(f2.text, '5s · ctx 35% · cost $0.50 · grok-4.7 (US)');
 });
 
 test('figures leave out what is unknown: no price, no context window', () => {
@@ -317,7 +357,7 @@ test('a saved session is restored with its turns, tool cards and figures', () =>
   assert.equal(f1.durationMs, 8000, 'a restored turn ends at its last record');
   assert.equal(f1.model, 'grok-4.7 (US)');
   assert.equal(f1.contextUsed, 9500);
-  assert.equal(f1.text, '8s · ctx 5% · $0.03 · grok-4.7 (US)');
+  assert.equal(f1.text, '8s · ctx 5% · cost $0.03 · grok-4.7 (US)');
   assert.equal(s.items[6].text, 'thanks\n[1 image]');
   assert.equal(s.items[8].model, 'v3.2', 'the model record changes the model of later turns');
   assert.equal(s.items[8].durationMs, 2000);

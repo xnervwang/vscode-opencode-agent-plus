@@ -138,6 +138,7 @@
  *                    note. `attachments` names what was sent with the text. A replayed one carries `messageId`, the
  *                    agent's id of that message (rewinding goes by it).
  *   text, reasoning  a replayed one may carry the `at` of its message.
+ *   permission       `toolId` is the call asking, when the agent names it.
  *   usage            when the agent reports `contextWindow`, the share in use can be shown before the model list knows
  *                    the window.
  *   retry            the agent will call the model again in `waitMs`; `attempt` 0 says that call has started.
@@ -161,7 +162,7 @@
  *   { type: 'reasoning', delta: string, at?: number } |
  *   { type: 'toolCall', id: string, name: string, input: object, at: number, subagent?: { childId: string, title: string } } |
  *   { type: 'toolResult', id: string, content: string, isError: boolean, display?: object, at: number } |
- *   { type: 'permission', requestId: string, request: PermissionRequest, subagent?: { childId: string, title: string } } |
+ *   { type: 'permission', requestId: string, request: PermissionRequest, toolId?: string, subagent?: { childId: string, title: string } } |
  *   { type: 'permissionSettled', requestId: string, decision: PermissionDecision } |
  *   { type: 'question', requestId: string, message: string, schema: object, toolId?: string, subagent?: { childId: string, title: string } } |
  *   { type: 'questionSettled', requestId: string, action: 'accept' | 'decline' | 'cancel' } |

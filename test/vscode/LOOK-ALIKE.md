@@ -18,7 +18,7 @@ Look for a thin title header, conversation below, small buttons down the right e
 
 ### Conversation
 
-Your messages fill the width, with a coloured left bar and small clock time before the text. Reply rows have dots on a thin vertical line: grey by default, green for success, red for failure, blue for running tools. Each reply row starts with a small grey monospaced time; in tool rows it sits on its own line above the tool name. In the last row of each reply, the time is followed by the turn's duration, context use (ctx and a percentage), cost and model.
+Your messages fill the width, with a coloured left bar and small clock time before the text. Reply rows have dots on a thin vertical line: grey by default, green for success, red for failure, blue for running tools and grey again for a tool waiting on a permission request. The line runs from the first dot of a reply to its last dot. Each reply row starts with a small grey monospaced time; in tool rows it sits on its own line above the tool name. In the last row of each reply, the time is followed by the turn's duration, context use (ctx and a percentage), cost and model.
 
 ### Tool rows
 

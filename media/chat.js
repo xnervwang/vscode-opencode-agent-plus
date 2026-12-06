@@ -621,8 +621,10 @@
     return svg;
   }
   const p2 = (n) => String(n).padStart(2, '0');
+  /* HH:MM:SS, with MM/DD in front for a day other than today, as Claude Code Plus writes its times (agentPlusKit). */
   function stamp(ms) {
     if (!ms) return '';
+    if (KIT) return KIT.stamp(ms);
     const d = new Date(ms);
     return `${p2(d.getMonth() + 1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
   }
@@ -1498,7 +1500,9 @@
         const prompt = typeof item.prompt === 'string' ? item.prompt : null;
         const asked = item.questionItem ? nodes.get(item.questionItem) : null;
         const asking = P.questionAsking(item, asked && asked.item);
-        entry.el.className = `tool tl state-${item.state}${entry.open ? ' open' : ''}${prompt != null ? ' has-prompt' : ''}${asking ? ' asking' : ''}`;
+        /* A call waiting on a permission request has a grey dot and no state word, as in Claude Code. */
+        const waiting = item.state === 'running' && !!item.permissionItem;
+        entry.el.className = `tool tl state-${item.state}${waiting ? ' waiting' : ''}${entry.open ? ' open' : ''}${prompt != null ? ' has-prompt' : ''}${asking ? ' asking' : ''}`;
         entry.el.hidden = !!item.questionItem && !asking;
         stampIn(entry.time, item, item.doneAt ? `${stamp(item.at)}→${clock(item.doneAt)}` : '');
         entry.name.textContent = asking ? 'Question' : item.name;
@@ -1512,7 +1516,7 @@
         const change = item.change || null;
         const todos = Array.isArray(item.todos) ? item.todos : null;
         /* As in Claude Code, nothing follows a failed call's name; its red dot and its output show the failure. */
-        if (item.state === 'error') entry.state.textContent = '';
+        if (item.state === 'error' || waiting) entry.state.textContent = '';
         else if (TOOL_STATE_WORDS[item.state] || !change) entry.state.textContent = TOOL_STATE_WORDS[item.state] || (result && !todos ? label || `${lines} line${lines === 1 ? '' : 's'}` : '');
         else changeLabel(entry.state, change);
         if (entry.change !== change) { entry.change = change; drawChange(entry.diffBox, change); }
@@ -1782,14 +1786,24 @@
     if (sideFrame) return;
     sideFrame = requestAnimationFrame(() => { sideFrame = 0; renderSide(); });
   }
-  /* The date line goes on the first message of each day. */
+  /* The date line goes on the first message of each day: the date between two wavy lines, as Claude Code draws it. */
   function markDays(entries) {
     let last = '';
     for (const e of entries) {
       if (!e.item || e.item.kind !== 'user' || !e.item.at) continue;
       const day = dayOf(e.item.at);
-      if (day !== last) e.el.dataset.day = day;
-      else delete e.el.dataset.day;
+      if (day !== last) {
+        if (!e.day) {
+          e.day = el('div', 'day-line');
+          e.dayLabel = el('span', 'day-label');
+          e.day.append(el('span', 'day-wave'), e.dayLabel, el('span', 'day-wave'));
+        }
+        if (e.dayLabel.textContent !== day) e.dayLabel.textContent = day;
+        if (e.day.parentElement !== e.el) e.el.prepend(e.day);
+      } else if (e.day) {
+        e.day.remove();
+        e.day = null;
+      }
       last = day;
     }
   }
@@ -2149,6 +2163,9 @@
   const cutTo = (text, n) => (text.length > n ? `${text.slice(0, n - 1)}…` : text);
   const entriesOf = (m) => (m ? [...listOf(m.subagents), ...listOf(m.detached), ...listOf(m.background), ...listOf(m.runs)] : []);
 
+  /* A card's line under its title: a no-break space after each dot between its parts, so that a narrow card wraps
+     before a dot and never leaves one at the end of a line. */
+  const MAP_SEP = ' \u00b7\u00a0';
   /* Its words are joined by no-break spaces, which keep it on one line when a narrow card wraps. */
   function startedText(ms) {
     if (!ms || !KIT) return '';
@@ -2157,7 +2174,7 @@
   }
   /* `lead` is what the entry is and its pid; tickMap() redoes the start time after it. */
   function fillMeta(meta) {
-    meta.textContent = [meta.dataset.lead, startedText(Number(meta.dataset.start) || 0)].filter(Boolean).join(' · ');
+    meta.textContent = [meta.dataset.lead, startedText(Number(meta.dataset.start) || 0)].filter(Boolean).join(MAP_SEP);
     const c = meta.closest('.map-card');
     if (c) c.title = [c.dataset.note, meta.textContent].filter(Boolean).join('\n');
   }
@@ -2215,7 +2232,7 @@
     if (e.kind === 'run') notes.push(e.sessionId ? `Session ${e.sessionId}. Once the run is over, open it from the Conversations list.` : 'Its session is not known yet.');
     if (row) notes.push('Click to show it in the conversation.');
     const c = mapCard(e.kind === 'command' ? 'shell' : e.kind, 'working', title,
-      timedMeta([MAP_WORDS[e.kind] || e.kind, e.pid ? `pid ${e.pid}` : ''].filter(Boolean).join(' · '), e.startMs), notes.filter(Boolean).join('\n'));
+      timedMeta([MAP_WORDS[e.kind] || e.kind, e.pid ? `pid ${e.pid}` : ''].filter(Boolean).join(MAP_SEP), e.startMs), notes.filter(Boolean).join('\n'));
     /* A run's card is not a link: the map lists a run only while it runs, and the session is the run's until it ends. */
     if (e.kind === 'run' && !e.sessionId) c.classList.add('bg-unknown');
     if (row) c.dataset.item = row;
@@ -2233,7 +2250,7 @@
     const bits = [];
     if (head && head.model) bits.push(head.model.short || head.model.name || head.model.id);
     if (head && head.contextUsed > 0 && KIT) bits.push(`${KIT.kfmt(head.contextUsed)} tokens in context`);
-    return mapCard('me', me.dot || 'stopped', me.title || 'This conversation', el('span', 'map-meta', bits.join(' · ') || ME_STATE[me.dot] || ''), '');
+    return mapCard('me', me.dot || 'stopped', me.title || 'This conversation', el('span', 'map-meta', bits.join(MAP_SEP) || ME_STATE[me.dot] || ''), '');
   }
   function mapSection(cls, label, count, note, items) {
     const s = el('div', `map-section ${cls}`);

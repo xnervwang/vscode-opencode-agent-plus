@@ -29,8 +29,9 @@
  * subagents not done yet, and shell commands the agent moved to the background (`background` events).
  *
  * A tool item may also carry `change` (changeOf: the rows of what an edit, write or patch changes, replaced by the whole
- * file's change once a permission request brings it), `todos` (todowrite's list) and `file` (the file it reads or
- * writes, which the page links once the extension has found it).
+ * file's change once a permission request brings it), `todos` (todowrite's list), `file` (the file it reads or
+ * writes, which the page links once the extension has found it) and `permissionItem` (the permission request it
+ * waits on, while that request is open; the request's `toolItem` names the call back).
  *
  * A message that a supervisor conversation sent for the user starts with a line naming the supervisor by its key
  * (supervisorOf, by src/shared/supervisor-line.js): a Claude Code session id, or `<sourceId>:<sessionId>` for a Codex
@@ -151,7 +152,7 @@ function figuresText(f) {
   const parts = [f.durationMs >= 1000 ? fmtDuration(f.durationMs) : ''];
   if (f.contextUsed > 0 && f.contextPct != null) parts.push(`ctx ${f.contextPct}%`);
   else if (f.contextUsed > 0) parts.push(`ctx ${fmtTokens(f.contextUsed)}`);
-  if (f.costUsd != null) parts.push(fmtCost(f.costUsd));
+  if (f.costUsd != null) parts.push(`cost ${fmtCost(f.costUsd)}`);
   if (f.model) parts.push(f.effort ? `${f.model} ${f.effort}` : f.model);
   return parts.filter(Boolean).join(' · ');
 }
@@ -319,6 +320,14 @@ function addDelta(s, kind, delta, at) {
   return append(s, { kind, turn: s.turn.id, at, text: delta }).s;
 }
 
+/* Clears the mark a permission request left on the call that asked, if the call still waits on it. */
+function unwait(s, permissionId) {
+  const req = s.items[indexOf(permissionId)];
+  const callId = req && req.toolItem;
+  const call = callId ? s.items[indexOf(callId)] : null;
+  return call && call.permissionItem === permissionId ? replace(s, callId, { permissionItem: null }) : s;
+}
+
 function rememberDiff(s, requestId, diff) {
   const diffs = { ...s.diffs, [requestId]: diff };
   const diffOrder = [...s.diffOrder, requestId];
@@ -332,7 +341,7 @@ function endTurn(s, ev, at) {
     const item = s.items[indexOf(toolItemId)];
     if (item && item.state === 'running') s = replace(s, toolItemId, { state: 'aborted', doneAt: at });
   }
-  for (const itemId of Object.values(s.pending)) s = replace(s, itemId, { decision: 'cancelled' });
+  for (const itemId of Object.values(s.pending)) s = replace(unwait(s, itemId), itemId, { decision: 'cancelled' });
   s = { ...s, pending: {} };
   if (ev.reason === 'error') {
     s = append(s, { kind: 'notice', turn: turn.id, at, level: 'error', text: errorText(ev.error) }).s;
@@ -799,17 +808,23 @@ function reduce(s, ev, now) {
       s = ensureTurn(s, at);
       const req = ev.request || {};
       const { diff, ...rest } = req;
+      /* The call asking is the one the request names; a request that names none is taken to come from the latest running
+         call of its tool's name. */
+      const named = typeof ev.toolId === 'string' && ev.toolId ? toolItemOf(s, ev.toolId) : null;
+      const callId = named || (ev.toolId ? null : [...Object.values(s.turn.tools)].reverse().find((id) => { const it = s.items[indexOf(id)]; return it && it.state === 'running' && it.name === req.tool; }));
+      const call = callId ? s.items[indexOf(callId)] : null;
+      const asking = call && call.state === 'running' ? callId : null;
       const r = append(s, {
         kind: 'permission', turn: s.turn.id, at, requestId: ev.requestId,
         request: { ...rest, hasDiff: !!(diff && typeof diff === 'object') }, decision: null,
+        ...(asking ? { toolItem: asking } : {}),
         ...(subagentOf(ev) ? { subagent: subagentOf(ev) } : {}),
       });
       s = { ...r.s, pending: { ...r.s.pending, [ev.requestId]: r.id } };
+      if (asking) s = replace(s, asking, { permissionItem: r.id });
       if (diff && typeof diff === 'object') {
         s = rememberDiff(s, ev.requestId, diff);
-        /* The call asking is the latest running one of that name; its row shows the whole file's change, with line
-           numbers, in place of what its input alone tells. */
-        const callId = [...Object.values(s.turn.tools)].reverse().find((id) => { const it = s.items[indexOf(id)]; return it && it.state === 'running' && it.name === req.tool; });
+        /* The call's row shows the whole file's change, with line numbers, in place of what its input alone tells. */
         if (callId && typeof diff.after === 'string') s = replace(s, callId, { change: changeOfTexts(diff.path || req.path, diff.before, diff.after) });
       }
       return settle(s);
@@ -880,7 +895,7 @@ function reduce(s, ev, now) {
       if (!itemId) return s;
       const pending = { ...s.pending };
       delete pending[ev.requestId];
-      return settle({ ...replace(s, itemId, { decision: ev.decision }), pending });
+      return settle({ ...replace(unwait(s, itemId), itemId, { decision: ev.decision }), pending });
     }
 
     case 'usage': {

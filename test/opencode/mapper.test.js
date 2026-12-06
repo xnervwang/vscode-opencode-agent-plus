@@ -96,6 +96,7 @@ test('a permission before the tool call was announced still shows the call first
   const r = m.permission('p1', { toolCallId: 'c9', title: 'ls', kind: 'execute', rawInput: { command: 'ls' } });
   assert.deepEqual(r.events.map((e) => e.type), ['toolCall', 'permission']);
   assert.equal(r.events[1].requestId, 'p1');
+  assert.equal(r.events[1].toolId, 'c9', 'the request names the call asking');
   assert.equal(r.tool, 'ls');
   assert.equal(toolNameOf({ title: 'ls -la', kind: 'execute' }), 'bash');
   assert.equal(toolNameOf({ name: 'shell', title: 'ls -la', kind: 'execute' }), 'shell');

@@ -433,7 +433,9 @@ function createMapper({ now = Date.now } = {}) {
     }
     if (t && !t.called) out.push(...agentOutput(), toolCallEvent(tc.toolCallId, t, tc.rawInput));
     const request = permissionRequest(tc, t ? t.name : '');
-    out.push({ type: 'permission', requestId, request });
+    const ev = { type: 'permission', requestId, request };
+    if (typeof tc.toolCallId === 'string' && tc.toolCallId) ev.toolId = tc.toolCallId;
+    out.push(ev);
     return { events: out, request, tool: request.tool };
   }
 

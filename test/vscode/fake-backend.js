@@ -325,7 +325,7 @@ const PROMPTS = [
     const call = t.id('ls'), ask = t.id('ls');
     return [
       { type: 'toolCall', id: call, name: 'bash', input: { command: 'ls', description: 'List the files in the working folder' } },
-      { type: 'permission', requestId: ask, request: { kind: 'execute', tool: 'bash', summary: 'ls', command: 'ls' } },
+      { type: 'permission', requestId: ask, toolId: call, request: { kind: 'execute', tool: 'bash', summary: 'ls', command: 'ls' } },
       (got) => (allowed(got[ask])
         ? [{ type: 'toolResult', id: call, content: names.join('\n'), isError: false }, ...streamText(`工作目录下有：${names.join('、')}。`, 12)]
         : [{ type: 'toolResult', id: call, content: 'The user denied the command.', isError: true }, ...streamText('没有列出文件。', 12)]),
@@ -349,7 +349,7 @@ const PROMPTS = [
       ...streamText('Started one subagent; it runs in the background.', 12),
       () => t.later(800, [
         { wait: 1500 },
-        { type: 'permission', requestId: ask, request: { kind: 'execute', tool: 'bash', summary: 'sleep 8', command: 'sleep 8' }, subagent: sub },
+        { type: 'permission', requestId: ask, toolId: step, request: { kind: 'execute', tool: 'bash', summary: 'sleep 8', command: 'sleep 8' }, subagent: sub },
         { wait: 1500 },
         { type: 'subagent', childId: child, status: 'running', event: { type: 'toolResult', id: step, content: '', isError: false } },
         { type: 'subagent', childId: child, status: 'running', event: { type: 'text', delta: 'finished' } },
@@ -381,7 +381,7 @@ const PROMPTS = [
     const call = t.id('bash'), ask = t.id('bash');
     return [
       { type: 'toolCall', id: call, name: 'bash', input: { command: m[1], description: 'Run the command' } },
-      { type: 'permission', requestId: ask, request: { kind: 'execute', tool: 'bash', summary: m[1], command: m[1] } },
+      { type: 'permission', requestId: ask, toolId: call, request: { kind: 'execute', tool: 'bash', summary: m[1], command: m[1] } },
       (got) => (allowed(got[ask])
         ? [{ type: 'toolResult', id: call, content: m[1].replace(/^echo\s+/, ''), isError: false }, ...streamText(m[2], 12)]
         : [{ type: 'toolResult', id: call, content: 'The user denied the command.', isError: true }, ...streamText('The command was not run.', 12)]),
@@ -485,7 +485,7 @@ function createOpenCode() {
           const call = t.id(tool), ask = t.id(tool);
           steps.push(
             { type: 'toolCall', id: call, name: tool, input: w.edit ? { filePath: file, oldString: before || '', newString: w.text } : { filePath: file, content: w.text } },
-            { type: 'permission', requestId: ask, request: { kind: 'edit', tool, summary: `${w.edit ? 'Edit' : 'Write'} ${w.name}`, path: w.name, diff: { path: w.name, before: before || '', after: w.text } } },
+            { type: 'permission', requestId: ask, toolId: call, request: { kind: 'edit', tool, summary: `${w.edit ? 'Edit' : 'Write'} ${w.name}`, path: w.name, diff: { path: w.name, before: before || '', after: w.text } } },
             (got) => {
               if (!allowed(got[ask])) return { type: 'toolResult', id: call, content: 'The user denied the change.', isError: true };
               t.write(file, w.text);
