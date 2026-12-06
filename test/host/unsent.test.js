@@ -53,7 +53,7 @@ test('prune removes the records too old to be sent and keeps the others; forget 
   u.save(B, [{ text: 'new' }]);
   fs.writeFileSync(path.join(dir, 'not-a-record.txt'), 'x');
   u.prune();
-  assert.deepEqual(fs.readdirSync(dir).sort(), [`${B}.json`, 'not-a-record.txt']);
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['not-a-record.txt', `${B}.json`]);
   u.forget(B);
   assert.deepEqual(fs.readdirSync(dir), ['not-a-record.txt']);
   createUnsent({ store: () => path.join(dir, 'missing') }).prune();
