@@ -405,6 +405,13 @@
     return height > lines * lineHeight + 1;
   }
 
+  /* Whether `el`, the element with the focus, takes typed text: the number keys leave it alone, and an answered
+     request does not move the focus out of it. */
+  function inTextField(el) {
+    if (!el) return false;
+    return /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || '') || el.isContentEditable === true;
+  }
+
   /* A map that holds at most `count` entries and `chars` characters of keys and values together, `sizeOf` giving a
      value's. Setting an entry forgets the oldest ones past either limit, never the one just set. */
   function boundedCache(count, chars, sizeOf) {
@@ -431,7 +438,7 @@
     };
   }
 
-  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
+  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, inTextField, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -2385,6 +2392,26 @@
     entry.sent = true;
     for (const b of entry.decide) b.disabled = true;
     api.postMessage({ type: 'permission', requestId: entry.item.requestId, decision });
+    noteAsks();
+  }
+  /* As in Claude Code's panel, the message box takes the focus back 100 ms after the last permission request or
+     question waiting for an answer gets one, here or elsewhere; not while the focus is in another text field, a list
+     or box of the page is open, or the page does not have the focus. `sent` marks one this page has answered. */
+  let asksWaiting = 0;
+  let refocusTimer = 0;
+  function noteAsks() {
+    const was = asksWaiting;
+    asksWaiting = 0;
+    for (const e of nodes.values()) {
+      if (e.item && (e.item.kind === 'permission' || e.item.kind === 'question') && !e.item.decision && !e.sent) asksWaiting++;
+    }
+    if (!was || asksWaiting) return;
+    clearTimeout(refocusTimer);
+    refocusTimer = setTimeout(() => {
+      refocusTimer = 0;
+      if (asksWaiting || menu || bgEl.open || !infoBox.hidden || !document.hasFocus() || P.inTextField(document.activeElement)) return;
+      input.focus();
+    }, 100);
   }
 
   /* Esc closes the open box or list, and otherwise stops the turn; 1, 2 and 3 answer a permission request. */
@@ -2399,7 +2426,7 @@
     }
     /* The agent map covers the page, so the keys of what is under it do nothing while it is open. */
     if (bgEl.open) return;
-    if (/^[123]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) {
+    if (/^[123]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !P.inTextField(document.activeElement)) {
       const entry = openPermission();
       const decision = Object.keys(KEYS).find((k) => KEYS[k] === e.key);
       if (entry && decision) { e.preventDefault(); answer(entry, decision); }
@@ -3079,6 +3106,8 @@
       const values = accepting ? entry.values() : {};
       if (accepting) entry.answerText = answerText(entry.item, values);
       api.postMessage({ type: 'question', requestId: answerBtn.dataset.request, action: accepting ? 'accept' : 'cancel', values });
+      entry.sent = true;
+      noteAsks();
       return;
     }
     const diff = target.closest('button.diff');
@@ -3196,6 +3225,7 @@
       resetting = true;
       try { for (const item of m.items || []) upsert(item); } finally { resetting = false; }
       if (m.head) applyHead(m.head);
+      noteAsks();
       stick = true;
       showStaged(performance.now() + SLICE_MS);
       scrollEnd();
@@ -3204,6 +3234,7 @@
       for (const item of m.items || []) upsert(item);
       if (m.head) applyHead(m.head);
       if (wasAtBottom) scheduleEnd();
+      if ((m.items || []).some((it) => it && (it.kind === 'permission' || it.kind === 'question'))) noteAsks();
     } else if (m.type === 'models') {
       lastModels = m;
       applyModels(m);
@@ -3345,7 +3376,9 @@
         entry.errors.textContent = (m.errors || []).join(' ');
         entry.submit.disabled = false;
         entry.cancel.disabled = false;
+        entry.sent = false;
       }
+      noteAsks();
     }
   });
 

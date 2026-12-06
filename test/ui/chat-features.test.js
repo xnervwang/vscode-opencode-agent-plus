@@ -285,6 +285,27 @@ test("folding a permission request to its title row", () => {
   assert.match(CSS, /\.perm-fold \{[^}]*margin-left: auto;/, 'the arrow at the right end of the title');
 });
 
+test('once the last request or question waiting for an answer has one, the message box takes the focus back, as in Claude Code', () => {
+  const P = require('../../media/chat.js');
+  const fs = require('fs');
+  const path = require('path');
+  const PAGE = fs.readFileSync(path.join(__dirname, '..', '..', 'media', 'chat.js'), 'utf8');
+  for (const tagName of ['INPUT', 'TEXTAREA', 'SELECT']) assert.equal(P.inTextField({ tagName }), true, tagName);
+  assert.equal(P.inTextField({ tagName: 'DIV', isContentEditable: true }), true, 'an editable element');
+  for (const el of [{ tagName: 'BUTTON' }, { tagName: 'BODY' }, { tagName: 'DIV', isContentEditable: false }, null, undefined]) assert.equal(P.inTextField(el), false, String(el && el.tagName));
+  assert.match(PAGE, /!P\.inTextField\(document\.activeElement\)\) \{\n\s*const entry = openPermission\(\);/, 'the number keys use the same test');
+  const note = /function noteAsks\(\) \{([\s\S]*?)\n  \}\n/.exec(PAGE)[1];
+  assert.match(note, /\(e\.item\.kind === 'permission' \|\| e\.item\.kind === 'question'\) && !e\.item\.decision && !e\.sent\) asksWaiting\+\+;/, 'counted: undecided and not answered here yet');
+  assert.match(note, /if \(!was \|\| asksWaiting\) return;/, 'only when the count falls to none');
+  assert.match(note, /setTimeout\(\(\) => \{[\s\S]*?if \(asksWaiting \|\| menu \|\| bgEl\.open \|\| !infoBox\.hidden \|\| !document\.hasFocus\(\) \|\| P\.inTextField\(document\.activeElement\)\) return;\n\s*input\.focus\(\);\n\s*\}, 100\);/,
+    'a moment later, and not out of another text field, an open list or box, or a page without the focus');
+  assert.match(PAGE, /api\.postMessage\(\{ type: 'permission', requestId: entry\.item\.requestId, decision \}\);\n\s*noteAsks\(\);/, 'a click or a number key');
+  assert.match(PAGE, /action: accepting \? 'accept' : 'cancel', values \}\);\n\s*entry\.sent = true;\n\s*noteAsks\(\);/, 'Submit or Cancel of a question');
+  assert.match(PAGE, /entry\.cancel\.disabled = false;\n\s*entry\.sent = false;\n\s*\}\n\s*noteAsks\(\);/, 'a question sent back with errors waits again');
+  assert.match(PAGE, /if \(m\.head\) applyHead\(m\.head\);\n\s*noteAsks\(\);\n\s*stick = true;/, 'a page drawn again from scratch');
+  assert.match(PAGE, /if \(\(m\.items \|\| \[\]\)\.some\(\(it\) => it && \(it\.kind === 'permission' \|\| it\.kind === 'question'\)\)\) noteAsks\(\);/, 'an update that brings a request or question, such as one answered elsewhere');
+});
+
 test("a subagent's last step is shown while it runs, and after it ends only if its call's result does not already hold it", () => {
   const P = require('../../media/chat.js');
   const child = (status, last) => ({ status, last });

@@ -958,6 +958,14 @@ async function main() {
         /* Off the fold button, so the rows that later move under that spot show no hover in the pictures. */
         await chat.hover('#input').catch(() => {});
       };
+      /* Where the focus is after a request was answered: { at, waiting }, at once the message box has it or another
+         request waits for an answer, or after 3 s. */
+      const focusAfter = [];
+      const focusOnceAnswered = async () => (await until(() => chat.evaluate(() => {
+        const at = document.activeElement ? document.activeElement.id || document.activeElement.tagName : '';
+        const waiting = [...document.querySelectorAll('#log .permission:not(.settled) button[data-decision]')].some((b) => !b.disabled && b.getClientRects().length > 0);
+        return at === 'input' || waiting ? { at, waiting } : null;
+      }), 3000, 100)) || { at: await chat.evaluate(() => (document.activeElement ? document.activeElement.id || document.activeElement.tagName : '')).catch(() => '?'), waiting: false };
       /* Waits until the turn that started after the page had `before` figures lines has ended, answering Allow once on
          the way; `tick` runs on each check. */
       const waitIcons = [];
@@ -979,9 +987,11 @@ async function main() {
                 expect: 'The user message, a tool row, and the permission box right above the message box (the plan bar may sit between them): "Allow <tool>?", the call it asks about on a line of its own (a command in a monospaced font; an edit\'s summary, such as "Edit notes.txt", in the page\'s font), then the numbered rows 1 Allow once (highlighted), 2 Allow in this project and 3 Deny. An edit also has a View diff link under them.',
                 part: '#workbench\\.parts\\.editor' });
             }
-            if (byKey && !approved && !keyAnswer) await foldAndPressOne();
+            const byOne = byKey && !approved && !keyAnswer;
+            if (byOne) await foldAndPressOne();
             else await button.click();
             approved++;
+            focusAfter.push({ by: byOne ? 'key 1' : 'click', ...(await focusOnceAnswered()) });
             await sleep(800);
             continue;
           }
@@ -1015,6 +1025,8 @@ async function main() {
         }
         check(approved > 0, 'a permission request was shown and approved with Allow once');
         check(!!keyAnswer && keyAnswer.folded && /Allowed once/.test(keyAnswer.answered || ''), 'the 1 key still answers a request folded to its title row', keyAnswer);
+        check(focusAfter.length > 0 && focusAfter.every((f) => f.at === 'input' || f.waiting),
+          'once a request is answered on the page, by a click or the 1 key, and none other waits, the message box has the focus again, as in Claude Code', focusAfter);
         const answer = await chat.evaluate(() => document.getElementById('log').textContent);
         check(/README\.md|notes\.txt|sum\.js/.test(answer), 'the answer names files of the working folder');
         const idleIcon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return /tab-stopped-dark-/.test(i) ? i : null; }, 10000);
