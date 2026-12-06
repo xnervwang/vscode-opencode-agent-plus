@@ -133,8 +133,9 @@ var agentPlusPlanBar = (function () {
 
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
 
-  /* The supervisor label for `sup` (supervisors in the summary), or null: { text, dim, target, list }. `target` is the
-     lead to open, null for a label that names none. */
+  /* The supervisor label for `sup` (supervisors in the summary), or null: { text, short, dim, target, list }. `short`
+     is the lead's title alone, for a label that does not fit; `target` is the lead to open, null for a label that names
+     none. */
   function supervisorOf(sup, compact, lang) {
     if (!sup || typeof sup !== 'object') return null;
     var w = SAY[langOf(lang)], zh = langOf(lang) === 'zh';
@@ -148,7 +149,7 @@ var agentPlusPlanBar = (function () {
     for (var i = 0; i < seen.length; i++) { var x = who(seen[i]); if (x) watching.push(x); }
     if (manages) {
       var all = w.manages(manages);
-      return { text: compact ? String(manages) : all, dim: '', target: null, list: { now: '', head: all, rows: [], more: 0 } };
+      return { text: compact ? String(manages) : all, short: '', dim: '', target: null, list: { now: '', head: all, rows: [], more: 0 } };
     }
     if (!lead && !watching.length) return null;
     var mark = function (x, m) {
@@ -160,8 +161,8 @@ var agentPlusPlanBar = (function () {
     for (var j = 0; j < watching.length && rows.length < MAX_LIST; j++) rows.push({ state: 'compass', text: mark(watching[j], w.watchMark), depth: 1 });
     var more = Math.max(0, (lead ? 1 : 0) + watching.length - rows.length);
     var list = { now: '', head: w.head, rows: rows, more: more };
-    if (!lead) return { text: w.none, dim: '', target: null, list: list };
-    return { text: compact ? lead.title : w.lead(lead.title), dim: lead.open ? '' : w.notOpen,
+    if (!lead) return { text: w.none, short: '', dim: '', target: null, list: list };
+    return { text: compact ? lead.title : w.lead(lead.title), short: compact ? '' : lead.title, dim: lead.open ? '' : w.notOpen,
       target: { sourceId: lead.sourceId, sessionId: lead.sessionId, title: lead.title }, list: list };
   }
 
@@ -229,7 +230,7 @@ var agentPlusPlanBar = (function () {
       bubbles: bubbles,
       done: !!s.allDone,
       questions: q ? (compact ? String(q) : q + ' to decide') : '',
-      supervisor: sup ? { text: sup.text, dim: sup.dim, target: sup.target } : null,
+      supervisor: sup ? { text: sup.text, short: sup.short, dim: sup.dim, target: sup.target } : null,
       label: label,
       lists: lists
     };
@@ -277,7 +278,7 @@ var agentPlusPlanBar = (function () {
     if (o.css) el.style.cssText = o.css;
     el.style.display = 'none';
     var shown = null, summary = null, width = 0, compact = false, drawn = '', list = null, timer = 0, hovering = false, key = '';
-    var paintedWidth = -1, lang = o.lang;
+    var paintedWidth = -1, lang = o.lang, supText = null;
     var win = doc.defaultView || (typeof window === 'object' ? window : null);
     var call = function (fn) { if (typeof fn === 'function') { try { fn(); } catch (e) { /* the page's own handler */ } } };
 
@@ -328,8 +329,9 @@ var agentPlusPlanBar = (function () {
       compact = m.compact;
       if (el.style.display === 'none') el.style.display = '';
       var json = JSON.stringify(m);
-      if (json === drawn) return;
+      if (json === drawn) { fitLabel(); return; }
       drawn = json;
+      supText = null;
       while (el.firstChild) el.removeChild(el.firstChild);
       el.setAttribute('aria-label', m.label);
       el.setAttribute('data-compact', m.compact ? '1' : '0');
@@ -381,9 +383,11 @@ var agentPlusPlanBar = (function () {
         }
         sp.lang = langOf(lang) === 'zh' ? 'zh-CN' : 'en';
         sp.appendChild(icon(doc, 'compass', ''));
-        sp.appendChild(part(doc, 'span', 'apb-text', m.supervisor.text));
+        var words = part(doc, 'span', 'apb-text', m.supervisor.text);
+        sp.appendChild(words);
         if (m.supervisor.dim) sp.appendChild(part(doc, 'span', 'apb-sup-dim', m.supervisor.dim));
         el.appendChild(sp);
+        supText = { el: words, full: m.supervisor.text, short: m.supervisor.short };
       }
       if (!m.compact) {
         var chev = icon(doc, 'chevron', '');
@@ -391,6 +395,15 @@ var agentPlusPlanBar = (function () {
         el.appendChild(chev);
       }
       if (list) showList();
+      fitLabel();
+    }
+    /* A label that does not fit leaves out the word before the lead's title, and only then ends in an ellipsis. */
+    function fitLabel() {
+      if (!supText || !supText.short) return;
+      supText.el.textContent = supText.full;
+      var over = false;
+      try { over = supText.el.scrollWidth > supText.el.clientWidth + 1; } catch (e) { over = false; }
+      if (over) supText.el.textContent = supText.short;
     }
 
     var keyOf = function (target) {
