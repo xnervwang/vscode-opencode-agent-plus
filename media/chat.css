@@ -1628,7 +1628,8 @@ body.vscode-light .rail-btn {
 
 /* The bar floats over the bottom of the log, as Claude Code's message box does. The log fades out over the strip at
    its top and is hidden below it; the scrollbar beside it is left uncovered. The bar's own box lets the pointer
-   through to the log, so the wheel and clicks beside the message box reach the conversation. */
+   through to the log, so the wheel and clicks beside the message box reach the conversation; an image dropped there
+   still goes with the message (chat.js goes by where the drop is). */
 #bottom {
   position: absolute;
   left: 0;

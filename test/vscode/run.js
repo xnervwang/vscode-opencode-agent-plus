@@ -1510,6 +1510,25 @@ async function main() {
             }, solidPng(30, 80, 230).toString('base64'));
             const thumbs = await until(() => chat.evaluate(() => document.querySelectorAll('#attachments .att-image img').length), 10000);
             check(onHaiku && thumbs === 1, `with ${SEEING.name} picked, a pasted image shows as a thumbnail in the box`, { onHaiku, thumbs });
+            /* Dropped beside the message box, on the bottom bar's own box, which lets the pointer through to the log under
+               it; the drop goes to whatever is at that point, as a real one does. The second thumbnail is taken off again. */
+            const beside = await chat.evaluate((b64) => {
+              const dock = document.getElementById('dock').getBoundingClientRect();
+              const x = Math.max(1, Math.round(dock.left) - 6), y = Math.round(dock.bottom) - 30;
+              const at = document.elementFromPoint(x, y);
+              const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+              const dt = new DataTransfer();
+              dt.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }));
+              const over = new DragEvent('dragover', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true });
+              if (at) at.dispatchEvent(over);
+              if (at) at.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+              return { x, target: at ? (at.id || at.className || at.tagName) : '', inDock: !!at && !!at.closest('#dock'), allowed: over.defaultPrevented };
+            }, solidPng(30, 80, 230).toString('base64'));
+            const dropped = await until(() => chat.evaluate(() => (document.querySelectorAll('#attachments .att-image img').length === 2 ? 2 : 0)), 10000);
+            check(!!beside.target && !beside.inDock && beside.allowed && dropped === 2,
+              'an image dropped on the bottom bar beside the message box, where the log is under the pointer, goes into the box as well', { beside, dropped });
+            await chat.evaluate(() => { const x = [...document.querySelectorAll('#attachments button[data-remove^="img:"]')].pop(); if (x) x.click(); });
+            await until(() => chat.evaluate(() => document.querySelectorAll('#attachments .att-image img').length === 1), 5000);
             await shot('10-pasted-image', { features: ['pasted image'],
               expect: `Inside the message box, above the empty text area, a chip with a small blue square thumbnail, the name square.png and a × button; the model pill under the box shows ${SEEING.name}.`,
               part: '#workbench\\.parts\\.editor' });
