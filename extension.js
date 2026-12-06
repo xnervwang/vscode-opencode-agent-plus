@@ -806,19 +806,23 @@ function start(context, log, gate, channel) {
    * opencodeAgentPlus.loadRestoredTabs: each chat tab VS Code restored behind another is shown for a moment, which
    * builds its page and opens its conversation (src/shared/load-tabs.js), a few seconds after the start so that the
    * window has settled. The tabs are not opened again under their titles meanwhile: that would move them under the
-   * positions the loading goes through.
+   * positions the loading goes through. With the setting off, only the tabs whose conversations have messages kept
+   * from a window that closed (src/host/unsent.js) are loaded: those messages go once the page is built, and would
+   * otherwise wait for a click, and after ten minutes not go at all.
    */
   async function loadRestored() {
-    if (vscode.workspace.getConfiguration(brand.prefix).get('loadRestoredTabs', false) !== true) return 0;
+    const all = vscode.workspace.getConfiguration(brand.prefix).get('loadRestoredTabs', false) === true;
+    const waiting = (t) => ap.isChatTab(t) && unsent.has(ap.sessionOfUri(t.input.uri));
+    if (!all && !vscode.window.tabGroups.all.some((g) => g.tabs.some((t) => !t.isActive && waiting(t)))) return 0;
     loadingTabs = true;
     let n = 0;
     try {
-      n = await loadTabs.loadAll({ groups: vscode.window.tabGroups.all, front: vscode.window.tabGroups.activeTabGroup, isTab: ap.isChatTab,
+      n = await loadTabs.loadAll({ groups: vscode.window.tabGroups.all, front: vscode.window.tabGroups.activeTabGroup, isTab: all ? ap.isChatTab : waiting,
         exec: (...a) => vscode.commands.executeCommand(...a), sleep: (ms) => new Promise((r) => setTimeout(r, ms)) });
     } finally {
       loadingTabs = false;
     }
-    if (n) log(`loaded ${n} restored chat tab(s) that were behind another tab`);
+    if (n) log(`loaded ${n} restored chat tab(s) that were behind another tab${all ? '' : ', for the messages queued in them'}`);
     return n;
   }
   const loadTimer = setTimeout(() => { loadRestored().catch((e) => log(`loading the restored chat tabs failed: ${(e && e.message) || e}`)); }, 8000);
