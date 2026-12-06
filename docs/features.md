@@ -34,7 +34,7 @@ Choose from the three options below:
 
 Click the small arrow at the right end of the bold question, such as "Allow edit_file?", to fold the request's box to that one line. This hides the numbered options, "View diff" and the hint "Press 1, 2 or 3 to answer · Esc stops the turn" below them. Click the arrow again to open the box. A folded request stays folded when you reload the chat page.
 
-You can press 1, 2 or 3 to answer even if the request's box is folded, unless another text field has the focus or you typed in the input box in the last 1.5 seconds. The request then appears as a single row in the conversation showing your choice. Once the last request or question waiting for you is answered, the input box gets the focus back.
+You can press 1, 2 or 3 to answer even if the request's box is folded, unless another text field has the focus or you typed in the input box in the last 1.5 seconds. The request then appears as a single row in the conversation showing your choice. Once there's nothing left to answer, the input box gets the focus back.
 
 If you choose Allow in this project, OpenCode saves the pattern the request names, such as a command or file path. It then allows matching requests without asking in any conversation in this project, even after OpenCode restarts. If the request names no pattern, your choice allows only that request.
 
@@ -68,11 +68,11 @@ When the editor reports an error or warning, you can choose Fix with OpenCode Ag
 
 ### Dragging Files onto a Chat Tab
 
-Hold Shift as you drag files from the Explorer or an editor tab and drop them anywhere on a chat tab. Dropping them on the conversation, on the input box or beside it inserts `@` references to the files into the input box. Without Shift, VS Code handles the drop itself. The chat tab skips folders. If you drop only folders, a note says "A folder cannot be added to a conversation; add the files in it."
+Hold Shift as you drag files from the Explorer or an editor tab and drop them anywhere on a chat tab. The input box gets an `@` reference to each file. Without Shift, VS Code handles the drop itself. The chat tab skips folders. If you drop only folders, a note says "A folder cannot be added to a conversation; add the files in it."
 
-You can also hold Shift as you drag image files from outside VS Code, such as from your file manager, and drop them anywhere on the chat tab. The tab attaches them to the message just like pasted images. If you drop other files from outside VS Code, the tab skips those files. A note above the input box names them and says that only images can be attached.
+Shift-drag also works anywhere on the chat tab for image files from outside VS Code, such as images from your file manager. The tab attaches them to the message just like pasted images. The tab skips other files dropped from outside VS Code. A note above the input box names them and says that only images can be attached.
 
-When you hold Shift and drag something the chat tab accepts over it, the whole tab is tinted, has a dashed border, and shows the label "Drop to attach as context".
+Hold Shift and drag a file over the chat tab. If the tab accepts the file, the whole tab shows a tint, a dashed border and the label "Drop to attach as context".
 
 ### Images, Sending and Queuing
 
@@ -335,7 +335,7 @@ Agent Plus leaves temporary conversations out of every section of the Conversati
 
 When you close the tab and nothing else has the conversation open or is running it, you see a notification. With the default wait, it reads: `Temporary conversation "<title>" was closed. It will be deleted in 10 minutes.` Click Keep to turn it into an ordinary conversation that appears in the list again and has no hourglass on its tab. Click Delete Now to delete it at once.
 
-Set `agentPlus.temporaryConversations.deleteAfterMinutes` to change the wait (default 10 minutes, range 1 to 1440). If the temporary conversation's tab was the last editor tab you closed, use VS Code's `View: Reopen Closed Editor` command in the Command Palette to reopen it. Reopening the tab before the wait ends cancels deletion. Agent Plus leaves temporary conversations out of its Recently closed section and its `Agent Plus: Reopen Closed Conversation` command.
+Set `agentPlus.temporaryConversations.deleteAfterMinutes` to change the wait (default 10 minutes, range 1 to 1440). VS Code's `View: Reopen Closed Editor` command in the Command Palette reopens the editor tab you closed last. If that was the temporary conversation's tab, using the command before the wait ends cancels deletion. Agent Plus does not list temporary conversations in its Recently closed section, and its `Agent Plus: Reopen Closed Conversation` command does not reopen them.
 
 When you close the tab, Agent Plus saves the deletion time on disk. If VS Code quits or your machine restarts during the wait, Agent Plus deletes the conversation once it's due when it next lists conversations after startup; it also checks once an hour.
 
@@ -361,7 +361,7 @@ In Restricted Mode, OpenCode Agent Plus does not start, so the list has no OpenC
 
 ## Chat Tabs and Windows
 
-Each chat tab shows the OpenCode mark as its icon. The icon has a green dot while the conversation is working, a red dot while it waits for your permission or an answer, and no dot when it is idle. You also see a red dot when no turn is running and either a message from another conversation is waiting in the tab's message box or the conversation has asked you a new question in its work plan since your last message.
+Each chat tab shows the OpenCode mark as its icon. The icon has a green dot while the conversation is working, a red dot while it waits for your permission or an answer, and no dot when it is idle. When no turn is running, a red dot can mean that a message from another conversation is waiting in the tab's message box. The dot also appears between turns if the work plan has asked you a question since your last message.
 
 Once the turn ends, the tab icon shows a green ring while work the conversation started is still running. This can be a command moved to the background, a subagent or, on Linux, a detached command or an `opencode run`. If a background tab has an unread reply, an envelope appears after its title and disappears when you view the tab.
 
@@ -377,7 +377,7 @@ When OpenCode Agent Plus updates, each VS Code window running the earlier versio
 
 ### Queued Messages When the Window Closes
 
-Closing a conversation's last tab drops its queued messages, but closing or reloading the window keeps messages waiting behind the running turn in the "Queued" row, whether they came from you, a supervisor, another conversation or a hand-off. If the conversation reopens within 10 minutes, it sends the queued messages one at a time in queue order, each as its own turn. It skips the stopped turn's message unless OpenCode was still starting or restarting and had not started that turn. In that case, it keeps the message and sends it first. After 10 minutes, it sends no queued messages.
+Closing a conversation's last tab drops its queued messages. Closing or reloading the window keeps messages waiting behind the running turn in the "Queued" row. These can be messages from you, a supervisor or another conversation, or hand-offs. If the conversation reopens within 10 minutes, it sends each queued message as a separate turn in queue order. It skips the stopped turn's message unless OpenCode was still starting or restarting and had not started that turn. Then it keeps that message and sends it first. No queued messages are sent after 10 minutes.
 
 If a tab behind another tab has queued messages, it opens a few seconds after the window starts so its messages can be sent without you clicking the tab, even with `opencodeAgentPlus.loadRestoredTabs` off.
 
