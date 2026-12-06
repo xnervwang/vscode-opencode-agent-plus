@@ -120,3 +120,16 @@ test('turnStart gets the fields turnStart() returns at that moment, and the user
   assert.deepEqual(c.events.filter((e) => e.type === 'turnStart').map((e) => e.effort), ['low', 'high']);
   assert.deepEqual(c.events.filter((e) => e.type === 'userMessage').map((e) => [e.text, e.messageId]), [['one', 'msg_1'], ['two', 'msg_2']]);
 });
+
+test('messages queued behind a turn each play the steps sent with them, in order, and unsent lists them until then', async () => {
+  const c = createFakeConversation({ turns: [[{ wait: 60 }, ...streamText('first')]] });
+  await c.send('one');
+  await c.send('two', { files: [{ path: '/w/a.txt' }] }, [...streamText('second')]);
+  await c.start([...streamText('on my own')]);
+  await c.send('three', undefined, [...streamText('third')]);
+  assert.deepEqual(c.unsent(), [{ text: 'two', extra: { files: [{ path: '/w/a.txt' }] } }, { text: 'three', extra: {} }], 'not the running turn, nor one the agent starts');
+  await c.idle();
+  assert.deepEqual(c.unsent(), []);
+  const order = c.events.filter((e) => e.type === 'userMessage' || e.type === 'text').map((e) => (e.type === 'userMessage' ? `> ${e.text}` : e.delta)).join('|');
+  assert.equal(order, '> one|first|> two|second|on my own|> three|third');
+});

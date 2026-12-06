@@ -88,6 +88,10 @@ const modelOf = (conv) => {
  *   keepInterrupted(id)           optional: the window is closing or reloading and is about to abort this
  *                                 conversation's running turn, so record that the turn was interrupted; called only on
  *                                 the disposeAll path
+ *   keepUnsent(id, items)         optional: the window is closing or reloading, and `items` are the messages this
+ *                                 conversation has not given OpenCode yet, oldest first, as its unsent() lists them, for
+ *                                 the window that opens it next to send (src/host/unsent.js); called only on the
+ *                                 disposeAll path, and only when there are some
  *   now(), log(line)              optional
  */
 function createSessionManager(deps) {
@@ -302,15 +306,29 @@ function createSessionManager(deps) {
       e.detached = n;
       fire(id);
     },
-    /* A turn in progress queues the text. */
-    send(id, text) {
+    /* A turn in progress queues the text. `extra` is what goes with it, { images, files }, as conversation.send takes it. */
+    send(id, text, extra) {
       const e = entries.get(id);
       if (!e) throw new Error('the conversation is not open in this window');
-      const r = e.conversation.send(text);
+      const r = extra && Object.keys(extra).length ? e.conversation.send(text, extra) : e.conversation.send(text);
       if (r && typeof r.catch === 'function') r.catch((err) => log(`send to ${id} failed: ${(err && err.message) || err}`));
     },
-    /* For the window's shutdown: closes every conversation, aborting running turns when `abort` is set. */
-    disposeAll({ abort = false } = {}) { for (const id of [...entries.keys()]) close(id, { abort, keepInterrupted: abort }); if (locks) locks.releaseAll(); },
+    /* For the window's shutdown: closes every conversation, aborting running turns when `abort` is set. A running turn
+       whose message had not reached OpenCode is not recorded as interrupted: that message is kept with the others. */
+    disposeAll({ abort = false } = {}) {
+      for (const id of [...entries.keys()]) {
+        const e = entries.get(id);
+        let kept = [];
+        if (typeof deps.keepUnsent === 'function' && typeof e.conversation.unsent === 'function') {
+          try {
+            const left = e.conversation.unsent();
+            if (Array.isArray(left) && left.length) { deps.keepUnsent(id, left); kept = left; }
+          } catch (err) { log(`keeping what ${id} had not sent failed: ${(err && err.message) || err}`); }
+        }
+        close(id, { abort, keepInterrupted: abort && !(kept[0] && kept[0].running) });
+      }
+      if (locks) locks.releaseAll();
+    },
     onDidChange: changed.event,
     dispose() { changed.dispose(); },
   };
