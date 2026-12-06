@@ -128,7 +128,7 @@ test('a conversation drawn again from scratch is scrolled to its end once, then 
   assert.match(PAGE, /function jumpTo\(entry\) \{\n\s*if \(!entry\) return;\n\s*if \(staged\.contains\(entry\.el\)\) \{\n\s*let row = entry\.el;\n\s*while \(row\.parentNode !== staged\) row = row\.parentNode;\n\s*showStaged\(undefined, row\);\n\s*\}\n\s*scrollLogTo\(entry\.el, false\);/);
   const step = /function stepTo\(dir\) \{([\s\S]*?)\n  \}/.exec(PAGE)[1];
   assert.doesNotMatch(step, /showStaged/, 'the previous or next message moves no rows of its own');
-  assert.match(step, /e\.item\.kind === 'user' && !e\.el\.hidden && !staged\.contains\(e\.el\)\)/, 'it looks among the messages in the log');
+  assert.match(step, /e\.item\.kind === 'user' && !e\.el\.hidden && !staged\.contains\(e\.el\)\)/);
   assert.match(step, /users\.filter\(\(e\) => off\(e\) < -4\)\.pop\(\) \|\| lastStagedUser\(\) \|\| users\[0\]/, 'a step back from the first of them goes to the last staged message');
   assert.match(PAGE, /function lastStagedUser\(\) \{\n\s*for \(let row = staged\.lastChild; row; row = row\.previousElementSibling\) \{/);
   assert.match(CSS, /#log \{[^}]*padding: 12px /, 'the log\'s top padding and a message\'s margin keep a jump to its first row off the top');
@@ -601,7 +601,7 @@ test('files dropped anywhere on the page go with the message, and a cover shows 
   assert.doesNotMatch(PAGE, /overBar|onBar/, 'not only on the bottom bar');
   assert.match(PAGE, /document\.addEventListener\('dragover', \(e\) => \{\n\s*if \(takesDrag\(e\.dataTransfer\)\) e\.preventDefault\(\);/);
   assert.match(PAGE, /document\.addEventListener\('drop', \(e\) => \{\n\s*const dt = e\.dataTransfer;/, 'the document takes the drop wherever it lands');
-  assert.match(PAGE, /return \(k\.files && caps\.images\) \|\| \(k\.resources && caps\.files\);/, 'files from the system where it takes images, VS Code\'s files where it takes @ files');
+  assert.match(PAGE, /return \(k\.files && caps\.images\) \|\| \(k\.resources && caps\.files\);/, 'files from the system if the page takes images, and VS Code\'s files if it takes @ files');
   assert.match(PAGE, /api\.postMessage\(\{ type: 'dropFiles', paths \}\);/, 'VS Code\'s files go to the extension, which makes their @ references');
   assert.match(PAGE, /files\.filter\(isImage\)\.forEach\(addImageFile\);/);
   assert.match(PAGE, /if \(others\.length\) showNote\(P\.dropRefused\(others\.map\(\(f\) => f\.name\), caps\.files\)\);/);
@@ -642,6 +642,6 @@ test('files dropped from the Explorer or an editor tab become @ references in th
   assert.equal(panel.posted.filter((m) => m.type === 'note').pop().text, 'A folder cannot be added to a conversation; add the files in it.');
   panel.fromPage({ type: 'dropFiles', paths: ['relative.js'] });
   await settle();
-  assert.equal(asked.length, 2, 'nothing asked for paths that are not absolute');
+  assert.equal(asked.length, 2, 'addFiles is not called for paths that are not absolute');
   chat.dispose();
 });
