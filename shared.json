@@ -1,5 +1,5 @@
 {
-  "core": "2a51030dd5c9370bf107066509a3435395bd9827",
+  "core": "e950233fcb945e14f2453aac61a81949519529f0",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -124,7 +124,7 @@
     {
       "path": "media/plan-bar.js",
       "from": "shared/page/plan-bar.js",
-      "sha256": "5688855c1de2624eea508730c1ee80a016b5805e16b893dc351991a6a5e74f59"
+      "sha256": "3cc3cc01bc90222461fdd40b15386fd74a9a08540a1017930187a85c94fef141"
     },
     {
       "path": "media/kit.js",
@@ -202,7 +202,7 @@
       "path": "opencode-plugin/skills/supervisor/SKILL.md",
       "from": "shared/plugin/skills/supervisor/SKILL.md",
       "fill": "shared/plugin/opencode/supervisor-skill.txt",
-      "sha256": "927f7c4d395a66f217abcbb7d91e51cdc5e061661912d8b3b0e3c53d0d1e63dc"
+      "sha256": "9598e1f9e99a8dd78bcf052700a5aadb0178d24fd6ae82e28ee34269483b78c5"
     }
   ]
 }

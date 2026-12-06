@@ -14,9 +14,9 @@
  * that are not parked. Narrower than COMPACT_BELOW (400 CSS pixels), the bar leaves out the word Plan at its start and
  * the arrow at its end, and "to decide" shows only its number.
  *
- * At the right end, before the arrow, the supervisor label names the conversation's lead supervisor (or says it has
- * none), or, in a supervisor's own conversation, how many conversations it manages (supervisors in the summary). Its
- * words are English or Chinese, as the page's `lang` says.
+ * At the right end, before the arrow, the supervisor label names the conversation's lead supervisor or says it has
+ * none. In a supervisor's own conversation it says how many conversations it manages instead. Its words are English
+ * or Chinese, as the page's `lang` says.
  */
 var agentPlusPlanBar = (function () {
   'use strict';
@@ -75,7 +75,6 @@ var agentPlusPlanBar = (function () {
       + '<path fill="currentColor" d="M10.9 5.1L8.9 8.9 5.1 10.9 7.1 7.1z"/>')
   };
 
-  /* The supervisor label's words: `zh` for a `lang` starting with zh, `en` for anything else. */
   var SAY = {
     en: {
       lead: function (t) { return 'Supervisor: ' + t; },
@@ -171,8 +170,8 @@ var agentPlusPlanBar = (function () {
    *   { compact, bubbles: [{ state, n }], done, questions, supervisor, label, lists }
    * `lists` holds the hover list of each part, under the bubble's state, 'ask' for "to decide", 'sup' for the
    * supervisor label and '' for the rest of the bar, each { now, head, rows: [{ state, text, depth }], more }.
-   * `wasCompact` is the form drawn last, for the hysteresis; `lang` picks the supervisor label's words. A summary
-   * without `asking` (from a core older than the bubbles) counts its asking rows in their states' bubbles too.
+   * `wasCompact` is the form drawn last, for the hysteresis. A summary without `asking` (from a core older than the
+   * bubbles) counts its asking rows in their states' bubbles too.
    */
   function model(summary, width, wasCompact, lang) {
     var s = summary;
@@ -265,7 +264,7 @@ var agentPlusPlanBar = (function () {
    * A bar for document `doc`. `opts.onOpen()` runs on a click on the bar or Enter on it, `opts.onAnswer()` on a click
    * on "to decide", `opts.onSupervisor({ sourceId, sessionId, title })` on a click on a supervisor label that names
    * the lead; `opts.css` is added to the bar's own style, for a page that wants it closer to its input box, and
-   * `opts.lang` picks the supervisor label's words. Returns { el, update(summary), fit(width), language(lang),
+   * `opts.lang` is the supervisor label's language. Returns { el, update(summary), fit(width), language(lang),
    * model(), destroy() }.
    */
   function create(doc, opts) {
@@ -460,7 +459,6 @@ var agentPlusPlanBar = (function () {
         width = next;
         paint();
       },
-      /* The supervisor label's language, as for opts.lang. */
       language: function (next) {
         if (next === lang) return;
         lang = next;

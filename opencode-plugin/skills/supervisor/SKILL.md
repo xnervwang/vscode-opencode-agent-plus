@@ -444,6 +444,14 @@ Read its latest reply and plan with `supervise_peek` to judge whether it is stuc
 is stuck, send it a message the usual way to carry on, or tell the user. Do not change its plan, close its rows, or
 restart or close the conversation because of this notice.
 
+### Background work that ended without waking the conversation
+
+In the list headed "Conversations you manage changed:", a line says a conversation's "background work has ended and no
+turn has run since, so it has not seen how that work ended." The conversation started the work and left it running
+after its turn ended, such as a `claude -p` worker or a background command. If one of the conversation's plan rows is
+in progress or waits on that work, send the conversation a message asking it to review the result and continue its
+task. Otherwise, nothing needs doing.
+
 ### A conversation idle while a row waits
 
 In "Conversations you manage changed:", a line can say that a Claude Code conversation "has been idle for <N> minutes,
