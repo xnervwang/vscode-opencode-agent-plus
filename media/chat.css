@@ -807,11 +807,14 @@ details.reasoning .md {
   display: block;
 }
 /* Under an open call's box the next row's dot sits as far as in Claude Code: 50.5px for a reply's text, 34.5px for a
-   call or a thinking row. A subagent's call ends in its status line instead. */
-.tool.open:not(.has-prompt)[data-next="reply"] {
+   call or a thinking row. A subagent's call ends in its status line instead, unless it has none or the subagent
+   filter hides it. */
+:is(.tool.open:not(.has-prompt), .tool.has-prompt:not(:has(> .child:not([hidden]))),
+  body.hide-subagents .tool.has-prompt.sub-fold)[data-next="reply"] {
   padding-bottom: 20px;
 }
-.tool.open:not(.has-prompt)[data-next="row"] {
+:is(.tool.open:not(.has-prompt), .tool.has-prompt:not(:has(> .child:not([hidden]))),
+  body.hide-subagents .tool.has-prompt.sub-fold)[data-next="row"] {
   padding-bottom: 12px;
 }
 .tool-row {

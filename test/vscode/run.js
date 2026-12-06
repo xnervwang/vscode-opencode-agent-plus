@@ -1332,6 +1332,17 @@ async function main() {
               return { runs: runs.length, bad };
             });
             check(hiddenLines.runs > 0 && !hiddenLines.bad.length, "with what the subagents did hidden, each reply's line still runs from its first shown dot to its last", hiddenLines);
+            /* A folded call's row then ends with its box, so the next row sits as far below it as below an open call's box. */
+            const foldGaps = await chat.evaluate(() => [...document.querySelectorAll('#log .tool.sub-fold')].filter((t) => t.getClientRects().length).map((t) => {
+              let n = t.nextElementSibling;
+              while (n && !n.getClientRects().length) n = n.nextElementSibling;
+              if (!n || !n.classList.contains('tl')) return null;
+              const dot = n.getBoundingClientRect().top + (parseFloat(getComputedStyle(n, '::before').top) || 0) + 3.5;
+              return { next: n.classList.contains('reply') ? 'reply' : 'row', gap: dot - t.querySelector('.tool-body').getBoundingClientRect().bottom };
+            }).filter(Boolean));
+            if (!foldGaps.length) console.log('  note  no folded subagent call is followed by a row here, so the gap below its box is not checked');
+            else check(foldGaps.every((g) => Math.abs(g.gap - (g.next === 'reply' ? 50.5 : 34.5)) <= 1.5),
+              "below a folded subagent call's box the next reply's dot is 50.5px down and another row's 34.5px, as below an open call's box", foldGaps);
             await chat.evaluate(() => { const t = document.querySelector('#log .tool.sub-fold') || document.querySelector('#log .tool'), l = document.getElementById('log'); if (t) l.scrollTop += t.getBoundingClientRect().top - l.getBoundingClientRect().top - 8; });
             await shot('04f3-subagents-hidden', { features: ['subagent filter'],
               expect: 'Under the message box a pressed pill "Subagents hidden (n)". The log scrolled up toward the subagent\'s task row, as far as it goes: the row keeps its framed IN and OUT box, with no times, "Finished" line or steps under it; the subagent\'s shell row and its permission row are gone; the parent\'s own messages, replies and notice are there.',
