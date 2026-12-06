@@ -161,7 +161,7 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
   display: none;
 }
 
-/* A day's first message of yours starts with the date between two wavy lines, in Claude Code's colour and spacing.
+/* Your first message of each day starts with the date between two wavy lines, in Claude Code's colour and spacing.
    The waves are a mask over the text colour, so they follow the theme. */
 .day-line {
   display: flex;
@@ -704,8 +704,8 @@ body.vscode-high-contrast .md pre {
 details.reasoning {
   color: var(--faint);
 }
-/* Claude Code puts a reply's dot 52px below a thinking row's, and a call's 46px below a reply's. A reply row already
-   has 8px more room at its top than other rows, so a thinking row keeps 2px less below it. */
+/* Claude Code puts a reply's dot 52px below a thinking row's dot, and a call's dot 46px below a reply's. A reply row
+   already has 8px more room at its top than other rows, so a thinking row keeps 2px less below it. */
 details.reasoning.tl {
   padding-bottom: 11px;
 }
@@ -2811,8 +2811,8 @@ body.focus-view .focus-out {
     line-height: 16px;
   }
 }
-/* The pinned copy sits over the log, outside it, so its rule reads #middle, which the log fills: 600px of the log's
-   content plus its 55px of padding and 10px scrollbar. */
+/* The pinned copy sits over the log, not inside it, so this rule measures #middle, the log's container: 600px of the
+   log's content plus its 55px of padding and 10px scrollbar. */
 @container middle (max-width: 665px) {
   #pinned {
     display: block;

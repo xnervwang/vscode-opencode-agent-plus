@@ -119,7 +119,7 @@ test("a question in the plan asked after the user's last message makes the tab's
     assert.strictEqual(panel.iconPath, 'stopped', 'the answer is the last message now');
     plan('2026-12-05T10:06:00Z', 'Parser or reader?');
     plans.get(A)();
-    assert.strictEqual(panel.iconPath, 'waiting', 'a new question while nothing runs, seen with the plan summary');
+    assert.strictEqual(panel.iconPath, 'waiting', 'a new question while nothing runs, noticed through the plan summary');
     panel.dispose();
     assert.strictEqual(plans.has(A), false);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }

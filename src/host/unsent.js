@@ -8,9 +8,9 @@
  * and the running turn's own message when OpenCode had not started that turn. A supervisor's message, a hand-off or
  * another conversation's message among them was already reported to Agent Plus as submitted, so reloading the window
  * would otherwise drop it without anyone knowing. A conversation's messages are kept in <store>/<id>.json in this
- * extension's global storage until a window opens the conversation again and takes them. Ones kept longer than KEEP_MS
- * are not sent: a reload reopens a conversation within seconds, and a message from long ago may not fit what the
- * conversation is doing by then.
+ * extension's global storage until the conversation opens again and that window sends them. Ones kept longer than
+ * KEEP_MS are not sent: a reload reopens a conversation within seconds, and a message from long ago may not fit what
+ * the conversation is doing by then.
  *
  *   <store>/<id>.json   { format: 1, at, items: [{ text, extra }] }   extra as conversation.send takes it
  */
@@ -24,7 +24,7 @@ const KEEP_MS = 10 * 60 * 1000;
 
 /*
  * deps:
- *   store()    the folder of the records, in this extension's global storage
+ *   store()    where the records go, in this extension's global storage
  *   now()      optional, for tests
  *   keepMs     optional, for tests
  *   log(line)  optional
@@ -38,7 +38,7 @@ function createUnsent(deps) {
   const fresh = (body) => !!body && body.format === FORMAT && Array.isArray(body.items) && Number(body.at) > 0 && now() - Number(body.at) < keepMs;
 
   return {
-    /* Saves `items` for `id`. Synchronous, because it runs while the window shuts down. */
+    /* Synchronous, because it runs while the window shuts down. */
     save(id, items) {
       const target = file(id);
       const list = (Array.isArray(items) ? items : []).filter((m) => m && typeof m.text === 'string');
@@ -69,7 +69,6 @@ function createUnsent(deps) {
     },
     /* For a deleted conversation. */
     forget(id) { const target = file(id); if (!target) return; try { fs.unlinkSync(target); } catch (_) { /* already gone */ } },
-    /* Removes the records too old to be sent. */
     prune() {
       let names = [];
       try { names = fs.readdirSync(deps.store()); } catch (_) { return; }

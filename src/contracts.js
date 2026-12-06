@@ -138,7 +138,7 @@
  *                    note. `attachments` names what was sent with the text. A replayed one carries `messageId`, the
  *                    agent's id of that message (rewinding goes by it).
  *   text, reasoning  a replayed one may carry the `at` of its message.
- *   permission       `toolId` names the call that asked, when the agent gives it.
+ *   permission       `toolId` names the call that asked.
  *   usage            when the agent reports `contextWindow`, the share in use can be shown before the model list knows
  *                    the window.
  *   retry            the agent will call the model again in `waitMs`; `attempt` 0 says that call has started.

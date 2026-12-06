@@ -149,7 +149,6 @@ async function main() {
 
   const w = await open({ exe: EXE, profile: p, env, playwright, log: path.join(OUT, 'vscode.log'), scale: SCALE });
   const { page, call } = w;
-  /* Takes a screenshot and scales it down to CSS pixels in the page. */
   const shoot = async (file, clip) => {
     const png = await page.screenshot({ animations: 'disabled', ...(clip ? { clip } : {}) });
     const small = await page.evaluate(async (b64) => {

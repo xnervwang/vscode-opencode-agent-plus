@@ -47,7 +47,7 @@ function refFor(file, { folders, startLine, endLine } = {}) {
 
 /*
  * The @ references for `files` (absolute paths), each with the lines `linesIn(file)` returns ({} for the whole file),
- * as Add to Conversation and a drop on the chat page add them. A folder is not added; `note` says so when
+ * as Add to Conversation and a drop on the chat page use them. A folder is not added; `note` says so when
  * nothing is. A path that cannot be read is left out.
  */
 function refsOfFiles(files, { folders, linesIn = () => ({}), stat = fs.statSync } = {}) {

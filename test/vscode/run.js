@@ -1309,7 +1309,6 @@ async function main() {
             check(subOn.button && subOn.folded.length + subOn.cards.length > 0 && !!subOff && /^Subagents hidden \(\d+\)$/.test(subOff.text)
               && subOff.folded.every((x) => x.card && !x.child) && subOff.cards.every((x) => !x) && subOff.hidden.every((x) => !x),
             "the Subagents button hides what the subagent did and folds the row of the call that started it, which stays", { subOn, subOff });
-            /* The runs of shown reply rows, found from the layout rather than from the data-line marks the page sets. */
             const hiddenLines = await chat.evaluate(() => {
               const px = (v) => parseFloat(v) || 0;
               const runs = [];
@@ -1648,7 +1647,7 @@ async function main() {
             const unheld = await chat.evaluate(() => { window.testDrag('dragenter', { image: true, shift: false }); window.testDrag('dragover', { image: true, shift: false }); return window.testCover(); });
             const covered = await chat.evaluate(() => { window.testDrag('dragenter', { image: true }); window.testDrag('dragover', { image: true }); return window.testCover(); });
             check(!unheld.shown && covered.shown && covered.whole && covered.pointer === 'none' && covered.through && covered.label === 'Drop to attach as context',
-              'an image dragged over the page with Shift held covers the whole page with "Drop to attach as context", which lets the pointer through; without Shift, while VS Code keeps the drag, nothing covers it', { unheld, covered });
+              'an image dragged over the page with Shift held covers the whole page with "Drop to attach as context", which lets the pointer through; without Shift VS Code keeps the drag, and nothing covers the page', { unheld, covered });
             await shot('10a-drop-cover', { features: ['drop cover'],
               expect: 'The whole chat tab is tinted with the theme\'s focus colour (a blue in Dark Modern) and framed by a dashed line of that colour; in the middle, a small rounded label "Drop to attach as context" on the page background. Under the tint the conversation and the message box, with its square.png thumbnail, still show.',
               part: '#workbench\\.parts\\.editor' });
@@ -1731,7 +1730,7 @@ async function main() {
               const gapAfterSplit = await until(async () => { const g = await logGap(); return g < 40 ? g : null; }, 3000);
               check(gapAfterSplit !== null, 'a log at its end stays there when an editor opened beside the chat narrows it', { gapBeforeSplit, now: await logGap() });
             }
-            /* With the editor beside it the log is narrow enough for its messages to put their time on a line of its own. */
+            /* With the editor beside it the log is narrow, so each message shows its time on a line of its own. */
             const pinNarrow = await chat.evaluate(() => {
               const p = document.getElementById('pinned');
               const meta = document.querySelector('#log .msg.user .meta');

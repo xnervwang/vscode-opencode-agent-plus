@@ -181,7 +181,7 @@ test('a permission request marks the call it names as waiting until the request 
     { type: 'permission', requestId: 'r1', toolId: 'c1', request: { kind: 'execute', tool: 'bash', summary: 'ls', command: 'ls' } },
   ]);
   const [first, second, req] = s.items;
-  assert.equal(first.permissionItem, req.id, 'the call the request names, not the latest bash call');
+  assert.equal(first.permissionItem, req.id);
   assert.equal(second.permissionItem, undefined);
   assert.equal(req.toolItem, first.id);
   s = vm.reduce(s, { type: 'permissionSettled', requestId: 'r1', decision: 'allowOnce' }, T0 + 9000);

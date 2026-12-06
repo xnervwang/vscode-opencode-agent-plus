@@ -234,8 +234,8 @@ test('a question from the question tool is drawn once', () => {
   assert.deepEqual(t.items.filter((it) => it.kind === 'question').map((it) => it.summary || ''), ['', '']);
 });
 
-/* A saved conversation as OpenCode's replay brings it: a question tool call with its question settled between the call
-   and its result (src/opencode/mapper.js settledQuestion). */
+/* A saved conversation in the form OpenCode's replay gives it: a question tool call with its question settled between
+   the call and its result (src/opencode/mapper.js settledQuestion). */
 const REPLAYED = [
   { type: 'turnStart', turnId: 'replay-1', at: 10 },
   { type: 'userMessage', text: 'Ask me two questions.', at: 10 },

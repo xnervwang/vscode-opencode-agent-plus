@@ -34,7 +34,7 @@ Choose from the three options below:
 
 Click the small arrow at the right end of the bold question, such as "Allow edit_file?", to fold the request's box to that one line. This hides the numbered options, "View diff" and the hint "Press 1, 2 or 3 to answer · Esc stops the turn" below them. Click the arrow again to open the box. A folded request stays folded when you reload the chat page.
 
-Press 1, 2 or 3 to answer a permission request even when its box is folded. If another text field has focus, the digit goes into that field. For 1.5 seconds after you last type in the input box, a digit you type goes into your message. The request then appears as a single row in the conversation showing your choice. Once there's nothing left to answer, the input box gets the focus back.
+Press 1, 2 or 3 to answer a permission request even when its box is folded. If a text field other than the input box has focus, the digit goes into that field. For 1.5 seconds after you last type in the input box, a digit you type goes into your message. Once you answer the request, it appears as a single row in the conversation showing your choice. Once there's nothing left to answer, the input box gets the focus back.
 
 If you choose Allow in this project, OpenCode saves the pattern the request names, such as a command or file path. It then allows matching requests without asking in any conversation in this project, even after OpenCode restarts. If the request names no pattern, your choice allows only that request.
 
@@ -68,9 +68,9 @@ When the editor reports an error or warning, you can choose Fix with OpenCode Ag
 
 ### Dragging Files onto a Chat Tab
 
-Hold Shift as you drag files from the Explorer or an editor tab and drop them anywhere on a chat tab. The input box gets an `@` reference to each file. Without Shift, VS Code handles the drop itself. The chat tab skips folders. If you drop only folders, a note says "A folder cannot be added to a conversation; add the files in it."
+Hold Shift as you drag files from the Explorer or an editor tab and drop them anywhere on the chat tab's page: on the conversation, on the input box or beside it. The tab's label in the tab row is outside the drop area. The input box gets an `@` reference to each file. Without Shift, VS Code handles the drop itself. The chat tab skips folders. If you drop only folders, a note says "A folder cannot be added to a conversation; add the files in it."
 
-Shift-drag also works anywhere on the chat tab for image files from outside VS Code, such as from your file manager. These images are attached to the message the same way as [images you paste into the input box](#images-sending-and-queuing). The tab skips other files dropped from outside VS Code. A note above the input box names them and says that only images can be attached.
+Shift-drag also works anywhere on the chat tab for image files from outside VS Code. These images are attached to the message the same way as [images you paste into the input box](#images-sending-and-queuing). The tab skips other files dropped from outside VS Code. A note above the input box names them and says that only images can be attached.
 
 Hold Shift and drag a file over the chat tab. If the tab accepts the file, the whole tab shows a tint, a dashed border and the label "Drop to attach as context".
 
@@ -377,11 +377,11 @@ When OpenCode Agent Plus updates, each VS Code window running the earlier versio
 
 ### Queued Messages When the Window Closes
 
-Closing a conversation's last tab drops its queued messages. Closing or reloading the window keeps messages waiting behind the running turn in the "Queued" row. These can be messages from you, [a supervisor](#messages-from-a-supervisor) or [another conversation](#receiving-a-message), or [hand-offs](#opencode-agent-plus-conversations-as-supervisors). If the conversation reopens within 10 minutes of the window closing or reloading, it sends each queued message as a separate turn in queue order.
+Closing a conversation's last tab drops its queued messages. Closing or reloading the window keeps messages waiting behind the running turn in the "Queued" row. These can be messages from you, [a supervisor](#messages-from-a-supervisor) or [another conversation](#receiving-a-message), or [hand-offs](#opencode-agent-plus-conversations-as-supervisors). If the conversation reopens within 10 minutes of the window closing or reloading, it sends each queued message as a separate turn in queue order. If it reopens later, it drops the queued messages without sending them.
 
-Closing or reloading the window stops the running turn. The conversation skips that turn's message when it reopens. The exception is when OpenCode was still starting or restarting and had not yet started the turn. Then it keeps that message and sends it first.
+Closing or reloading the window stops the running turn. When the conversation reopens, it skips the message that started the stopped turn. The exception is when OpenCode was still starting or restarting and had not yet started the turn. Then it keeps that message and sends it first.
 
-If a tab behind another tab has queued messages, it opens a few seconds after the window starts so its messages can be sent without you clicking the tab, even with [`opencodeAgentPlus.loadRestoredTabs`](settings.md) off.
+If a tab behind another tab has queued messages, it comes to the front for a moment a few seconds after the window starts. This builds its page so it can send its queued messages without you clicking the tab, even with [`opencodeAgentPlus.loadRestoredTabs`](settings.md) off. The tab that was in front then comes back.
 
 ### Blank Chat Tabs
 

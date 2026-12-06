@@ -36,8 +36,8 @@
  *
  * A replay has no elicitation/create for the question tool's questions, only the call: its input holds the
  * questions and its result the answers (rawOutput.metadata.answers), or the error that says the user dismissed the
- * form. Such a call gets the `question` event it had asked with, already settled, between its toolCall and toolResult,
- * so the conversation shows the same answered card as before.
+ * form. Such a call gets back its `question` event, already settled, between its toolCall and toolResult, so the
+ * conversation shows the same answered card as before.
  */
 const { fileURLToPath } = require('url');
 
@@ -242,8 +242,8 @@ const QUESTION_TOOL = 'question';
 const DISMISSED = 'The user dismissed this question';
 const QUESTION_TITLE = 'Questions';
 
-/* The questions of a question tool call; OpenCode numbers them by their place, so one that is not an object keeps its
-   place and is passed over. */
+/* OpenCode numbers a question tool call's questions by their place, so one that is not an object keeps its place and
+   is passed over. */
 const questionsOf = (input) => (input && Array.isArray(input.questions) ? input.questions : []);
 const asks = (q) => !!q && typeof q === 'object';
 const labelsOf = (q) => (Array.isArray(q.options) ? q.options.filter((o) => o && typeof o.label === 'string').map((o) => o.label) : []);

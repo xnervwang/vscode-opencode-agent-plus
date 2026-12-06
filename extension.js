@@ -411,7 +411,7 @@ function start(context, log, gate, channel) {
   /* Sends the messages a closed window kept (src/host/unsent.js) in their order: the first starts a turn and the rest
      queue behind it, as they did in that window. */
   const resendUnsent = (id, items) => {
-    log(`sending ${items.length} message(s) ${id} had queued when a window closed`);
+    log(`sending ${items.length} message(s) kept for ${id}`);
     for (const m of items) {
       try { deliverHere(id, m.text, m.extra); } catch (e) { log(`sending a queued message to ${id} failed: ${(e && e.message) || e}`); }
     }

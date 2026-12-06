@@ -38,7 +38,7 @@
  * its state, a tool call is one row that opens to its input and result, and the message box carries its buttons in a
  * row under the text. An open permission request or question sits right above the message box until it is answered;
  * 1, 2 and 3 answer a permission request while the focus is in no text field, or in the message box with nothing typed
- * in it for a moment. Once the last request or question waiting has its answer, the message box takes the focus back.
+ * in it for a moment.
  *
  * Esc stops the turn when no list or box is open. A chime (Agent Plus's kit.js, the same three as Claude Code Plus)
  * sounds when a turn ends and when a permission request or a question arrives, unless the footer's button has muted
@@ -2093,7 +2093,7 @@
     const l = log.getBoundingClientRect(), r = el.getBoundingClientRect();
     log.scrollTop += center ? (r.top + r.height / 2) - (l.top + (l.height - bottom.offsetHeight) / 2) : r.top - l.top - 8;
   }
-  /* A row still staged is moved into the log with those after it, and none before it: in a long conversation that is
+  /* A row still staged is moved into the log with the staged rows after it: in a long conversation that is
      still being drawn, a jump to a late row does not wait for all of it. The row then starts the log, below its top
      padding and the row's margin, so the log is not scrolled to 0, where the scroll listener moves in every row still
      staged. */
@@ -2545,9 +2545,9 @@
     api.postMessage({ type: 'permission', requestId: entry.item.requestId, decision });
     noteAsks();
   }
-  /* As in Claude Code's panel, the message box takes the focus back 100 ms after the last permission request or
-     question waiting for an answer gets one, here or elsewhere; not while the focus is in another text field, a list
-     or box of the page is open, or the page does not have the focus. `sent` marks one this page has answered. */
+  /* As in Claude Code's panel, the message box takes the focus back 100 ms after no permission request or question is
+     left waiting for an answer, answered here or elsewhere; not while the focus is in another text field, a list or
+     box of the page is open, or the page does not have the focus. `sent` marks one this page has answered. */
   let asksWaiting = 0;
   let refocusTimer = 0;
   /* When the user last changed the message box's text, for P.keysAnswer. */
@@ -2969,7 +2969,7 @@
     files.forEach(addImageFile);
   });
   /* A drop anywhere on the page goes with the message, as on the Claude Code panel: files VS Code drags (from the
-     Explorer or an editor tab) as @ references, which the extension makes, else the images among the system's files.
+     Explorer or an editor tab) as @ references, which the extension makes, and image files from the system as attachments.
      VS Code hands a drag to a page in an editor tab only while Shift is held and keeps it until then, so #dropCover
      shows only while Shift is held. The cover never takes the pointer. It hides when the drag leaves the window, ends
      or is dropped, and at the pointer's next move after a cancelled drag. */

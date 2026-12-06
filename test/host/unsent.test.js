@@ -26,7 +26,7 @@ test('saved messages are taken once, in order, each with its images and files', 
   assert.deepEqual(fs.readdirSync(dir), []);
 });
 
-test('nothing is written for an empty list or a bad id, and an old or unreadable record gives nothing', () => {
+test('an empty list or a bad id writes nothing, and an old or unreadable record gives no messages', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'na-unsent-'));
   let clock = 1000;
   const lines = [];

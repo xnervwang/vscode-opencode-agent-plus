@@ -8,8 +8,8 @@
  * conversation a red dot (its docs/protocol.md, Activity dots). The chat tab's icon and the agent map's own row show
  * the same red dot while no turn runs, as Claude Code Plus's tabs do.
  *
- * A question is a row with a title that waits on the user, in `waiting` or `discussing`, under at most MAX_DEPTH rows
- * and among the first MAX_NODES rows with a title; the rows under one with no title do not count. Its time is `asked`
+ * A question is a titled row in `waiting` or `discussing` whose waitingOn is the user, under at most MAX_DEPTH rows
+ * and among the first MAX_NODES titled rows; the rows under a row with no title do not count. Its time is `asked`
  * when it has a question text and `since` otherwise; both are ISO dates. Agent Plus reads a plan the same way (its
  * src/workplan.js). Without the time of the user's last message no question counts.
  *
@@ -33,7 +33,7 @@ const when = (v) => {
 };
 const hasText = (v) => typeof v === 'string' && v.trim() !== '';
 
-/* Whether `nodes`, a plan's rows as written, hold a question asked after `since` (epoch milliseconds). */
+/* Whether `nodes` hold a question asked after `since` (epoch milliseconds). */
 function asksAfter(nodes, since) {
   if (!(since > 0)) return false;
   const budget = { left: MAX_NODES };

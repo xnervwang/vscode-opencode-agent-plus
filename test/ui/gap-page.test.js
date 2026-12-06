@@ -125,8 +125,7 @@ test('a conversation drawn again from scratch is scrolled to its end once, then 
   assert.match(show, /if \(e && e\.clip\) folds\.push\(e\);[\s\S]*?log\.prepend\(slice\);[\s\S]*?paintFolds\(folds\);/,
     'its messages folded before the frame lays the log out, not by foldWatch after it');
   assert.match(show, /if \(!frame && \(staged\.lastChild \|\| toRender\.size\)\) frame = requestAnimationFrame\(drawFrame\);/, 'the rest the next frame');
-  assert.match(PAGE, /function jumpTo\(entry\) \{\n\s*if \(!entry\) return;\n\s*if \(staged\.contains\(entry\.el\)\) \{\n\s*let row = entry\.el;\n\s*while \(row\.parentNode !== staged\) row = row\.parentNode;\n\s*showStaged\(undefined, row\);\n\s*\}\n\s*scrollLogTo\(entry\.el, false\);/,
-    'jumping to a staged row moves rows in only up to it, and jumping to a row already in the log moves none');
+  assert.match(PAGE, /function jumpTo\(entry\) \{\n\s*if \(!entry\) return;\n\s*if \(staged\.contains\(entry\.el\)\) \{\n\s*let row = entry\.el;\n\s*while \(row\.parentNode !== staged\) row = row\.parentNode;\n\s*showStaged\(undefined, row\);\n\s*\}\n\s*scrollLogTo\(entry\.el, false\);/);
   const step = /function stepTo\(dir\) \{([\s\S]*?)\n  \}/.exec(PAGE)[1];
   assert.doesNotMatch(step, /showStaged/, 'the previous or next message moves no rows of its own');
   assert.match(step, /e\.item\.kind === 'user' && !e\.el\.hidden && !staged\.contains\(e\.el\)\)/, 'it looks among the messages in the log');
@@ -567,7 +566,7 @@ test('a failed call, the / and @ lists, an open request, a reply\'s rows and, in
   assert.match(CSS, /\.model-pill #effort \{\s*color: var\(--faint\);/, 'the effort a step lighter than the model');
 });
 
-test('a drag carries files from the system, or files VS Code drags from the Explorer or an editor tab', () => {
+test('dragKinds tells files from the system apart from files VS Code drags from the Explorer or an editor tab', () => {
   assert.deepEqual(P.dragKinds(['Files']), { files: true, resources: false });
   assert.deepEqual(P.dragKinds(['text/uri-list', 'application/vnd.code.uri-list']), { files: false, resources: true });
   assert.deepEqual(P.dragKinds(['ResourceURLs', 'CodeFiles']), { files: false, resources: true }, 'in any case');
@@ -600,7 +599,7 @@ test('a note names the dropped files that are not images, and points to @ where 
 test('files dropped anywhere on the page go with the message, and a cover shows while VS Code lets the page have the drag', () => {
   const PANEL = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'chat-panel.js'), 'utf8');
   assert.doesNotMatch(PAGE, /overBar|onBar/, 'not only on the bottom bar');
-  assert.match(PAGE, /document\.addEventListener\('dragover', \(e\) => \{\n\s*if \(takesDrag\(e\.dataTransfer\)\) e\.preventDefault\(\);/, 'a drag of files the page accepts can be dropped anywhere');
+  assert.match(PAGE, /document\.addEventListener\('dragover', \(e\) => \{\n\s*if \(takesDrag\(e\.dataTransfer\)\) e\.preventDefault\(\);/);
   assert.match(PAGE, /document\.addEventListener\('drop', \(e\) => \{\n\s*const dt = e\.dataTransfer;/, 'the document takes the drop wherever it lands');
   assert.match(PAGE, /return \(k\.files && caps\.images\) \|\| \(k\.resources && caps\.files\);/, 'files from the system where it takes images, VS Code\'s files where it takes @ files');
   assert.match(PAGE, /api\.postMessage\(\{ type: 'dropFiles', paths \}\);/, 'VS Code\'s files go to the extension, which makes their @ references');
@@ -622,7 +621,7 @@ test('files dropped anywhere on the page go with the message, and a cover shows 
   for (const z of CSS.matchAll(/z-index: (\d+);/g)) assert.ok(Number(z[1]) <= 100, `z-index ${z[1]} under the cover`);
 });
 
-test('files dropped from the Explorer or an editor tab: the extension makes their @ references and puts them in the box, or says why there are none', async () => {
+test('files dropped from the Explorer or an editor tab become @ references in the box, or a note says why there are none', async () => {
   const vscode = createFakeVscode();
   const panel = createFakePanel();
   const asked = [];

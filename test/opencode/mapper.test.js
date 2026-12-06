@@ -250,7 +250,7 @@ test("the question tool's form is built from the call's input as OpenCode 2.4.1 
   }, 'without a header the own-answer box is named after the key, as OpenCode names it');
 });
 
-test('the answers OpenCode recorded become the content of that form: the options picked under q<i>, an answer the user typed under q<i>_custom', () => {
+test('the answers OpenCode recorded fill that form, with picked options under q<i> and a typed answer under q<i>_custom', () => {
   const [two] = recordedQuestions();
   assert.deepEqual(questionContent(two.input, two.end.rawOutput.metadata.answers), { q0: 'Blue', q1: ['Apple', 'Plum'] });
   assert.deepEqual(questionContent(two.input, [['Green'], ['Pear', 'Cherry']]), { q0_custom: 'Green', q1: ['Pear'], q1_custom: 'Cherry' });
