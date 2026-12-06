@@ -72,9 +72,9 @@ async function run(t) {
   await picture('g01-code-dark', { features: ['code highlighting'], part: EDITOR,
     expect: `The reply holds ${real ? 'a JavaScript and a Python code block' : 'a JavaScript code block and a Python one; a third block without a language follows below them, here or in the next picture'}. In the JavaScript and Python blocks, keywords (function, const, return, def) are blue, strings orange, numbers pale green, comments green and italic, and function names purple, all from the dark theme and readable on the block's dark background.` });
 
-  /* Scrolls down to the last code block for the next picture. */
+  /* Scrolls down to the last code block for the next picture, to above the bar that floats over the log. */
   await chat.evaluate(() => { const b = [...document.querySelectorAll('#log .msg.reply pre')].pop(); const l = document.getElementById('log');
-    if (b) l.scrollTop += b.getBoundingClientRect().bottom - l.getBoundingClientRect().bottom + 60; });
+    if (b) l.scrollTop += b.getBoundingClientRect().bottom - document.getElementById('bottom').getBoundingClientRect().top + 60; });
   await picture('g01b-code-rest-dark', { features: ['code highlighting'], part: EDITOR,
     expect: real ? 'The end of the reply with code: the Python block, its keywords, strings and numbers coloured from the dark theme like the JavaScript one above it.'
       : 'The end of the reply with code: the Python block coloured from the dark theme (def and return as keywords, the docstring as a string), then the line "And its output, a block with no language:" and a last block "sum(2, 3) = 5" in plain grey-white text, no colours.' });
@@ -111,9 +111,9 @@ async function run(t) {
   await picture('g02-edit-dark', { features: ['edit diff in the tool row'], part: EDITOR,
     expect: `An edit tool row opened under its time: the row reads the tool's name, the file and a green "+n" (and a red "-n" when lines were removed); the open box shows the changed lines, removed ones on a red background with "-", added ones on a green background with "+"${real ? ', with line numbers at the left' : ''}, no IN row.${real ? '' : ' Under it a write row ("300 lines") opened to green lines; the next picture shows where they end and the apply_patch row below.'}` });
 
-  /* Scrolls down to the end of the edit rows for the next picture. */
+  /* Scrolls down to the end of the edit rows for the next picture, to above the bar that floats over the log. */
   await chat.evaluate(() => { const rows = [...document.querySelectorAll('#log .tool:not(.subagent)')].filter((e) => !e.querySelector('.tool-diff').hidden); const e = rows.pop(); const l = document.getElementById('log');
-    if (e) l.scrollTop += e.getBoundingClientRect().bottom - l.getBoundingClientRect().bottom + 60; });
+    if (e) l.scrollTop += e.getBoundingClientRect().bottom - document.getElementById('bottom').getBoundingClientRect().top + 60; });
   await picture('g02b-edit-rest-dark', { features: ['edit diff in the tool row'], part: EDITOR,
     expect: real ? 'The end of the edit row, opened to show its change: green added lines with line numbers, then its OUT row; the reply after it.'
       : 'The end of the write row opened to its green lines, which stop with an italic grey "… more lines not shown" line, then an apply_patch row ("+2") opened to a bold grey "Update README.md" line, an "@@" line, the unchanged "# Demo project" and two green added lines; the reply after them.' });
@@ -228,7 +228,7 @@ async function run(t) {
   check(!!pinned.message && pinned.paint.fill === pinned.message.fill && pinned.paint.bar === pinned.message.bar && pinned.paint.line === pinned.message.line,
     'the pinned box has the same fill, bar and line height as the message it shows', pinned);
   await picture('g06-pinned-dark', { features: ['pinned prompt'], part: EDITOR,
-    expect: 'At the top of the conversation, over its rows, a box holds your message, which has scrolled out of view. It looks like your messages: the same blue bar down its left edge, the same plainly blue fill and its small time before the text. Its reply is visible below.' });
+    expect: 'At the top of the conversation, over its rows, a box holds your message, which has scrolled out of view. It looks like your messages: the same blue bar down its left edge, the same plainly blue fill and its small time before the text. Its reply is visible below, and at the bottom it runs on behind the message box, which floats over it: the reply\'s rows fade out over a short strip just above the box, and none show beside or below the box.' });
   if (pinned.shown) {
     await chat.click('#pinned');
     await sleep(500);

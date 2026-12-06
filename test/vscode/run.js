@@ -704,6 +704,17 @@ async function main() {
         });
         check(!!box && box.label === 'Allow' && box.tool === 'edit_file?' && !box.summary && box.what === 'Edit sum.js',
           'the request\'s first line is the question and the line below names the call, as in Claude Code', box);
+        /* As in Claude Code the bottom bar floats over the log, which runs down behind it and keeps the bar's height free
+           below its last row; the open request sits right above the message box. */
+        const floating = await chat.evaluate(() => {
+          const at = (e) => e.getBoundingClientRect();
+          const log = document.getElementById('log'), bar = at(document.getElementById('bottom')), form = at(document.getElementById('composer'));
+          const p = document.querySelector('#log .permission:not(.settled)');
+          return { logBottom: Math.round(at(log).bottom), barBottom: Math.round(bar.bottom), barHeight: Math.round(bar.height),
+            room: Math.round(parseFloat(getComputedStyle(log).paddingBottom)), gap: p ? Math.round(form.top - at(p).bottom) : null };
+        });
+        check(floating.logBottom === floating.barBottom && Math.abs(floating.room - floating.barHeight) <= 1 && floating.gap !== null && floating.gap >= 0 && floating.gap <= 60,
+          'the log runs down behind the floating message box, keeps the bar\'s height free below its end, and the open request sits right above the box', floating);
         const waitIcon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return /tab-waiting-dark-/.test(i) ? i : null; }, 10000);
         check(!!waitIcon, "while it waits, the chat tab's icon is the logo with a red dot", waitIcon || await iconOf((await tabOf(sessionId) || {}).label || ''));
         await shot('03-permission', { features: ['streamed reply', 'tool rows', 'permission request'],
@@ -880,6 +891,14 @@ async function main() {
         const subShown = await until(async () => { const v = await subagentView(chat); return v.button && v.text === 'Subagents' ? v : null; }, 5000);
         /* A place in the middle of the whole log, to come back to once the subagents show again. */
         const placeBefore = await chat.evaluate(() => { const l = document.getElementById('log'); l.scrollTop = Math.floor((l.scrollHeight - l.clientHeight) / 2); return { top: l.scrollTop, room: l.scrollHeight - l.clientHeight }; });
+        /* Scrolled away from the end, the subagent's open request stays right above the message box, over the rows the
+           log scrolls behind the box. */
+        const stuck = await chat.evaluate(() => {
+          const p = [...document.querySelectorAll('#log .permission:not(.settled)')].pop(), form = document.getElementById('composer').getBoundingClientRect();
+          const l = document.getElementById('log');
+          return p ? { gap: Math.round(form.top - p.getBoundingClientRect().bottom), end: Math.round(l.scrollHeight - l.scrollTop - l.clientHeight) } : null;
+        });
+        check(!!stuck && stuck.gap >= 0 && stuck.gap <= 60, 'scrolled away from the end, the open request stays right above the message box', stuck);
         await chat.click('#subBtn');
         const subHidden = await until(async () => { const v = await subagentView(chat); return v.pressed === 'true' ? v : null; }, 5000);
         check(!quiet.button && !!subShown && subShown.folded.every((x) => x.card && x.child) && subShown.hidden.every(Boolean)
