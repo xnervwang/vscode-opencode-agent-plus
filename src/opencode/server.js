@@ -179,7 +179,6 @@ function asksQuestions(version) {
 const OLDEST = Object.freeze({ major: 1, minor: 19, patch: 6, text: '1.19.6' });
 const UPDATE_HINT = 'Update OpenCode 2 with npm install -g @opencode/cli@latest, or OpenCode 1 with npm install -g opencode-ai@latest, and reload the window.';
 
-/* Whether `version` is older than OLDEST. An OpenCode whose version could not be read is still tried. */
 function tooOld(version) {
   if (!version || typeof version !== 'object') return false;
   const a = [version.major, version.minor, version.patch].map((n) => Number(n) || 0);
