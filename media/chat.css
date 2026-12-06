@@ -2380,12 +2380,28 @@ body.vscode-high-contrast .ring:not(.high) .fill {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Wraps instead of being cut short, which would hide the start time at its end. */
+/* Wraps instead of being cut short, which would hide the start time at its end. Its parts wrap as wholes, each after
+   the first with its dot in the room on its left; that room is hidden at the start of a line, so no line starts or ends
+   with a dot. */
 .map-meta {
-  padding-left: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: calc(14px - 0.9em);
+  clip-path: inset(0 0 0 0.9em);
   color: var(--vscode-descriptionForeground);
   font-size: 0.85em;
   overflow-wrap: anywhere;
+}
+.map-part {
+  position: relative;
+  min-width: 0;
+  margin-left: 0.9em;
+}
+.map-sep {
+  position: absolute;
+  right: 100%;
+  width: 0.9em;
+  text-align: center;
 }
 /* The dots of the tab marks: filled green while the conversation works, a green ring while only work it started still
    runs, red while it waits for the user, and an empty space once it is idle. */

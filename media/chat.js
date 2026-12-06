@@ -2163,9 +2163,16 @@
   const cutTo = (text, n) => (text.length > n ? `${text.slice(0, n - 1)}…` : text);
   const entriesOf = (m) => (m ? [...listOf(m.subagents), ...listOf(m.detached), ...listOf(m.background), ...listOf(m.runs)] : []);
 
-  /* A card's line under its title: a no-break space after each dot between its parts, so that a narrow card wraps
-     before a dot and never leaves one at the end of a line. */
-  const MAP_SEP = ' \u00b7\u00a0';
+  /* A card's line under its title, its parts with a dot between: each part after the first carries its dot (chat.css
+     .map-sep), so a part that wraps takes its dot into the strip the line hides at its start. */
+  function metaParts(meta, parts) {
+    meta.replaceChildren(...parts.filter(Boolean).map((p, i) => {
+      const s = el('span', 'map-part');
+      if (i) s.append(el('span', 'map-sep', ' · '));
+      s.append(p);
+      return s;
+    }));
+  }
   /* Its words are joined by no-break spaces, which keep it on one line when a narrow card wraps. */
   function startedText(ms) {
     if (!ms || !KIT) return '';
@@ -2174,7 +2181,7 @@
   }
   /* `lead` is what the entry is and its pid; tickMap() redoes the start time after it. */
   function fillMeta(meta) {
-    meta.textContent = [meta.dataset.lead, startedText(Number(meta.dataset.start) || 0)].filter(Boolean).join(MAP_SEP);
+    metaParts(meta, [...(meta.lead || []), startedText(Number(meta.dataset.start) || 0)]);
     const c = meta.closest('.map-card');
     if (c) c.title = [c.dataset.note, meta.textContent].filter(Boolean).join('\n');
   }
@@ -2193,7 +2200,8 @@
   }
   const timedMeta = (lead, startMs) => {
     const meta = el('span', 'map-meta');
-    meta.dataset.lead = lead;
+    meta.lead = lead;
+    meta.dataset.lead = lead.join(' · ');
     meta.dataset.start = String(startMs || 0);
     return meta;
   };
@@ -2232,7 +2240,7 @@
     if (e.kind === 'run') notes.push(e.sessionId ? `Session ${e.sessionId}. Once the run is over, open it from the Conversations list.` : 'Its session is not known yet.');
     if (row) notes.push('Click to show it in the conversation.');
     const c = mapCard(e.kind === 'command' ? 'shell' : e.kind, 'working', title,
-      timedMeta([MAP_WORDS[e.kind] || e.kind, e.pid ? `pid ${e.pid}` : ''].filter(Boolean).join(MAP_SEP), e.startMs), notes.filter(Boolean).join('\n'));
+      timedMeta([MAP_WORDS[e.kind] || e.kind, e.pid ? `pid ${e.pid}` : ''].filter(Boolean), e.startMs), notes.filter(Boolean).join('\n'));
     /* A run's card is not a link: the map lists a run only while it runs, and the session is the run's until it ends. */
     if (e.kind === 'run' && !e.sessionId) c.classList.add('bg-unknown');
     if (row) c.dataset.item = row;
@@ -2240,7 +2248,7 @@
   }
   function subItem(e) {
     const row = rowOf(e);
-    const c = mapCard('subagent', 'working', cutTo(e.title || 'Subagent', CMD_SHOWN), timedMeta('', e.startMs), row ? 'Click to show it in the conversation.' : '');
+    const c = mapCard('subagent', 'working', cutTo(e.title || 'Subagent', CMD_SHOWN), timedMeta([], e.startMs), row ? 'Click to show it in the conversation.' : '');
     if (row) c.dataset.item = row;
     return withStop(c, e);
   }
@@ -2250,7 +2258,9 @@
     const bits = [];
     if (head && head.model) bits.push(head.model.short || head.model.name || head.model.id);
     if (head && head.contextUsed > 0 && KIT) bits.push(`${KIT.kfmt(head.contextUsed)} tokens in context`);
-    return mapCard('me', me.dot || 'stopped', me.title || 'This conversation', el('span', 'map-meta', bits.join(MAP_SEP) || ME_STATE[me.dot] || ''), '');
+    const meta = el('span', 'map-meta');
+    metaParts(meta, bits.length ? bits : [ME_STATE[me.dot] || '']);
+    return mapCard('me', me.dot || 'stopped', me.title || 'This conversation', meta, '');
   }
   function mapSection(cls, label, count, note, items) {
     const s = el('div', `map-section ${cls}`);
