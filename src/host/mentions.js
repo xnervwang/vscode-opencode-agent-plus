@@ -4,7 +4,8 @@
 
 'use strict';
 /*
- * The @ references the editor puts into a chat page's message box (Alt+K, Add to Conversation, Fix with OpenCode):
+ * The @ references the editor puts into a chat page's message box (Alt+K, Add to Conversation, Fix with OpenCode, files
+ * dropped from the Explorer or an editor tab):
  * `@<path>` for a file and `@<path>#L<from>-<to>` for lines of it, the path relative to the workspace folder it is in,
  * or absolute outside them, always with forward slashes. The page sends a file as a link that OpenCode reads itself,
  * and lines as their text, which the extension reads (rangeText) when the message is sent, so the model gets the lines
@@ -42,6 +43,25 @@ function refFor(file, { folders, startLine, endLine } = {}) {
     out.token = `@${rel}#L${from}${to > from ? `-${to}` : ''}`;
   }
   return out;
+}
+
+/*
+ * The @ references for the files among `files` (absolute paths), each with the lines `linesIn(file)` gives ({} for the
+ * whole file), as Add to Conversation and a drop on the chat page add them. A folder is not added; `note` says so when
+ * nothing is. A path that cannot be read is left out.
+ */
+function refsOfFiles(files, { folders, linesIn = () => ({}), stat = fs.statSync } = {}) {
+  const refs = [];
+  let dirs = 0;
+  for (const file of Array.isArray(files) ? files : []) {
+    let info = null;
+    try { info = stat(file); } catch (_) { continue; }
+    if (info.isDirectory()) { dirs++; continue; }
+    const ref = refFor(file, { folders, ...linesIn(file) });
+    if (ref) refs.push(ref);
+  }
+  const note = refs.length ? '' : dirs ? 'A folder cannot be added to a conversation; add the files in it.' : 'There is no file to add.';
+  return { refs, folders: dirs, note };
 }
 
 /* 1-based lines of a selection; one that ends at the start of a line does not take that line (as selection.js). */
@@ -85,4 +105,4 @@ function fixDraft(ref, diagnostics) {
   return `Fix ${list.length === 1 ? 'this problem' : 'these problems'} in ${ref.token}:\n${lines.join('\n')}`;
 }
 
-module.exports = { refFor, relOf, linesOf, rangeText, fixDraft, MAX_CHARS, MAX_DIAGNOSTICS };
+module.exports = { refFor, relOf, refsOfFiles, linesOf, rangeText, fixDraft, MAX_CHARS, MAX_DIAGNOSTICS };

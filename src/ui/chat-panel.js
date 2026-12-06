@@ -16,6 +16,8 @@
  *
  * Without one of these constructor options, the page leaves out its feature:
  *   findFiles  workspace files for @
+ *   addFiles   (paths) => { refs, note }: the @ references for files dropped from the Explorer or an editor tab
+ *              ('dropFiles' { paths }), put in the box as compose does; `note` says why there are none
  *   selection  the editor's selection, to send with a message
  *   planBar    Agent Plus's summary of the conversation's work plan (src/host/plan-bar.js), drawn above the input box
  *              by Agent Plus's fragment (media/plan-bar.js); a null summary hides the bar
@@ -220,6 +222,7 @@ class ChatPanel {
    *   modelInfo?: (providerId: string, modelId: string) => object | null,
    *   onDidChangeState?: (head: object) => void,
    *   findFiles?: (query: string) => Promise<Array<{ path: string, rel: string, name: string }>>,
+   *   addFiles?: (paths: string[]) => ({ refs: object[], note?: string } | Promise<{ refs: object[], note?: string }>),
    *   selection?: { describe(): ({ label: string } | null), current(): object | null, onDidChange(fn: () => void): { dispose(): void } },
    *   planBar?: { summary(): (object | null), onDidChange(fn: (summary: object | null) => void): { dispose(): void }, open(part: string): unknown },
    *   onTimeZone?: (zone: string) => void,
@@ -255,6 +258,7 @@ class ChatPanel {
     this.options = this.readOptions();
     this.commands = this.read('commands', []);
     this.findFiles = typeof opts.findFiles === 'function' ? opts.findFiles : null;
+    this.addFiles = typeof opts.addFiles === 'function' ? opts.addFiles : null;
     this.selection = opts.selection || null;
     this.planBar = opts.planBar || null;
     this.onTimeZone = typeof opts.onTimeZone === 'function' ? opts.onTimeZone : null;
@@ -408,6 +412,7 @@ ${icons}<link rel="stylesheet" href="${media('chat.css')}">
     </form>
   </div>
 </footer>
+<div id="dropCover" hidden><span>Drop to attach as context</span></div>
 ${md}
 ${hl}<script src="${media('kit.js')}"></script>
 <script src="${media('composer.js')}"></script>
@@ -1065,6 +1070,15 @@ ${hl}<script src="${media('kit.js')}"></script>
         Promise.resolve().then(() => this.findFiles(query)).then(
           (items) => this.post({ type: 'files', seq, query, items: Array.isArray(items) ? items : [] }),
           (err) => this.post({ type: 'files', seq, query, items: [], error: (err && err.message) || String(err) }));
+        break;
+      }
+      case 'dropFiles': {
+        const paths = [...new Set((Array.isArray(msg.paths) ? msg.paths : []).map(fileRef).filter((p) => p && path.isAbsolute(p)))].slice(0, MAX_FILES);
+        if (!paths.length || !this.addFiles) break;
+        Promise.resolve().then(() => this.addFiles(paths)).then((r) => {
+          if (r && Array.isArray(r.refs) && r.refs.length) this.compose({ refs: r.refs });
+          if (r && typeof r.note === 'string' && r.note) this.post({ type: 'note', text: r.note });
+        }).catch((err) => this.showError(err));
         break;
       }
       case 'addSelection': {

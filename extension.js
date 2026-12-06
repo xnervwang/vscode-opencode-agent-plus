@@ -439,6 +439,8 @@ function start(context, log, gate, channel) {
       model: conv.model || infoOf(conv.modelName),
       modelInfo: (providerId, modelId) => models.cached(providerId ? `${providerId}/${modelId}` : modelId) || models.cached(modelId),
       findFiles: (vscode.workspace.workspaceFolders || []).some((f) => f.uri.scheme === 'file') ? (query) => files.search(query) : undefined,
+      /* folderPaths is defined further down this function; a drop comes only once the page has loaded. */
+      addFiles: (paths) => mentions.refsOfFiles(paths.map((p) => vscode.Uri.file(p).fsPath), { folders: folderPaths() }),
       selection,
       onPage: () => { pageHeardAt = Date.now(); },
       onTimeZone: (zone) => {
@@ -556,11 +558,10 @@ function start(context, log, gate, channel) {
     return true;
   }
   const folderPaths = () => (vscode.workspace.workspaceFolders || []).filter((f) => f.uri.scheme === 'file').map((f) => f.uri.fsPath);
+  /* The lines selected in `editor` when it shows `file`, else {}. */
+  const selectedIn = (file, editor) => (editor && editor.document && editor.document.uri.fsPath === file && editor.selection && !editor.selection.isEmpty ? mentions.linesOf(editor.selection) : {});
   /* The @ reference for a file, with the lines selected in `editor` when it shows that file. */
-  const refOf = (file, editor) => {
-    const sel = editor && editor.document && editor.document.uri.fsPath === file && editor.selection && !editor.selection.isEmpty ? mentions.linesOf(editor.selection) : {};
-    return mentions.refFor(file, { folders: folderPaths(), ...sel });
-  };
+  const refOf = (file, editor) => mentions.refFor(file, { folders: folderPaths(), ...selectedIn(file, editor) });
 
   const drafts = new Map();
 
@@ -993,15 +994,9 @@ function start(context, log, gate, channel) {
     vscode.commands.registerCommand(`${brand.prefix}.addToConversation`, (uri, uris) => {
       const ed = vscode.window.activeTextEditor;
       const list = Array.isArray(uris) && uris.length ? uris : uri instanceof vscode.Uri ? [uri] : ed ? [ed.document.uri] : [];
-      const refs = [];
-      let folders = 0;
-      for (const u of list) {
-        if (!u || u.scheme !== 'file') continue;
-        try { if (fs.statSync(u.fsPath).isDirectory()) { folders++; continue; } } catch (_) { continue; }
-        const r = refOf(u.fsPath, ed);
-        if (r) refs.push(r);
-      }
-      if (!refs.length) { tell(folders ? 'A folder cannot be added to a conversation; add the files in it.' : 'There is no file to add.'); return false; }
+      const paths = list.filter((u) => u && u.scheme === 'file').map((u) => u.fsPath);
+      const { refs, note } = mentions.refsOfFiles(paths, { folders: folderPaths(), linesIn: (file) => selectedIn(file, ed) });
+      if (!refs.length) { tell(note); return false; }
       return toFrontChat((c) => c.compose({ refs }));
     }),
     vscode.commands.registerCommand(FIX_COMMAND, (uri, diagnostics) => {

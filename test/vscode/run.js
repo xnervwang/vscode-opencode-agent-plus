@@ -1605,31 +1605,68 @@ async function main() {
             }, solidPng(30, 80, 230).toString('base64'));
             const thumbs = await until(() => chat.evaluate(() => document.querySelectorAll('#attachments .att-image img').length), 10000);
             check(onHaiku && thumbs === 1, `with ${SEEING.name} picked, a pasted image shows as a thumbnail in the box`, { onHaiku, thumbs });
-            /* Dropped beside the message box, on the bottom bar's own box, which lets the pointer through to the log under
-               it; the drop goes to whatever is at that point, as a real one does. VS Code's page around the webview tells
-               the window of each dragover of files, and the window then keeps the webview from the pointer until a real
-               drag ends; so these two stop at the document, after the page's own listeners. The second thumbnail is
-               taken off again. */
-            const beside = await chat.evaluate((b64) => {
-              const dock = document.getElementById('dock').getBoundingClientRect();
-              const x = Math.max(1, Math.round(dock.left) - 6), y = Math.round(dock.bottom) - 30;
-              const at = document.elementFromPoint(x, y);
+            /* Drags over the conversation, a third of the way down the log, far from the message box: the whole page
+               takes a drop, as the Claude Code panel does. Shift is held as VS Code wants for a drop into a page in an
+               editor tab. VS Code's page around the webview tells the window of each dragover of files, and the window
+               then keeps the webview from the pointer until a real drag ends; so the events made here stop at the
+               document, after the page's own listeners. */
+            await chat.evaluate((b64) => {
               const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-              const dt = new DataTransfer();
-              dt.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }));
-              const here = (e) => e.stopPropagation();
-              document.addEventListener('dragover', here);
-              document.addEventListener('drop', here);
-              const over = new DragEvent('dragover', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true });
-              if (at) at.dispatchEvent(over);
-              if (at) at.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true }));
-              document.removeEventListener('dragover', here);
-              document.removeEventListener('drop', here);
-              return { x, target: at ? (at.id || at.className || at.tagName) : '', inDock: !!at && !!at.closest('#dock'), allowed: over.defaultPrevented };
+              const log = document.getElementById('log').getBoundingClientRect();
+              const x = Math.round(log.left + log.width / 2), y = Math.round(log.top + log.height / 3);
+              const stop = (e) => e.stopPropagation();
+              window.testDrag = (type, { shift = true, image = false, uri = '' } = {}) => {
+                const dt = new DataTransfer();
+                if (image) dt.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }));
+                if (uri) dt.setData('application/vnd.code.uri-list', uri);
+                const at = document.elementFromPoint(x, y);
+                const ev = new DragEvent(type, { dataTransfer: dt, clientX: x, clientY: y, shiftKey: shift, bubbles: true, cancelable: true });
+                document.addEventListener(type, stop);
+                (at || document.body).dispatchEvent(ev);
+                document.removeEventListener(type, stop);
+                return { target: at ? (at.id || at.className || at.tagName) : '', inBottom: !!at && !!at.closest('#bottom'), allowed: ev.defaultPrevented };
+              };
+              window.testCover = () => {
+                const c = document.getElementById('dropCover');
+                const s = getComputedStyle(c);
+                const r = c.getBoundingClientRect();
+                const top = document.elementFromPoint(x, y);
+                return { shown: !c.hidden && s.display !== 'none', pointer: s.pointerEvents, whole: r.width >= innerWidth - 1 && r.height >= innerHeight - 1,
+                  through: !!top && !c.contains(top), label: c.textContent };
+              };
             }, solidPng(30, 80, 230).toString('base64'));
+            const unheld = await chat.evaluate(() => { window.testDrag('dragenter', { image: true, shift: false }); window.testDrag('dragover', { image: true, shift: false }); return window.testCover(); });
+            const covered = await chat.evaluate(() => { window.testDrag('dragenter', { image: true }); window.testDrag('dragover', { image: true }); return window.testCover(); });
+            check(!unheld.shown && covered.shown && covered.whole && covered.pointer === 'none' && covered.through && covered.label === 'Drop to attach as context',
+              'an image dragged over the page with Shift held covers the whole page with "Drop to attach as context", which lets the pointer through; without Shift, while VS Code keeps the drag, nothing covers it', { unheld, covered });
+            await shot('10a-drop-cover', { features: ['drop cover'],
+              expect: 'The whole chat tab is tinted with the theme\'s focus colour (a blue in Dark Modern) and framed by a dashed line of that colour; in the middle, a small rounded label "Drop to attach as context" on the page background. Under the tint the conversation and the message box, with its square.png thumbnail, still show.',
+              part: '#workbench\\.parts\\.editor' });
+            const ends = await chat.evaluate(() => {
+              window.testDrag('dragleave', { image: true });
+              const left = window.testCover().shown;
+              window.testDrag('dragenter', { image: true });
+              const again = window.testCover().shown;
+              document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 10, clientY: 10 }));
+              return { left, again, moved: window.testCover().shown };
+            });
+            check(!ends.left && ends.again && !ends.moved, 'the cover goes when the drag leaves the window, and after a drag cancelled at the next move of the pointer', ends);
+            const onLog = await chat.evaluate(() => {
+              const over = window.testDrag('dragover', { image: true });
+              const shown = window.testCover().shown;
+              window.testDrag('drop', { image: true });
+              return { over, shown, after: window.testCover().shown };
+            });
             const dropped = await until(() => chat.evaluate(() => (document.querySelectorAll('#attachments .att-image img').length === 2 ? 2 : 0)), 10000);
-            check(!!beside.target && !beside.inDock && beside.allowed && dropped === 2,
-              'an image dropped on the bottom bar beside the message box, where the log is under the pointer, goes into the box as well', { beside, dropped });
+            check(!!onLog.over.target && !onLog.over.inBottom && onLog.over.allowed && onLog.shown && !onLog.after && dropped === 2,
+              'an image dropped on the conversation, far from the message box, goes into the box, and the cover goes', { onLog, dropped });
+            const notesUri = require('url').pathToFileURL(path.join(p.folder, 'notes.txt')).href;
+            const fromExplorer = await chat.evaluate((uri) => { const over = window.testDrag('dragover', { uri }); window.testDrag('drop', { uri }); return over; }, notesUri);
+            const named = await until(() => chat.evaluate(() => { const v = document.getElementById('input').value; return /(^|\s)@notes\.txt\s/.test(v) ? v : null; }), 10000);
+            check(fromExplorer.allowed && !!named, 'a file dragged from the Explorer and dropped on the conversation goes into the box as @notes.txt', { fromExplorer, named, box: await chat.inputValue('#input') });
+            await chat.fill('#input', '');
+            await chat.evaluate(() => { delete window.testDrag; delete window.testCover; });
+            /* The dropped image is taken off again. */
             await chat.evaluate(() => { const x = [...document.querySelectorAll('#attachments button[data-remove^="img:"]')].pop(); if (x) x.click(); });
             await until(() => chat.evaluate(() => document.querySelectorAll('#attachments .att-image img').length === 1), 5000);
             await shot('10-pasted-image', { features: ['pasted image'],

@@ -1675,8 +1675,8 @@ body.vscode-light .rail-btn {
 
 /* The bar floats over the bottom of the log, as Claude Code's message box does. The log fades out over the strip at
    its top and is hidden below it; the scrollbar beside it is left uncovered. The bar's own box lets the pointer
-   through to the log, so the wheel and clicks beside the message box reach the conversation; an image dropped there
-   still goes with the message (chat.js goes by where the drop is). */
+   through to the log, so the wheel and clicks beside the message box reach the conversation; a drop there, as
+   anywhere on the page, still goes with the message (chat.js takes it on the document). */
 #bottom {
   position: absolute;
   left: 0;
@@ -1689,6 +1689,32 @@ body.vscode-light .rail-btn {
 }
 #bottom > * {
   pointer-events: auto;
+}
+
+/* Over the whole page while files the page takes are dragged over it, as the Claude Code panel covers its chat: a
+   tint and a dashed frame in the focus colour where Claude Code has its orange, and a label in the middle. It never
+   takes the pointer, so a drag that ends without its usual events leaves the wheel and clicks working. */
+#dropCover {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--vscode-focusBorder) 15%, transparent);
+  border: 2px dashed var(--vscode-focusBorder);
+  pointer-events: none;
+}
+#dropCover[hidden] {
+  display: none;
+}
+#dropCover span {
+  padding: 8px 16px;
+  border-radius: 6px;
+  background: var(--page-bg);
+  color: var(--vscode-foreground);
+  font-weight: 500;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 /* Its words end 30px above the message box, as Claude Code's spinner row does. */
 #status {
