@@ -2221,8 +2221,21 @@ async function main() {
         for (const [i, k] of kinds.entries()) {
           if (running) queued.push(await ext('return api.test.source.deliverAnswer(arg.id, arg.text, { deliveryId: arg.key });', { id: sessionId, text: k.head + k.asks, key: `window-test-reload-${i}` }, 20000));
         }
+        /* And one in the conversation of the tab behind the first: with loadRestoredTabs off, the reload loads that tab
+           without a click, for the message queued in it. */
+        const behind7 = reloadTabs[1] ? reloadTabs[1].id : '';
+        const behindAsks = 'Reply with only the word delta.';
+        let behindQueued = null;
+        if (running && behind7) {
+          await ext('await api.test.send(arg.id, arg.text); return true;', { id: behind7, text: 'Use the shell tool to run the command "sleep 600" in the foreground.' });
+          const busy = await until(async () => { const sn = await ext('return api.test.snapshot(arg);', behind7); return sn && sn.activity === 'working' ? true : null; }, 30000, 300);
+          if (busy) behindQueued = await ext('return api.test.source.deliverAnswer(arg.id, arg.text, { deliveryId: "window-test-reload-behind" });', { id: behind7, text: `Sent by the supervisor "Window test" for the user:\n${behindAsks}` }, 20000);
+        }
         await w.reload();
         await until(() => ext('return !!(api && api.test);'), 60000);
+        const behindLoaded = behindQueued ? await until(async () => (((await ext('return api.test.chatPages();')) || []).includes(behind7) || null), 40000, 500) : null;
+        await until(async () => (await call(`const g = vscode.window.tabGroups.all.find((x) => x.viewColumn === 1); const t = g && g.activeTab;
+          return t && t.input instanceof vscode.TabInputCustom ? t.input.uri.path.split("/")[1] : null;`)) === sessionId || null, 10000, 300);
         page7 = await gapCi.pageOf(reloadCtx, { id: sessionId, text: firstText });
         /* The page's messages and replies after the first of these, in order, once the conversation is idle again. */
         const answered = !!page7 && await until(() => page7.evaluate((asks) => {
@@ -2236,6 +2249,16 @@ async function main() {
         check(!!running && queued.length === kinds.length && queued.every((q) => q && q.outcome === 'submitted')
           && Array.isArray(answered) && answered.length === want.length && want.every((x, i) => answered[i] === x || (!x.startsWith('>') && answered[i].endsWith(x))),
         'messages delivered while a turn runs (a supervisor\'s, another conversation\'s, a hand-off) are each sent once after a reload stops that turn, in their order, and each gets its answer', { running, queued, answered, want });
+        if (behind7) {
+          const bp = behindLoaded ? await gapCi.pageOf(reloadCtx, { id: behind7, text: behindAsks }) : null;
+          const behindAnswered = !!bp && await until(() => bp.evaluate((q) => {
+            const log = document.getElementById('log').textContent;
+            return document.body.dataset.status === 'idle' && log.includes(q) && /delta/.test(log.split(q).pop()) ? true : null;
+          }, behindAsks), 60000, 500);
+          check(!!behindQueued && behindQueued.outcome === 'submitted' && !!behindLoaded && !!behindAnswered,
+            'with opencodeAgentPlus.loadRestoredTabs off, a reload still loads, without a click, a tab behind another whose conversation had a message queued, and that message is sent and answered',
+            { behindQueued, behindLoaded: !!behindLoaded, behindAnswered });
+        }
       }
       await gapCi.closeTabs(call, reloadTabs.slice(1));
       await sleep(800);
