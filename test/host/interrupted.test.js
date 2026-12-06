@@ -81,7 +81,7 @@ test('forget removes a record without reading it', () => {
 test('reopening a conversation whose turn was stopped shows the notice through tell()', () => {
   const root = path.join(__dirname, '..', '..');
   const ext = fs.readFileSync(path.join(root, 'extension.js'), 'utf8');
-  assert.match(ext, /reopened: \(id\) => \{ if \(interrupted\.take\(id\)\) tell\(interruptedNotice\); \}/);
+  assert.match(ext, /reopened: \(id\) => \{\s*if \(interrupted\.take\(id\)\) tell\(interruptedNotice\);\s*const left = unsent\.take\(id\);/);
   /* notice-time's helpers take vscode first; a call without it throws, and the chat editor swallows what reopened throws. */
   const files = ['extension.js', ...['host', 'ui', 'opencode', 'workplan'].flatMap((d) => {
     const dir = path.join(root, 'src', d);
