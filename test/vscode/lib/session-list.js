@@ -373,7 +373,6 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     await h.away();
     await shot('06j-sessions-account-closed', { features: ['Account & usage'],
       expect: 'The ACCOUNT & USAGE header collapsed to one band with its chevron pointing right, and the sections below it moved up.', part: SIDEBAR });
-    await h.expand('Account & usage').catch(() => {});
 
     // The New bar.
     await h.sl.locator('.sl-new-agent').click();
@@ -413,7 +412,7 @@ async function missing(ctx) {
     expect: 'Agent Plus\'s session list with a note above its rows, starting with the OpenCode mark: "OpenCode was not found. Install OpenCode 2 with npm install -g @opencode/cli and reload the window, or download it with the button here.", shown whole, with Download OpenCode and Show Logs buttons; no OpenCode conversation rows.',
     part: SIDEBAR });
   /* With no OpenCode there are no figures, and OpenCode's part of Account & usage says so rather than being left out. */
-  const part = () => h.sl.evaluate(() => { const a = document.querySelector('.sl-section[data-key="account"]'); return a && !a.classList.contains('sl-hidden') ? a.innerText : null; });
+  const part = () => h.sl.evaluate(() => { const a = document.querySelector('.sl-section[data-key="account"]'); return a && !a.classList.contains('sl-hidden') && a.classList.contains('sl-open') ? a.innerText : null; });
   if (!(await part())) await h.expand('Account & usage').catch(() => {});
   const said = await ctx.until(async () => { const t = await part(); return t && /OpenCode/.test(t) && /Not found/.test(t) ? t : null; }, 20000);
   check(!!said, "with OpenCode not found, Account & usage keeps OpenCode's part, with a single Not found row", said || await part());
