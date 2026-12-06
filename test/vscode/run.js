@@ -1529,7 +1529,10 @@ async function main() {
             const thumbs = await until(() => chat.evaluate(() => document.querySelectorAll('#attachments .att-image img').length), 10000);
             check(onHaiku && thumbs === 1, `with ${SEEING.name} picked, a pasted image shows as a thumbnail in the box`, { onHaiku, thumbs });
             /* Dropped beside the message box, on the bottom bar's own box, which lets the pointer through to the log under
-               it; the drop goes to whatever is at that point, as a real one does. The second thumbnail is taken off again. */
+               it; the drop goes to whatever is at that point, as a real one does. VS Code's page around the webview tells
+               the window of each dragover of files, and the window then keeps the webview from the pointer until a real
+               drag ends; so these two stop at the document, after the page's own listeners. The second thumbnail is
+               taken off again. */
             const beside = await chat.evaluate((b64) => {
               const dock = document.getElementById('dock').getBoundingClientRect();
               const x = Math.max(1, Math.round(dock.left) - 6), y = Math.round(dock.bottom) - 30;
@@ -1537,9 +1540,14 @@ async function main() {
               const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
               const dt = new DataTransfer();
               dt.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }));
+              const here = (e) => e.stopPropagation();
+              document.addEventListener('dragover', here);
+              document.addEventListener('drop', here);
               const over = new DragEvent('dragover', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true });
               if (at) at.dispatchEvent(over);
               if (at) at.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+              document.removeEventListener('dragover', here);
+              document.removeEventListener('drop', here);
               return { x, target: at ? (at.id || at.className || at.tagName) : '', inDock: !!at && !!at.closest('#dock'), allowed: over.defaultPrevented };
             }, solidPng(30, 80, 230).toString('base64'));
             const dropped = await until(() => chat.evaluate(() => (document.querySelectorAll('#attachments .att-image img').length === 2 ? 2 : 0)), 10000);
