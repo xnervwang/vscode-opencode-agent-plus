@@ -33,9 +33,12 @@ const page = (text) => `<!DOCTYPE html><html><head><meta charset="utf-8">
  *                            while a reply is unread); the title alone otherwise
  *   reopened(sessionId)      optional: the conversation is now open in this window; called each time a tab opens it
  *   titleOf(sessionId)       optional: the conversation's title before it is open, or ''
- *   iconFor(activity)        optional: the tab's icon for 'working', 'waiting' or 'stopped' ({ light, dark } Uris),
- *                            or undefined to leave it
- *   onDidChangeLook(fn)      optional: fires when the label or icon for the same state changes (the colour theme)
+ *   iconFor(activity, snapshot)
+ *                            optional: the tab's icon ({ light, dark } Uris) for the conversation's activity, 'working',
+ *                            'waiting', 'background' or 'stopped', and its snapshot; or undefined to leave it
+ *   onDidChangeLook(fn, sessionId)
+ *                            optional: fires when the label or icon for the same state changes (the colour theme, the
+ *                            conversation's plan)
  *   log(line)                optional
  */
 class ChatEditorProvider {
@@ -93,13 +96,13 @@ class ChatEditorProvider {
       try { if (this.deps.label) label = this.deps.label(s) || s.title; } catch (_) { label = s.title; }
       if (label && panel.title !== label) panel.title = label;
       let next;
-      try { next = this.deps.iconFor ? this.deps.iconFor(s.activity) : undefined; } catch (_) { next = undefined; }
+      try { next = this.deps.iconFor ? this.deps.iconFor(s.activity, s) : undefined; } catch (_) { next = undefined; }
       if (next && next !== icon) { icon = next; panel.iconPath = next; }
       if (s.title && view && typeof view.dispatch === 'function' && view.state && view.state.title !== s.title) view.dispatch({ type: 'title', title: s.title });
     };
     retitle();
     subs.push(manager.onDidChange((e) => { if (e && e.sessionId === id) retitle(); }));
-    if (this.deps.onDidChangeLook) subs.push(this.deps.onDidChangeLook(retitle));
+    if (this.deps.onDidChangeLook) subs.push(this.deps.onDidChangeLook(retitle, id));
     subs.push(panel.onDidChangeViewState(front));
     subs.push(panel.onDidDispose(() => {
       for (const d of subs) { try { d.dispose(); } catch (_) { /* gone */ } }

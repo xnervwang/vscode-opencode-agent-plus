@@ -21,11 +21,12 @@
  *             from here
  */
 
+const { dotOf } = require('./plan-asks');
+
 const TYPE = 'agentMap';
 /* OpenCode's session/cancel ends the turn of the session it names, and a subagent's session is not one this extension
    opened over ACP, so one subagent cannot be stopped on its own: stopping the turn stops its subagents. */
 const STOP_BY_KIND = Object.freeze({ command: 'signal', detached: 'signal', run: 'signal', subagent: '' });
-const DOTS = new Set(['working', 'waiting', 'background']);
 const MAX_COMMAND = 300;
 const MAX_NAME = 200;
 
@@ -55,7 +56,8 @@ const objects = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'ob
 const withPid = (v) => objects(v).filter((x) => num(x.pid) > 0);
 
 /*
- * `snapshot` is the session manager's snapshot of the conversation, or null when it is not open; `found` the last
+ * `snapshot` is the session manager's snapshot of the conversation, or null when it is not open, with `asks: true`
+ * when its plan asks a question that makes its dot red (src/host/plan-asks.js); `found` the last
  * scan, { detached: [{ pid, command, startedAt }], runs: [{ pid, command, startedAt, sessionId, title }] }, or the
  * detached list alone. `signals` is whether processes can be stopped by signal on this system. NO_MAP when there is no
  * conversation or nothing of it runs.
@@ -72,7 +74,7 @@ function mapOf(snapshot, found, { signals = false } = {}) {
   const runs = withPid(scan.runs)
     .map((r) => entryOf('run', { pid: r.pid, command: r.command, title: r.title, sessionId: r.sessionId, startMs: r.startedAt }, signals)).sort(order);
   if (!background.length && !subagents.length && !detached.length && !runs.length) return NO_MAP;
-  const me = { title: str(snapshot.title, MAX_NAME), dot: DOTS.has(snapshot.activity) ? snapshot.activity : 'stopped' };
+  const me = { title: str(snapshot.title, MAX_NAME), dot: dotOf(snapshot.activity, snapshot.asks) };
   return { type: TYPE, shown: true, me, background, detached, runs, subagents };
 }
 

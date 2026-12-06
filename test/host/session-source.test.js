@@ -383,6 +383,18 @@ test("Account & usage gives the conversation in front this window's title", asyn
   assert.equal(source.accountInfo({ sessionId: 'ses_a' }).conversation.title, 'New conversation', 'with no title anywhere, the placeholder');
 });
 
+test('Account & usage gives the provider and model of a conversation in front that has no record yet, from this window\'s snapshot', async () => {
+  const here = { ses_new: { title: 'New conversation', model: 'amazon-bedrock/x.grok' } };
+  const { source } = setup({ records: [rec('ses_a')], here });
+  let told = 0;
+  source.onDidChangeAccountInfo(() => { told++; });
+  source.accountInfo({ sessionId: 'ses_new' });
+  for (let i = 0; i < 50 && !told; i++) await new Promise((r) => setTimeout(r, 5));
+  const info = source.accountInfo({ sessionId: 'ses_new' });
+  assert.deepEqual(info.rows.map((r) => [r.label, r.value]), [['Provider', 'Amazon Bedrock'], ['Model', 'x.grok'], ['Today, all conversations', '$3.50']]);
+  assert.equal(info.conversation, undefined, 'no figures of its own until OpenCode has a record of it');
+});
+
 test('with nothing else to show, OpenCode\'s part of Account & usage keeps one row with the reason', async () => {
   const read = async (source) => {
     source.accountInfo({ sessionId: '' });

@@ -20,6 +20,7 @@ const { tabIcons, DOTS } = require('../../src/host/logo');
 const marks = require('../../src/shared/title-marks');
 const envelope = require('../../src/shared/envelope');
 const { createSupervisorMarks } = require('../../src/host/supervisor-marks');
+const { createPlanAsks, dotOf } = require('../../src/host/plan-asks');
 
 const ROOT = path.join(__dirname, '..', '..');
 const A = 'ses_tabmarks0000000000000a';
@@ -74,6 +75,53 @@ test('the tab icon follows working, waiting and stopped; an unread reply puts an
   assert.strictEqual(panel.title, 'Saved title', 'coming to the front takes the envelope away');
   panel.dispose();
   assert.strictEqual(s.looks(), 0, 'the theme listener goes with the tab');
+});
+
+test("a question in the plan asked after the user's last message makes the tab's dot red once no turn runs, as on Claude Code Plus's tabs", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-tab-asks-'));
+  try {
+    const convs = [];
+    const manager = createSessionManager({
+      info: async (id) => ({ id, title: 'Plan', cwd: '/w', status: 'idle' }),
+      makeConversation: async () => {
+        const listeners = new Set();
+        const c = { on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); }, fire: (e) => listeners.forEach((f) => f(e)), send() {}, abort() {}, dispose() {} };
+        convs.push(c);
+        return c;
+      },
+    });
+    const icons = { stopped: 'stopped', working: 'working', waiting: 'waiting', background: 'background' };
+    const asks = createPlanAsks({ dir: () => dir });
+    /* As extension.js draws a tab, and with the plan bar's summary of this conversation as the news of its plan. */
+    const plans = new Map();
+    const provider = new ChatEditorProvider({
+      manager,
+      show: () => ({ dispose() {} }),
+      focus: () => {},
+      iconFor: (a, s) => icons[dotOf(a, asks.asks(s))],
+      onDidChangeLook: (fn, id) => { plans.set(id, fn); return { dispose: () => plans.delete(id) }; },
+    });
+    const panel = control.panel();
+    await open(provider, uriOf(A), panel);
+    assert.strictEqual(panel.iconPath, 'stopped');
+    assert.ok(plans.has(A), "the tab follows its own conversation's plan");
+    const c = convs[0];
+    c.fire({ type: 'userMessage', text: 'Rename the module', at: Date.parse('2026-12-05T10:00:00Z') });
+    c.fire({ type: 'turnStart', at: Date.parse('2026-12-05T10:00:01Z') });
+    const plan = (asked, question) => fs.writeFileSync(path.join(dir, `${A}.json`), JSON.stringify({ nodes: [{ title: 'New name', state: 'waiting', waitingOn: 'user', question, asked }] }));
+    plan('2026-12-05T10:02:00Z', 'Which name?');
+    plans.get(A)();
+    assert.strictEqual(panel.iconPath, 'working', 'while the turn runs the dot stays green');
+    c.fire({ type: 'turnEnd', reason: 'endTurn', at: Date.parse('2026-12-05T10:03:00Z') });
+    assert.strictEqual(panel.iconPath, 'waiting', 'the turn is over and the plan asks');
+    c.fire({ type: 'userMessage', text: 'Call it parser', at: Date.parse('2026-12-05T10:05:00Z') });
+    assert.strictEqual(panel.iconPath, 'stopped', 'the answer is the last message now');
+    plan('2026-12-05T10:06:00Z', 'Parser or reader?');
+    plans.get(A)();
+    assert.strictEqual(panel.iconPath, 'waiting', 'a new question while nothing runs, seen with the plan summary');
+    panel.dispose();
+    assert.strictEqual(plans.has(A), false);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('a title that already carries an envelope or a crown shows without them, and one envelope while unread', async () => {
