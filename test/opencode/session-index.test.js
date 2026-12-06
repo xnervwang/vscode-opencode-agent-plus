@@ -110,7 +110,7 @@ test('an OpenCode older than 1.19.6 is not started for a private read: the read 
   const index = createSessionIndex({ found: () => ({ path: '/fake/opencode', version: { major: 1, minor: 2, patch: 27, text: '1.2.27' } }),
     paths: async () => ({ state, db }), execFile: (file, args, opts, cb) => { calls.push(args); cb(null, '{"data":[]}', ''); }, platform: 'linux', log: () => {} });
   await assert.rejects(index.list({ folders: ['/w/p'] }), (e) => e.code === 'tooOld' && /OpenCode 1\.2\.27 is too old/.test(e.message)
-    && /needs 1\.19\.6 or later/.test(e.message) && /npm install -g @opencode\/cli@latest/.test(e.message));
+    && /needs 1\.19\.6 or later/.test(e.message) && /npm install -g opencode-ai@latest and reload the window/.test(e.message));
   await assert.rejects(index.stats(0, 1000, 'UTC'), (e) => e.code === 'tooOld');
   assert.deepEqual(calls, [], 'nothing is run');
   assert.deepEqual([tooOld({ major: 1, minor: 19, patch: 5 }), tooOld({ major: 1, minor: 19, patch: 6 }), tooOld({ major: 2, minor: 0, patch: 0 }), tooOld(null),
