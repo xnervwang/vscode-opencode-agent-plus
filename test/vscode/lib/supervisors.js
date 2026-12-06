@@ -200,6 +200,48 @@ async function run(t) {
     await picture('sv1-supervisor-tools', { features: ['supervisor of any agent', 'supervise_list', 'supervise_relay'],
       expect: 'The OpenCode lead chat tab. Its title "OpenCode lead" has a crown after it, and no other tab has one. The page shows the user\'s "Use the supervise_list tool." with a supervise_list tool row and the reply "Listed.", then "Use the supervise_relay tool to pass opencode-plus:ses_… this message: Run the docs build." with "Reply with only the word built." on the next line, a supervise_relay tool row and the reply "Passed on.". No error notice.' });
 
+    // V4b. With a plan of its own, OpenCode lead's plan bar ends with what it leads: "Leads 1", and "Lead 1" in a bar
+    // narrower than 400 pixels. Agent Plus counts what a supervisor leads from the stewardsOf() of Claude Code Plus's
+    // source, so a stand-in for it names OpenCode lead as Docs pass's lead meanwhile. The stand-in and the plan go
+    // again afterwards.
+    fs.mkdirSync(path.join(t.home, 'own-label-stand-in-plans'), { recursive: true });
+    const ownStandIn = await call(`${CORE}
+      const lead = { sourceId: 'opencode-plus', sessionId: arg.lead, title: 'OpenCode lead', lead: true, open: true };
+      const of = (src, sid) => (src === 'opencode-plus' && sid === arg.docs ? [lead] : []);
+      const r = ap.registerSource({ protocol: 1, id: 'claude-code', label: 'Claude Code (stand-in)', extensionId: 'opencode-agent-plus-tests.opencode-agent-plus-ui-helper',
+        features: ['stewards', 'stewardList'], planDir: () => arg.dir, planPath: () => null, sessionForTab: () => null,
+        onDidFocus: new vscode.EventEmitter().event, onDidChangeConversations: new vscode.EventEmitter().event, listConversations: async () => [],
+        stewardOf: (src, sid) => of(src, sid)[0] || null, stewardsOf: of, onDidChangeStewards: new vscode.EventEmitter().event });
+      globalThis.__opencodeAgentPlusOwnLabelStandIn = r.registration;
+      return { accepted: r.accepted, reason: r.reason || '' };`, { lead: X, docs: Y, dir: path.join(t.home, 'own-label-stand-in-plans') });
+    check(!!ownStandIn && ownStandIn.accepted, 'a stand-in for Claude Code Plus that names OpenCode lead as Docs pass\'s lead registers with Agent Plus', ownStandIn);
+    const ownPlan = path.join(plans, `${X}.json`);
+    fs.mkdirSync(plans, { recursive: true });
+    fs.writeFileSync(ownPlan, JSON.stringify({ format: 1, nodes: [{ title: 'Watch the docs pass', state: 'doing' }] }));
+    const ownLabel = () => lf.evaluate(() => {
+      const bar = document.querySelector('[data-agent-plus-plan-bar]');
+      const sup = bar && bar.querySelector('.apb-sup');
+      const words = sup && sup.querySelector('.apb-text');
+      if (!sup || !words || bar.style.display === 'none') return null;
+      const b = bar.getBoundingClientRect(), s = sup.getBoundingClientRect();
+      return { text: words.textContent, compact: bar.getAttribute('data-compact'), compass: !!sup.querySelector('svg'),
+        inside: s.left >= b.left - 0.5 && s.right <= b.right + 0.5, cut: words.scrollWidth > words.clientWidth + 1 };
+    }).catch(() => null);
+    const ownIs = (text, compact) => until(async () => { const l = await ownLabel(); return l && l.text === text && l.compact === compact ? l : null; }, 30000);
+    const leads = await ownIs('Leads 1', '0');
+    check(!!leads && leads.compass && leads.inside && !leads.cut,
+      "with a plan of its own, OpenCode lead's plan bar ends with a compass and \"Leads 1\", inside the bar and not cut", leads || await ownLabel());
+    await picture('sv1c-supervisor-own-label', { features: ['plan bar', 'supervisor label'],
+      expect: 'The OpenCode lead chat tab. Right above the message box, the plan bar as wide as the box: a list icon, "Plan", a bubble with a play mark and "1" for the row being worked on, and at the right end a small compass and "Leads 1" followed by an arrow. The label is not cut off and does not overlap the bubble or the arrow.' });
+    await lf.evaluate(() => { document.querySelector('[data-agent-plus-plan-bar]').style.maxWidth = '340px'; }).catch(() => {});
+    const lead1 = await ownIs('Lead 1', '1');
+    check(!!lead1 && lead1.inside && !lead1.cut, 'narrower than 400 pixels the label shortens to "Lead 1"', lead1 || await ownLabel());
+    await picture('sv1d-supervisor-own-label-narrow', { features: ['plan bar', 'supervisor label'],
+      expect: 'The plan bar, only about 340 pixels wide: a list icon, the bubble with its play mark and "1", and at the right end the compass and "Lead 1"; no "Plan" and no arrow.' });
+    await lf.evaluate(() => { document.querySelector('[data-agent-plus-plan-bar]').style.maxWidth = ''; }).catch(() => {});
+    await call('const r = globalThis.__opencodeAgentPlusOwnLabelStandIn; if (r) r.dispose(); globalThis.__opencodeAgentPlusOwnLabelStandIn = null; return true;').catch(() => {});
+    fs.rmSync(ownPlan, { force: true });
+
     // V5. How Docs pass draws the message.
     const df = await frameOf(Y);
     const look = () => df.evaluate(() => {
