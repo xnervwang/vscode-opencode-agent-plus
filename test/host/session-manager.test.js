@@ -143,11 +143,11 @@ test('a turn sets the activity to working, a permission request to waiting with 
   assert.strictEqual(manager.snapshot(A).unseen, false);
 });
 
-test('the snapshot names the model the next message goes to from the first moment, and a model picked in the tab changes it without moving lastActiveAt', async () => {
+test('the snapshot gives the model the next message goes to before any message, and picking one in the tab changes it but not lastActiveAt', async () => {
   const { manager, made, changes } = setup({ infos: { [A]: { id: A, cwd: '/w', status: 'idle', lastActiveAt: 1234 } } });
   await manager.open(A);
   const c = made[0];
-  assert.strictEqual('model' in manager.snapshot(A), false, 'a conversation object that names no model gives none');
+  assert.strictEqual('model' in manager.snapshot(A), false, 'no model when the conversation object has none');
   c.modelName = 'amazon-bedrock/x.grok';
   assert.strictEqual(manager.snapshot(A).model, 'amazon-bedrock/x.grok', 'read from the conversation each time, before any message');
   changes.length = 0;
@@ -157,7 +157,7 @@ test('the snapshot names the model the next message goes to from the first momen
   assert.strictEqual(manager.snapshot(A).model, 'amazon-bedrock/moonshot.kimi');
   assert.strictEqual(manager.snapshot(A).lastActiveAt, 1234);
   Object.defineProperty(c, 'modelName', { get() { throw new Error('gone'); }, configurable: true });
-  assert.strictEqual('model' in manager.snapshot(A), false, 'one that throws gives none');
+  assert.strictEqual('model' in manager.snapshot(A), false, 'no model when reading it throws');
 });
 
 test('every turn counts as the user\'s, including one OpenCode begins on its own when background work ends', async () => {

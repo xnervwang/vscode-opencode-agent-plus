@@ -126,7 +126,7 @@ test('a conversation drawn again from scratch is scrolled to its end once, then 
     'its messages folded before the frame lays the log out, not by foldWatch after it');
   assert.match(show, /if \(!frame && \(staged\.lastChild \|\| toRender\.size\)\) frame = requestAnimationFrame\(drawFrame\);/, 'the rest the next frame');
   assert.match(PAGE, /function jumpTo\(entry\) \{\n\s*if \(!entry\) return;\n\s*if \(staged\.contains\(entry\.el\)\) \{\n\s*let row = entry\.el;\n\s*while \(row\.parentNode !== staged\) row = row\.parentNode;\n\s*showStaged\(undefined, row\);\n\s*\}\n\s*scrollLogTo\(entry\.el, false\);/,
-    'a jump to a staged row moves the rows in only as far as that one, and a jump to a row in the log moves none');
+    'jumping to a staged row moves rows in only up to it, and jumping to a row already in the log moves none');
   const step = /function stepTo\(dir\) \{([\s\S]*?)\n  \}/.exec(PAGE)[1];
   assert.doesNotMatch(step, /showStaged/, 'the previous or next message moves no rows of its own');
   assert.match(step, /e\.item\.kind === 'user' && !e\.el\.hidden && !staged\.contains\(e\.el\)\)/, 'it looks among the messages in the log');
@@ -580,7 +580,7 @@ test('dropPaths reads the paths of the files VS Code drags from its URI list or 
   const data = (d) => (t) => d[t] || '';
   assert.deepEqual(P.dropPaths(data({ 'application/vnd.code.uri-list': 'file:///w/a%20b.js\r\nfile:///w/c.js?x#y\nfile:///w/a%20b.js\nuntitled:Untitled-1' })),
     ['/w/a b.js', '/w/c.js'], 'decoded, without a query or fragment, once each; other schemes left out');
-  assert.deepEqual(P.dropPaths(data({ 'application/vnd.code.uri-list': 'vscode-remote://ssh-remote%2Bhost/home/u/x.txt' })), ['/home/u/x.txt'], 'a remote file by its path on the remote machine');
+  assert.deepEqual(P.dropPaths(data({ 'application/vnd.code.uri-list': 'vscode-remote://ssh-remote%2Bhost/home/u/x.txt' })), ['/home/u/x.txt']);
   assert.deepEqual(P.dropPaths(data({ resourceurls: JSON.stringify(['file:///c%3A/Work/a.ts']) })), ['c:/Work/a.ts'], 'a Windows path with its drive in lower case');
   assert.deepEqual(P.dropPaths(data({ codeeditors: JSON.stringify([{ resource: { external: 'file:///w/tab.js' } }, { resource: { scheme: 'vscode-remote', path: '/srv/r.js' } }, { resource: { scheme: 'untitled', path: 'Untitled-1' } }]) })),
     ['/w/tab.js', '/srv/r.js'], 'editor tabs');
@@ -611,7 +611,7 @@ test('files dropped anywhere on the page go with the message, and a cover shows 
   assert.match(PAGE, /document\.addEventListener\('dragenter', dragMoves, true\);\n\s*document\.addEventListener\('dragover', dragMoves, true\);/);
   assert.match(PAGE, /document\.addEventListener\('dragleave', \(e\) => \{ if \(e\.relatedTarget === null\) setCover\(false\); \}, true\);/, 'gone when the drag leaves the window');
   assert.match(PAGE, /for \(const type of \['drop', 'dragend', 'mousemove'\]\) document\.addEventListener\(type, \(\) => setCover\(false\), true\);/,
-    'gone once dropped or ended, and at the first move of the pointer after a drag cancelled');
+    'hidden after a drop or dragend, and at the first pointer move after a cancelled drag');
   assert.match(PANEL, /<\/footer>\n<div id="dropCover" hidden><span>Drop to attach as context<\/span><\/div>/, 'the Claude Code panel\'s words, hidden until a drag');
   const cover = CSS.match(/\n#dropCover \{[^}]*\}/)[0];
   assert.match(cover, /position: fixed;\s*inset: 0;\s*z-index: 100;/, 'over the whole page, the bar and its menus too');

@@ -808,8 +808,6 @@ function reduce(s, ev, now) {
       s = ensureTurn(s, at);
       const req = ev.request || {};
       const { diff, ...rest } = req;
-      /* The request names the call that asks; one that names no call is taken to come from the latest running call of
-         its tool. */
       const named = typeof ev.toolId === 'string' && ev.toolId ? toolItemOf(s, ev.toolId) : null;
       const callId = named || (ev.toolId ? null : [...Object.values(s.turn.tools)].reverse().find((id) => { const it = s.items[indexOf(id)]; return it && it.state === 'running' && it.name === req.tool; }));
       const call = callId ? s.items[indexOf(callId)] : null;
@@ -834,7 +832,6 @@ function reduce(s, ev, now) {
       s = ensureTurn(s, at);
       const callId = typeof ev.toolId === 'string' && ev.toolId ? toolItemOf(s, ev.toolId) : null;
       const call = callId ? s.items[indexOf(callId)] : null;
-      /* A question from a replay comes settled, with the answer the agent recorded, and is not pending. */
       const settled = ev.settled === 'accept' ? 'answered' : ev.settled === 'decline' || ev.settled === 'cancel' ? 'dismissed' : null;
       const answer = settled === 'answered' && ev.answer && typeof ev.answer === 'object' && !Array.isArray(ev.answer) ? { answer: { ...ev.answer } } : {};
       const r = append(s, {

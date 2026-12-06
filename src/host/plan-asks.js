@@ -4,9 +4,9 @@
 
 'use strict';
 /*
- * A question in a conversation's plan asked after the user's last message gives the conversation a red dot in Agent
- * Plus's session list (its docs/protocol.md, Activity dots). The chat tab's icon and the agent map's own row show the
- * same red dot while no turn runs, as Claude Code Plus's tabs do; while a turn runs they keep the green one.
+ * When a conversation's plan asks a question after the user's last message, Agent Plus's session list gives the
+ * conversation a red dot (its docs/protocol.md, Activity dots). The chat tab's icon and the agent map's own row show
+ * the same red dot while no turn runs, as Claude Code Plus's tabs do.
  *
  * A question is a row with a title that waits on the user, in `waiting` or `discussing`, under at most MAX_DEPTH rows
  * and among the first MAX_NODES rows with a title; the rows under one with no title do not count. Its time is `asked`

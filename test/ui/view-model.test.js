@@ -181,7 +181,7 @@ test('a permission request marks the call it names as waiting until the request 
     { type: 'permission', requestId: 'r1', toolId: 'c1', request: { kind: 'execute', tool: 'bash', summary: 'ls', command: 'ls' } },
   ]);
   const [first, second, req] = s.items;
-  assert.equal(first.permissionItem, req.id, 'the named call, not the latest one of its name');
+  assert.equal(first.permissionItem, req.id, 'the call the request names, not the latest bash call');
   assert.equal(second.permissionItem, undefined);
   assert.equal(req.toolItem, first.id);
   s = vm.reduce(s, { type: 'permissionSettled', requestId: 'r1', decision: 'allowOnce' }, T0 + 9000);
@@ -189,7 +189,7 @@ test('a permission request marks the call it names as waiting until the request 
   assert.equal(s.items[0].state, 'running');
 });
 
-test('a permission request that names no call marks the latest running call of its tool; one naming an unknown call marks none', () => {
+test('a request without a call marks the latest running call of its tool, and one with an unknown call marks nothing', () => {
   const s = run([
     { type: 'turnStart', turnId: 't1', at: T0 },
     { type: 'toolCall', id: 'c1', name: 'bash', input: { command: 'ls' }, at: T0 },

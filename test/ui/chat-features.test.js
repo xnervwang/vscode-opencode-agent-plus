@@ -330,7 +330,7 @@ test("folding a permission request to its title row", () => {
   assert.match(CSS, /\.perm-fold \{[^}]*margin-left: auto;/, 'the arrow at the right end of the title');
 });
 
-test('once the last request or question waiting for an answer has one, the message box takes the focus back, and the number keys answer from it when nothing is being typed, as in Claude Code', () => {
+test('the message box takes the focus back once nothing waits for an answer, and the number keys answer from it while nothing is being typed, as in Claude Code', () => {
   const P = require('../../media/chat.js');
   const fs = require('fs');
   const path = require('path');
@@ -339,14 +339,14 @@ test('once the last request or question waiting for an answer has one, the messa
   assert.equal(P.inTextField({ tagName: 'DIV', isContentEditable: true }), true, 'an editable element');
   for (const el of [{ tagName: 'BUTTON' }, { tagName: 'BODY' }, { tagName: 'DIV', isContentEditable: false }, null, undefined]) assert.equal(P.inTextField(el), false, String(el && el.tagName));
   const box = { tagName: 'TEXTAREA' };
-  assert.equal(P.keysAnswer({ tagName: 'BUTTON' }, box, 0, false), true, 'out of every text field the number keys answer');
+  assert.equal(P.keysAnswer({ tagName: 'BUTTON' }, box, 0, false), true, 'with the focus in no text field the number keys answer');
   assert.equal(P.keysAnswer(box, box, P.TYPING_MS, false), true, 'in the message box with no typing for a moment, as in Claude Code');
   assert.equal(P.keysAnswer(box, box, P.TYPING_MS - 1, false), false, 'while the user is typing there, the keys type');
   assert.equal(P.keysAnswer(box, box, Infinity, true), false, 'and with a / or @ list open');
   assert.equal(P.keysAnswer({ tagName: 'INPUT' }, box, Infinity, false), false, 'another text field, such as the list filter, keeps them');
   assert.equal(P.TYPING_MS, 1500);
   assert.match(PAGE, /P\.keysAnswer\(document\.activeElement, input, performance\.now\(\) - typedAt, !!menu\)\) \{\n\s*const entry = openPermission\(\);/, 'the number keys');
-  assert.match(PAGE, /input\.addEventListener\('input', \(\) => \{\n\s*saveDraftSoon\(\);\n\s*typedAt = performance\.now\(\);/, 'typing is what the user changes in the box');
+  assert.match(PAGE, /input\.addEventListener\('input', \(\) => \{\n\s*saveDraftSoon\(\);\n\s*typedAt = performance\.now\(\);/, 'typing in the box sets typedAt');
   const note = /function noteAsks\(\) \{([\s\S]*?)\n  \}\n/.exec(PAGE)[1];
   assert.match(note, /\(e\.item\.kind === 'permission' \|\| e\.item\.kind === 'question'\) && !e\.item\.decision && !e\.sent\) asksWaiting\+\+;/, 'counted: undecided and not answered here yet');
   assert.match(note, /if \(!was \|\| asksWaiting\) return;/, 'only when the count falls to none');

@@ -37,9 +37,8 @@
  * The layout is the Claude Code panel's: each row of a reply hangs on a line down the left side with a dot that shows
  * its state, a tool call is one row that opens to its input and result, and the message box carries its buttons in a
  * row under the text. An open permission request or question sits right above the message box until it is answered;
- * 1, 2 and 3 answer a permission request, also one the arrow at the end of its title has folded to that row, while the
- * focus is in no text field, or in the message box with nothing typed in it for a moment. Once the last request or
- * question waiting has its answer, the message box takes the focus back.
+ * 1, 2 and 3 answer a permission request while the focus is in no text field, or in the message box with nothing typed
+ * in it for a moment. Once the last request or question waiting has its answer, the message box takes the focus back.
  *
  * Esc stops the turn when no list or box is open. A chime (Agent Plus's kit.js, the same three as Claude Code Plus)
  * sounds when a turn ends and when a permission request or a question arrives, unless the footer's button has muted
@@ -413,8 +412,8 @@
     return /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || '') || el.isContentEditable === true;
   }
   /* Whether 1, 2 and 3 answer a request rather than type: with the focus out of every text field, or, as in Claude
-     Code's panel, in the message box `box` when its text has not changed for TYPING_MS (`sinceTyped`) and none of its
-     lists is open (`listOpen`). */
+     Code's panel, in the message box `box` when its text has not changed for TYPING_MS and none of its
+     lists is open. */
   const TYPING_MS = 1500;
   function keysAnswer(active, box, sinceTyped, listOpen) {
     if (!inTextField(active)) return true;
@@ -483,8 +482,8 @@
     return p ? drivePath(p) : null;
   }
 
-  /* The paths a drop of VS Code's own files carries, once each; `get(type)` reads the drop's data of a type. The list of
-     URIs comes first, else the two JSON lists, whose items are URIs or { resource } with a URI or a remote path. */
+  /* The paths a drop of VS Code's own files carries, once each. The list of URIs comes first, else the two JSON lists,
+     whose items are URIs or { resource } with a URI or a remote path. */
   function dropPaths(get) {
     const read = (t) => { try { return String(get(t) || ''); } catch (_) { return ''; } };
     const json = (t) => { try { const v = JSON.parse(read(t)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
@@ -911,7 +910,7 @@
     if (drew && stick) scrollEnd();
     if (!frame && (staged.lastChild || toRender.size)) frame = requestAnimationFrame(drawFrame);
   }
-  /* The line down a reply runs from the dot of its first shown row to the dot of its last (chat.css .tl[data-line]).
+  /* The line down a reply runs between the dots of its first and last shown rows (chat.css .tl[data-line]).
      A row the subagent filter or Focus view hides, or a question's hidden call, neither ends a reply's rows nor joins
      them; anything else shown between rows ends them. Each shown entry also gets data-next for what follows it: "reply"
      before a reply's text, "row" before another row on the line, nothing before anything else. chat.css sets the gap
@@ -943,8 +942,6 @@
     if (before) next(before, '');
     close();
   }
-  /* Moves staged rows into the log, the latest first, until the time `until` (all of them when it is not given). With
-     `through`, a staged row, it stops once that row is in. */
   function showStaged(until, through) {
     if (!staged.lastChild) return false;
     const slice = document.createDocumentFragment();
@@ -2113,7 +2110,7 @@
   }
   /* The user's message before (`dir` -1) or after (1) the one at the top of the log; before the first is the first,
      after the last is the end. The staged rows all come before those in the log, so only a step back from the log's
-     first message reaches them, to the last of your messages among them. */
+     first message goes to one of them: the last of your messages that is still staged. */
   function stepTo(dir) {
     const top = log.getBoundingClientRect().top;
     const users = [...nodes.values()].filter((e) => e.item && e.item.kind === 'user' && !e.el.hidden && !staged.contains(e.el));
@@ -2298,8 +2295,7 @@
   const cutTo = (text, n) => (text.length > n ? `${text.slice(0, n - 1)}…` : text);
   const entriesOf = (m) => (m ? [...listOf(m.subagents), ...listOf(m.detached), ...listOf(m.background), ...listOf(m.runs)] : []);
 
-  /* The line under a card's title. Each part after the first starts with its own " · " (chat.css .map-sep), so a part
-     that wraps to the next line takes its dot into the strip the line hides at its start. */
+  /* The line under a card's title. Each part after the first starts with its own " · " (chat.css .map-sep). */
   function metaParts(meta, parts) {
     meta.replaceChildren(...parts.filter(Boolean).map((p, i) => {
       const s = el('span', 'map-part');

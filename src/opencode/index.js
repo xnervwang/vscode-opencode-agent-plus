@@ -947,9 +947,9 @@ function createOpenCode(opts = {}) {
           drain();
         });
       },
-      /* The messages OpenCode has not been given yet, in order, each { text, extra } as send() was called with: first
-         the running turn's own message, marked running: true, while its prompt has not gone to OpenCode because
-         OpenCode is still starting or restarting, then those queued behind it. */
+      /* The messages OpenCode has not been given yet, in order: first the running turn's own message, marked
+         running: true, while its prompt has not gone to OpenCode because OpenCode is still starting or restarting,
+         then those queued behind it. */
       unsent() {
         const first = h.running && !h.running.sent && !h.running.aborted ? [{ text: h.running.text, extra: h.running.extra, running: true }] : [];
         return [...first, ...queue.map((item) => ({ text: item.text, extra: item.extra }))];

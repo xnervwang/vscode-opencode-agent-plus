@@ -114,7 +114,7 @@ test("a question in the plan asked after the user's last message makes the tab's
     plans.get(A)();
     assert.strictEqual(panel.iconPath, 'working', 'while the turn runs the dot stays green');
     c.fire({ type: 'turnEnd', reason: 'endTurn', at: Date.parse('2026-12-05T10:03:00Z') });
-    assert.strictEqual(panel.iconPath, 'waiting', 'the turn is over and the plan asks');
+    assert.strictEqual(panel.iconPath, 'waiting', 'the turn is over and the plan has a question');
     c.fire({ type: 'userMessage', text: 'Call it parser', at: Date.parse('2026-12-05T10:05:00Z') });
     assert.strictEqual(panel.iconPath, 'stopped', 'the answer is the last message now');
     plan('2026-12-05T10:06:00Z', 'Parser or reader?');

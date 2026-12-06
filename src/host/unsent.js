@@ -4,13 +4,13 @@
 
 'use strict';
 /*
- * Messages a conversation had not given OpenCode yet when this window closed: those queued behind a running turn, and
- * the running turn's own message when OpenCode had not started that turn. A supervisor's message, a hand-off or another
- * conversation's message among them was already reported to Agent Plus as submitted, so reloading the window would
- * otherwise drop it without anyone knowing. A conversation's messages are kept in <store>/<id>.json in this extension's
- * global storage until a window opens the conversation again and takes them. Ones kept longer than KEEP_MS are not
- * sent: a reload reopens a conversation within seconds, and a message from long ago may not fit what the conversation
- * is doing by then.
+ * The messages each conversation still held for OpenCode when this window closed: those queued behind a running turn,
+ * and the running turn's own message when OpenCode had not started that turn. A supervisor's message, a hand-off or
+ * another conversation's message among them was already reported to Agent Plus as submitted, so reloading the window
+ * would otherwise drop it without anyone knowing. A conversation's messages are kept in <store>/<id>.json in this
+ * extension's global storage until a window opens the conversation again and takes them. Ones kept longer than KEEP_MS
+ * are not sent: a reload reopens a conversation within seconds, and a message from long ago may not fit what the
+ * conversation is doing by then.
  *
  *   <store>/<id>.json   { format: 1, at, items: [{ text, extra }] }   extra as conversation.send takes it
  */
@@ -38,7 +38,7 @@ function createUnsent(deps) {
   const fresh = (body) => !!body && body.format === FORMAT && Array.isArray(body.items) && Number(body.at) > 0 && now() - Number(body.at) < keepMs;
 
   return {
-    /* Saves `items` for `id` in place of any saved before. Synchronous, because it runs while the window shuts down. */
+    /* Saves `items` for `id`. Synchronous, because it runs while the window shuts down. */
     save(id, items) {
       const target = file(id);
       const list = (Array.isArray(items) ? items : []).filter((m) => m && typeof m.text === 'string');
@@ -48,7 +48,6 @@ function createUnsent(deps) {
         writeAtomic(target, JSON.stringify({ format: FORMAT, at: now(), items: list.map((m) => ({ text: m.text, extra: m.extra && typeof m.extra === 'object' ? m.extra : {} })) }), 0o600);
       } catch (e) { log(`keeping the unsent messages of ${id} failed: ${(e && e.message) || e}`); }
     },
-    /* Whether messages no older than keepMs are kept for `id`. */
     has(id) {
       const target = file(id);
       return !!target && fresh(read(target));
@@ -70,7 +69,7 @@ function createUnsent(deps) {
     },
     /* For a deleted conversation. */
     forget(id) { const target = file(id); if (!target) return; try { fs.unlinkSync(target); } catch (_) { /* already gone */ } },
-    /* Removes the records too old to be sent, which no window took. */
+    /* Removes the records too old to be sent. */
     prune() {
       let names = [];
       try { names = fs.readdirSync(deps.store()); } catch (_) { return; }

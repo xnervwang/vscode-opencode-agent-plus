@@ -20,7 +20,6 @@
   --box-edge: var(--vscode-inlineChatInput-border, var(--vscode-input-border, var(--vscode-widget-border, #7f7f7f66)));
   --dock: 680px;
   --faint: var(--muted);
-  /* The height of the strip at the top of the bottom bar where the conversation fades out behind it. */
   --fade: 24px;
 }
 /* In a light theme grey text keeps descriptionForeground, which can be the text's own colour, as Claude Code draws a
@@ -29,7 +28,8 @@
 body.vscode-light {
   --faint: color-mix(in srgb, var(--vscode-descriptionForeground) 70%, var(--page-bg));
 }
-/* High contrast themes pick their error colour for contrast, so a failed call's dot keeps it there. */
+/* In high contrast themes a failed call's dot keeps the theme's error colour, which those themes choose for
+   contrast. */
 body.vscode-high-contrast {
   --fail: var(--vscode-errorForeground);
 }
@@ -1046,9 +1046,9 @@ details.reasoning .md {
 .settled .prompt-hint, .settled .perm-actions .diff ~ *, .permission.settled .perm-actions button[data-decision] {
   display: none;
 }
-/* An answered request is one row: what was asked, the answer, and View diff. A narrow row wraps them whole. The
-   answer's dot sits in the gap before it, and the strip that wide just left of the row's text (30px in, right of the
-   row's own dot and line) is cut away, so a line that starts with the answer shows no dot, and no line ends with one. */
+/* An answered request is one row: what was asked, the answer, and View diff. The answer's dot sits in the gap before
+   it, and a strip as wide as the gap just left of the row's text (30px in, right of the row's own dot and line) is cut
+   away, so a line that starts with the answer shows no dot, and no line ends with one. */
 .permission.settled {
   --perm-gap: 12px;
   display: flex;
@@ -1735,7 +1735,7 @@ body.vscode-light .rail-btn {
   pointer-events: auto;
 }
 
-/* Covers the whole page while a drag of files the page accepts is over it, as the Claude Code panel covers its chat:
+/* Covers the whole page, as the Claude Code panel covers its chat:
    a tint and a dashed frame in the focus colour where Claude Code has its orange, and a label in the middle. It never
    takes the pointer, so a drag that ends without its usual events leaves the wheel and clicks working. */
 #dropCover {

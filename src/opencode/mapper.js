@@ -34,7 +34,7 @@
  * `[<absolute path>:<first line>]` and the text after it. Such parts are taken off the replayed text and named as
  * selections again.
  *
- * A replay has no elicitation/create for a question the question tool asked, only the call: its input holds the
+ * A replay has no elicitation/create for the question tool's questions, only the call: its input holds the
  * questions and its result the answers (rawOutput.metadata.answers), or the error that says the user dismissed the
  * form. Such a call gets the `question` event it had asked with, already settled, between its toolCall and toolResult,
  * so the conversation shows the same answered card as before.
@@ -238,7 +238,6 @@ function retryEvent(r, at) {
   return { type: 'retry', attempt: num(r.attempt) || 1, waitMs, error: pe, at };
 }
 
-/* The question tool's name, the error its call ends with once the user dismisses the form, and the form's title. */
 const QUESTION_TOOL = 'question';
 const DISMISSED = 'The user dismissed this question';
 const QUESTION_TITLE = 'Questions';
@@ -276,8 +275,8 @@ function questionSchema(input) {
 
 /*
  * The answers OpenCode recorded for its question tool (one list of strings per question) as the content of the form
- * questionSchema() builds: the options picked under q<i>, and an answer that is none of them under q<i>_custom, where
- * the user typed it.
+ * questionSchema() builds: the options picked under q<i>, and any other answer, which the user typed, under
+ * q<i>_custom.
  */
 function questionContent(input, answers) {
   const content = {};
@@ -303,9 +302,8 @@ function questionContent(input, answers) {
 }
 
 /*
- * For a question tool call in a replay, the `question` event it asked with, already settled from the call's input and
- * how it ended: answered (`answers` from its result's metadata) or dismissed. Null for a call that asked nothing, or
- * that failed for another reason, as when OpenCode could not show the form.
+ * Null for a call that asked nothing, or that failed other than by the user dismissing the form, as when OpenCode
+ * could not show the form.
  */
 function settledQuestion(toolId, input, ended) {
   const schema = questionSchema(input);

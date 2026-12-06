@@ -91,7 +91,7 @@ const modelOf = (conv) => {
  *   keepUnsent(id, items)         optional: the window is closing or reloading; `items`, oldest first as the
  *                                 conversation's unsent() lists them, are the messages it has not given OpenCode, kept
  *                                 for the next window that opens it to send (src/host/unsent.js). Called only from
- *                                 disposeAll, and only with a list that is not empty
+ *                                 disposeAll
  *   now(), log(line)              optional
  */
 function createSessionManager(deps) {

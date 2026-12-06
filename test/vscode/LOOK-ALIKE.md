@@ -6,7 +6,7 @@ Read [LOOK.md](LOOK.md) first. Each picture puts Claude Code's panel on the left
 
 `test/vscode/look-alike.js` starts VS Code with OpenCode Agent Plus and a fake backend that plays scripted turns. It saves one picture per state and theme in the output folder's `shots/`. The grey strips label the halves. The left label gives the archived versions from `test/vscode/look-alike/official.json`: Claude Code 2.1.332 with Claude Code Plus 1.5.0 (an extension that adds the demo conversation and a few controls), in VS Code 1.147.0. Each `look.json` entry adds `official`: the filename of the archived picture and the versions it shows.
 
-Both halves show the editor without tabs in a 1440 by 900 CSS pixel window. The theme is Default Dark Modern or Default Light Modern. Each half is captured at twice the pixel density and scaled down to CSS pixels. The / command menu and the @ file menu show only the lower 440 pixels. Other states show a permission request, finished replies, a question with choices, a subagent call and its result, a failed tool, or a turn still running; one picture shows a conversation with a thinking row, text rows and tool rows, with one tool row open.
+Both halves show the editor without tabs in a 1440 by 900 CSS pixel window. The theme is Default Dark Modern or Default Light Modern. The archived Claude Code pictures were captured at twice the pixel density and scaled down to CSS pixels. The run uses the same capture density and scaling so half-pixel lines and text look the same in both halves. The / command menu and the @ file menu show only the lower 440 pixels. Other states show a permission request, finished replies, a question with choices, a subagent call and its result, a failed tool, or a turn still running; one picture shows a conversation with a thinking row, text rows and tool rows, with one tool row open.
 
 The archive shows Claude Code Plus's demo conversation; the run shows scripted content. Ignore differences in text, times, filenames, numbers, costs and model names.
 
@@ -18,7 +18,7 @@ Look for a thin title header, conversation below, small buttons down the right e
 
 ### Conversation
 
-Your messages fill the width, with a coloured left bar and small clock time before the text. Reply rows have dots on a thin vertical line: grey by default, green for success, red for failure, blue for running tools and grey again for a tool waiting on a permission request. The line runs from the first dot of a reply to its last dot. Each reply row starts with a small grey monospaced time; in tool rows it sits on its own line above the tool name. In the last row of each reply, the time is followed by the turn's duration, context use (ctx and a percentage), cost and model.
+Your messages fill the width, with a coloured left bar and small clock time before the text. Reply rows have dots on a thin vertical line. The dots are grey by default, green for success, red for failure and blue for running tools. A tool waiting on a permission request has the default grey dot. The line runs from the first dot of a reply to its last dot. Each reply row starts with a small grey monospaced time; in tool rows it sits on its own line above the tool name. In the last row of each reply, the time is followed by the turn's duration, context use (ctx and a percentage), cost and model.
 
 ### Tool rows
 

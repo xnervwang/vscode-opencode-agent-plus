@@ -133,7 +133,7 @@ test('2.x: images and files go with a message as image, resource_link and resour
   assert.equal(prompts(agents[0])[3][1].type, 'image', 'an array is still taken as the images');
 });
 
-test('messages sent while a turn runs go one at a time, in the order sent, each as its own prompt', async (t) => {
+test('messages sent during a turn each go as their own prompt, in the order sent', async (t) => {
   const { oc, agents } = setup(t, 'v2-attach.jsonl');
   const s = await oc.createSession(CWD, { model: HAIKU });
   const order = [];
@@ -143,7 +143,7 @@ test('messages sent while a turn runs go one at a time, in the order sent, each 
   const third = s.send('Third message, typed by the user.', { files: [{ path: abs('/work/project/notes.txt') }] });
   assert.deepEqual(s.unsent().map((m) => m.text), ['Sent by the supervisor "Night" for the user:\nFirst message.',
     'Sent by the supervisor "Docs" for the user:\nSecond message.', 'Third message, typed by the user.'],
-  'none has gone to OpenCode yet, the first one included');
+  'none has gone to OpenCode yet');
   assert.deepEqual(s.unsent()[2].extra, { files: [{ path: abs('/work/project/notes.txt') }] }, 'each with the files it was sent with');
   assert.deepEqual(s.unsent().map((m) => m.running === true), [true, false, false], 'the first is the running turn\'s');
   await Promise.all([first, second, third]);

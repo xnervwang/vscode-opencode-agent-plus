@@ -26,7 +26,7 @@ test('a row in waiting or discussing that waits on the user counts when asked af
   assert.equal(asksAfter([ask()], 0), false, 'without the time of the last message nothing counts');
 });
 
-test('a row with no question text counts from when it started waiting; times are ISO dates, as Agent Plus reads them', () => {
+test('a row with no question text counts from its since time, and only ISO date strings count as times, as in Agent Plus', () => {
   assert.equal(asksAfter([ask({ question: '', asked: '2026-12-05T10:05:00Z', since: '2026-12-05T09:00:00Z' })], LAST), false);
   assert.equal(asksAfter([ask({ question: undefined, since: '2026-12-05T10:30:00Z' })], LAST), true);
   assert.equal(asksAfter([ask({ asked: undefined, since: '2026-12-05T10:30:00Z' })], LAST), true, 'a question with no asked time');

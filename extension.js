@@ -38,7 +38,7 @@
  *   src/host/agent-map.js         the chat tab's agent map: what a conversation started that still runs
  *   src/host/agent-stop.js        the agent map's Stop button for those processes (Linux)
  *   src/host/messages.js          whether a conversation open here made the request to message another one
- *   src/host/unsent.js            the messages a closing window had not given OpenCode, sent when the conversation opens again
+ *   src/host/unsent.js            messages a window kept when it closed, sent once the conversation opens again
  *   src/host/update-notice.js     telling the window that a later version of the extension is installed
  *
  * OPENCODE_AGENT_PLUS_TEST_BACKEND, an absolute path to a module shaped like src/opencode/index.js, stands in for OpenCode in

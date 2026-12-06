@@ -138,7 +138,7 @@
  *                    note. `attachments` names what was sent with the text. A replayed one carries `messageId`, the
  *                    agent's id of that message (rewinding goes by it).
  *   text, reasoning  a replayed one may carry the `at` of its message.
- *   permission       `toolId` is the call asking, when the agent names it.
+ *   permission       `toolId` names the call that asked, when the agent gives it.
  *   usage            when the agent reports `contextWindow`, the share in use can be shown before the model list knows
  *                    the window.
  *   retry            the agent will call the model again in `waitMs`; `attempt` 0 says that call has started.
@@ -153,7 +153,7 @@
  *   question         a form the agent asks the user to fill in, answered with respondQuestion(); `questionSettled`
  *                    says how it was answered. Its `schema` is a JSON Schema object whose properties are strings,
  *                    enums, arrays of enums, numbers, integers or booleans. A question from a replay comes settled:
- *                    `settled` says how, an accepted one carries the `answer` content, and nothing answers it.
+ *                    `settled` says how, and an accepted one carries the `answer` content.
  *   background       work the agent left running after its turn, such as a shell command it moved to the background:
  *                    'running' until the process exits, then 'done'.
  * @typedef {(

@@ -1029,8 +1029,8 @@ async function main() {
         /* Off the fold button, so the rows that later move under that spot show no hover in the pictures. */
         await chat.hover('#input').catch(() => {});
       };
-      /* Where the focus is after a request was answered: { at, waiting }, at once the message box has it or another
-         request waits for an answer, or after 3 s. */
+      /* Where the focus is after a request was answered, as { at, waiting }: read as soon as the message box has it or
+         another request waits for an answer, else after 3 s. */
       const focusAfter = [];
       const focusOnceAnswered = async () => (await until(() => chat.evaluate(() => {
         const at = document.activeElement ? document.activeElement.id || document.activeElement.tagName : '';
@@ -1415,7 +1415,7 @@ async function main() {
               const tabIcon = async (re) => (await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return re.test(i) ? i : null; }, 10000))
                 || `not ${re}: ${await iconOf((await tabOf(sessionId) || {}).label || '')}`;
               const askIcon = await tabIcon(/tab-waiting-dark-/);
-              check(/tab-waiting-dark-/.test(askIcon), "with no turn running and a question in the plan asked after the user's last message, the chat tab's icon has a red dot, as in Claude Code Plus", askIcon);
+              check(/tab-waiting-dark-/.test(askIcon), "the chat tab's icon has a red dot when no turn runs and the plan has a question asked after the user's last message, as in Claude Code Plus", askIcon);
               /* The colours as drawn: for each bubble, how far its icon is from its state's theme colour, whether the
                  icon is grey, and its tint over the bar; how far "to decide"'s fill is from the amber of discussing, and
                  the contrast of its words. */
@@ -1486,7 +1486,7 @@ async function main() {
                 if (name) {
                   const hc = /High Contrast/.test(theme);
                   await shot(name, { features: ['plan bar', 'plan bar bubbles', ...(hc ? ['context ring in high contrast'] : [])],
-                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2; the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. In the light high contrast theme the amber of the speech bubble and of "to decide" is a deep brown; the other bubbles keep the theme's own colours, as in the light theme. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber. In the tab row the chat tab's OpenCode mark has a red dot at its top right, as the plan asks the user.${hc ? ' In the row of buttons under the message box, the context ring\'s used part, a short arc, is in the theme\'s own text colour; the rest of the circle is a mix of that colour, clearly fainter than the arc.' : ''}`,
+                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2; the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. In the light high contrast theme the amber of the speech bubble and of "to decide" is a deep brown; the other bubbles keep the theme's own colours, as in the light theme. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber. In the tab row the chat tab's OpenCode mark has a red dot at its top right, for the plan's question to the user.${hc ? ' In the row of buttons under the message box, the context ring\'s used part, a short arc, is in the theme\'s own text colour; the rest of the circle is a mix of that colour, clearly fainter than the arc.' : ''}`,
                     part: '#workbench\\.parts\\.editor' });
                 }
                 if (status) {
@@ -1538,7 +1538,7 @@ async function main() {
               gapCi.writePlan(planFile, [{ title: 'list the files', state: 'doing' }]);
               await until(async () => { const p = await parts(); return p && !p.ask && p.bubbles.join() === 'doing 1' ? p : null; }, 20000);
               const plainIcon = await tabIcon(/tab-stopped-dark-/);
-              check(/tab-stopped-dark-/.test(plainIcon), "once the plan asks nothing, the chat tab's icon is the plain logo again", plainIcon);
+              check(/tab-stopped-dark-/.test(plainIcon), "once the plan has no question for the user, the chat tab's icon is the plain logo again", plainIcon);
             }
             await call('await vscode.commands.executeCommand("workbench.view.explorer"); return true;').catch(() => {});
             await until(() => page.evaluate(() => !/Work plan/i.test(document.getElementById('workbench.parts.sidebar').textContent)), 5000);
@@ -1660,7 +1660,7 @@ async function main() {
               document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 10, clientY: 10 }));
               return { left, again, moved: window.testCover().shown };
             });
-            check(!ends.left && ends.again && !ends.moved, 'the cover goes when the drag leaves the window, and after a drag cancelled at the next move of the pointer', ends);
+            check(!ends.left && ends.again && !ends.moved, 'the cover hides when the drag leaves the window, and at the first pointer move after a cancelled drag', ends);
             const onLog = await chat.evaluate(() => {
               const over = window.testDrag('dragover', { image: true });
               const shown = window.testCover().shown;
@@ -1669,14 +1669,13 @@ async function main() {
             });
             const dropped = await until(() => chat.evaluate(() => (document.querySelectorAll('#attachments .att-image img').length === 2 ? 2 : 0)), 10000);
             check(!!onLog.over.target && !onLog.over.inBottom && onLog.over.allowed && onLog.shown && !onLog.after && dropped === 2,
-              'an image dropped on the conversation, far from the message box, is attached to the message, and the cover hides', { onLog, dropped });
+              'an image dropped on the conversation is attached to the message, and the cover hides', { onLog, dropped });
             const notesUri = require('url').pathToFileURL(path.join(p.folder, 'notes.txt')).href;
             const fromExplorer = await chat.evaluate((uri) => { const over = window.testDrag('dragover', { uri }); window.testDrag('drop', { uri }); return over; }, notesUri);
             const named = await until(() => chat.evaluate(() => { const v = document.getElementById('input').value; return /(^|\s)@notes\.txt\s/.test(v) ? v : null; }), 10000);
             check(fromExplorer.allowed && !!named, 'a file dragged from the Explorer and dropped on the conversation goes into the box as @notes.txt', { fromExplorer, named, box: await chat.inputValue('#input') });
             await chat.fill('#input', '');
             await chat.evaluate(() => { delete window.testDrag; delete window.testCover; });
-            /* The dropped image is taken off again. */
             await chat.evaluate(() => { const x = [...document.querySelectorAll('#attachments button[data-remove^="img:"]')].pop(); if (x) x.click(); });
             await until(() => chat.evaluate(() => document.querySelectorAll('#attachments .att-image img').length === 1), 5000);
             await shot('10-pasted-image', { features: ['pasted image'],
