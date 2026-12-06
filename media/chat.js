@@ -1956,11 +1956,12 @@
   log.addEventListener('scroll', schedulePin, { passive: true });
   pinEl.addEventListener('click', () => jumpTo(nodes.get(pinnedId)));
   pinEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jumpTo(nodes.get(pinnedId)); } });
-  /* Scrolls the log, and only the log, so that `el` is at its top (8px below it) or, with `center`, in its middle:
-     scrollIntoView would also scroll the page by the few pixels it is taller than its frame. */
+  /* Scrolls the log, and only the log, so that `el` is at its top (8px below it) or, with `center`, in the middle of
+     the part above the bottom bar: scrollIntoView would also scroll the page by the few pixels it is taller than its
+     frame. */
   function scrollLogTo(el, center) {
     const l = log.getBoundingClientRect(), r = el.getBoundingClientRect();
-    log.scrollTop += center ? (r.top + r.height / 2) - (l.top + l.height / 2) : r.top - l.top - 8;
+    log.scrollTop += center ? (r.top + r.height / 2) - (l.top + (l.height - bottom.offsetHeight) / 2) : r.top - l.top - 8;
   }
   function jumpTo(entry) {
     if (!entry) return;
@@ -3147,9 +3148,15 @@
   /* The scrollbar's width, which the rail and an open request allow for. */
   const gutter = () => document.body.style.setProperty('--sb', `${Math.max(0, log.offsetWidth - log.clientWidth)}px`);
   gutter();
-  /* When the bottom bar grows (a list, attachments, a status line), a log scrolled to its end stays there. */
+  /* The bottom bar's height: the bar floats over the log, which keeps that much room below its last row. */
+  const floatH = () => document.body.style.setProperty('--float-h', `${bottom.offsetHeight}px`);
+  floatH();
+  /* When the log is resized, or the bottom bar grows (a list, attachments, a status line), a log scrolled to its end
+     stays there. */
   if (observed) {
-    new ResizeObserver(() => { seenSize = `${log.clientWidth}x${log.clientHeight}`; gutter(); if (stick) scrollEnd(); schedulePin(); }).observe(log);
+    const sized = new ResizeObserver(() => { seenSize = `${log.clientWidth}x${log.clientHeight}`; gutter(); floatH(); if (stick) scrollEnd(); schedulePin(); });
+    sized.observe(log);
+    sized.observe(bottom);
   }
 
   /* ---------- the plan bar ---------- */
