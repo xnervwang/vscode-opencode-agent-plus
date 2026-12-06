@@ -815,11 +815,12 @@ details.reasoning .md {
 
 /* ---------- requests: the open one sits right above the message box ---------- */
 
-/* Centred on the panel like the message box: the log's right padding is 15px wider than its left. Scrolled away from
-   the end, it stays where the end puts it, above the strip over which the log fades into the bottom bar. */
+/* Centred on the panel like the message box: the log's right padding is 15px wider than its left. The log's bottom
+   padding, which is the bottom bar's height, counts towards where it sticks, so scrolled away from the end it stays
+   where the end puts it, above the strip over which the log fades into the bottom bar. */
 .permission:not(.settled), .question:not(.settled) {
   position: sticky;
-  bottom: var(--float-h, var(--fade));
+  bottom: 0;
   z-index: 5;
   box-sizing: border-box;
   align-self: center;
