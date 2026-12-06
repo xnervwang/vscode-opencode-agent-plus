@@ -33,8 +33,8 @@ const TABS = 35;
 /* The / and @ lists keep only the lower part, where the list and the message box are. */
 const LOWER = 440;
 const THEMES = { dark: 'Default Dark Modern', light: 'Default Light Modern' };
-/* The archive was taken in Claude Code Plus's demo window, at twice the pixel density and scaled down to CSS pixels in
-   the page; this side is taken the same way, so that half-pixel lines and text come out as they do there. */
+/* The window's pixel density: the archive was taken at twice the density in Claude Code Plus's demo window and scaled
+   down, and this side does the same, so that half-pixel lines and text come out as they do there. */
 const SCALE = 2;
 
 /*
@@ -149,7 +149,7 @@ async function main() {
 
   const w = await open({ exe: EXE, profile: p, env, playwright, log: path.join(OUT, 'vscode.log'), scale: SCALE });
   const { page, call } = w;
-  /* A screenshot at the window's density, scaled down to CSS pixels in the page, as the archive's were. */
+  /* Takes a screenshot and scales it down to CSS pixels in the page. */
   const shoot = async (file, clip) => {
     const png = await page.screenshot({ animations: 'disabled', ...(clip ? { clip } : {}) });
     const small = await page.evaluate(async (b64) => {

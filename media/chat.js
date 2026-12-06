@@ -37,9 +37,9 @@
  * The layout is the Claude Code panel's: each row of a reply hangs on a line down the left side with a dot that shows
  * its state, a tool call is one row that opens to its input and result, and the message box carries its buttons in a
  * row under the text. An open permission request or question sits right above the message box until it is answered;
- * 1, 2 and 3 answer a permission request while the focus is in no text field, or in the message box with no typing in it
- * for a moment, also when the arrow at the end of its title has folded it to that row. Once the last one waiting has its
- * answer, the message box takes the focus back.
+ * 1, 2 and 3 answer a permission request, also one the arrow at the end of its title has folded to that row, while the
+ * focus is in no text field, or in the message box with nothing typed in it for a moment. Once the last request or
+ * question waiting has its answer, the message box takes the focus back.
  *
  * Esc stops the turn when no list or box is open. A chime (Agent Plus's kit.js, the same three as Claude Code Plus)
  * sounds when a turn ends and when a permission request or a question arrives, unless the footer's button has muted
@@ -407,7 +407,7 @@
     return height > lines * lineHeight + 1;
   }
 
-  /* Whether `el`, the element with the focus, takes typed text: an answered request does not move the focus out of it. */
+  /* Whether the focused element `el` takes typed text. Answering a request does not take the focus away from one. */
   function inTextField(el) {
     if (!el) return false;
     return /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || '') || el.isContentEditable === true;
@@ -452,7 +452,8 @@
   const RESOURCE_URLS = 'resourceurls';
   const CODE_EDITORS = 'codeeditors';
 
-  /* What a drag whose dataTransfer has `types` carries: files from the system, and files VS Code itself drags. */
+  /* Whether a drag carries files from the system (`files`) and files VS Code itself drags (`resources`), read from its
+     dataTransfer's `types`. */
   function dragKinds(types) {
     const list = types ? [...types].map((t) => String(t)) : [];
     const lower = list.map((t) => t.toLowerCase());
@@ -503,7 +504,7 @@
     return out;
   }
 
-  /* The note for files dropped that the page cannot attach: their names, at most three and then how many more. */
+  /* The note shown for dropped files the page cannot attach. It names at most three and counts the rest. */
   function dropRefused(names, atFiles) {
     const list = (Array.isArray(names) ? names : []).map((n) => String(n || 'a file'));
     if (!list.length) return '';
@@ -912,9 +913,9 @@
   }
   /* The line down a reply runs from the dot of its first shown row to the dot of its last (chat.css .tl[data-line]).
      A row the subagent filter or Focus view hides, or a question's hidden call, neither ends a reply's rows nor joins
-     them; anything else shown between rows ends them. Each shown entry also gets data-next, what is shown after it:
-     "reply" for a reply's text, "row" for another row on the line, nothing for anything else; chat.css spaces your
-     message and an open call's box by it. */
+     them; anything else shown between rows ends them. Each shown entry also gets data-next for what follows it: "reply"
+     before a reply's text, "row" before another row on the line, nothing before anything else. chat.css sets the gap
+     under your message and under an open call's box from it. */
   function markLines() {
     const b = document.body.classList;
     const shown = (n) => !n.hidden && !(b.contains('hide-subagents') && n.classList.contains('sub-hide'))
@@ -942,8 +943,8 @@
     if (before) next(before, '');
     close();
   }
-  /* Moves staged rows into the log, the latest first, until the time `until` or, with no `until`, all of them; with
-     `through`, a staged row, no further than that row. */
+  /* Moves staged rows into the log, the latest first, until the time `until` (all of them when it is not given). With
+     `through`, a staged row, it stops once that row is in. */
   function showStaged(until, through) {
     if (!staged.lastChild) return false;
     const slice = document.createDocumentFragment();
@@ -2097,7 +2098,8 @@
   }
   /* A row still staged is moved into the log with those after it, and none before it: in a long conversation that is
      still being drawn, a jump to a late row does not wait for all of it. The row then starts the log, below its top
-     padding and the row's margin, so the log does not reach the top that shows the rest at once. */
+     padding and the row's margin, so the log is not scrolled to 0, where the scroll listener moves in every row still
+     staged. */
   function jumpTo(entry) {
     if (!entry) return;
     if (staged.contains(entry.el)) {
@@ -2296,8 +2298,8 @@
   const cutTo = (text, n) => (text.length > n ? `${text.slice(0, n - 1)}…` : text);
   const entriesOf = (m) => (m ? [...listOf(m.subagents), ...listOf(m.detached), ...listOf(m.background), ...listOf(m.runs)] : []);
 
-  /* A card's line under its title, its parts with a dot between: each part after the first carries its dot (chat.css
-     .map-sep), so a part that wraps takes its dot into the strip the line hides at its start. */
+  /* The line under a card's title. Each part after the first starts with its own " · " (chat.css .map-sep), so a part
+     that wraps to the next line takes its dot into the strip the line hides at its start. */
   function metaParts(meta, parts) {
     meta.replaceChildren(...parts.filter(Boolean).map((p, i) => {
       const s = el('span', 'map-part');
@@ -2972,9 +2974,9 @@
   });
   /* A drop anywhere on the page goes with the message, as on the Claude Code panel: files VS Code drags (from the
      Explorer or an editor tab) as @ references, which the extension makes, else the images among the system's files.
-     VS Code hands a drag to a page in an editor tab only while Shift is held; until then it keeps the drag itself, so
-     the cover saying the drop is taken shows only then. It never takes the pointer, and it goes when the drag leaves the
-     window, ends or is dropped, or at the pointer's next move after a drag cancelled. */
+     VS Code hands a drag to a page in an editor tab only while Shift is held and keeps it until then, so #dropCover
+     shows only while Shift is held. The cover never takes the pointer. It hides when the drag leaves the window, ends
+     or is dropped, and at the pointer's next move after a cancelled drag. */
   const takesDrag = (dt) => {
     const k = P.dragKinds(dt && dt.types);
     return (k.files && caps.images) || (k.resources && caps.files);

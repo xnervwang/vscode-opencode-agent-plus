@@ -153,7 +153,7 @@ test('the snapshot names the model the next message goes to from the first momen
   changes.length = 0;
   c.modelName = 'amazon-bedrock/moonshot.kimi';
   c.fire({ type: 'ui.model', model: { id: 'amazon-bedrock/moonshot.kimi' } });
-  assert.deepStrictEqual(changes, [A], 'the pick is news for the snapshot');
+  assert.deepStrictEqual(changes, [A], 'picking a model fires a change of the snapshot');
   assert.strictEqual(manager.snapshot(A).model, 'amazon-bedrock/moonshot.kimi');
   assert.strictEqual(manager.snapshot(A).lastActiveAt, 1234);
   Object.defineProperty(c, 'modelName', { get() { throw new Error('gone'); }, configurable: true });
@@ -424,7 +424,7 @@ test('detached commands the chat tab found keep a stopped conversation in the ba
   assert.strictEqual(manager.snapshot('ses_nobody'), null);
 });
 
-test('a window reload keeps the messages each conversation has not given OpenCode, and a turn whose own had not gone is not interrupted', async () => {
+test('a window reload keeps the messages each conversation has not given OpenCode, and a turn whose own message had not gone is not marked interrupted', async () => {
   const { manager, made, interrupted, unsent } = setup();
   const C = '3f2b6c1e-0000-4000-8000-00000000000c';
   await manager.open(A);
@@ -454,7 +454,7 @@ test('closing a tab keeps none of the messages queued in its conversation', asyn
   assert.deepStrictEqual(unsent, []);
 });
 
-test('send passes along what goes with a message, and nothing when there is none', async () => {
+test('send passes the images and files of a message on to the conversation, and no second argument when there are none', async () => {
   const { manager, made } = setup();
   await manager.open(A);
   const calls = [];

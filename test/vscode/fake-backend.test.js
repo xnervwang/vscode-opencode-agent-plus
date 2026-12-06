@@ -184,7 +184,7 @@ test('the question prompt shows a form and replies with the choice', async () =>
   await oc.dispose();
 });
 
-test('a new window gets an answered question, and a dismissed one, back settled from the calls, as OpenCode replays them', async () => {
+test('a new window gets answered and dismissed questions back from their calls, settled, as OpenCode replays them', async () => {
   const oc = createOpenCode();
   const c = await oc.createSession(folder());
   const ask = async (answer) => {

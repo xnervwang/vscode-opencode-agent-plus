@@ -152,8 +152,8 @@
  *                    a request came from.
  *   question         a form the agent asks the user to fill in, answered with respondQuestion(); `questionSettled`
  *                    says how it was answered. Its `schema` is a JSON Schema object whose properties are strings,
- *                    enums, arrays of enums, numbers, integers or booleans. One a replay brings is already settled:
- *                    `settled` says how, and an accepted one carries the `answer` content; nothing answers it.
+ *                    enums, arrays of enums, numbers, integers or booleans. A question from a replay comes settled:
+ *                    `settled` says how, an accepted one carries the `answer` content, and nothing answers it.
  *   background       work the agent left running after its turn, such as a shell command it moved to the background:
  *                    'running' until the process exits, then 'done'.
  * @typedef {(

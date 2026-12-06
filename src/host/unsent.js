@@ -5,12 +5,12 @@
 'use strict';
 /*
  * Messages a conversation had not given OpenCode yet when this window closed: those queued behind a running turn, and
- * the running turn's own while OpenCode had not started it. A supervisor's message, a hand-off or another
+ * the running turn's own message when OpenCode had not started that turn. A supervisor's message, a hand-off or another
  * conversation's message among them was already reported to Agent Plus as submitted, so reloading the window would
- * otherwise drop it without anyone knowing. Each conversation's are kept in <store>/<id>.json in this extension's global
- * storage until a window opens the conversation again and takes them. Ones kept longer than KEEP_MS are not sent: a
- * reload reopens a conversation within seconds, and a message from long ago no longer answers what the conversation is
- * doing.
+ * otherwise drop it without anyone knowing. A conversation's messages are kept in <store>/<id>.json in this extension's
+ * global storage until a window opens the conversation again and takes them. Ones kept longer than KEEP_MS are not
+ * sent: a reload reopens a conversation within seconds, and a message from long ago may not fit what the conversation
+ * is doing by then.
  *
  *   <store>/<id>.json   { format: 1, at, items: [{ text, extra }] }   extra as conversation.send takes it
  */
@@ -38,7 +38,7 @@ function createUnsent(deps) {
   const fresh = (body) => !!body && body.format === FORMAT && Array.isArray(body.items) && Number(body.at) > 0 && now() - Number(body.at) < keepMs;
 
   return {
-    /* Keeps `items` for `id`, replacing what was kept before. Synchronous: it runs while the window goes. */
+    /* Saves `items` for `id` in place of any saved before. Synchronous, because it runs while the window shuts down. */
     save(id, items) {
       const target = file(id);
       const list = (Array.isArray(items) ? items : []).filter((m) => m && typeof m.text === 'string');
@@ -53,7 +53,8 @@ function createUnsent(deps) {
       const target = file(id);
       return !!target && fresh(read(target));
     },
-    /* The messages kept for `id`, oldest first, removing the record; [] when there are none or they are too old. */
+    /* Returns the messages kept for `id`, oldest first, and removes the record; [] when there are none or they are too
+       old. */
     take(id) {
       const target = file(id);
       if (!target) return [];

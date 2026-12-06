@@ -173,7 +173,7 @@ test('ending a turn cancels open permission requests and stops running tools', (
   assert.equal(s.items[2].text, 'Stopped.');
 });
 
-test('the call a permission request names waits on it until the request is answered', () => {
+test('a permission request marks the call it names as waiting until the request is answered', () => {
   let s = run([
     { type: 'turnStart', turnId: 't1', at: T0 },
     { type: 'toolCall', id: 'c1', name: 'bash', input: { command: 'ls' }, at: T0 },

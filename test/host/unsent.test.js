@@ -14,7 +14,7 @@ const { createUnsent, KEEP_MS } = require('../../src/host/unsent');
 const A = 'ses_unsentstore0000000000a';
 const B = 'ses_unsentstore0000000000b';
 
-test('saved messages are taken once, in order, with what they were sent with', () => {
+test('saved messages are taken once, in order, each with its images and files', () => {
   const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'na-unsent-')), 'unsent-messages');
   const u = createUnsent({ store: () => dir, now: () => 1000 });
   assert.equal(u.has(A), false);

@@ -57,7 +57,7 @@ test('the fields of each entry', () => {
   assert.deepEqual(Object.keys(m), ['type', 'shown', 'me', 'background', 'detached', 'runs', 'subagents']);
   const odd = mapOf(snap({ title: 7, activity: 'nonsense', background: [{ kind: 'command', id: 3, title: null, pid: '12', since: 'soon' }] }), null);
   assert.deepEqual(odd.me, { title: '7', dot: 'stopped' });
-  assert.equal(mapOf(snap({ asks: true }), found).me.dot, 'waiting', 'a question in the plan makes the own row red once the turn is over, as on the tab');
+  assert.equal(mapOf(snap({ asks: true }), found).me.dot, 'waiting', "a question in the plan makes the conversation's own card red once the turn is over, as on its tab");
   assert.equal(mapOf(snap({ asks: true, activity: 'working' }), found).me.dot, 'working', 'but not while a turn runs');
   assert.deepEqual(odd.background[0], { key: 'command:12:3', kind: 'command', id: '3', pid: 12, command: '', title: '', startMs: 0, stop: '' });
   const long = mapOf(snap(), [{ pid: 5, command: 'x'.repeat(1000), startedAt: T0 }]);

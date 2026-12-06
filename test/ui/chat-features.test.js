@@ -246,7 +246,7 @@ const REPLAYED = [
   { type: 'turnEnd', turnId: 'replay-1', reason: 'endTurn', at: 30 },
 ];
 
-test("a question a replay brings back is drawn answered, with its answer, in its call's place, and waits for nothing", () => {
+test("a question from a replay is drawn as answered, with the recorded answer, in its call's place, and is not pending", () => {
   const s = vm.reduceAll(REPLAYED, vm.initialState(), 10);
   const call = s.items.find((it) => it.kind === 'tool');
   const q = s.items.find((it) => it.kind === 'question');
@@ -341,7 +341,7 @@ test('once the last request or question waiting for an answer has one, the messa
   const box = { tagName: 'TEXTAREA' };
   assert.equal(P.keysAnswer({ tagName: 'BUTTON' }, box, 0, false), true, 'out of every text field the number keys answer');
   assert.equal(P.keysAnswer(box, box, P.TYPING_MS, false), true, 'in the message box with no typing for a moment, as in Claude Code');
-  assert.equal(P.keysAnswer(box, box, P.TYPING_MS - 1, false), false, 'while typing there they type');
+  assert.equal(P.keysAnswer(box, box, P.TYPING_MS - 1, false), false, 'while the user is typing there, the keys type');
   assert.equal(P.keysAnswer(box, box, Infinity, true), false, 'and with a / or @ list open');
   assert.equal(P.keysAnswer({ tagName: 'INPUT' }, box, Infinity, false), false, 'another text field, such as the list filter, keeps them');
   assert.equal(P.TYPING_MS, 1500);
@@ -559,7 +559,7 @@ test('a conversation waiting on a question says so to the session list and Agent
     fire({ type: 'questionSettled', requestId: 'q1', action: 'accept' });
     assert.equal(manager.snapshot('ses_a').activity, 'working');
     fire({ type: 'question', requestId: 'history:c1', message: 'Questions', schema: SCHEMA, settled: 'accept', answer: { q0: 'Red' } });
-    assert.equal(manager.snapshot('ses_a').activity, 'working', 'a question that comes settled waits for nothing');
+    assert.equal(manager.snapshot('ses_a').activity, 'working', 'a question that comes settled does not make the conversation wait');
     const before = manager.snapshot('ses_a').lastActiveAt;
     fire({ type: 'commands', commands: [] });
     assert.equal(manager.snapshot('ses_a').lastActiveAt, before, 'a command list is no activity');

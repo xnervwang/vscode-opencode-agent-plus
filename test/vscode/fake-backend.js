@@ -210,8 +210,8 @@ function received(extra) {
 
 const allowed = (decision) => typeof decision === 'string' && decision !== 'deny';
 /* A session's history as OpenCode records it and src/opencode/mapper.js replays it: without the requests a turn made
-   and their answers, but with the question of a question tool call that was answered or dismissed, settled, before the
-   call's result (mapper.settledQuestion, from what the call recorded). A turn stopped as its window closed has no
+   and their answers, but with each answered or dismissed question tool call's question, settled, before the call's
+   result (mapper.settledQuestion, from what the call recorded). A turn stopped as its window closed has no
    turnEnd here, because the conversation is disposed before that event comes; replayed() adds one, as OpenCode's
    history does (mapper.js replayEnd). */
 const ASKED = new Set(['permission', 'permissionSettled', 'question', 'questionSettled']);

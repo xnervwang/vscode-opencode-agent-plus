@@ -144,7 +144,7 @@ test('messages sent while a turn runs go one at a time, in the order sent, each 
   assert.deepEqual(s.unsent().map((m) => m.text), ['Sent by the supervisor "Night" for the user:\nFirst message.',
     'Sent by the supervisor "Docs" for the user:\nSecond message.', 'Third message, typed by the user.'],
   'none has gone to OpenCode yet, the first one included');
-  assert.deepEqual(s.unsent()[2].extra, { files: [{ path: abs('/work/project/notes.txt') }] }, 'each with what it was sent with');
+  assert.deepEqual(s.unsent()[2].extra, { files: [{ path: abs('/work/project/notes.txt') }] }, 'each with the files it was sent with');
   assert.deepEqual(s.unsent().map((m) => m.running === true), [true, false, false], 'the first is the running turn\'s');
   await Promise.all([first, second, third]);
   assert.deepEqual(s.unsent(), [], 'once they have run nothing is left');

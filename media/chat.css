@@ -15,12 +15,12 @@
   --pill: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
   --pill-hover: color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
   --ok: var(--vscode-testing-iconPassed, var(--vscode-charts-green));
-  /* The dot of a call that failed or was refused, and the frame of a call's box: Claude Code's values. */
+  /* Claude Code's colours for the dot of a failed or refused call and for the frame of a call's box. */
   --fail: #c74e39;
   --box-edge: var(--vscode-inlineChatInput-border, var(--vscode-input-border, var(--vscode-widget-border, #7f7f7f66)));
   --dock: 680px;
   --faint: var(--muted);
-  /* The strip at the top of the bottom bar over which the conversation fades out as it scrolls behind the bar. */
+  /* The height of the strip at the top of the bottom bar where the conversation fades out behind it. */
   --fade: 24px;
 }
 /* In a light theme grey text keeps descriptionForeground, which can be the text's own colour, as Claude Code draws a
@@ -103,8 +103,8 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
 }
 /* A column, so that an open request can be pushed down to the message box when the conversation is short. The
    scrollbar's room is kept whether or not it shows, and chat.js puts its width in --sb for what lines up with it.
-   The log runs down behind the bottom bar, as in Claude Code; chat.js puts the bar's height in --float-h, and the
-   padding below the last row, and the room scrolling into view leaves, are that height. */
+   The log runs down behind the bottom bar, as in Claude Code. chat.js puts the bar's height in --float-h, which is
+   both the padding below the last row and the scroll padding, so a row scrolled into view is not left under the bar. */
 #log {
   flex: 1 1 auto;
   min-width: 0;
@@ -630,9 +630,9 @@ a.peer-name:focus-visible {
   border-radius: 4px;
   overflow-x: auto;
 }
-/* As in Claude Code a code block is its fill alone. Light themes give that fill the page's own grey, so there it
-   takes the editor's background and the frame of a call's box, as Claude Code draws a call; high contrast themes
-   frame it in their border colour. */
+/* As in Claude Code a code block has a fill and no frame. Light themes give that fill the page's own grey, so there
+   a block takes the editor's background and the frame of a call's box; high contrast themes frame it in their border
+   colour. */
 body.vscode-light .md pre {
   background: var(--vscode-editor-background);
   border-color: var(--box-edge);
@@ -806,9 +806,9 @@ details.reasoning .md {
 .tool.open > .tool-body {
   display: block;
 }
-/* Under an open call's box, or an answered question's, the next row's dot sits as far as in Claude Code: 50.5px for a
-   reply's text, 34.5px for a call or a thinking row. A subagent's call ends in its status line instead, unless it has
-   none or the subagent filter hides it. */
+/* Below an open call's box or an answered question's form, the next row's dot is where Claude Code puts it: 50.5px down
+   for a reply's text, 34.5px for a call or a thinking row. A subagent's call ends in its status line instead, unless it
+   has none or the subagent filter hides it. */
 :is(.tool.open:not(.has-prompt), .tool.has-prompt:not(:has(> .child:not([hidden]))),
   body.hide-subagents .tool.has-prompt.sub-fold, .question.settled)[data-next="reply"] {
   padding-bottom: 20px;
@@ -891,9 +891,9 @@ details.reasoning .md {
 
 /* ---------- requests: the open one sits right above the message box ---------- */
 
-/* Centred on the panel like the message box: the log's right padding is 15px wider than its left. The log's bottom
-   padding, which is the bottom bar's height, counts towards where it sticks, so scrolled away from the end it stays
-   where the end puts it, above the strip over which the log fades into the bottom bar. */
+/* Centred on the panel like the message box: the log's right padding is 15px wider than its left. The sticky position
+   counts the log's bottom padding, which is the bottom bar's height, so with the log scrolled away from its end the
+   request still sits just above the bar's fading strip, as it does at the end. */
 .permission:not(.settled), .question:not(.settled) {
   position: sticky;
   bottom: 0;
@@ -1735,8 +1735,8 @@ body.vscode-light .rail-btn {
   pointer-events: auto;
 }
 
-/* Over the whole page while files the page takes are dragged over it, as the Claude Code panel covers its chat: a
-   tint and a dashed frame in the focus colour where Claude Code has its orange, and a label in the middle. It never
+/* Covers the whole page while a drag of files the page accepts is over it, as the Claude Code panel covers its chat:
+   a tint and a dashed frame in the focus colour where Claude Code has its orange, and a label in the middle. It never
    takes the pointer, so a drag that ends without its usual events leaves the wheel and clicks working. */
 #dropCover {
   position: fixed;
@@ -2478,9 +2478,9 @@ body.vscode-high-contrast .ring:not(.high) .fill {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Wraps instead of being cut short, which would hide the start time at its end. Its parts wrap as wholes, each after
-   the first with its dot in the room on its left; that room is hidden at the start of a line, so no line starts or ends
-   with a dot. */
+/* Wraps instead of being cut short, which would hide the start time at its end. A part goes to the next line whole,
+   with its dot in the room to its left, and that room is hidden at the start of a line, so no line starts or ends with
+   a dot. */
 .map-meta {
   display: flex;
   flex-wrap: wrap;
@@ -2700,8 +2700,8 @@ body.vscode-high-contrast .ring:not(.high) .fill {
   color: color-mix(in srgb, var(--vscode-foreground) 70%, transparent);
   text-decoration: line-through;
 }
-/* Faded as Claude Code fades a finished item: the row at 70%, its words struck through in the description colour at
-   70% again. */
+/* A cancelled item looks as Claude Code draws a finished one: the row at 70% opacity, its words struck through in the
+   description colour at 70% again. */
 .todo-cancelled {
   opacity: 0.7;
 }

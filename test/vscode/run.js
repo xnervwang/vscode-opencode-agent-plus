@@ -709,8 +709,6 @@ async function main() {
         });
         check(!!box && box.label === 'Allow' && box.tool === 'edit_file?' && !box.summary && box.what === 'Edit sum.js',
           'the request\'s first line is the question and the line below names the call, as in Claude Code', box);
-        /* As in Claude Code the bottom bar floats over the log, which runs down behind it and keeps the bar's height free
-           below its last row; the open request sits right above the message box. */
         const floating = await chat.evaluate(() => {
           const at = (e) => e.getBoundingClientRect();
           const log = document.getElementById('log'), bar = at(document.getElementById('bottom')), form = at(document.getElementById('composer'));
@@ -731,7 +729,7 @@ async function main() {
             replyDot: getComputedStyle(reply, '::before').backgroundColor };
         });
         check(!!waitRow && waitRow.waiting && waitRow.state === '' && waitRow.animation === 'none' && waitRow.dot === waitRow.replyDot,
-          "while the request is open, the call asking has a still grey dot like a reply row's and no state word after it, as in Claude Code", waitRow);
+          "while the request is open, the call that asks has a still grey dot like a reply row's and no status after its summary, as in Claude Code", waitRow);
         const spacing = await chat.evaluate(() => {
           const dot = (e) => e.getBoundingClientRect().top + (parseFloat(getComputedStyle(e, '::before').top) || 0) + 3.5;
           const think = document.querySelector('#log details.reasoning.tl');
@@ -742,7 +740,7 @@ async function main() {
             ? { userToThink: dot(think) - user.querySelector('.user-box').getBoundingClientRect().bottom, thinkToReply: dot(reply) - dot(think), replyToTool: dot(tool) - dot(reply) } : null;
         });
         check(!!spacing && Math.abs(spacing.userToThink - 34) <= 1.5 && Math.abs(spacing.thinkToReply - 52) <= 1.5 && Math.abs(spacing.replyToTool - 46) <= 1.5,
-          "a thinking row's dot is 34px below your message's box, a reply's 52px below a thinking row's and a call's 46px below a reply's, as in Claude Code", spacing);
+          "as in Claude Code, a thinking row's dot is 34px below your message's box, the reply's dot 52px below the thinking row's and the call's dot 46px below the reply's", spacing);
         const dayLine = await chat.evaluate(() => {
           const u = document.querySelector('#log .msg.user');
           const d = u && u.querySelector(':scope > .day-line');
@@ -925,7 +923,7 @@ async function main() {
 
         // 4u. The outline of the two messages.
         await outlineStep(chat, '04u-outline',
-          'Over the top right of the conversation a framed list with a "Filter your messages" box lists the two user messages, each with its time, which has a date in front only for another day ("Hello there, please fix the failing test", then "Say: The copy is …"); the log is scrolled to the first message, which has a thin focus-coloured outline; the middle of the five small buttons on the right edge, the one that opens and closes the list, shows a chevron pointing right, while it points left with the list closed.');
+          'Over the top right of the conversation a framed list with a "Filter your messages" box lists the two user messages, each with its time, and its date only for another day ("Hello there, please fix the failing test", then "Say: The copy is …"); the log is scrolled to the first message, which has a thin focus-coloured outline; the middle of the five small buttons on the right edge, the one that opens and closes the list, shows a chevron pointing right, while it points left with the list closed.');
 
         // 4t. The subagent filter, on subagent items posted to the page the way the extension posts them.
         const quiet = await subagentView(chat);
@@ -1099,7 +1097,7 @@ async function main() {
         check(approved > 0, 'a permission request was shown and approved with Allow once');
         check(!!keyAnswer && keyAnswer.folded && /Allowed once/.test(keyAnswer.answered || ''), 'the 1 key still answers a request folded to its title row', keyAnswer);
         check(focusAfter.length > 0 && focusAfter.every((f) => f.at === 'input' || f.waiting),
-          'once a request is answered on the page, by a click or the 1 key, and none other waits, the message box has the focus again, as in Claude Code', focusAfter);
+          'as in Claude Code, the message box has the focus again once the last waiting request is answered on the page, by a click or the 1 key', focusAfter);
         const answer = await chat.evaluate(() => document.getElementById('log').textContent);
         check(/README\.md|notes\.txt|sum\.js/.test(answer), 'the answer names files of the working folder');
         const idleIcon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return /tab-stopped-dark-/.test(i) ? i : null; }, 10000);
@@ -1156,7 +1154,7 @@ async function main() {
             part: '#workbench\\.parts\\.editor' });
           // 3z3. On OpenCode 1 the outline and the Subagents button behave as on OpenCode 2.
           await outlineStep(chat, '04z3-v1-outline',
-            'The chat page of OpenCode 1.19.6 with the framed list of its user messages open over the top right, each with its time, which has a date in front only for another day; the middle button of the rail on the right edge is pressed; no "Subagents" pill under the message box.');
+            'The chat page of OpenCode 1.19.6 with the framed list of its user messages open over the top right, each with its time, and its date only for another day; the middle button of the rail on the right edge is pressed; no "Subagents" pill under the message box.');
           const v1Subs = await subagentView(chat);
           check(!v1Subs.button, 'with no subagent in the conversation there is no Subagents button', v1Subs);
         }
@@ -1311,7 +1309,7 @@ async function main() {
             check(subOn.button && subOn.folded.length + subOn.cards.length > 0 && !!subOff && /^Subagents hidden \(\d+\)$/.test(subOff.text)
               && subOff.folded.every((x) => x.card && !x.child) && subOff.cards.every((x) => !x) && subOff.hidden.every((x) => !x),
             "the Subagents button hides what the subagent did and folds the row of the call that started it, which stays", { subOn, subOff });
-            /* Each run of shown reply rows, told apart by layout rather than by the page's own marks. */
+            /* The runs of shown reply rows, found from the layout rather than from the data-line marks the page sets. */
             const hiddenLines = await chat.evaluate(() => {
               const px = (v) => parseFloat(v) || 0;
               const runs = [];
@@ -1331,8 +1329,8 @@ async function main() {
               }
               return { runs: runs.length, bad };
             });
-            check(hiddenLines.runs > 0 && !hiddenLines.bad.length, "with what the subagents did hidden, each reply's line still runs from its first shown dot to its last", hiddenLines);
-            /* A folded call's row then ends with its box, so the next row sits as far below it as below an open call's box. */
+            check(hiddenLines.runs > 0 && !hiddenLines.bad.length, "with the subagents' rows hidden, each reply's line still runs from its first shown dot to its last", hiddenLines);
+            /* With the subagents hidden, a folded call's row ends with its box. */
             const foldGaps = await chat.evaluate(() => [...document.querySelectorAll('#log .tool.sub-fold')].filter((t) => t.getClientRects().length).map((t) => {
               let n = t.nextElementSibling;
               while (n && !n.getClientRects().length) n = n.nextElementSibling;
@@ -1443,7 +1441,7 @@ async function main() {
                   const glyph = x.querySelector('.apb-icon');
                   const icon = parse(getComputedStyle(glyph).color);
                   const drawn = over(icon, under);
-                  /* Light themes mix black into some icons, by the share the plan bar sets in --apb-deep-<state>. */
+                  /* In a light theme the plan bar mixes black into some icons, the percentage it sets in --apb-deep-<state>. */
                   const deep = getComputedStyle(glyph).getPropertyValue(`--apb-deep-${s}`).trim() || '0%';
                   bubbles[s] = { icon: drawn.map(Math.round), off: off(icon, probe(`color-mix(in srgb, var(--vscode-${theme[s]}), black ${deep})`)), deep,
                     grey: Math.max(...drawn) - Math.min(...drawn) <= 16,
@@ -1619,8 +1617,8 @@ async function main() {
             check(onHaiku && thumbs === 1, `with ${SEEING.name} picked, a pasted image shows as a thumbnail in the box`, { onHaiku, thumbs });
             /* Drags over the conversation, a third of the way down the log, far from the message box: the whole page
                takes a drop, as the Claude Code panel does. Shift is held as VS Code wants for a drop into a page in an
-               editor tab. VS Code's page around the webview tells the window of each dragover of files, and the window
-               then keeps the webview from the pointer until a real drag ends; so the events made here stop at the
+               editor tab. VS Code's page around the webview reports each dragover of files to the window, which then
+               keeps pointer events from the webview until a real drag ends, so the events made here stop at the
                document, after the page's own listeners. */
             await chat.evaluate((b64) => {
               const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -1671,7 +1669,7 @@ async function main() {
             });
             const dropped = await until(() => chat.evaluate(() => (document.querySelectorAll('#attachments .att-image img').length === 2 ? 2 : 0)), 10000);
             check(!!onLog.over.target && !onLog.over.inBottom && onLog.over.allowed && onLog.shown && !onLog.after && dropped === 2,
-              'an image dropped on the conversation, far from the message box, goes into the box, and the cover goes', { onLog, dropped });
+              'an image dropped on the conversation, far from the message box, is attached to the message, and the cover hides', { onLog, dropped });
             const notesUri = require('url').pathToFileURL(path.join(p.folder, 'notes.txt')).href;
             const fromExplorer = await chat.evaluate((uri) => { const over = window.testDrag('dragover', { uri }); window.testDrag('drop', { uri }); return over; }, notesUri);
             const named = await until(() => chat.evaluate(() => { const v = document.getElementById('input').value; return /(^|\s)@notes\.txt\s/.test(v) ? v : null; }), 10000);
@@ -1746,8 +1744,8 @@ async function main() {
             if (!pinNarrow || !pinNarrow.narrow) console.log(`  note  no pinned copy over a narrow log at 11c (${JSON.stringify(pinNarrow)}), so its narrow layout is not checked`);
             else check(pinNarrow.timeBottom <= pinNarrow.textTop + 1 && Math.abs(pinNarrow.timeLeft - pinNarrow.textLeft) <= 1,
               "over a narrow log the pinned copy of your message has its time on a line above its text, as the log's own messages do", pinNarrow);
-            /* An answered request that wraps puts its answer at the start of a line; the answer's dot is then in the strip
-               the row cuts away left of its text. */
+            /* An answered request that wraps puts its answer at the start of a line, where its dot falls in the strip the
+               row cuts away left of its text. */
             const permWrap = await chat.evaluate(() => [...document.querySelectorAll('#log .permission.settled')].map((p) => {
               const r = p.querySelector('.perm-result'), t = p.querySelector('.perm-title');
               if (!r || !t || !r.textContent || !r.getClientRects().length) return null;
@@ -1759,7 +1757,7 @@ async function main() {
             const wrapped = permWrap.filter((x) => x.wrapped);
             if (!wrapped.length) console.log(`  note  no answered request wraps in the narrow log at 11c (${JSON.stringify(permWrap)}), so its dot there is not checked`);
             else check(wrapped.every((x) => Math.abs(x.fromStart) <= 1 && x.dot === 'absolute' && Math.abs(x.dotWidth - x.gap) <= 0.5 && x.cut),
-              'in a narrow log an answered request that wraps starts its next line with the answer, its dot cut away with the strip before the text', wrapped);
+              'in a narrow log an answered request that wraps starts its next line with the answer, with no dot in front of it', wrapped);
             await shot('11c-selection', { features: ['selection button', 'pinned message in a narrow log'],
               expect: 'The editor is split: colours.txt on the right with line 2 selected. In the chat, the row of buttons under the message box has a pill for colours.txt:2 with a selection icon, and the box holds a chip "Selection colours.txt:2" with a × button. In a narrow chat the pill and the mode pill may be cut short with an ellipsis, such as "colours.t…" and "Ask…", and the mode pill and the send button may sit at the right end of a second row. If a copy of your message is pinned at the top of the log, its time is on a line of its own above its text, as on the messages in the log. An answered permission row too long for the log goes on with "Allowed once" at the start of the next line, with no dot in front of it and none at the end of the line above.',
               part: '#workbench\\.parts\\.editor' });
@@ -1856,7 +1854,7 @@ async function main() {
             });
             if (!formGap) console.log('  note  no row follows the answered question, so the gap below its form is not checked');
             else check(Math.abs(formGap.gap - (formGap.next === 'reply' ? 50.5 : 34.5)) <= 1.5,
-              "the next reply's dot is 50.5px below the answered question's form and another row's 34.5px, as below an open call's box", formGap);
+              "below the answered question's form, the next reply's dot is 50.5px down and another row's dot 34.5px, as below an open call's box", formGap);
             const answeredGap = await logGap();
             check(answeredGap < 2, 'once the question is answered, the log is at its end and shows the reply', { answeredGap });
             await shot('12b-answered', { features: ['question answered'],
@@ -1919,8 +1917,7 @@ async function main() {
               && !/a message from the steward/.test(JSON.stringify(latest)),
             'when the turn ends, the latest reply is written beside the plan: the message just sent and the reply to it, and not the refused one', { latest, shown: await lastReply() });
 
-            // 3m2. A message delivered through the source while the user has typed something and not sent it: the
-            // message starts its own turn, and the message box still holds what the user typed.
+            // 3m2. A message delivered through the source while the user has typed text and not sent it.
             const draft = 'A note the user has typed but not sent';
             await chat.fill('#input', draft);
             const beforeDraft = await figures();
@@ -2206,7 +2203,7 @@ async function main() {
           // 3z. The outline of the messages so far; the fake run went through it in its own steps.
           if (real && step('outline')) {
             await outlineStep(chat, '23e-outline',
-              'Over the top right of the conversation a framed list lists every user message with its time, which has a date in front only for another day ("列出工作目录下的文件" first), each cut to one line; the log is scrolled to the first message, which has a thin focus-coloured outline; the middle button of the rail on the right edge is pressed.');
+              'Over the top right of the conversation a framed list lists every user message with its time, and its date only for another day ("列出工作目录下的文件" first), each cut to one line; the log is scrolled to the first message, which has a thin focus-coloured outline; the middle button of the rail on the right edge is pressed.');
           }
 
           if (step('compact')) {
@@ -2394,7 +2391,7 @@ async function main() {
         'after the reload the page has the same messages, replies, tool rows, subagent boxes and compaction lines as before', { before: beforeReload, after: afterReload && afterReload.kinds });
       if (beforeReload && beforeReload.answered.length) {
         check(!!afterReload && JSON.stringify(afterReload.answered) === JSON.stringify(beforeReload.answered) && afterReload.questionRows === beforeReload.questionRows,
-          'after the reload each answered question is the same answered card, with its answer and the choice checked, and not a question tool row',
+          'after the reload each answered question shows the same card as before, with the answer and the checked choice, and no question tool row',
           { before: beforeReload.answered, after: afterReload && afterReload.answered, rows: [beforeReload.questionRows, afterReload && afterReload.questionRows] });
       }
       check(!!afterReload && afterReload.figures.some((x) => /ctx \d+%/.test(x)) && afterReload.figures.some((x) => /\$\d/.test(x)),
@@ -2494,7 +2491,7 @@ async function main() {
             return document.body.dataset.status === 'idle' && log.includes(q) && /delta/.test(log.split(q).pop()) ? true : null;
           }, behindAsks), 60000, 500);
           check(!!behindQueued && behindQueued.outcome === 'submitted' && !!behindLoaded && !!behindAnswered,
-            'with opencodeAgentPlus.loadRestoredTabs off, a reload still loads, without a click, a tab behind another whose conversation had a message queued, and that message is sent and answered',
+            'with opencodeAgentPlus.loadRestoredTabs off, a tab behind another whose conversation had a message queued still loads after a reload without a click, and the message is sent and answered',
             { behindQueued, behindLoaded: !!behindLoaded, behindAnswered });
         }
       }

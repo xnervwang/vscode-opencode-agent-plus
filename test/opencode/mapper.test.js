@@ -96,7 +96,7 @@ test('a permission before the tool call was announced still shows the call first
   const r = m.permission('p1', { toolCallId: 'c9', title: 'ls', kind: 'execute', rawInput: { command: 'ls' } });
   assert.deepEqual(r.events.map((e) => e.type), ['toolCall', 'permission']);
   assert.equal(r.events[1].requestId, 'p1');
-  assert.equal(r.events[1].toolId, 'c9', 'the request names the call asking');
+  assert.equal(r.events[1].toolId, 'c9', 'the request names the call that asks');
   assert.equal(r.tool, 'ls');
   assert.equal(toolNameOf({ title: 'ls -la', kind: 'execute' }), 'bash');
   assert.equal(toolNameOf({ name: 'shell', title: 'ls -la', kind: 'execute' }), 'shell');
@@ -216,7 +216,7 @@ test('a user chunk that is the work plan plugin\'s <system-update> note is synth
 });
 
 /* What OpenCode 2.4.1 sent for its question tool in test/opencode/fixtures/v2-question.jsonl: per call, the updates and
-   the form it asked with. */
+   the form it showed. */
 function recordedQuestions() {
   const fs = require('fs');
   const path = require('path');
@@ -237,7 +237,7 @@ function recordedQuestions() {
 /* How session/load replays a finished call: a tool_call with its input, then the same update that ended it live. */
 const replayOf = (c) => [{ ...c.updates[0], rawInput: c.input }, c.end];
 
-test("the question tool's form is built from the call's input the way OpenCode 2.4.1 asked with it", () => {
+test("the question tool's form is built from the call's input as OpenCode 2.4.1 builds it", () => {
   const [two, one] = recordedQuestions();
   assert.deepEqual(questionSchema(two.input), two.schema, 'a choice and a multiple choice, each with a box of its own');
   assert.deepEqual(questionSchema(one.input), one.schema, 'one choice, its options with descriptions');
@@ -258,7 +258,7 @@ test('the answers OpenCode recorded become the content of that form: the options
   assert.deepEqual(questionContent(two.input, undefined), {});
 });
 
-test('a replayed question tool call brings its question back settled, between the call and its result; a live one does not', () => {
+test('a replayed question tool call gets its question back, already settled, between the call and its result; a live call does not', () => {
   const [two, one] = recordedQuestions();
   const m = createMapper({ now: clock() });
   m.replayStart();

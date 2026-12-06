@@ -16,7 +16,7 @@ const at = (iso) => Date.parse(iso);
 const LAST = at('2026-12-05T10:00:00Z');
 const ask = (extra = {}) => ({ title: 'Which name?', state: 'waiting', waitingOn: 'user', question: 'Which name do you want?', asked: '2026-12-05T10:05:00Z', since: '2026-12-05T09:00:00Z', ...extra });
 
-test('a row waiting on the user in waiting or discussing, asked after the last message, at any depth', () => {
+test('a row in waiting or discussing that waits on the user counts when asked after the last message, at any depth', () => {
   assert.equal(asksAfter([ask()], LAST), true);
   assert.equal(asksAfter([ask({ state: 'discussing' })], LAST), true);
   assert.equal(asksAfter([{ title: 'Parent', state: 'doing', children: [{ title: 'Child', state: 'todo', children: [ask()] }] }], LAST), true);
@@ -49,7 +49,7 @@ test("the dot: the conversation's activity, red for a question once no turn runs
   assert.deepEqual(['working', 'waiting', 'background', 'stopped'].map((a) => dotOf(a, true)), ['working', 'waiting', 'waiting', 'waiting']);
 });
 
-test('the plan file is read for a conversation that runs no turn, and read again only once it or the last message changes', () => {
+test('the plan file is read only while no turn runs, and read again only after it or the last message changes', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-asks-'));
   try {
     const id = 'ses_plan0000000000000000a';

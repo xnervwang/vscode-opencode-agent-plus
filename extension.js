@@ -408,8 +408,8 @@ function start(context, log, gate, channel) {
     if (e) for (const c of chats) if (!c.disposed && c.conversation === e.conversation) c.delivered(text);
     manager.send(id, text, extra);
   };
-  /* The messages a window that closed had not given OpenCode (src/host/unsent.js), in their order, the later ones
-     queued behind the first as they were. */
+  /* Sends the messages a closed window kept (src/host/unsent.js) in their order: the first starts a turn and the rest
+     queue behind it, as they did in that window. */
   const resendUnsent = (id, items) => {
     log(`sending ${items.length} message(s) ${id} had queued when a window closed`);
     for (const m of items) {
@@ -558,7 +558,6 @@ function start(context, log, gate, channel) {
     return true;
   }
   const folderPaths = () => (vscode.workspace.workspaceFolders || []).filter((f) => f.uri.scheme === 'file').map((f) => f.uri.fsPath);
-  /* The lines selected in `editor` when it shows `file`, else {}. */
   const selectedIn = (file, editor) => (editor && editor.document && editor.document.uri.fsPath === file && editor.selection && !editor.selection.isEmpty ? mentions.linesOf(editor.selection) : {});
   /* The @ reference for a file, with the lines selected in `editor` when it shows that file. */
   const refOf = (file, editor) => mentions.refFor(file, { folders: folderPaths(), ...selectedIn(file, editor) });
@@ -904,8 +903,8 @@ function start(context, log, gate, channel) {
       return temps.is(id) ? marks.withTemporary(crowned) : crowned;
     },
     iconFor,
-    /* A plan changed while the conversation runs nothing comes with no news of the conversation; the summary the plan
-       bar follows does. */
+    /* While no turn runs, a change to the conversation's plan brings no event of the conversation; the plan bar's
+       summary of it does, so the tab follows that too. */
     onDidChangeLook: (fn, id) => {
       const theme = envelope.onEnvelopeChange(vscode, fn), temp = temps.onDidChange(() => fn()), crown = crowns.onDidChange(() => fn());
       const plan = planBar.follow(id, () => fn());

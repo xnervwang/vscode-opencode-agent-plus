@@ -92,7 +92,8 @@ test("a question in the plan asked after the user's last message makes the tab's
     });
     const icons = { stopped: 'stopped', working: 'working', waiting: 'waiting', background: 'background' };
     const asks = createPlanAsks({ dir: () => dir });
-    /* As extension.js draws a tab, and with the plan bar's summary of this conversation as the news of its plan. */
+    /* Draws the tab as extension.js does, taking a change of the plan bar's summary of this conversation as a change of
+       its plan. */
     const plans = new Map();
     const provider = new ChatEditorProvider({
       manager,

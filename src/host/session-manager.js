@@ -88,10 +88,10 @@ const modelOf = (conv) => {
  *   keepInterrupted(id)           optional: the window is closing or reloading and is about to abort this
  *                                 conversation's running turn, so record that the turn was interrupted; called only on
  *                                 the disposeAll path
- *   keepUnsent(id, items)         optional: the window is closing or reloading, and `items` are the messages this
- *                                 conversation has not given OpenCode yet, oldest first, as its unsent() lists them, for
- *                                 the window that opens it next to send (src/host/unsent.js); called only on the
- *                                 disposeAll path, and only when there are some
+ *   keepUnsent(id, items)         optional: the window is closing or reloading; `items`, oldest first as the
+ *                                 conversation's unsent() lists them, are the messages it has not given OpenCode, kept
+ *                                 for the next window that opens it to send (src/host/unsent.js). Called only from
+ *                                 disposeAll, and only with a list that is not empty
  *   now(), log(line)              optional
  */
 function createSessionManager(deps) {
@@ -307,7 +307,7 @@ function createSessionManager(deps) {
       e.detached = n;
       fire(id);
     },
-    /* A turn in progress queues the text. `extra` is what goes with it, { images, files }, as conversation.send takes it. */
+    /* A turn in progress queues the text. `extra` is { images, files } as conversation.send takes it. */
     send(id, text, extra) {
       const e = entries.get(id);
       if (!e) throw new Error('the conversation is not open in this window');

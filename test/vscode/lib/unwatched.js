@@ -85,7 +85,7 @@ async function run(t) {
       const langWas = await call('return vscode.workspace.getConfiguration("opencodeAgentPlus").inspect(arg).globalValue;', LANG_KEY);
       const en = await labelIs(`Supervisor: ${DOCS.title}`, '0');
       check(!!en && en.lang === 'en' && en.button && en.compass && en.inside && !en.cut,
-        'the plan bar ends with a compass and "Supervisor: <lead>", a button that opens the lead, inside the bar and not cut', en || await label());
+        'the plan bar ends with a compass and "Supervisor: <lead>" as a button that opens the lead, drawn whole inside the bar', en || await label());
       await picture('uw1-plan-bar-supervisor', { features: ['plan bar', 'supervisor label'],
         expect: `Right above the message box, the plan bar as wide as the box: a list icon, "Plan", a bubble with a grey clock and "1" for the row waiting on the build, and at the right end a small compass and "Supervisor: ${DOCS.title}" followed by an arrow. The label is not cut off and does not overlap the bubble or the arrow.` });
       await setLang('chinese');

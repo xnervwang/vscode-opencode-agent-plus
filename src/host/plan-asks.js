@@ -9,12 +9,12 @@
  * same red dot while no turn runs, as Claude Code Plus's tabs do; while a turn runs they keep the green one.
  *
  * A question is a row with a title that waits on the user, in `waiting` or `discussing`, under at most MAX_DEPTH rows
- * and among the first MAX_NODES rows with a title; the rows under one with no title do not count. It was asked at its `asked` time when it has a question text, otherwise at its `since`
- * time; both are ISO dates. Agent Plus reads a plan the same way (its src/workplan.js). Without the time of the user's
- * last message no question counts.
+ * and among the first MAX_NODES rows with a title; the rows under one with no title do not count. Its time is `asked`
+ * when it has a question text and `since` otherwise; both are ISO dates. Agent Plus reads a plan the same way (its
+ * src/workplan.js). Without the time of the user's last message no question counts.
  *
- * The plan, <plans>/<id>.json, is read again only when its size or modification time, or the time of the user's last
- * message, is not what it was at the last reading.
+ * The plan, <plans>/<id>.json, is read again only when its size, its modification time or the time of the user's last
+ * message has changed since the last reading.
  */
 const fs = require('fs');
 const path = require('path');
@@ -58,8 +58,8 @@ function dotOf(activity, asks) {
   return asks === true && (a === 'stopped' || a === 'background') ? 'waiting' : a;
 }
 
-/* `dir()` the plans folder. asks(snapshot) says whether the plan of the conversation of a session manager snapshot
-   asks a question that gives it the red dot; it reads nothing for a conversation that runs a turn or waits already. */
+/* `dir()` the plans folder. asks(snapshot) says whether the plan of a session manager snapshot's conversation asks a
+   question that gives it the red dot; it reads no plan while the conversation runs a turn or already waits. */
 function createPlanAsks({ dir }) {
   const kept = new Map();
   return {

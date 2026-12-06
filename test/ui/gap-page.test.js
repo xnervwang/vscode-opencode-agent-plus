@@ -119,7 +119,7 @@ test('a conversation drawn again from scratch is scrolled to its end once, then 
   const show = /function showStaged\(until, through\) \{([\s\S]*?)\n  \}/.exec(PAGE)[1];
   assert.doesNotMatch(show, /scrollEnd/, 'the caller scrolls');
   assert.match(show, /do \{\n\s*row = staged\.lastChild;\n\s*slice\.prepend\(row\);[\s\S]*?\} while \(row !== through && staged\.lastChild && \(until === undefined \|\| performance\.now\(\) < until\)\);/,
-    'the latest first, until the frame\'s time is up, all of them, or the row asked for');
+    "the latest first, stopping when the frame's time is up, at the row asked for, or when none are left");
   assert.match(show, /if \(e && toRender\.has\(e\)\) \{ drawEntry\(e\); toRender\.delete\(e\); \}/, "a row's reply is drawn before it is laid out");
   assert.match(show, /log\.prepend\(slice\);/, 'the slice goes in at once');
   assert.match(show, /if \(e && e\.clip\) folds\.push\(e\);[\s\S]*?log\.prepend\(slice\);[\s\S]*?paintFolds\(folds\);/,
@@ -130,7 +130,7 @@ test('a conversation drawn again from scratch is scrolled to its end once, then 
   const step = /function stepTo\(dir\) \{([\s\S]*?)\n  \}/.exec(PAGE)[1];
   assert.doesNotMatch(step, /showStaged/, 'the previous or next message moves no rows of its own');
   assert.match(step, /e\.item\.kind === 'user' && !e\.el\.hidden && !staged\.contains\(e\.el\)\)/, 'it looks among the messages in the log');
-  assert.match(step, /users\.filter\(\(e\) => off\(e\) < -4\)\.pop\(\) \|\| lastStagedUser\(\) \|\| users\[0\]/, 'and back from the first of them, at the last staged one');
+  assert.match(step, /users\.filter\(\(e\) => off\(e\) < -4\)\.pop\(\) \|\| lastStagedUser\(\) \|\| users\[0\]/, 'a step back from the first of them goes to the last staged message');
   assert.match(PAGE, /function lastStagedUser\(\) \{\n\s*for \(let row = staged\.lastChild; row; row = row\.previousElementSibling\) \{/);
   assert.match(CSS, /#log \{[^}]*padding: 12px /, 'the log\'s top padding and a message\'s margin keep a jump to its first row off the top');
   assert.match(CSS, /\.msg\.user \{[^}]*margin: 18px /);
@@ -552,7 +552,7 @@ test('in high contrast the context ring and a supervisor\'s marked sentences sta
 
 test('a failed call, the / and @ lists, an open request, a reply\'s rows and, in a light theme, the effort and thinking look as in Claude Code', () => {
   assert.match(PAGE, /const TOOL_STATE_WORDS = \{ running: 'Running…', done: '', error: '', aborted: 'Stopped' \};/, 'no Error word');
-  assert.match(PAGE, /if \(item\.state === 'error' \|\| waiting\) entry\.state\.textContent = '';/, 'a failed call, and one waiting on a permission request, shows no count or change');
+  assert.match(PAGE, /if \(item\.state === 'error' \|\| waiting\) entry\.state\.textContent = '';/, 'neither a failed call nor one waiting on a permission request shows a count or change');
   assert.match(CSS, /\.tl\.state-running\.waiting::before \{\s*background: var\(--muted\);\s*animation: none;/, 'a call waiting on a permission request has a still grey dot');
   assert.match(CSS, /\.tool\.state-error \.tool-out pre \{\s*background: transparent;/, 'its output is not on a fill');
   assert.doesNotMatch(CSS, /\.tool\.state-error \.tool-state \{/, 'its row keeps the usual colour');
@@ -576,11 +576,11 @@ test('a drag carries files from the system, or files VS Code drags from the Expl
   assert.deepEqual(P.dragKinds(undefined), { files: false, resources: false });
 });
 
-test('the paths of files VS Code drags: from its list of URIs, else from its JSON lists, on this machine or the remote one', () => {
+test('dropPaths reads the paths of the files VS Code drags from its URI list or its JSON lists, local or remote', () => {
   const data = (d) => (t) => d[t] || '';
   assert.deepEqual(P.dropPaths(data({ 'application/vnd.code.uri-list': 'file:///w/a%20b.js\r\nfile:///w/c.js?x#y\nfile:///w/a%20b.js\nuntitled:Untitled-1' })),
     ['/w/a b.js', '/w/c.js'], 'decoded, without a query or fragment, once each; other schemes left out');
-  assert.deepEqual(P.dropPaths(data({ 'application/vnd.code.uri-list': 'vscode-remote://ssh-remote%2Bhost/home/u/x.txt' })), ['/home/u/x.txt'], 'a remote file by its path there');
+  assert.deepEqual(P.dropPaths(data({ 'application/vnd.code.uri-list': 'vscode-remote://ssh-remote%2Bhost/home/u/x.txt' })), ['/home/u/x.txt'], 'a remote file by its path on the remote machine');
   assert.deepEqual(P.dropPaths(data({ resourceurls: JSON.stringify(['file:///c%3A/Work/a.ts']) })), ['c:/Work/a.ts'], 'a Windows path with its drive in lower case');
   assert.deepEqual(P.dropPaths(data({ codeeditors: JSON.stringify([{ resource: { external: 'file:///w/tab.js' } }, { resource: { scheme: 'vscode-remote', path: '/srv/r.js' } }, { resource: { scheme: 'untitled', path: 'Untitled-1' } }]) })),
     ['/w/tab.js', '/srv/r.js'], 'editor tabs');
@@ -591,16 +591,16 @@ test('the paths of files VS Code drags: from its list of URIs, else from its JSO
   assert.equal(P.uriPath('vscode-remote://ssh-remote%2Bhost'), null, 'a remote with no path');
 });
 
-test('files dropped that are not images are named in a note, which points to @ when the page has it', () => {
+test('a note names the dropped files that are not images, and points to @ where the page offers it', () => {
   assert.equal(P.dropRefused(['a.txt'], true), 'Could not attach a.txt. Only images can be attached; use @ for a file in this project.');
   assert.equal(P.dropRefused(['a', 'b', 'c', 'd', 'e'], false), 'Could not attach a, b, c and 2 more. Only images can be attached.');
   assert.equal(P.dropRefused([], true), '');
 });
 
-test('a drop anywhere on the page goes with the message, and a cover says so while VS Code lets the page have the drag', () => {
+test('files dropped anywhere on the page go with the message, and a cover shows while VS Code lets the page have the drag', () => {
   const PANEL = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'chat-panel.js'), 'utf8');
   assert.doesNotMatch(PAGE, /overBar|onBar/, 'not only on the bottom bar');
-  assert.match(PAGE, /document\.addEventListener\('dragover', \(e\) => \{\n\s*if \(takesDrag\(e\.dataTransfer\)\) e\.preventDefault\(\);/, 'a drag of what the page takes may drop anywhere');
+  assert.match(PAGE, /document\.addEventListener\('dragover', \(e\) => \{\n\s*if \(takesDrag\(e\.dataTransfer\)\) e\.preventDefault\(\);/, 'a drag of files the page accepts can be dropped anywhere');
   assert.match(PAGE, /document\.addEventListener\('drop', \(e\) => \{\n\s*const dt = e\.dataTransfer;/, 'the document takes the drop wherever it lands');
   assert.match(PAGE, /return \(k\.files && caps\.images\) \|\| \(k\.resources && caps\.files\);/, 'files from the system where it takes images, VS Code\'s files where it takes @ files');
   assert.match(PAGE, /api\.postMessage\(\{ type: 'dropFiles', paths \}\);/, 'VS Code\'s files go to the extension, which makes their @ references');

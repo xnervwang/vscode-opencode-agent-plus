@@ -238,7 +238,7 @@ function retryEvent(r, at) {
   return { type: 'retry', attempt: num(r.attempt) || 1, waitMs, error: pe, at };
 }
 
-/* OpenCode's question tool, the error its call ends with when the user dismissed its form, and the title of that form. */
+/* The question tool's name, the error its call ends with once the user dismisses the form, and the form's title. */
 const QUESTION_TOOL = 'question';
 const DISMISSED = 'The user dismissed this question';
 const QUESTION_TITLE = 'Questions';
@@ -251,10 +251,10 @@ const labelsOf = (q) => (Array.isArray(q.options) ? q.options.filter((o) => o &&
 const defined = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 
 /*
- * The form OpenCode 2.4.1 asks with for its question tool (elicitation/create's requestedSchema), built from the call's
- * input as it builds it: for question i a property q<i> titled with the header and described by the question, a string
- * of oneOf for one answer or an array whose items are anyOf for several (`multiple`), and q<i>_custom beside it for an
- * answer of the user's own. Null when the input asks nothing.
+ * The form (elicitation/create's requestedSchema) that OpenCode 2.4.1 shows for its question tool, built from the
+ * call's input the way OpenCode builds it: for question i a property q<i> titled with the header and described by the
+ * question, a string of oneOf for one answer or an array whose items are anyOf for several (`multiple`), and
+ * q<i>_custom beside it for an answer of the user's own. Null when the input asks nothing.
  */
 function questionSchema(input) {
   const list = questionsOf(input);
@@ -303,9 +303,9 @@ function questionContent(input, answers) {
 }
 
 /*
- * The settled `question` event for a question tool call a replay brings, from its input and how it ended: answered
- * (`answers` from its result's metadata) or dismissed. Null for a call that asked nothing, or that failed for another
- * reason, as when OpenCode could not show the form.
+ * For a question tool call in a replay, the `question` event it asked with, already settled from the call's input and
+ * how it ended: answered (`answers` from its result's metadata) or dismissed. Null for a call that asked nothing, or
+ * that failed for another reason, as when OpenCode could not show the form.
  */
 function settledQuestion(toolId, input, ended) {
   const schema = questionSchema(input);

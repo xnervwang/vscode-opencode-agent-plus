@@ -91,7 +91,7 @@ test('@ references: relative inside a workspace folder, absolute outside, with l
   assert.deepEqual(mentions.linesOf({ start: { line: 2, character: 0 }, end: { line: 4, character: 0 } }), { startLine: 3, endLine: 4 }, 'a selection that ends at the start of a line does not include that line');
 });
 
-test('the @ references for files added or dropped: folders and paths that are not there are left out, and the note says why nothing was added', (t) => {
+test('refsOfFiles leaves out folders and missing paths, and its note says why nothing was added', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-refs-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, 'src'));

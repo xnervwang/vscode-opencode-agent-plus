@@ -70,9 +70,9 @@ async function run(t) {
   'code blocks that name a language are highlighted, with keywords in their own colour; a block without a language stays plain', code);
   await toUser(1);
   await picture('g01-code-dark', { features: ['code highlighting'], part: EDITOR,
-    expect: `The reply holds ${real ? 'a JavaScript and a Python code block' : 'a JavaScript code block and a Python one; a third block without a language follows below them, here or in the next picture'}. In the JavaScript and Python blocks, keywords (function, const, return, def) are blue, strings orange, numbers pale green, comments green and italic, and function names purple, all from the dark theme and readable on the block's dark background. Each block is its fill alone, with no frame line around it, as in Claude Code.` });
+    expect: `The reply holds ${real ? 'a JavaScript and a Python code block' : 'a JavaScript code block and a Python one; a third block without a language follows below them, here or in the next picture'}. In the JavaScript and Python blocks, keywords (function, const, return, def) are blue, strings orange, numbers pale green, comments green and italic, and function names purple, all from the dark theme and readable on the block's dark background. Each block is a filled area with no frame line around it, as in Claude Code.` });
 
-  /* Scrolls down to the last code block for the next picture, to above the bar that floats over the log. */
+  /* For the next picture, scrolls the last code block up above the bar that floats over the log. */
   await chat.evaluate(() => { const b = [...document.querySelectorAll('#log .msg.reply pre')].pop(); const l = document.getElementById('log');
     if (b) l.scrollTop += b.getBoundingClientRect().bottom - document.getElementById('bottom').getBoundingClientRect().top + 60; });
   await picture('g01b-code-rest-dark', { features: ['code highlighting'], part: EDITOR,
@@ -117,7 +117,7 @@ async function run(t) {
     });
     const near = (v, want) => v !== null && Math.abs(v - want) <= 1.5;
     check(near(gaps.userToReply, 50) && near(gaps.boxToCall, 34.5) && near(gaps.boxToReply, 50.5),
-      "a reply's dot is 50px below your message's box and 50.5px below an open call's box, and a call's 34.5px below such a box, as in Claude Code", gaps);
+      "as in Claude Code, a reply's dot is 50px below your message's box and 50.5px below an open call's box, and a call's dot is 34.5px below an open call's box", gaps);
   }
   const diffBtn = await chat.evaluate(() => document.querySelectorAll('#log .permission button.diff:not([hidden])').length);
   if (real) check(diffBtn >= 1, 'the answered permission request keeps its View diff button', diffBtn);
@@ -125,7 +125,7 @@ async function run(t) {
   await picture('g02-edit-dark', { features: ['edit diff in the tool row'], part: EDITOR,
     expect: `An edit tool row opened under its time: the row reads the tool's name, the file and a green "+n" (and a red "-n" when lines were removed); the open box shows the changed lines, removed ones on a red background with "-", added ones on a green background with "+"${real ? ', with line numbers at the left' : ''}, no IN row.${real ? '' : ' Under it a write row ("300 lines") opened to green lines; the next picture shows where they end and the apply_patch row below.'}` });
 
-  /* Scrolls down to the end of the edit rows for the next picture, to above the bar that floats over the log. */
+  /* For the next picture, scrolls the end of the edit rows up above the floating bar. */
   await chat.evaluate(() => { const rows = [...document.querySelectorAll('#log .tool:not(.subagent)')].filter((e) => !e.querySelector('.tool-diff').hidden); const e = rows.pop(); const l = document.getElementById('log');
     if (e) l.scrollTop += e.getBoundingClientRect().bottom - document.getElementById('bottom').getBoundingClientRect().top + 60; });
   await picture('g02b-edit-rest-dark', { features: ['edit diff in the tool row'], part: EDITOR,

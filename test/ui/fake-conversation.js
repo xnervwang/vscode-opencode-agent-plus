@@ -93,7 +93,7 @@ function createFakeConversation(opts = {}) {
       return out;
     },
 
-    /* `steps`, when given, is the turn this message plays when it comes to play, in place of the script's next one. */
+    /* `steps`, when given, is the turn played for this message when its turn comes, in place of the script's next one. */
     send(text, extra, steps) {
       fake.sent.push(text);
       return enqueue({ text, extra, ...(Array.isArray(steps) ? { steps } : {}) });

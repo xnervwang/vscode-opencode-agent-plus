@@ -34,7 +34,7 @@ Choose from the three options below:
 
 Click the small arrow at the right end of the bold question, such as "Allow edit_file?", to fold the request's box to that one line. This hides the numbered options, "View diff" and the hint "Press 1, 2 or 3 to answer · Esc stops the turn" below them. Click the arrow again to open the box. A folded request stays folded when you reload the chat page.
 
-You can press 1, 2 or 3 to answer even if the request's box is folded, unless another text field has the focus or you typed in the input box in the last 1.5 seconds. The request then appears as a single row in the conversation showing your choice. Once the last request or question waiting for you is answered, the input box gets the focus back, as in the Claude Code panel.
+You can press 1, 2 or 3 to answer even if the request's box is folded, unless another text field has the focus or you typed in the input box in the last 1.5 seconds. The request then appears as a single row in the conversation showing your choice. Once the last request or question waiting for you is answered, the input box gets the focus back.
 
 If you choose Allow in this project, OpenCode saves the pattern the request names, such as a command or file path. It then allows matching requests without asking in any conversation in this project, even after OpenCode restarts. If the request names no pattern, your choice allows only that request.
 
@@ -76,7 +76,7 @@ When you hold Shift and drag something the chat tab accepts over it, the whole t
 
 ### Images, Sending and Queuing
 
-Paste images into the input box, use its + button to choose files, or hold Shift and drag image files from outside VS Code onto the chat tab as described in [Dragging Files onto a Chat Tab](#dragging-files-onto-a-chat-tab). A message can contain up to 8 images of up to 5 MB each, even if you leave the text empty. Before you send, you see a thumbnail for each image. In the sent message, each image appears as an "Image" label.
+Paste images into the input box, use its + button to choose files, or [drag image files onto the chat tab](#dragging-files-onto-a-chat-tab). A message can contain up to 8 images of up to 5 MB each, even if you leave the text empty. Before you send, you see a thumbnail for each image. In the sent message, each image appears as an "Image" label.
 
 With `opencodeAgentPlus.useCtrlEnterToSend` on, Enter starts a new line and Ctrl+Enter (Cmd+Enter on macOS) sends.
 
