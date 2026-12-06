@@ -13,6 +13,10 @@
  * waiting for the user's answer: they are counted in a solid "N to decide" part, so the numbers add up to the open rows
  * that are not parked. Narrower than COMPACT_BELOW (400 CSS pixels), the bar leaves out the word Plan at its start and
  * the arrow at its end, and "to decide" shows only its number.
+ *
+ * At the right end, before the arrow, the supervisor label names the conversation's lead supervisor (or says it has
+ * none), or, in a supervisor's own conversation, how many conversations it manages (supervisors in the summary). Its
+ * words are English or Chinese, as the page's `lang` says.
  */
 var agentPlusPlanBar = (function () {
   'use strict';
@@ -66,8 +70,29 @@ var agentPlusPlanBar = (function () {
     done: svg('<circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.75 8.25l2.25 2.25 4.25-4.5" fill="none" stroke="var(--vscode-editor-background, #1e1e1e)" stroke-width="1.6"/>'),
     question: svg('<g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.25"/>'
       + '<path d="M6.1 6.2a1.95 1.95 0 1 1 2.9 1.7c-.6.35-1 .8-1 1.5v.4" stroke-linecap="round"/></g><circle cx="8" cy="11.6" r=".9" fill="currentColor"/>'),
-    chevron: svg('<path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5"/>')
+    chevron: svg('<path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5"/>'),
+    compass: svg('<circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/>'
+      + '<path fill="currentColor" d="M10.9 5.1L8.9 8.9 5.1 10.9 7.1 7.1z"/>')
   };
+
+  /* The supervisor label's words: `zh` for a `lang` starting with zh, `en` for anything else. */
+  var SAY = {
+    en: {
+      lead: function (t) { return 'Supervisor: ' + t; },
+      none: 'No lead supervisor',
+      manages: function (n) { return 'Manages ' + plural(n, 'conversation', 'conversations'); },
+      notOpen: 'not open', leadMark: 'lead', watchMark: 'observing', head: 'Supervisors of this conversation',
+      open: function (t) { return 'Open the supervisor\'s conversation, ' + t; }
+    },
+    zh: {
+      lead: function (t) { return '\u4e3b\u7ba1\uff1a' + t; },
+      none: '\u65e0\u4e3b\u7ba1\u9886\u5934',
+      manages: function (n) { return '\u7ba1\u7740 ' + n + ' \u4e2a\u5bf9\u8bdd'; },
+      notOpen: '\u672a\u6253\u5f00', leadMark: '\u9886\u5934', watchMark: '\u89c2\u5bdf', head: '\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u4e3b\u7ba1',
+      open: function (t) { return '\u6253\u5f00\u4e3b\u7ba1\u5bf9\u8bdd\uff1a' + t; }
+    }
+  };
+  var langOf = function (lang) { return /^(zh|chinese)/i.test(String(lang || '')) ? 'zh' : 'en'; };
 
   var pill = 'display:flex;align-items:center;gap:4px;flex:none;box-sizing:border-box;height:18px;border-radius:9px;font-variant-numeric:tabular-nums;';
   var CSS = '[' + MARK + ']{display:flex;align-items:center;gap:6px;box-sizing:border-box;width:100%;min-width:0;height:26px;'
@@ -90,6 +115,11 @@ var agentPlusPlanBar = (function () {
     + '.apb-q:hover{background:color-mix(in srgb, ' + ASK + ' 82%, white)}'
     + '.apb-q:focus-visible{outline:1px solid var(--vscode-focusBorder, #007fd4);outline-offset:1px}'
     + '.apb-q .apb-icon{color:inherit}'
+    + '.apb-sup{display:flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;overflow:hidden}'
+    + '.apb-sup .apb-text{flex:0 1 auto}'
+    + '.apb-sup-dim{flex:none;color:' + MUTED + '}'
+    + '.apb-sup[role=button]:hover .apb-text{text-decoration:underline}'
+    + '.apb-sup[role=button]:focus-visible{outline:1px solid var(--vscode-focusBorder, #007fd4);outline-offset:1px}'
     + '.apb-chev{display:flex;flex:none;color:' + MUTED + '}'
     + '[' + MARK + ']:hover .apb-chev{color:var(--vscode-foreground, #ccc)}'
     + '[' + MARK + '-list]{position:fixed;z-index:1000;pointer-events:none;box-sizing:border-box;max-width:420px;padding:6px 8px;'
@@ -103,15 +133,47 @@ var agentPlusPlanBar = (function () {
 
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
 
+  /* The supervisor label for `sup` (supervisors in the summary), or null: { text, dim, target, list }. `target` is the
+     lead to open, null for a label that names none. */
+  function supervisorOf(sup, compact, lang) {
+    if (!sup || typeof sup !== 'object') return null;
+    var w = SAY[langOf(lang)], zh = langOf(lang) === 'zh';
+    var manages = Math.max(0, Math.floor(+sup.manages || 0));
+    var who = function (x) {
+      if (!x || typeof x !== 'object' || !x.sessionId) return null;
+      return { sourceId: String(x.sourceId || ''), sessionId: String(x.sessionId), title: String(x.title || '') || String(x.sessionId), open: x.open !== false };
+    };
+    var lead = who(sup.lead), watching = [];
+    var seen = Array.isArray(sup.observers) ? sup.observers : [];
+    for (var i = 0; i < seen.length; i++) { var x = who(seen[i]); if (x) watching.push(x); }
+    if (manages) {
+      var all = w.manages(manages);
+      return { text: compact ? String(manages) : all, dim: '', target: null, list: { now: '', head: all, rows: [], more: 0 } };
+    }
+    if (!lead && !watching.length) return null;
+    var mark = function (x, m) {
+      var tail = x.open ? m : m + (zh ? '\uff0c' : ', ') + w.notOpen;
+      return x.title + (zh ? '\uff08' + tail + '\uff09' : ' (' + tail + ')');
+    };
+    var rows = [];
+    if (lead) rows.push({ state: 'compass', text: mark(lead, w.leadMark), depth: 1 });
+    for (var j = 0; j < watching.length && rows.length < MAX_LIST; j++) rows.push({ state: 'compass', text: mark(watching[j], w.watchMark), depth: 1 });
+    var more = Math.max(0, (lead ? 1 : 0) + watching.length - rows.length);
+    var list = { now: '', head: w.head, rows: rows, more: more };
+    if (!lead) return { text: w.none, dim: '', target: null, list: list };
+    return { text: compact ? lead.title : w.lead(lead.title), dim: lead.open ? '' : w.notOpen,
+      target: { sourceId: lead.sourceId, sessionId: lead.sessionId, title: lead.title }, list: list };
+  }
+
   /*
    * What the bar draws for `summary` at `width`, or null for no bar:
-   *   { compact, bubbles: [{ state, n }], done, questions, label, lists }
-   * `lists` holds the hover list of each part, under the bubble's state, 'ask' for "to decide" and '' for the rest of
-   * the bar, each { now, head, rows: [{ state, text, depth }], more }. `wasCompact` is the form drawn last, for the
-   * hysteresis. A summary without `asking`
-   * (from a core older than the bubbles) counts its asking rows in their states' bubbles too.
+   *   { compact, bubbles: [{ state, n }], done, questions, supervisor, label, lists }
+   * `lists` holds the hover list of each part, under the bubble's state, 'ask' for "to decide", 'sup' for the
+   * supervisor label and '' for the rest of the bar, each { now, head, rows: [{ state, text, depth }], more }.
+   * `wasCompact` is the form drawn last, for the hysteresis; `lang` picks the supervisor label's words. A summary
+   * without `asking` (from a core older than the bubbles) counts its asking rows in their states' bubbles too.
    */
-  function model(summary, width, wasCompact) {
+  function model(summary, width, wasCompact, lang) {
     var s = summary;
     if (!s || typeof s !== 'object' || !(s.total > 0 || s.allDone)) return null;
     var counts = s.counts || {}, asking = s.asking || {};
@@ -157,13 +219,17 @@ var agentPlusPlanBar = (function () {
       var shownQ = take(qs);
       lists.ask = { now: '', head: plural(q, 'question', 'questions') + ' for you', rows: shownQ, more: Math.max(0, q - shownQ.length) };
     }
+    var sup = supervisorOf(s.supervisors, compact, lang);
+    if (sup) lists.sup = sup.list;
     var label = 'Work plan: ' + (s.allDone ? 'all rows done' : said.length ? said.join(', ') : plural(left, 'row', 'rows') + ' open')
-      + (q ? '; ' + plural(q, 'question waits', 'questions wait') + ' for your answer' : '');
+      + (q ? '; ' + plural(q, 'question waits', 'questions wait') + ' for your answer' : '')
+      + (sup ? '; ' + supervisorOf(s.supervisors, false, lang).text + (sup.dim ? ' ' + sup.dim : '') : '');
     return {
       compact: compact,
       bubbles: bubbles,
       done: !!s.allDone,
       questions: q ? (compact ? String(q) : q + ' to decide') : '',
+      supervisor: sup ? { text: sup.text, dim: sup.dim, target: sup.target } : null,
       label: label,
       lists: lists
     };
@@ -196,8 +262,10 @@ var agentPlusPlanBar = (function () {
 
   /*
    * A bar for document `doc`. `opts.onOpen()` runs on a click on the bar or Enter on it, `opts.onAnswer()` on a click
-   * on "to decide"; `opts.css` is added to the bar's own style, for a page that wants it closer to its input box.
-   * Returns { el, update(summary), fit(width), model(), destroy() }.
+   * on "to decide", `opts.onSupervisor({ sourceId, sessionId, title })` on a click on a supervisor label that names
+   * the lead; `opts.css` is added to the bar's own style, for a page that wants it closer to its input box, and
+   * `opts.lang` picks the supervisor label's words. Returns { el, update(summary), fit(width), language(lang),
+   * model(), destroy() }.
    */
   function create(doc, opts) {
     var o = opts || {};
@@ -209,7 +277,7 @@ var agentPlusPlanBar = (function () {
     if (o.css) el.style.cssText = o.css;
     el.style.display = 'none';
     var shown = null, summary = null, width = 0, compact = false, drawn = '', list = null, timer = 0, hovering = false, key = '';
-    var paintedWidth = -1;
+    var paintedWidth = -1, lang = o.lang;
     var win = doc.defaultView || (typeof window === 'object' ? window : null);
     var call = function (fn) { if (typeof fn === 'function') { try { fn(); } catch (e) { /* the page's own handler */ } } };
 
@@ -249,7 +317,7 @@ var agentPlusPlanBar = (function () {
 
     function paint() {
       paintedWidth = width;
-      var m = model(summary, width, compact);
+      var m = model(summary, width, compact, lang);
       shown = m;
       if (!m) {
         drawn = '';
@@ -295,6 +363,27 @@ var agentPlusPlanBar = (function () {
           ev.preventDefault(); ev.stopPropagation(); call(o.onAnswer);
         });
         el.appendChild(q);
+      }
+      if (m.supervisor) {
+        var sp = part(doc, 'span', 'apb-sup');
+        sp.setAttribute('data-key', 'sup');
+        var target = m.supervisor.target;
+        if (target && typeof o.onSupervisor === 'function') {
+          sp.setAttribute('role', 'button');
+          sp.setAttribute('tabindex', '0');
+          sp.setAttribute('aria-label', SAY[langOf(lang)].open(target.title));
+          var go = function () { var t = target; call(function () { o.onSupervisor({ sourceId: t.sourceId, sessionId: t.sessionId, title: t.title }); }); };
+          sp.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); hideList(); go(); });
+          sp.addEventListener('keydown', function (ev) {
+            if (ev.key !== 'Enter' && ev.key !== ' ') return;
+            ev.preventDefault(); ev.stopPropagation(); go();
+          });
+        }
+        sp.lang = langOf(lang) === 'zh' ? 'zh-CN' : 'en';
+        sp.appendChild(icon(doc, 'compass', ''));
+        sp.appendChild(part(doc, 'span', 'apb-text', m.supervisor.text));
+        if (m.supervisor.dim) sp.appendChild(part(doc, 'span', 'apb-sup-dim', m.supervisor.dim));
+        el.appendChild(sp);
       }
       if (!m.compact) {
         var chev = icon(doc, 'chevron', '');
@@ -358,6 +447,12 @@ var agentPlusPlanBar = (function () {
         width = next;
         paint();
       },
+      /* The supervisor label's language, as for opts.lang. */
+      language: function (next) {
+        if (next === lang) return;
+        lang = next;
+        paint();
+      },
       model: function () { return shown; },
       destroy: function () {
         hideList();
@@ -369,6 +464,6 @@ var agentPlusPlanBar = (function () {
   }
 
   return { COMPACT_BELOW: COMPACT_BELOW, HYSTERESIS: HYSTERESIS, MAX_LIST: MAX_LIST, BUBBLES: BUBBLES, WORD: WORD, COLOR: COLOR, TINT: TINT, QUIET: QUIET,
-    ASK: ASK, ASK_TEXT: ASK_TEXT, HOVER_MS: HOVER_MS, MARK: MARK, model: model, create: create };
+    ASK: ASK, ASK_TEXT: ASK_TEXT, HOVER_MS: HOVER_MS, MARK: MARK, SAY: SAY, model: model, create: create };
 })();
 if (typeof module === 'object' && module) module['exports'] = agentPlusPlanBar;

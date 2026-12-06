@@ -379,6 +379,8 @@ If OpenCode Agent Plus finds [Python](setup.md#python-for-the-work-plan), it ins
 
 The plan bar above the input box (`opencodeAgentPlus.planBar`) shows the plan's open rows, the row in progress when there is one, and a yellow count of the plan's rows waiting for your answer. Click the bar to open the Work plan view, or click the yellow count to go to their questions in Agent Plus's Answer view.
 
+At its right end, the bar names the conversation's lead supervisor, adds "not open" when no VS Code window shows the supervisor's conversation, and says when the conversation has observing supervisors but no lead. A supervisor's own conversation shows how many conversations it manages instead. Hover over the label for every supervisor, lead first, and click a lead's name to open its conversation. Like the supervisor badge, the label follows VS Code's display language unless `opencodeAgentPlus.supervisorBadgeLanguage` is `chinese` or `english`. It needs Agent Plus 1.19.0 or later.
+
 When the [Token Mode](#token-mode) enables work plans, each message includes the open rows, and the model gets tools to update the plan (`add_row`, `set_row`, `set_status`, `set_summary`). Reminders to update the plan arrive with the next message. During compaction, the work plan plugin asks the model to include the plan's location and open rows in the summary. If any rows remain open after compaction, the next message instructs the model to read the plan before continuing.
 
 OpenCode Agent Plus stores plans in `~/.opencode-agent-plus/plans/` on the machine where OpenCode runs. Deleting a conversation also removes its plan (see [The Conversations List](#the-conversations-list)).

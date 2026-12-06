@@ -3156,7 +3156,8 @@
 
   /* Agent Plus's fragment (media/plan-bar.js) draws the summary of this conversation's work plan right above the
      message box, as wide as it. A null summary hides it. The bar goes above the / and @ lists so that those stay next to
-     the box. */
+     the box. Its supervisor label uses the language of the supervisor badge, and a click on the lead's name opens that
+     conversation as a click on the badge does. */
   const PB = window.agentPlusPlanBar;
   let planBar = null;
   function applyPlanBar(summary) {
@@ -3166,6 +3167,8 @@
       planBar = PB.create(document, {
         onOpen: () => api.postMessage({ type: 'planBarOpen', part: 'plan' }),
         onAnswer: () => api.postMessage({ type: 'planBarOpen', part: 'answer' }),
+        onSupervisor: (t) => api.postMessage({ type: 'openSupervisor', sourceId: t.sourceId, sessionId: t.sessionId, title: t.title }),
+        lang: supLang(),
       });
       dock.insertBefore(planBar.el, menuEl);
     }
@@ -3210,6 +3213,7 @@
     } else if (m.type === 'supervisorBadge') {
       supBadge = { mode: ['auto', 'chinese', 'english'].includes(m.mode) ? m.mode : 'auto', ui: typeof m.ui === 'string' ? m.ui : '' };
       paintSupervisors();
+      if (planBar && typeof planBar.language === 'function') planBar.language(supLang());
     } else if (m.type === 'supervisors') {
       supKeys = new Set((Array.isArray(m.keys) ? m.keys : []).filter((k) => typeof k === 'string').map((k) => k.toLowerCase()));
       paintSenders();

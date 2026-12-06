@@ -126,3 +126,13 @@ test('the page script finds Agent Plus\'s fragment under the name it exports', (
   assert.deepEqual(fragment.model(SUMMARY, 600, false).bubbles, [{ state: 'doing', n: 1 }, { state: 'todo', n: 1 }]);
   assert.equal(fragment.model(null, 600, false), null);
 });
+
+test('the bar\'s supervisor label opens the lead as the badge does, in the badge\'s language', () => {
+  const page = require('fs').readFileSync(path.join(ROOT, 'media', 'chat.js'), 'utf8');
+  const made = /planBar = PB\.create\(document, \{([\s\S]*?)\n {6}\}\);/.exec(page)[1];
+  assert.match(made, /onSupervisor: \(t\) => api\.postMessage\(\{ type: 'openSupervisor', sourceId: t\.sourceId, sessionId: t\.sessionId, title: t\.title \}\),/,
+    'a click on the lead\'s name posts the message a click on the supervisor badge posts');
+  assert.match(made, /lang: supLang\(\),/, 'it starts in the badge\'s language');
+  assert.match(page, /paintSupervisors\(\);\n\s*if \(planBar && typeof planBar\.language === 'function'\) planBar\.language\(supLang\(\)\);/,
+    'and follows a change of it, when the fragment can');
+});
