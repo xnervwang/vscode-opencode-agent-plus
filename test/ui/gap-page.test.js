@@ -566,16 +566,82 @@ test('a failed call, the / and @ lists, an open request, a reply\'s rows and, in
   assert.match(CSS, /\.model-pill #effort \{\s*color: var\(--faint\);/, 'the effort a step lighter than the model');
 });
 
-test('an image dropped beside the message box goes with the message: the page takes a drop on any part of the bottom bar, which lets the pointer through', () => {
-  const bar = { left: 0, right: 900, top: 600, bottom: 760, width: 900, height: 160 };
-  assert.equal(P.overBar(bar, 10, 700), true, 'beside the message box');
-  assert.equal(P.overBar(bar, 450, 605), true, 'the strip at its top, where the log fades out');
-  assert.equal(P.overBar(bar, 450, 599), false, 'the conversation above it');
-  assert.equal(P.overBar(bar, 900, 700), false, 'past its right edge');
-  assert.equal(P.overBar({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }, 0, 0), false, 'a bar not shown');
-  assert.equal(P.overBar(bar, undefined, 700), false);
-  assert.match(CSS, /#bottom \{[^}]*pointer-events: none;/, 'the bar lets the pointer through to the log');
-  assert.match(PAGE, /document\.addEventListener\('dragover', \(e\) => \{\n\s*if \(onBar\(e\) && /, 'a drag over the bar may drop');
-  assert.match(PAGE, /document\.addEventListener\('drop', \(e\) => \{\n\s*if \(!onBar\(e\)\) return;/, 'a drop is taken by where it lands');
-  assert.doesNotMatch(PAGE, /bottom\.addEventListener\('drop'/, 'not by the element it lands on');
+test('a drag carries files from the system, or files VS Code drags from the Explorer or an editor tab', () => {
+  assert.deepEqual(P.dragKinds(['Files']), { files: true, resources: false });
+  assert.deepEqual(P.dragKinds(['text/uri-list', 'application/vnd.code.uri-list']), { files: false, resources: true });
+  assert.deepEqual(P.dragKinds(['ResourceURLs', 'CodeFiles']), { files: false, resources: true }, 'in any case');
+  assert.deepEqual(P.dragKinds(['codeeditors']), { files: false, resources: true }, 'an editor tab');
+  assert.deepEqual(P.dragKinds(['text/plain', 'text/html']), { files: false, resources: false }, 'text dragged in the page');
+  assert.deepEqual(P.dragKinds(undefined), { files: false, resources: false });
+});
+
+test('the paths of files VS Code drags: from its list of URIs, else from its JSON lists, on this machine or the remote one', () => {
+  const data = (d) => (t) => d[t] || '';
+  assert.deepEqual(P.dropPaths(data({ 'application/vnd.code.uri-list': 'file:///w/a%20b.js\r\nfile:///w/c.js?x#y\nfile:///w/a%20b.js\nuntitled:Untitled-1' })),
+    ['/w/a b.js', '/w/c.js'], 'decoded, without a query or fragment, once each; other schemes left out');
+  assert.deepEqual(P.dropPaths(data({ 'application/vnd.code.uri-list': 'vscode-remote://ssh-remote%2Bhost/home/u/x.txt' })), ['/home/u/x.txt'], 'a remote file by its path there');
+  assert.deepEqual(P.dropPaths(data({ resourceurls: JSON.stringify(['file:///c%3A/Work/a.ts']) })), ['c:/Work/a.ts'], 'a Windows path with its drive in lower case');
+  assert.deepEqual(P.dropPaths(data({ codeeditors: JSON.stringify([{ resource: { external: 'file:///w/tab.js' } }, { resource: { scheme: 'vscode-remote', path: '/srv/r.js' } }, { resource: { scheme: 'untitled', path: 'Untitled-1' } }]) })),
+    ['/w/tab.js', '/srv/r.js'], 'editor tabs');
+  assert.deepEqual(P.dropPaths(data({ 'application/vnd.code.uri-list': 'file://server/share/f.txt' })), ['//server/share/f.txt'], 'a file on a network share');
+  assert.deepEqual(P.dropPaths(data({ resourceurls: 'not json', 'application/vnd.code.uri-list': '' })), []);
+  assert.deepEqual(P.dropPaths(() => { throw new Error('protected'); }), [], 'data that cannot be read');
+  assert.equal(P.uriPath('file:///w/%E0%A4%A'), null, 'a URI that does not decode');
+  assert.equal(P.uriPath('vscode-remote://ssh-remote%2Bhost'), null, 'a remote with no path');
+});
+
+test('files dropped that are not images are named in a note, which points to @ when the page has it', () => {
+  assert.equal(P.dropRefused(['a.txt'], true), 'Could not attach a.txt. Only images can be attached; use @ for a file in this project.');
+  assert.equal(P.dropRefused(['a', 'b', 'c', 'd', 'e'], false), 'Could not attach a, b, c and 2 more. Only images can be attached.');
+  assert.equal(P.dropRefused([], true), '');
+});
+
+test('a drop anywhere on the page goes with the message, and a cover says so while VS Code lets the page have the drag', () => {
+  const PANEL = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'chat-panel.js'), 'utf8');
+  assert.doesNotMatch(PAGE, /overBar|onBar/, 'not only on the bottom bar');
+  assert.match(PAGE, /document\.addEventListener\('dragover', \(e\) => \{\n\s*if \(takesDrag\(e\.dataTransfer\)\) e\.preventDefault\(\);/, 'a drag of what the page takes may drop anywhere');
+  assert.match(PAGE, /document\.addEventListener\('drop', \(e\) => \{\n\s*const dt = e\.dataTransfer;/, 'the document takes the drop wherever it lands');
+  assert.match(PAGE, /return \(k\.files && caps\.images\) \|\| \(k\.resources && caps\.files\);/, 'files from the system where it takes images, VS Code\'s files where it takes @ files');
+  assert.match(PAGE, /api\.postMessage\(\{ type: 'dropFiles', paths \}\);/, 'VS Code\'s files go to the extension, which makes their @ references');
+  assert.match(PAGE, /files\.filter\(isImage\)\.forEach\(addImageFile\);/);
+  assert.match(PAGE, /if \(others\.length\) showNote\(P\.dropRefused\(others\.map\(\(f\) => f\.name\), caps\.files\)\);/);
+  /* VS Code gives a page in an editor tab the drag only while Shift is held. */
+  assert.match(PAGE, /const dragMoves = \(e\) => \{ if \(takesDrag\(e\.dataTransfer\)\) setCover\(e\.shiftKey === true\); \};/);
+  assert.match(PAGE, /document\.addEventListener\('dragenter', dragMoves, true\);\n\s*document\.addEventListener\('dragover', dragMoves, true\);/);
+  assert.match(PAGE, /document\.addEventListener\('dragleave', \(e\) => \{ if \(e\.relatedTarget === null\) setCover\(false\); \}, true\);/, 'gone when the drag leaves the window');
+  assert.match(PAGE, /for \(const type of \['drop', 'dragend', 'mousemove'\]\) document\.addEventListener\(type, \(\) => setCover\(false\), true\);/,
+    'gone once dropped or ended, and at the first move of the pointer after a drag cancelled');
+  assert.match(PANEL, /<\/footer>\n<div id="dropCover" hidden><span>Drop to attach as context<\/span><\/div>/, 'the Claude Code panel\'s words, hidden until a drag');
+  const cover = CSS.match(/\n#dropCover \{[^}]*\}/)[0];
+  assert.match(cover, /position: fixed;\s*inset: 0;\s*z-index: 100;/, 'over the whole page, the bar and its menus too');
+  assert.match(cover, /pointer-events: none;/, 'it never takes the wheel or a click');
+  assert.match(cover, /background: color-mix\(in srgb, var\(--vscode-focusBorder\) 15%, transparent\);\s*border: 2px dashed var\(--vscode-focusBorder\);/, 'the focus colour where Claude Code has its orange');
+  assert.match(CSS, /#dropCover\[hidden\] \{\s*display: none;/);
+  assert.match(CSS, /#dropCover span \{\s*padding: 8px 16px;\s*border-radius: 6px;\s*background: var\(--page-bg\);\s*color: var\(--vscode-foreground\);\s*font-weight: 500;/);
+  for (const z of CSS.matchAll(/z-index: (\d+);/g)) assert.ok(Number(z[1]) <= 100, `z-index ${z[1]} under the cover`);
+});
+
+test('files dropped from the Explorer or an editor tab: the extension makes their @ references and puts them in the box, or says why there are none', async () => {
+  const vscode = createFakeVscode();
+  const panel = createFakePanel();
+  const asked = [];
+  let answer = { refs: [{ token: '@src/a.js', path: '/w/src/a.js', name: 'a.js', rel: 'src/a.js' }], note: '' };
+  const chat = new ChatPanel({ vscode, panel, extensionUri: Uri.file(ROOT), conversation: createFakeConversation({ turns: [] }), listModels: async () => [], respond: () => {},
+    addFiles: async (paths) => { asked.push(paths); return answer; } });
+  panel.fromPage({ type: 'ready' });
+  await settle();
+  panel.fromPage({ type: 'dropFiles', paths: ['/w/src/a.js', '/w/src/a.js', 'relative.js', 'x\ny', 7] });
+  await settle();
+  assert.deepEqual(asked, [['/w/src/a.js']], 'absolute paths only, once each');
+  const compose = panel.posted.filter((m) => m.type === 'compose').pop();
+  assert.deepEqual(compose.refs, [{ token: '@src/a.js', path: '/w/src/a.js', name: 'a.js', rel: 'src/a.js' }]);
+  answer = { refs: [], folders: 1, note: 'A folder cannot be added to a conversation; add the files in it.' };
+  panel.fromPage({ type: 'dropFiles', paths: ['/w/src'] });
+  await settle();
+  assert.equal(panel.posted.filter((m) => m.type === 'compose').length, 1, 'no references, nothing put in the box');
+  assert.equal(panel.posted.filter((m) => m.type === 'note').pop().text, 'A folder cannot be added to a conversation; add the files in it.');
+  panel.fromPage({ type: 'dropFiles', paths: ['relative.js'] });
+  await settle();
+  assert.equal(asked.length, 2, 'nothing asked for paths that are not absolute');
+  chat.dispose();
 });

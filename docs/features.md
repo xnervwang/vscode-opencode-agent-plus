@@ -54,13 +54,13 @@ The first line shows when the model asks the question and how much time passes b
 
 Type `/` at the start of the input box to list OpenCode's commands, such as `/compact`, which summarizes older turns. Use the arrow keys to highlight a command, then press Enter or Tab to complete its name.
 
-You can search for a workspace file by typing `@` at the start of your message or after a space. The list shows up to 50 matches and skips `node_modules`, `.git` and files hidden by `files.exclude` or `search.exclude`. Choosing a file inserts `@<relative path>`, its path within the workspace, into your message. Leave it in the text to send the file reference. Use `@` for files in the VS Code Explorer; dragging them from the Explorer does not attach them.
+You can search for a workspace file by typing `@` at the start of your message or after a space. The list shows up to 50 matches and skips `node_modules`, `.git` and files hidden by `files.exclude` or `search.exclude`. Choosing a file inserts `@<relative path>`, its path within the workspace, into your message. Leave it in the text to send the file reference.
 
 ### Files and Selections from the Editor
 
 By default, your message includes the lines you select in the editor (`opencodeAgentPlus.attachSelection`) or, if you select nothing, the file in the editor you used last (`opencodeAgentPlus.attachOpenFile`). A pill (a small rounded button) in the row below the input box shows the file name or the file and line range, such as `extension.js:12-20`. It is highlighted while that file or selection goes with your message; click its × to leave it out of this message only. To keep the current selection with the message even after you select other lines, click the pill.
 
-In an editor, press Alt+K to insert a reference into the input box of the frontmost chat tab (the one you used last); it points to the current file or, if you selected lines, to that range (for example, `@<path>#L12-20`). Add to Conversation inserts the same kind of reference from the editor's context menu or from the Explorer's context menu for one or more files.
+In an editor, press Alt+K to insert a reference into the input box of the frontmost chat tab (the one you used last); it points to the current file or, if you selected lines, to that range (for example, `@<path>#L12-20`). Add to Conversation inserts the same kind of reference from the editor's context menu or from the Explorer's context menu for one or more files. To insert the same kind of reference by dragging, hold Shift as you drag files from the Explorer or an editor tab and drop them anywhere on a chat tab, including on the conversation or on or beside the input box. Without Shift, VS Code handles the drop itself. When you hold Shift and drag something the chat tab accepts over it, the whole tab is tinted, has a dashed border, and shows the label "Drop to attach as context". The chat tab skips folders. If you drop only folders, a note says "A folder cannot be added to a conversation; add the files in it."
 
 From the editor, press Cmd+Esc on macOS, the Windows key with Esc on Windows, or Super+Esc on Linux to focus the frontmost chat tab's input box. If no chat tab is open, the shortcut opens a new conversation. In a chat tab, the same shortcut takes you back to the editor.
 
@@ -68,7 +68,7 @@ When the editor reports an error or warning, you can choose Fix with OpenCode Ag
 
 ### Images, Sending and Queuing
 
-Paste images into the input box, drop image files onto it, or use its + button to choose files. A message can contain up to 8 images of up to 5 MB each, even if you leave the text empty. Before you send, you see a thumbnail for each image. In the sent message, each image appears as an "Image" label.
+Paste images into the input box or use its + button to choose files. You can also hold Shift as you drag image files from outside VS Code, such as from your file manager, and drop them anywhere on the chat tab. The tab attaches them to the message just like pasted images. If you drop other files from outside VS Code, the tab skips those files. A note above the input box names them and says that only images can be attached. A message can contain up to 8 images of up to 5 MB each, even if you leave the text empty. Before you send, you see a thumbnail for each image. In the sent message, each image appears as an "Image" label.
 
 With `opencodeAgentPlus.useCtrlEnterToSend` on, Enter starts a new line and Ctrl+Enter (Cmd+Enter on macOS) sends.
 

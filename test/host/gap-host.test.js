@@ -91,6 +91,22 @@ test('@ references: relative inside a workspace folder, absolute outside, with l
   assert.deepEqual(mentions.linesOf({ start: { line: 2, character: 0 }, end: { line: 4, character: 0 } }), { startLine: 3, endLine: 4 }, 'a selection that ends at the start of a line does not include that line');
 });
 
+test('the @ references for files added or dropped: folders and paths that are not there are left out, and the note says why nothing was added', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-refs-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(root, 'src'));
+  const a = path.join(root, 'src', 'a.js');
+  const b = path.join(root, 'b.txt');
+  fs.writeFileSync(a, 'one\ntwo\n');
+  fs.writeFileSync(b, 'x');
+  const got = mentions.refsOfFiles([a, path.join(root, 'src'), path.join(root, 'gone.txt'), b], { folders: [root], linesIn: (f) => (f === a ? { startLine: 2, endLine: 2 } : {}) });
+  assert.deepEqual(got.refs.map((r) => r.token), ['@src/a.js#L2', '@b.txt'], 'the lines given for a file, the whole of another');
+  assert.equal(got.folders, 1);
+  assert.equal(got.note, '', 'nothing to say when some were added');
+  assert.deepEqual(mentions.refsOfFiles([path.join(root, 'src')], { folders: [root] }), { refs: [], folders: 1, note: 'A folder cannot be added to a conversation; add the files in it.' });
+  assert.equal(mentions.refsOfFiles([path.join(root, 'gone.txt')], { folders: [root] }).note, 'There is no file to add.');
+});
+
 test('the lines a reference names are read from the editor\'s text, else from disk, and cut at the limit', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-ranges-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));

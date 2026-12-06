@@ -19,19 +19,20 @@
  *               { ctrlEnter, attachFile, attachSelection }, permissionMode { shown, auto, bypass }, compose { refs, draft },
  *               prefill { id, text }, draftMessage { id, text }, focus, agentMap { shown, me, background, detached, runs,
  *               subagents }, stopWork { key, ok }, view { focus, pin, toggle }, paths { results: [{ path, ok }] },
- *               supervisorBadge { mode, ui }, supervisors { keys }; each carries the extension host's `now`.
+ *               supervisorBadge { mode, ui }, supervisors { keys }, note { text }; each carries the extension host's `now`.
  * Messages out: ready { tz }, send { text, images?, files?, ranges?, selections?, context? }, abort, permission, question
  *               { requestId, action, values }, viewDiff, setModel, setOption, reloadModels, connectProvider, copy,
  *               openLink, findFiles { query, seq }, addSelection, planBarOpen { part: 'plan' | 'answer' }, rewind
  *               { itemId }, forkFrom { itemId }, info, setSound { on }, image { id, src }, background, stopWork { key },
  *               openConversation { sourceId, sessionId }, setPermissionMode { mode }, checkPaths { paths },
  *               openFile { path, line, col }, setFocusView { on }, prefilled { id, ok }, messageDrafted { id, ok, busy },
- *               openSupervisor { sourceId, sessionId, title }, held { on }.
+ *               openSupervisor { sourceId, sessionId, title }, held { on }, dropFiles { paths }.
  *
  * With each message the page sends the editor's selection, or else the file open in the editor (the composer settings
  * say which), shown lit on the pill under the box; the pill's × leaves it out of this message, and a click on a selection
  * adds it to the message as it is now. The editor's Alt+K, Add to Conversation and Fix with OpenCode put @ references or
- * a draft after the text already in the box.
+ * a draft after the text already in the box. Files dropped anywhere on the page go with the message, as on the Claude
+ * Code panel: one from the Explorer or an editor tab as an @ reference, an image from the system as an attachment.
  *
  * The layout is the Claude Code panel's: each row of a reply hangs on a line down the left side with a dot that shows
  * its state, a tool call is one row that opens to its input and result, and the message box carries its buttons in a
@@ -446,14 +447,71 @@
     };
   }
 
-  /* Whether a drag at (x, y) is over the bottom bar, whose box is `bar` (a DOMRect): beside the message box too, where
-     the bar lets the pointer through to the log, so the drop lands on the log. A bar not shown has no box. */
-  function overBar(bar, x, y) {
-    if (!bar || !(bar.width > 0) || !(bar.height > 0) || typeof x !== 'number' || typeof y !== 'number') return false;
-    return x >= bar.left && x < bar.right && y >= bar.top && y < bar.bottom;
+  /* The types VS Code gives a drag of files from the Explorer or of editor tabs: a list of URIs, or JSON lists of them. */
+  const URI_LIST = 'application/vnd.code.uri-list';
+  const RESOURCE_URLS = 'resourceurls';
+  const CODE_EDITORS = 'codeeditors';
+
+  /* What a drag whose dataTransfer has `types` carries: files from the system, and files VS Code itself drags. */
+  function dragKinds(types) {
+    const list = types ? [...types].map((t) => String(t)) : [];
+    const lower = list.map((t) => t.toLowerCase());
+    return {
+      files: list.includes('Files'),
+      resources: [URI_LIST, RESOURCE_URLS, CODE_EDITORS].some((t) => lower.includes(t)),
+    };
   }
 
-  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, inTextField, keysAnswer, TYPING_MS, boundedCache, overBar, HIGHLIGHT_MAX, FOLDS_KEPT };
+  /* `/c:/x` as `c:/x`, the drive in lower case, as the Claude Code panel writes a Windows path. */
+  const drivePath = (p) => (/^\/[A-Za-z]:\//.test(p) ? p.charAt(1).toLowerCase() + p.slice(2) : p);
+
+  /* The path of a file: or vscode-remote: URI, the remote one's path on the machine the extension runs on; null for
+     any other URI. */
+  function uriPath(uri) {
+    const u = String(uri || '').trim().replace(/[?#][\s\S]*$/, '');
+    let p;
+    if (u.startsWith('file://')) {
+      p = u.slice('file://'.length);
+      if (p && !p.startsWith('/')) p = `//${p}`;
+    } else if (u.startsWith('vscode-remote://')) {
+      const i = u.indexOf('/', 'vscode-remote://'.length);
+      if (i < 0) return null;
+      p = u.slice(i);
+    } else return null;
+    try { p = decodeURIComponent(p); } catch (_) { return null; }
+    return p ? drivePath(p) : null;
+  }
+
+  /* The paths a drop of VS Code's own files carries, once each; `get(type)` reads the drop's data of a type. The list of
+     URIs comes first, else the two JSON lists, whose items are URIs or { resource } with a URI or a remote path. */
+  function dropPaths(get) {
+    const read = (t) => { try { return String(get(t) || ''); } catch (_) { return ''; } };
+    const json = (t) => { try { const v = JSON.parse(read(t)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
+    const list = read(URI_LIST);
+    const items = list ? list.split(/\r?\n/) : [...json(RESOURCE_URLS), ...json(CODE_EDITORS)];
+    const out = [];
+    for (const it of items) {
+      let p = null;
+      if (typeof it === 'string') p = uriPath(it);
+      else if (it && typeof it === 'object' && it.resource && typeof it.resource === 'object') {
+        const r = it.resource;
+        if (typeof r.external === 'string' && r.external) p = uriPath(r.external);
+        else if (r.scheme === 'vscode-remote' && typeof r.path === 'string' && r.path) p = drivePath(r.path);
+      }
+      if (p && !out.includes(p)) out.push(p);
+    }
+    return out;
+  }
+
+  /* The note for files dropped that the page cannot attach: their names, at most three and then how many more. */
+  function dropRefused(names, atFiles) {
+    const list = (Array.isArray(names) ? names : []).map((n) => String(n || 'a file'));
+    if (!list.length) return '';
+    const shown = list.length > 3 ? `${list.slice(0, 3).join(', ')} and ${list.length - 3} more` : list.join(', ');
+    return `Could not attach ${shown}. Only images can be attached${atFiles ? '; use @ for a file in this project' : ''}.`;
+  }
+
+  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, inTextField, keysAnswer, TYPING_MS, boundedCache, dragKinds, uriPath, dropPaths, dropRefused, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -501,6 +559,7 @@
   const selBtn = $('addSelection');
   const ctxPill = $('ctxPill');
   const ctxDrop = $('ctxDrop');
+  const dropCover = $('dropCover');
   const attachBtn = $('attach');
   const attachFile = $('attachFile');
   const slashBtn = $('slashBtn');
@@ -2850,18 +2909,44 @@
     if (!e.clipboardData.getData('text/plain')) e.preventDefault();
     files.forEach(addImageFile);
   });
-  /* Images dropped anywhere on the bottom bar go with the message, beside the message box as well as on it. The bar
-     lets the pointer through its own box, so the page listens for the drop and goes by where it is. */
-  const onBar = (e) => P.overBar(bottom.getBoundingClientRect(), e.clientX, e.clientY);
+  /* A drop anywhere on the page goes with the message, as on the Claude Code panel: files VS Code drags (from the
+     Explorer or an editor tab) as @ references, which the extension makes, else the images among the system's files.
+     VS Code hands a drag to a page in an editor tab only while Shift is held; until then it keeps the drag itself, so
+     the cover saying the drop is taken shows only then. It never takes the pointer, and it goes when the drag leaves the
+     window, ends or is dropped, or at the pointer's next move after a drag cancelled. */
+  const takesDrag = (dt) => {
+    const k = P.dragKinds(dt && dt.types);
+    return (k.files && caps.images) || (k.resources && caps.files);
+  };
+  const setCover = (on) => { if (dropCover.hidden === on) dropCover.hidden = !on; };
+  const dragMoves = (e) => { if (takesDrag(e.dataTransfer)) setCover(e.shiftKey === true); };
+  document.addEventListener('dragenter', dragMoves, true);
+  document.addEventListener('dragover', dragMoves, true);
+  document.addEventListener('dragleave', (e) => { if (e.relatedTarget === null) setCover(false); }, true);
+  for (const type of ['drop', 'dragend', 'mousemove']) document.addEventListener(type, () => setCover(false), true);
   document.addEventListener('dragover', (e) => {
-    if (onBar(e) && e.dataTransfer && [...e.dataTransfer.items].some((i) => i.kind === 'file')) e.preventDefault();
+    if (takesDrag(e.dataTransfer)) e.preventDefault();
   });
   document.addEventListener('drop', (e) => {
-    if (!onBar(e)) return;
-    const files = [...((e.dataTransfer && e.dataTransfer.files) || [])].filter((f) => /^image\//.test(f.type));
+    const dt = e.dataTransfer;
+    if (!dt) return;
+    if (P.dragKinds(dt.types).resources && caps.files) {
+      const paths = P.dropPaths((t) => dt.getData(t));
+      if (paths.length) {
+        e.preventDefault();
+        api.postMessage({ type: 'dropFiles', paths });
+        input.focus();
+        return;
+      }
+    }
+    const files = [...(dt.files || [])];
     if (!files.length) return;
     e.preventDefault();
-    files.forEach(addImageFile);
+    const isImage = (f) => /^image\//.test(f.type);
+    files.filter(isImage).forEach(addImageFile);
+    const others = files.filter((f) => !isImage(f));
+    if (others.length) showNote(P.dropRefused(others.map((f) => f.name), caps.files));
+    input.focus();
   });
 
   function applySelection(label, context) {
@@ -3306,6 +3391,8 @@
       composerSet = { ctrlEnter: m.ctrlEnter === true, attachFile: m.attachFile !== false, attachSelection: m.attachSelection !== false };
       placeholder();
       renderAttachments();
+    } else if (m.type === 'note') {
+      showNote(typeof m.text === 'string' ? m.text : '');
     } else if (m.type === 'compose') {
       const refs = (Array.isArray(m.refs) ? m.refs : []).filter((r) => r && r.token && r.path);
       for (const r of refs) if (!picked.some((x) => x.token === r.token && x.path === r.path)) picked.push(r);
