@@ -228,7 +228,7 @@ async function run(t) {
   check(!!pinned.message && pinned.paint.fill === pinned.message.fill && pinned.paint.bar === pinned.message.bar && pinned.paint.line === pinned.message.line,
     'the pinned box has the same fill, bar and line height as the message it shows', pinned);
   await picture('g06-pinned-dark', { features: ['pinned prompt'], part: EDITOR,
-    expect: 'At the top of the conversation, over its rows, a box holds your message, which has scrolled out of view. It looks like your messages: the same blue bar down its left edge, the same plainly blue fill and its small time before the text. Its reply is visible below.' });
+    expect: 'At the top of the conversation, over its rows, a box holds your message, which has scrolled out of view. It looks like your messages: the same blue bar down its left edge, the same plainly blue fill and its small time before the text. Its reply is visible below, and at the bottom it runs on behind the message box, which floats over it: the reply\'s rows fade out over a short strip just above the box, and none show beside or below the box.' });
   if (pinned.shown) {
     await chat.click('#pinned');
     await sleep(500);
