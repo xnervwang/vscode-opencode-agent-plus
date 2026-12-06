@@ -44,6 +44,7 @@ Intended differences aren't findings, but report defects such as unreadable acce
 - Claude Code has header buttons for bookmarks, history and new conversations, a mode menu and a "Generating" mark. The right has info, chime and subagent filter buttons under the message box and OpenCode modes such as Build and Plan.
 - Right-hand tools fold to one line. Compare an opened tool with Claude Code's open IN/OUT boxes.
 - On the right, a request starts with a time. The message box stays below the request so you can still type and queue messages. Claude Code replaces the box.
+- A request on the right to edit a file has a View diff link under its numbered rows, which opens the proposed change.
 - Compare the right's pill-shaped VS Code model, effort and mode drop-downs only when closed.
 - Compare only shape and placement for what comes from Claude Code Plus: the count of commands still running after they leave the agent (such as one started with `nohup … &`) and the Focus view, mute and filter buttons.
 - The question box on the right has a separate text field for typing your own answer, as OpenCode requires. The box has no collapse or close button; Cancel or Esc ends the question. Its Submit is a small button beside Cancel, not a numbered row.

@@ -203,7 +203,7 @@ async function run(t) {
   check(!!light && light.rows.every((r) => r.fill === 'rgba(0, 0, 0, 0.05)') && light.rows[1].bar === light.red && light.rows[0].bar === light.grey,
     "in the light theme the fill is a fainter grey, the bars keep their colours and the supervisor's is a deeper purple", light && light.rows.map((r) => [r.bar, r.fill]));
   await picture('mc3-messages-light', { features: ['message from another conversation', 'light theme'],
-    expect: 'The light theme: the four messages on a very faint grey background, their bars in the same colours except the last, a deeper purple, each label in grey with the conversation title in the link colour, every word readable.' });
+    expect: 'The light theme: the four messages on a very faint grey background, their bars in the same colours except the last, a deeper purple, each label in the description colour of the theme (in Default Light Modern the same dark grey as the words) with the conversation title in the link colour, every word readable.' });
   await theme(DARK);
   await sleep(1000);
 
