@@ -684,6 +684,11 @@ body.vscode-light .md pre {
 details.reasoning {
   color: var(--faint);
 }
+/* Claude Code puts a reply's dot 52px below a thinking row's, and a call's 46px below a reply's. A reply row already
+   has 8px more room at its top than other rows, so a thinking row keeps 2px less below it. */
+details.reasoning.tl {
+  padding-bottom: 11px;
+}
 details.reasoning > summary {
   display: block;
   cursor: pointer;

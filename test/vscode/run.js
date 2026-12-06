@@ -732,6 +732,16 @@ async function main() {
         });
         check(!!waitRow && waitRow.waiting && waitRow.state === '' && waitRow.animation === 'none' && waitRow.dot === waitRow.replyDot,
           "while the request is open, the call asking has a still grey dot like a reply row's and no state word after it, as in Claude Code", waitRow);
+        const spacing = await chat.evaluate(() => {
+          const dot = (e) => e.getBoundingClientRect().top + (parseFloat(getComputedStyle(e, '::before').top) || 0) + 3.5;
+          const think = document.querySelector('#log details.reasoning.tl');
+          const reply = think && think.nextElementSibling;
+          const tool = reply && reply.nextElementSibling;
+          return think && reply && tool && reply.matches('.msg.reply.tl') && tool.matches('.tool.tl')
+            ? { thinkToReply: dot(reply) - dot(think), replyToTool: dot(tool) - dot(reply) } : null;
+        });
+        check(!!spacing && Math.abs(spacing.thinkToReply - 52) <= 1.5 && Math.abs(spacing.replyToTool - 46) <= 1.5,
+          "a reply's dot is 52px below a thinking row's and a call's 46px below a reply's, as in Claude Code", spacing);
         const dayLine = await chat.evaluate(() => {
           const u = document.querySelector('#log .msg.user');
           const d = u && u.querySelector(':scope > .day-line');
