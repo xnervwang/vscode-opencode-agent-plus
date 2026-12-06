@@ -60,15 +60,23 @@ You can search for a workspace file by typing `@` at the start of your message o
 
 By default, your message includes the lines you select in the editor (`opencodeAgentPlus.attachSelection`) or, if you select nothing, the file in the editor you used last (`opencodeAgentPlus.attachOpenFile`). A pill (a small rounded button) in the row below the input box shows the file name or the file and line range, such as `extension.js:12-20`. It is highlighted while that file or selection goes with your message; click its × to leave it out of this message only. To keep the current selection with the message even after you select other lines, click the pill.
 
-In an editor, press Alt+K to insert a reference into the input box of the frontmost chat tab (the one you used last); it points to the current file or, if you selected lines, to that range (for example, `@<path>#L12-20`). Add to Conversation inserts the same kind of reference from the editor's context menu or from the Explorer's context menu for one or more files. To insert the same kind of reference by dragging, hold Shift as you drag files from the Explorer or an editor tab and drop them anywhere on a chat tab, including on the conversation or on or beside the input box. Without Shift, VS Code handles the drop itself. When you hold Shift and drag something the chat tab accepts over it, the whole tab is tinted, has a dashed border, and shows the label "Drop to attach as context". The chat tab skips folders. If you drop only folders, a note says "A folder cannot be added to a conversation; add the files in it."
+In an editor, press Alt+K to insert a reference into the input box of the frontmost chat tab (the one you used last); it points to the current file or, if you selected lines, to that range (for example, `@<path>#L12-20`). Add to Conversation inserts the same kind of reference from the editor's context menu or from the Explorer's context menu for one or more files.
 
 From the editor, press Cmd+Esc on macOS, the Windows key with Esc on Windows, or Super+Esc on Linux to focus the frontmost chat tab's input box. If no chat tab is open, the shortcut opens a new conversation. In a chat tab, the same shortcut takes you back to the editor.
 
 When the editor reports an error or warning, you can choose Fix with OpenCode Agent Plus (`opencodeAgentPlus.showFixActions`) from its quick fixes. It appends the file, line and problem to any text in the frontmost chat tab's input box so you can review the draft before sending it.
 
+### Dragging Files onto a Chat Tab
+
+Hold Shift as you drag files from the Explorer or an editor tab and drop them anywhere on a chat tab. Dropping them on the conversation, on the input box or beside it inserts `@` references to the files into the input box. Without Shift, VS Code handles the drop itself. The chat tab skips folders. If you drop only folders, a note says "A folder cannot be added to a conversation; add the files in it."
+
+You can also hold Shift as you drag image files from outside VS Code, such as from your file manager, and drop them anywhere on the chat tab. The tab attaches them to the message just like pasted images. If you drop other files from outside VS Code, the tab skips those files. A note above the input box names them and says that only images can be attached.
+
+When you hold Shift and drag something the chat tab accepts over it, the whole tab is tinted, has a dashed border, and shows the label "Drop to attach as context".
+
 ### Images, Sending and Queuing
 
-Paste images into the input box or use its + button to choose files. You can also hold Shift as you drag image files from outside VS Code, such as from your file manager, and drop them anywhere on the chat tab. The tab attaches them to the message just like pasted images. If you drop other files from outside VS Code, the tab skips those files. A note above the input box names them and says that only images can be attached. A message can contain up to 8 images of up to 5 MB each, even if you leave the text empty. Before you send, you see a thumbnail for each image. In the sent message, each image appears as an "Image" label.
+Paste images into the input box, use its + button to choose files, or hold Shift and drag image files from outside VS Code onto the chat tab as described in [Dragging Files onto a Chat Tab](#dragging-files-onto-a-chat-tab). A message can contain up to 8 images of up to 5 MB each, even if you leave the text empty. Before you send, you see a thumbnail for each image. In the sent message, each image appears as an "Image" label.
 
 With `opencodeAgentPlus.useCtrlEnterToSend` on, Enter starts a new line and Ctrl+Enter (Cmd+Enter on macOS) sends.
 
@@ -327,7 +335,9 @@ Agent Plus leaves temporary conversations out of every section of the Conversati
 
 When you close the tab and nothing else has the conversation open or is running it, you see a notification. With the default wait, it reads: `Temporary conversation "<title>" was closed. It will be deleted in 10 minutes.` Click Keep to turn it into an ordinary conversation that appears in the list again and has no hourglass on its tab. Click Delete Now to delete it at once.
 
-Set `agentPlus.temporaryConversations.deleteAfterMinutes` to change the wait (default 10 minutes, range 1 to 1440). Reopening the conversation before the wait ends cancels deletion. When you close the tab, Agent Plus saves the deletion time on disk. If VS Code quits or your machine restarts during the wait, Agent Plus deletes the conversation once it's due when it next lists conversations after startup; it also checks once an hour.
+Set `agentPlus.temporaryConversations.deleteAfterMinutes` to change the wait (default 10 minutes, range 1 to 1440). If the temporary conversation's tab was the last editor tab you closed, use VS Code's `View: Reopen Closed Editor` command in the Command Palette to reopen it. Reopening the tab before the wait ends cancels deletion. Agent Plus leaves temporary conversations out of its Recently closed section and its `Agent Plus: Reopen Closed Conversation` command.
+
+When you close the tab, Agent Plus saves the deletion time on disk. If VS Code quits or your machine restarts during the wait, Agent Plus deletes the conversation once it's due when it next lists conversations after startup; it also checks once an hour.
 
 OpenCode Agent Plus leaves the conversation in place and tries again at the next check if any of these conditions apply:
 
@@ -361,11 +371,15 @@ On OpenCode 2, you can choose `OpenCode Agent Plus: Rename Conversation` from th
 
 When you close a conversation's last tab, any running turn stops. Tabs you leave open return when you reload the window. Closing or reloading the VS Code window stops every turn running in that window. If you open the conversation again within the next 10 minutes, a notice explains why the turn stopped.
 
-Closing a conversation's last tab drops its queued messages, but closing or reloading the window keeps messages waiting behind the running turn in the "Queued" row, whether they came from you, a supervisor, another conversation or a hand-off. If the conversation reopens within 10 minutes, it sends those messages one at a time in queue order, each as its own turn; it skips the stopped turn's message and sends no queued messages after the 10-minute limit. If a tab behind another tab has queued messages, it opens a few seconds after the window starts so its messages can be sent without you clicking the tab, even with `opencodeAgentPlus.loadRestoredTabs` off.
-
 A conversation can be open in only one VS Code window at a time. If you open it in a second window, choose "Take over here" in the notification. The first window stops any running turn and closes the conversation. If it hasn't released the conversation within 10 seconds, you can choose "Take over anyway". A window you reload takes back its own conversations without asking, even while its extension host from before the reload (the process that runs extensions for the window) still holds them.
 
 When OpenCode Agent Plus updates, each VS Code window running the earlier version shows a notification with the newly installed version and a Reload Window button. You see the notification once for each new version. The window keeps running the earlier version until you reload it.
+
+### Queued Messages When the Window Closes
+
+Closing a conversation's last tab drops its queued messages, but closing or reloading the window keeps messages waiting behind the running turn in the "Queued" row, whether they came from you, a supervisor, another conversation or a hand-off. If the conversation reopens within 10 minutes, it sends the queued messages one at a time in queue order, each as its own turn. It skips the stopped turn's message unless OpenCode was still starting or restarting and had not started that turn. In that case, it keeps the message and sends it first. After 10 minutes, it sends no queued messages.
+
+If a tab behind another tab has queued messages, it opens a few seconds after the window starts so its messages can be sent without you clicking the tab, even with `opencodeAgentPlus.loadRestoredTabs` off.
 
 ### Blank Chat Tabs
 
