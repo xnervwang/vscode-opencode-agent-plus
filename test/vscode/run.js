@@ -33,7 +33,8 @@
  * message box, waits in the queue during a turn, and shows its badge in both languages, both themes and a narrow log
  * (lib/supervisor-message.js). On the fake backend, a conversation led by a stand-in supervisor with a plan row waiting
  * on the build is checked with the clock set ahead: its lead is told after half an hour idle and an hour later, not
- * while a background command runs, and not for a row waiting on the user (lib/unwatched.js). The icons are shot in the
+ * while a background command runs, and not for a row waiting on the user; its plan bar names the lead in English,
+ * in Chinese and in a narrow bar (lib/unwatched.js). The icons are shot in the
  * Extensions view, and on Agent Plus's rows once a second source is registered (Agent Plus draws a source's logo only
  * then). The fake run goes through Agent Plus's session list with this extension's conversations (lib/session-list.js):
  * their rows, dots and stripes, the actions OpenCode carries out, Recently closed, Find Conversation, the New bar, Account & usage, and the look in both themes and a narrow side bar.
@@ -2465,7 +2466,7 @@ async function main() {
     if (step('model-groups')) await require('./lib/model-groups').run({ page, call, check, until, sleep, shot, frameWith, real });
     if (step('prefill')) await require('./lib/prefill').run({ page, call, ext, check, shot, until, sleep, frameWith, chatUris, front, real });
     if (step('supervisor-message')) await require('./lib/supervisor-message').run({ page, call, ext, check, shot, until, sleep, frameWith, chatUris, front, real });
-    if (!real && step('unwatched-wait')) await require('./lib/unwatched').run({ page, call, ext, check, until, sleep, frameWith, folder: p.folder, root, plans: plansDir });
+    if (!real && step('unwatched-wait')) await require('./lib/unwatched').run({ page, call, ext, check, shot, until, sleep, frameWith, folder: p.folder, root, plans: plansDir });
     if (step('temp-conversation')) await require('./lib/temporary').run({ page, call, ext, check, shot, until, sleep });
     if (step('page-rebuild')) await require('./lib/page-rebuild').run({ page, call, ext, check, shot, until, sleep, exts: p.exts, logs: path.join(p.user, 'logs') });
     if (!real && step('messages')) await require('./lib/messages').run({ page, call, ext, check, shot, until, sleep, frameWith, front, folder: p.folder, home: p.agentHome });

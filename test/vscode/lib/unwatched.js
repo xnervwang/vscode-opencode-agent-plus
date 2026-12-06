@@ -9,12 +9,15 @@
  * is told after half an hour idle and again an hour after that, through Agent Plus's deliver(), and the record of it is
  * kept in this extension's global storage. While a background command runs, the next check sends nothing and ends
  * that round; once the conversation is idle half an hour after the command's own turn, the lead is told again from the
- * first notice. No notice is sent for a row waiting on the user.
+ * first notice. No notice is sent for a row waiting on the user. Before that, the chat page's plan bar names the lead at
+ * its right end, in English and in Chinese, and with the title alone when the bar is narrow.
  */
 const fs = require('fs');
 const path = require('path');
 const { DOCS, STAND_IN, SET_LIST } = require('./steward');
 
+const EDITOR = '#workbench\\.parts\\.editor';
+const LANG_KEY = 'supervisorBadgeLanguage';
 const MIN = 60000;
 const HEAD = 'Supervisor notice from OpenCode Agent Plus, not a message from the user. Conversations you manage changed:\n';
 const TAIL = '\nFor each of these: if a command can tell when the wait is over, ask the conversation to start one background command that exits then. If none can, ask it to check once now. If the row waits for a person to act, leave it.'
@@ -22,9 +25,9 @@ const TAIL = '\nFor each of these: if a command can tell when the wait is over, 
 const ROW = { title: 'Wait for the nightly build', state: 'waiting', waitingOn: 'build', note: 'CI run on main' };
 const SYSTEM = { darwin: 'macOS', win32: 'Windows' }[process.platform];
 
-/* t: { page, call, ext, check, until, sleep, frameWith, folder, root, plans } */
+/* t: { page, call, ext, check, shot, until, sleep, frameWith, folder, root, plans } */
 async function run(t) {
-  const { page, call, ext, check, until, sleep, frameWith } = t;
+  const { page, call, ext, check, shot, until, sleep, frameWith } = t;
   const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return null; } };
   const gotNow = async () => (await call('return globalThis.__opencodeAgentPlusStewardStandIn.got;')) || [];
   const look = (at) => ext('return api.test.unwatched.check(arg);', at, 90000);
@@ -63,6 +66,42 @@ async function run(t) {
     check(!!reg && !!stand && stand.accepted && !!id && !!said && !!led && timing === true,
       'a conversation led by the stand-in is idle after a turn, its plan has a row waiting on the build, and the window looks for unwatched waits on a timer',
       { reg: !!reg, stand, id, said, led, timing });
+
+    // U1b. The plan bar's supervisor label: the lead's title after "Supervisor:" or "主管：", as the badge language
+    // setting says, and the title alone in a bar narrower than 400 pixels.
+    if (chat) {
+      const label = () => chat.evaluate(() => {
+        const bar = document.querySelector('[data-agent-plus-plan-bar]');
+        const sup = bar && bar.querySelector('.apb-sup');
+        const words = sup && sup.querySelector('.apb-text');
+        if (!sup || !words || bar.style.display === 'none') return null;
+        const b = bar.getBoundingClientRect(), s = sup.getBoundingClientRect();
+        return { text: words.textContent, lang: sup.lang, button: sup.getAttribute('role') === 'button', compact: bar.getAttribute('data-compact'),
+          compass: !!sup.querySelector('svg'), inside: s.left >= b.left - 0.5 && s.right <= b.right + 0.5, cut: words.scrollWidth > words.clientWidth + 1 };
+      });
+      const labelIs = (text, compact) => until(async () => { const l = await label(); return l && l.text === text && l.compact === compact ? l : null; }, 15000);
+      const setLang = (value) => call('await vscode.workspace.getConfiguration("opencodeAgentPlus").update(arg.key, arg.value, vscode.ConfigurationTarget.Global); return true;', { key: LANG_KEY, value });
+      const picture = async (name, opts) => { await page.mouse.move(2, 450); await shot(name, { part: EDITOR, ...opts }); };
+      const langWas = await call('return vscode.workspace.getConfiguration("opencodeAgentPlus").inspect(arg).globalValue;', LANG_KEY);
+      const en = await labelIs(`Supervisor: ${DOCS.title}`, '0');
+      check(!!en && en.lang === 'en' && en.button && en.compass && en.inside && !en.cut,
+        'the plan bar ends with a compass and "Supervisor: <lead>", a button that opens the lead, inside the bar and not cut', en || await label());
+      await picture('uw1-plan-bar-supervisor', { features: ['plan bar', 'supervisor label'],
+        expect: `Right above the message box, the plan bar as wide as the box: a list icon, "Plan", a bubble with a grey clock and "1" for the row waiting on the build, and at the right end a small compass and "Supervisor: ${DOCS.title}" followed by an arrow. The label is not cut off and does not overlap the bubble or the arrow.` });
+      await setLang('chinese');
+      const zh = await labelIs(`主管：${DOCS.title}`, '0');
+      check(!!zh && zh.lang === 'zh-CN' && zh.inside && !zh.cut, 'with the badge language set to chinese the label reads "主管：<lead>"', zh || await label());
+      await picture('uw2-plan-bar-supervisor-chinese', { features: ['plan bar', 'supervisor label', 'badge language'],
+        expect: `The same plan bar, its supervisor label now in Chinese: the compass and "主管：${DOCS.title}", the lead's title unchanged. The Chinese characters are drawn as characters, not boxes. "Plan" and the bubble are as before.` });
+      await setLang(langWas);
+      await chat.evaluate(() => { document.querySelector('[data-agent-plus-plan-bar]').style.maxWidth = '340px'; });
+      const narrowLabel = await labelIs(DOCS.title, '1');
+      check(!!narrowLabel && narrowLabel.inside && !narrowLabel.cut, 'narrower than 400 pixels the label keeps the compass and the lead\'s title, without "Supervisor:"', narrowLabel || await label());
+      await picture('uw3-plan-bar-supervisor-narrow', { features: ['plan bar', 'supervisor label'],
+        expect: `The plan bar, only about 340 pixels wide: a list icon, the grey clock bubble with "1", and at the right end the compass and "${DOCS.title}" alone, with no "Supervisor:" before it; no "Plan" and no arrow.` });
+      await chat.evaluate(() => { document.querySelector('[data-agent-plus-plan-bar]').style.maxWidth = ''; });
+      await labelIs(`Supervisor: ${DOCS.title}`, '0');
+    }
 
     // U2. Not told before half an hour; told at half an hour, in one message to the lead, with the record kept.
     const s1 = (await snapshot(id)) || {};
