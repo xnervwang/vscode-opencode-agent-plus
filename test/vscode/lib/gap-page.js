@@ -70,7 +70,7 @@ async function run(t) {
   'code blocks that name a language are highlighted, with keywords in their own colour; a block without a language stays plain', code);
   await toUser(1);
   await picture('g01-code-dark', { features: ['code highlighting'], part: EDITOR,
-    expect: `The reply holds ${real ? 'a JavaScript and a Python code block' : 'a JavaScript code block and a Python one; a third block without a language follows below them, here or in the next picture'}. In the JavaScript and Python blocks, keywords (function, const, return, def) are blue, strings orange, numbers pale green, comments green and italic, and function names purple, all from the dark theme and readable on the block's dark background.` });
+    expect: `The reply holds ${real ? 'a JavaScript and a Python code block' : 'a JavaScript code block and a Python one; a third block without a language follows below them, here or in the next picture'}. In the JavaScript and Python blocks, keywords (function, const, return, def) are blue, strings orange, numbers pale green, comments green and italic, and function names purple, all from the dark theme and readable on the block's dark background. Each block is its fill alone, with no frame line around it, as in Claude Code.` });
 
   /* Scrolls down to the last code block for the next picture, to above the bar that floats over the log. */
   await chat.evaluate(() => { const b = [...document.querySelectorAll('#log .msg.reply pre')].pop(); const l = document.getElementById('log');
@@ -104,6 +104,20 @@ async function run(t) {
     const patch = rows.find((r) => r.name === 'apply_patch');
     check(!!write && write.state === '300 lines' && /^\d+ more lines not shown$/.test(write.more) && !!patch && patch.adds === 2,
       "a write's row counts its lines and a long one says how many lines it leaves out; a patch's row shows its added lines", { write, patch });
+    /* The first turn's reply follows your message; in the edit turn the open boxes are followed by a call, and the
+       last one by the reply. */
+    const gaps = await chat.evaluate(() => {
+      const dot = (e) => e.getBoundingClientRect().top + (parseFloat(getComputedStyle(e, '::before').top) || 0) + 3.5;
+      const box = (e) => e.querySelector('.tool-body').getBoundingClientRect().bottom;
+      const u = document.querySelector('#log .msg.user'), first = u && u.nextElementSibling;
+      const open = [...document.querySelectorAll('#log .tool.open:not(.has-prompt)')].filter((e) => !e.querySelector('.tool-diff').hidden);
+      const a = open[0], b = a && a.nextElementSibling, z = open[open.length - 1], after = z && z.nextElementSibling;
+      return { userToReply: first && first.matches('.msg.reply.tl') ? dot(first) - u.querySelector('.user-box').getBoundingClientRect().bottom : null,
+        boxToCall: b && b.matches('.tool.tl') ? dot(b) - box(a) : null, boxToReply: after && after.matches('.msg.reply.tl') ? dot(after) - box(z) : null };
+    });
+    const near = (v, want) => v !== null && Math.abs(v - want) <= 1.5;
+    check(near(gaps.userToReply, 50) && near(gaps.boxToCall, 34.5) && near(gaps.boxToReply, 50.5),
+      "a reply's dot is 50px below your message's box and 50.5px below an open call's box, and a call's 34.5px below such a box, as in Claude Code", gaps);
   }
   const diffBtn = await chat.evaluate(() => document.querySelectorAll('#log .permission button.diff:not([hidden])').length);
   if (real) check(diffBtn >= 1, 'the answered permission request keeps its View diff button', diffBtn);

@@ -15,6 +15,9 @@
   --pill: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
   --pill-hover: color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
   --ok: var(--vscode-testing-iconPassed, var(--vscode-charts-green));
+  /* The dot of a call that failed or was refused, and the frame of a call's box: Claude Code's values. */
+  --fail: #c74e39;
+  --box-edge: var(--vscode-inlineChatInput-border, var(--vscode-input-border, var(--vscode-widget-border, #7f7f7f66)));
   --dock: 680px;
   --faint: var(--muted);
   /* The strip at the top of the bottom bar over which the conversation fades out as it scrolls behind the bar. */
@@ -25,6 +28,10 @@
    step lighter. */
 body.vscode-light {
   --faint: color-mix(in srgb, var(--vscode-descriptionForeground) 70%, var(--page-bg));
+}
+/* High contrast themes pick their error colour for contrast, so a failed call's dot keeps it there. */
+body.vscode-high-contrast {
+  --fail: var(--vscode-errorForeground);
 }
 
 html, body {
@@ -183,6 +190,14 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
 .msg.user {
   position: relative;
   margin: 18px 0 14px;
+}
+/* As in Claude Code, the first row's dot sits 50px below your message's box when the row is a reply's text, and 34px
+   when it is a call or a thinking row (chat.js markLines() puts what follows in data-next). */
+.msg.user[data-next="reply"] {
+  margin-bottom: 19.5px;
+}
+.msg.user[data-next="row"] {
+  margin-bottom: 11.5px;
 }
 .msg.user, #pinned {
   --own: var(--vscode-charts-blue, #3794ff);
@@ -531,7 +546,7 @@ a.peer-name:focus-visible {
   background: var(--ok);
 }
 .tl.state-error::before, .tl.decision-deny::before, .tl.decision-dismissed::before {
-  background: var(--vscode-errorForeground);
+  background: var(--fail);
 }
 .tl.state-running::before {
   background: var(--vscode-progressBar-background);
@@ -611,14 +626,19 @@ a.peer-name:focus-visible {
   margin: 0;
   padding: 8px;
   background: var(--vscode-textCodeBlock-background);
-  border: 0.5px solid var(--rule);
+  border: 0.5px solid transparent;
   border-radius: 4px;
   overflow-x: auto;
 }
-/* Light themes give a code block the page's own grey, so there it takes the editor's background, the white of the
-   call boxes here and in Claude Code. */
+/* As in Claude Code a code block is its fill alone. Light themes give that fill the page's own grey, so there it
+   takes the editor's background and the frame of a call's box, as Claude Code draws a call; high contrast themes
+   frame it in their border colour. */
 body.vscode-light .md pre {
   background: var(--vscode-editor-background);
+  border-color: var(--box-edge);
+}
+body.vscode-high-contrast .md pre {
+  border-color: var(--rule);
 }
 .md pre code {
   color: inherit;
@@ -777,8 +797,8 @@ details.reasoning .md {
 }
 .tool-body {
   display: none;
-  margin-top: 6px;
-  border: 0.5px solid var(--rule);
+  margin-top: 8px;
+  border: 0.5px solid var(--box-edge);
   border-radius: 5px;
   background: var(--vscode-editor-background);
   overflow: hidden;
@@ -786,13 +806,24 @@ details.reasoning .md {
 .tool.open > .tool-body {
   display: block;
 }
+/* Under an open call's box, or an answered question's, the next row's dot sits as far as in Claude Code: 50.5px for a
+   reply's text, 34.5px for a call or a thinking row. A subagent's call ends in its status line instead, unless it has
+   none or the subagent filter hides it. */
+:is(.tool.open:not(.has-prompt), .tool.has-prompt:not(:has(> .child:not([hidden]))),
+  body.hide-subagents .tool.has-prompt.sub-fold, .question.settled)[data-next="reply"] {
+  padding-bottom: 20px;
+}
+:is(.tool.open:not(.has-prompt), .tool.has-prompt:not(:has(> .child:not([hidden]))),
+  body.hide-subagents .tool.has-prompt.sub-fold, .question.settled)[data-next="row"] {
+  padding-bottom: 12px;
+}
 .tool-row {
   display: flex;
   padding: 4px;
   min-width: 0;
 }
 .tool-row + .tool-row {
-  border-top: 0.5px solid var(--rule);
+  border-top: 0.5px solid var(--box-edge);
 }
 .tool-row-label {
   flex: none;
@@ -1015,12 +1046,17 @@ details.reasoning .md {
 .settled .prompt-hint, .settled .perm-actions .diff ~ *, .permission.settled .perm-actions button[data-decision] {
   display: none;
 }
-/* An answered request is one row: what was asked, the answer, and View diff. */
+/* An answered request is one row: what was asked, the answer, and View diff. A narrow row wraps them whole. The
+   answer's dot sits in the gap before it, and the strip that wide just left of the row's text (30px in, right of the
+   row's own dot and line) is cut away, so a line that starts with the answer shows no dot, and no line ends with one. */
 .permission.settled {
+  --perm-gap: 12px;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 6px;
+  column-gap: var(--perm-gap);
+  clip-path: polygon(-50px -50px, calc(30px - var(--perm-gap)) -50px, calc(30px - var(--perm-gap)) calc(100% + 50px),
+    30px calc(100% + 50px), 30px -50px, calc(100% + 50px) -50px, calc(100% + 50px) calc(100% + 50px), -50px calc(100% + 50px));
 }
 .permission.settled > .meta {
   float: none;
@@ -1028,16 +1064,24 @@ details.reasoning .md {
   line-height: 16px;
 }
 .permission.settled .perm-result {
+  position: relative;
   order: 3;
   margin: 0;
 }
 .permission.settled .perm-result::before {
-  content: '· ';
+  content: '·';
+  position: absolute;
+  right: 100%;
+  width: var(--perm-gap);
+  text-align: center;
 }
 .permission.settled .perm-actions {
   order: 4;
   flex-direction: row;
   margin: 0;
+}
+.permission.settled .perm-actions:not(:has(> :not([hidden]))) {
+  display: none;
 }
 .permission.settled .perm-actions button.diff {
   width: auto;
@@ -1220,7 +1264,7 @@ details.reasoning .md {
 }
 .question.settled .q-form {
   padding: 6px 8px 2px;
-  border: 0.5px solid var(--rule);
+  border: 0.5px solid var(--box-edge);
   border-radius: 5px;
   background: var(--vscode-editor-background);
 }
@@ -1319,7 +1363,7 @@ body.hide-subagents .sub-fold .child {
 .child {
   margin-top: 6px;
   padding: 6px 8px;
-  border: 0.5px solid var(--rule);
+  border: 0.5px solid var(--box-edge);
   border-radius: 5px;
   background: var(--vscode-editor-background);
   clear: both;
@@ -1342,7 +1386,7 @@ body.hide-subagents .sub-fold .child {
   background: var(--ok);
 }
 .child.state-failed .child-head::before, .child.state-stopped .child-head::before {
-  background: var(--vscode-errorForeground);
+  background: var(--fail);
 }
 .child-label {
   flex: none;
@@ -1403,7 +1447,7 @@ body.hide-subagents .sub-fold .child {
   background: var(--faint);
 }
 .child.state-failed .child-end::before, .child.state-stopped .child-end::before {
-  background: var(--vscode-errorForeground);
+  background: var(--fail);
 }
 .child-end-state:has(+ .child-steps:not([hidden]))::after {
   content: ' ·';
@@ -2559,7 +2603,7 @@ body.vscode-high-contrast .ring:not(.high) .fill {
   overflow: auto;
 }
 .tool-diff:not([hidden]) ~ .tool-row:not([hidden]), .todo-list:not([hidden]) ~ .tool-row:not([hidden]) {
-  border-top: 0.5px solid var(--rule);
+  border-top: 0.5px solid var(--box-edge);
 }
 .diff-row {
   display: flex;
@@ -2615,7 +2659,7 @@ body.vscode-high-contrast .ring:not(.high) .fill {
 }
 .diff-more {
   padding: 2px 8px 0;
-  border-top: 0.5px solid var(--rule);
+  border-top: 0.5px solid var(--box-edge);
 }
 
 /* ---------- a todowrite call's list ---------- */

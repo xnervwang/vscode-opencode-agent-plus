@@ -735,13 +735,14 @@ async function main() {
         const spacing = await chat.evaluate(() => {
           const dot = (e) => e.getBoundingClientRect().top + (parseFloat(getComputedStyle(e, '::before').top) || 0) + 3.5;
           const think = document.querySelector('#log details.reasoning.tl');
+          const user = think && think.previousElementSibling;
           const reply = think && think.nextElementSibling;
           const tool = reply && reply.nextElementSibling;
-          return think && reply && tool && reply.matches('.msg.reply.tl') && tool.matches('.tool.tl')
-            ? { thinkToReply: dot(reply) - dot(think), replyToTool: dot(tool) - dot(reply) } : null;
+          return think && reply && tool && reply.matches('.msg.reply.tl') && tool.matches('.tool.tl') && user && user.matches('.msg.user')
+            ? { userToThink: dot(think) - user.querySelector('.user-box').getBoundingClientRect().bottom, thinkToReply: dot(reply) - dot(think), replyToTool: dot(tool) - dot(reply) } : null;
         });
-        check(!!spacing && Math.abs(spacing.thinkToReply - 52) <= 1.5 && Math.abs(spacing.replyToTool - 46) <= 1.5,
-          "a reply's dot is 52px below a thinking row's and a call's 46px below a reply's, as in Claude Code", spacing);
+        check(!!spacing && Math.abs(spacing.userToThink - 34) <= 1.5 && Math.abs(spacing.thinkToReply - 52) <= 1.5 && Math.abs(spacing.replyToTool - 46) <= 1.5,
+          "a thinking row's dot is 34px below your message's box, a reply's 52px below a thinking row's and a call's 46px below a reply's, as in Claude Code", spacing);
         const dayLine = await chat.evaluate(() => {
           const u = document.querySelector('#log .msg.user');
           const d = u && u.querySelector(':scope > .day-line');
@@ -1331,6 +1332,17 @@ async function main() {
               return { runs: runs.length, bad };
             });
             check(hiddenLines.runs > 0 && !hiddenLines.bad.length, "with what the subagents did hidden, each reply's line still runs from its first shown dot to its last", hiddenLines);
+            /* A folded call's row then ends with its box, so the next row sits as far below it as below an open call's box. */
+            const foldGaps = await chat.evaluate(() => [...document.querySelectorAll('#log .tool.sub-fold')].filter((t) => t.getClientRects().length).map((t) => {
+              let n = t.nextElementSibling;
+              while (n && !n.getClientRects().length) n = n.nextElementSibling;
+              if (!n || !n.classList.contains('tl')) return null;
+              const dot = n.getBoundingClientRect().top + (parseFloat(getComputedStyle(n, '::before').top) || 0) + 3.5;
+              return { next: n.classList.contains('reply') ? 'reply' : 'row', gap: dot - t.querySelector('.tool-body').getBoundingClientRect().bottom };
+            }).filter(Boolean));
+            if (!foldGaps.length) console.log('  note  no folded subagent call is followed by a row here, so the gap below its box is not checked');
+            else check(foldGaps.every((g) => Math.abs(g.gap - (g.next === 'reply' ? 50.5 : 34.5)) <= 1.5),
+              "below a folded subagent call's box the next reply's dot is 50.5px down and another row's 34.5px, as below an open call's box", foldGaps);
             await chat.evaluate(() => { const t = document.querySelector('#log .tool.sub-fold') || document.querySelector('#log .tool'), l = document.getElementById('log'); if (t) l.scrollTop += t.getBoundingClientRect().top - l.getBoundingClientRect().top - 8; });
             await shot('04f3-subagents-hidden', { features: ['subagent filter'],
               expect: 'Under the message box a pressed pill "Subagents hidden (n)". The log scrolled up toward the subagent\'s task row, as far as it goes: the row keeps its framed IN and OUT box, with no times, "Finished" line or steps under it; the subagent\'s shell row and its permission row are gone; the parent\'s own messages, replies and notice are there.',
@@ -1734,8 +1746,22 @@ async function main() {
             if (!pinNarrow || !pinNarrow.narrow) console.log(`  note  no pinned copy over a narrow log at 11c (${JSON.stringify(pinNarrow)}), so its narrow layout is not checked`);
             else check(pinNarrow.timeBottom <= pinNarrow.textTop + 1 && Math.abs(pinNarrow.timeLeft - pinNarrow.textLeft) <= 1,
               "over a narrow log the pinned copy of your message has its time on a line above its text, as the log's own messages do", pinNarrow);
+            /* An answered request that wraps puts its answer at the start of a line; the answer's dot is then in the strip
+               the row cuts away left of its text. */
+            const permWrap = await chat.evaluate(() => [...document.querySelectorAll('#log .permission.settled')].map((p) => {
+              const r = p.querySelector('.perm-result'), t = p.querySelector('.perm-title');
+              if (!r || !t || !r.textContent || !r.getClientRects().length) return null;
+              const s = getComputedStyle(p), d = getComputedStyle(r, '::before');
+              const rr = r.getBoundingClientRect(), textLeft = p.getBoundingClientRect().left + parseFloat(s.paddingLeft);
+              return { wrapped: rr.top >= t.getBoundingClientRect().bottom - 1, fromStart: Math.round((rr.left - textLeft) * 10) / 10,
+                dot: d.position, dotWidth: parseFloat(d.width), gap: parseFloat(s.columnGap), cut: s.clipPath !== 'none' };
+            }).filter(Boolean));
+            const wrapped = permWrap.filter((x) => x.wrapped);
+            if (!wrapped.length) console.log(`  note  no answered request wraps in the narrow log at 11c (${JSON.stringify(permWrap)}), so its dot there is not checked`);
+            else check(wrapped.every((x) => Math.abs(x.fromStart) <= 1 && x.dot === 'absolute' && Math.abs(x.dotWidth - x.gap) <= 0.5 && x.cut),
+              'in a narrow log an answered request that wraps starts its next line with the answer, its dot cut away with the strip before the text', wrapped);
             await shot('11c-selection', { features: ['selection button', 'pinned message in a narrow log'],
-              expect: 'The editor is split: colours.txt on the right with line 2 selected. In the chat, the row of buttons under the message box has a pill for colours.txt:2 with a selection icon, and the box holds a chip "Selection colours.txt:2" with a × button. In a narrow chat the pill and the mode pill may be cut short with an ellipsis, such as "colours.t…" and "Ask…", and the mode pill and the send button may sit at the right end of a second row. If a copy of your message is pinned at the top of the log, its time is on a line of its own above its text, as on the messages in the log.',
+              expect: 'The editor is split: colours.txt on the right with line 2 selected. In the chat, the row of buttons under the message box has a pill for colours.txt:2 with a selection icon, and the box holds a chip "Selection colours.txt:2" with a × button. In a narrow chat the pill and the mode pill may be cut short with an ellipsis, such as "colours.t…" and "Ask…", and the mode pill and the send button may sit at the right end of a second row. If a copy of your message is pinned at the top of the log, its time is on a line of its own above its text, as on the messages in the log. An answered permission row too long for the log goes on with "Allowed once" at the start of the next line, with no dot in front of it and none at the end of the line above.',
               part: '#workbench\\.parts\\.editor' });
             /* The row of buttons, with the selection pill in it, can wrap at these widths. The side bar is closed meanwhile,
                so that the chat beside the editor is wide enough for the widest box. */
@@ -1819,6 +1845,18 @@ async function main() {
             });
             check(askedOnce.calls === 0 && /red|blue/i.test(askedOnce.asked) && /→/.test(askedOnce.time),
               "the question shows once, in place of the question tool's row, which goes once it is answered", askedOnce);
+            /* The answered question's row ends with its framed form, so the reply sits as far below it as below an open
+               call's box. */
+            const formGap = await chat.evaluate(() => {
+              const c = [...document.querySelectorAll('#log .question.settled')].pop();
+              let n = c && c.nextElementSibling;
+              while (n && !n.getClientRects().length) n = n.nextElementSibling;
+              return n && n.classList.contains('tl') ? { next: n.classList.contains('reply') ? 'reply' : 'row',
+                gap: n.getBoundingClientRect().top + (parseFloat(getComputedStyle(n, '::before').top) || 0) + 3.5 - c.querySelector('.q-form').getBoundingClientRect().bottom } : null;
+            });
+            if (!formGap) console.log('  note  no row follows the answered question, so the gap below its form is not checked');
+            else check(Math.abs(formGap.gap - (formGap.next === 'reply' ? 50.5 : 34.5)) <= 1.5,
+              "the next reply's dot is 50.5px below the answered question's form and another row's 34.5px, as below an open call's box", formGap);
             const answeredGap = await logGap();
             check(answeredGap < 2, 'once the question is answered, the log is at its end and shows the reply', { answeredGap });
             await shot('12b-answered', { features: ['question answered'],

@@ -13,7 +13,8 @@
  * test/vscode/LOOK.md explains; test/vscode/LOOK-ALIKE.md says how to judge them. The left halves are the pictures in --official (by default
  * test/vscode/look-alike/), taken once in Claude Code Plus's demo window; official.json there says from which versions.
  * They picture Anthropic's panel, so the folder stays on the developer's machine and out of the repository.
- * Both halves are the editor area of a window of 1440 by 900 CSS pixels without its row of tabs, cut the same way.
+ * Both halves are the editor area of a window of 1440 by 900 CSS pixels without its row of tabs, cut the same way,
+ * taken at twice the pixel density and scaled down to CSS pixels.
  * The pictures are put together on a canvas in the window itself, so nothing beyond what run.js needs is installed.
  * It runs only when someone starts it, never in CI; given state names, it pictures only those.
  *
@@ -32,6 +33,9 @@ const TABS = 35;
 /* The / and @ lists keep only the lower part, where the list and the message box are. */
 const LOWER = 440;
 const THEMES = { dark: 'Default Dark Modern', light: 'Default Light Modern' };
+/* The archive was taken in Claude Code Plus's demo window, at twice the pixel density and scaled down to CSS pixels in
+   the page; this side is taken the same way, so that half-pixel lines and text come out as they do there. */
+const SCALE = 2;
 
 /*
  * Each state has a `name` its pictures are named after, the `themes` the archive has pictures of it in, `lower` to
@@ -143,8 +147,25 @@ async function main() {
     'opencodeAgentPlus.model': 'fake/fake-small',
   }, null, 2));
 
-  const w = await open({ exe: EXE, profile: p, env, playwright, log: path.join(OUT, 'vscode.log') });
+  const w = await open({ exe: EXE, profile: p, env, playwright, log: path.join(OUT, 'vscode.log'), scale: SCALE });
   const { page, call } = w;
+  /* A screenshot at the window's density, scaled down to CSS pixels in the page, as the archive's were. */
+  const shoot = async (file, clip) => {
+    const png = await page.screenshot({ animations: 'disabled', ...(clip ? { clip } : {}) });
+    const small = await page.evaluate(async (b64) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const canvas = new OffscreenCanvas(Math.round(bmp.width / devicePixelRatio), Math.round(bmp.height / devicePixelRatio));
+      const g = canvas.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      const out = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
+      let text = '';
+      for (let i = 0; i < out.length; i += 0x8000) text += String.fromCharCode(...out.subarray(i, i + 0x8000));
+      return btoa(text);
+    }, png.toString('base64'));
+    fs.writeFileSync(file, Buffer.from(small, 'base64'));
+  };
   const logSince = stepLog({ page, call, logs: path.join(p.user, 'logs'), id: ID });
   const steps = [];
   let previous = null;
@@ -211,8 +232,8 @@ async function main() {
         const clip = { x: Math.round(area.x), y: Math.round(top), width: Math.round(area.width), height: Math.round(area.y + area.height - top) };
         const ours = path.join(shots, `${theme}-${s.name}.ours.png`);
         const full = path.join(shots, `${theme}-${s.name}.full.png`);
-        await page.screenshot({ path: ours, clip, animations: 'disabled' });
-        await page.screenshot({ path: full, animations: 'disabled' });
+        await shoot(ours, clip);
+        await shoot(full);
         const left = picture(path.join(OFFICIAL, theme, `${s.name}.jpg`));
         if (!left) note = note || `no archived picture ${theme}/${s.name}.jpg of Claude Code's panel`;
         const made = await compose(page, left, picture(ours), [`Claude Code ${official.claudeCode} with Claude Code Plus ${official.claudeCodePlus} (archived)`, 'OpenCode Agent Plus (this run)']);

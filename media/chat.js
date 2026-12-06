@@ -912,12 +912,18 @@
   }
   /* The line down a reply runs from the dot of its first shown row to the dot of its last (chat.css .tl[data-line]).
      A row the subagent filter or Focus view hides, or a question's hidden call, neither ends a reply's rows nor joins
-     them; anything else shown between rows ends them. */
+     them; anything else shown between rows ends them. Each shown entry also gets data-next, what is shown after it:
+     "reply" for a reply's text, "row" for another row on the line, nothing for anything else; chat.css spaces your
+     message and an open call's box by it. */
   function markLines() {
     const b = document.body.classList;
     const shown = (n) => !n.hidden && !(b.contains('hide-subagents') && n.classList.contains('sub-hide'))
       && !(b.contains('focus-view') && n.classList.contains('focus-out'));
+    const next = (n, v) => {
+      if (v) { if (n.dataset.next !== v) n.dataset.next = v; } else if (n.dataset.next !== undefined) delete n.dataset.next;
+    };
     let run = [];
+    let before = null;
     const close = () => {
       run.forEach((n, i) => {
         const v = [i === 0 ? 'first' : '', i === run.length - 1 ? 'last' : ''].filter(Boolean).join(' ');
@@ -927,9 +933,13 @@
     };
     for (let n = log.firstElementChild; n; n = n.nextElementSibling) {
       if (!shown(n)) continue;
-      if (n.classList.contains('tl')) run.push(n);
+      const row = n.classList.contains('tl');
+      if (before) next(before, row ? (n.classList.contains('reply') ? 'reply' : 'row') : '');
+      before = n;
+      if (row) run.push(n);
       else close();
     }
+    if (before) next(before, '');
     close();
   }
   /* Moves staged rows into the log, the latest first, until the time `until` or, with no `until`, all of them; with
