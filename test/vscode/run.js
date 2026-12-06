@@ -1808,6 +1808,18 @@ async function main() {
             });
             check(askedOnce.calls === 0 && /red|blue/i.test(askedOnce.asked) && /→/.test(askedOnce.time),
               "the question shows once, in place of the question tool's row, which goes once it is answered", askedOnce);
+            /* The answered question's row ends with its framed form, so the reply sits as far below it as below an open
+               call's box. */
+            const formGap = await chat.evaluate(() => {
+              const c = [...document.querySelectorAll('#log .question.settled')].pop();
+              let n = c && c.nextElementSibling;
+              while (n && !n.getClientRects().length) n = n.nextElementSibling;
+              return n && n.classList.contains('tl') ? { next: n.classList.contains('reply') ? 'reply' : 'row',
+                gap: n.getBoundingClientRect().top + (parseFloat(getComputedStyle(n, '::before').top) || 0) + 3.5 - c.querySelector('.q-form').getBoundingClientRect().bottom } : null;
+            });
+            if (!formGap) console.log('  note  no row follows the answered question, so the gap below its form is not checked');
+            else check(Math.abs(formGap.gap - (formGap.next === 'reply' ? 50.5 : 34.5)) <= 1.5,
+              "the next reply's dot is 50.5px below the answered question's form and another row's 34.5px, as below an open call's box", formGap);
             const answeredGap = await logGap();
             check(answeredGap < 2, 'once the question is answered, the log is at its end and shows the reply', { answeredGap });
             await shot('12b-answered', { features: ['question answered'],
