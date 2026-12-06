@@ -148,7 +148,7 @@ function createSessionSource(deps) {
       return true;
     }
     if (e && e.code === 'tooOld') {
-      /* Said once in the log: the list asks again on every pass, and nothing changes until OpenCode is updated. */
+      /* The list asks again on every pass and gets the same answer until OpenCode is updated, so it is logged once. */
       if (old !== text || missing) { old = text; missing = false; log(text); retellAccount(); }
       setNotice({ text: text.slice(0, 300), actions: logs });
       return true;
@@ -385,7 +385,8 @@ function createSessionSource(deps) {
       throw e;
     }
     setNotice(null);
-    /* An OpenCode updated from one too old has had no statistics read: Account & usage reads them at the next ask. */
+    /* No statistics were read while OpenCode was too old; clearing account.at makes Account & usage read them when it
+       next asks. */
     if (missing || old) { if (old) account.at = 0; missing = false; old = ''; retellAccount(); }
     if (typeof deps.noted === 'function') { try { deps.noted(records); } catch (e) { log(`noting OpenCode's records failed: ${e.message}`); } }
     const known = deps.elsewhere.noteRuns(records, reading);

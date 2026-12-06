@@ -3156,8 +3156,8 @@
 
   /* Agent Plus's fragment (media/plan-bar.js) draws the summary of this conversation's work plan right above the
      message box, as wide as it. A null summary hides it. The bar goes above the / and @ lists so that those stay next to
-     the box. Its supervisor label uses the language of the supervisor badge, and a click on the lead's name opens that
-     conversation as a click on the badge does. */
+     the box. The supervisor label follows the badge's language, and clicking the lead's name posts the badge's
+     openSupervisor message. */
   const PB = window.agentPlusPlanBar;
   let planBar = null;
   function applyPlanBar(summary) {

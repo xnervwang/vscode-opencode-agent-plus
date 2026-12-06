@@ -134,5 +134,5 @@ test('the bar\'s supervisor label opens the lead as the badge does, in the badge
     'a click on the lead\'s name posts the message a click on the supervisor badge posts');
   assert.match(made, /lang: supLang\(\),/, 'it starts in the badge\'s language');
   assert.match(page, /paintSupervisors\(\);\n\s*if \(planBar && typeof planBar\.language === 'function'\) planBar\.language\(supLang\(\)\);/,
-    'and follows a change of it, when the fragment can');
+    'and changes with the badge\'s language, when the fragment has language()');
 });

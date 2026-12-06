@@ -14,7 +14,7 @@ At the time of writing, `@opencode/cli` provides OpenCode 2.4.5. The installer `
 
 OpenCode Agent Plus was tested only with OpenCode 1.19.6 and 2.4.1.
 
-OpenCode Agent Plus can't read the conversation list from OpenCode versions older than 1.19.6 because they lack the `api` subcommand. A note at the top of the Conversations sidebar shows the version the extension found, says it needs OpenCode 1.19.6 or later, and lists the update commands: `npm install -g @opencode/cli@latest` for OpenCode 2 and `npm install -g opencode-ai@latest` for OpenCode 1. The OpenCode entry in Account & usage shows "Too old". The extension doesn't start that version of OpenCode to read its conversations or statistics. After updating OpenCode, reload the VS Code window.
+OpenCode Agent Plus doesn't start OpenCode versions older than 1.19.6 to read the conversation list or statistics because those versions lack the `api` subcommand it needs. If the note at the top of the Conversations sidebar says OpenCode Agent Plus needs OpenCode 1.19.6 or later, check the version shown there and run the update command the note gives for it: `npm install -g @opencode/cli@latest` for OpenCode 2 or `npm install -g opencode-ai@latest` for OpenCode 1. The OpenCode entry in Account & usage shows "Too old". After updating OpenCode, reload the VS Code window.
 
 If the extension can't find OpenCode, it offers to download version 2.4.1 from OpenCode's GitHub releases into `~/.opencode-agent-plus/opencode/2.4.1/` (110 to 126 MB, depending on your platform). Select Download OpenCode in the notification, or run `OpenCode Agent Plus: Download OpenCode 2.4.1`. The download is available only for macOS, Linux and Windows on x64 or arm64.
 

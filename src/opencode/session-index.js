@@ -237,8 +237,8 @@ function createSessionIndex(deps) {
 
   async function fromPrivate(params, { operation = 'session.list', data } = {}) {
     const found = await deps.found();
-    /* Started, an OpenCode without the api subcommand would print its help each time. Required here, not at the top:
-       nothing loads server.js in Restricted Mode, where this file is loaded. */
+    /* An OpenCode without the api subcommand only prints its help, so it is not started. server.js is required here,
+       not at the top, because Restricted Mode loads this file but not server.js. */
     const server = require('./server');
     if (found && server.tooOld(found.version)) throw server.tooOldError(found.version);
     const args = ['api', operation, ...params.flatMap(([k, v]) => ['--param', `${k}=${v}`]), ...(data === undefined ? [] : ['-d', JSON.stringify(data)]), '--standalone'];

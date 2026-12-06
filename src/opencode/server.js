@@ -179,7 +179,8 @@ function asksQuestions(version) {
 const OLDEST = Object.freeze({ major: 1, minor: 19, patch: 6, text: '1.19.6' });
 const UPDATE_HINT = 'Update OpenCode 2 with npm install -g @opencode/cli@latest, or OpenCode 1 with npm install -g opencode-ai@latest, and reload the window.';
 
-/* Whether `version` ({ major, minor, patch }) is older than OLDEST; false when it is not known. */
+/* Whether `version` ({ major, minor, patch }) is older than OLDEST. A version not known is not too old, so an
+   OpenCode whose version could not be read is still tried. */
 function tooOld(version) {
   if (!version || typeof version !== 'object') return false;
   const a = [version.major, version.minor, version.patch].map((n) => Number(n) || 0);
@@ -188,7 +189,6 @@ function tooOld(version) {
   return false;
 }
 
-/* The error for an OpenCode older than OLDEST, which names its version and how to update it. */
 function tooOldError(version) {
   const v = version && version.text ? version.text : [version.major, version.minor, version.patch].join('.');
   return new OpenCodeError('tooOld', `OpenCode ${v} is too old: OpenCode Agent Plus needs ${OLDEST.text} or later. ${UPDATE_HINT}`);
