@@ -1428,9 +1428,13 @@ async function main() {
                 for (const x of bar.querySelectorAll('.apb-b')) {
                   const s = x.dataset.state;
                   const fill = over(parse(getComputedStyle(x).backgroundColor), under);
-                  const icon = parse(getComputedStyle(x.querySelector('.apb-icon')).color);
+                  const glyph = x.querySelector('.apb-icon');
+                  const icon = parse(getComputedStyle(glyph).color);
                   const drawn = over(icon, under);
-                  bubbles[s] = { icon: drawn.map(Math.round), off: off(icon, probe(`var(--vscode-${theme[s]})`)), grey: Math.max(...drawn) - Math.min(...drawn) <= 16,
+                  /* Light themes mix black into some icons, by the share the plan bar sets in --apb-deep-<state>. */
+                  const deep = getComputedStyle(glyph).getPropertyValue(`--apb-deep-${s}`).trim() || '0%';
+                  bubbles[s] = { icon: drawn.map(Math.round), off: off(icon, probe(`color-mix(in srgb, var(--vscode-${theme[s]}), black ${deep})`)), deep,
+                    grey: Math.max(...drawn) - Math.min(...drawn) <= 16,
                     fill: fill.map(Math.round), apart: Math.round(Math.hypot(...fill.map((v, i) => v - under[i]))) };
                 }
                 const q = bar.querySelector('.apb-q');
@@ -1486,7 +1490,7 @@ async function main() {
                 && l.colours.bubbles.waiting.grey && !l.colours.bubbles.doing.grey && !l.colours.bubbles.discussing.grey
                 && l.colours.ask.off <= 2 && l.colours.ask.words >= 4.5;
               check(looks.every((l) => !/High Contrast/.test(l.theme) || good(l)) && looks.filter((l) => !/High Contrast/.test(l.theme)).every(good),
-                "each bubble's icon has its state's theme colour (waiting's is a neutral grey) and its tint stands out from the bar, and \"to decide\" is the amber of discussing with text at a contrast of 4.5:1 or more, in every theme", looks.map((l) => [l.theme, l.colours]));
+                "each bubble's icon has its state's theme colour, darkened by the plan bar's share of black in a light theme (waiting's is a neutral grey), and its tint stands out from the bar, and \"to decide\" is the amber of discussing with text at a contrast of 4.5:1 or more, in every theme", looks.map((l) => [l.theme, l.colours]));
               check(looks.filter((l) => /High Contrast/.test(l.theme)).every((l) => parseFloat(l.send.width) > 0 && !/rgba\(0, 0, 0, 0\)|transparent/.test(l.send.colour)),
                 'in the high contrast themes the send button has an outline, like VS Code\'s own buttons', looks.map((l) => [l.theme, l.send]));
               /* rgb() has channels of 0 to 255; color(srgb …), which color-mix() resolves to, has them from 0 to 1. */
@@ -1601,6 +1605,33 @@ async function main() {
             }, solidPng(30, 80, 230).toString('base64'));
             const thumbs = await until(() => chat.evaluate(() => document.querySelectorAll('#attachments .att-image img').length), 10000);
             check(onHaiku && thumbs === 1, `with ${SEEING.name} picked, a pasted image shows as a thumbnail in the box`, { onHaiku, thumbs });
+            /* Dropped beside the message box, on the bottom bar's own box, which lets the pointer through to the log under
+               it; the drop goes to whatever is at that point, as a real one does. VS Code's page around the webview tells
+               the window of each dragover of files, and the window then keeps the webview from the pointer until a real
+               drag ends; so these two stop at the document, after the page's own listeners. The second thumbnail is
+               taken off again. */
+            const beside = await chat.evaluate((b64) => {
+              const dock = document.getElementById('dock').getBoundingClientRect();
+              const x = Math.max(1, Math.round(dock.left) - 6), y = Math.round(dock.bottom) - 30;
+              const at = document.elementFromPoint(x, y);
+              const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+              const dt = new DataTransfer();
+              dt.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }));
+              const here = (e) => e.stopPropagation();
+              document.addEventListener('dragover', here);
+              document.addEventListener('drop', here);
+              const over = new DragEvent('dragover', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true });
+              if (at) at.dispatchEvent(over);
+              if (at) at.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+              document.removeEventListener('dragover', here);
+              document.removeEventListener('drop', here);
+              return { x, target: at ? (at.id || at.className || at.tagName) : '', inDock: !!at && !!at.closest('#dock'), allowed: over.defaultPrevented };
+            }, solidPng(30, 80, 230).toString('base64'));
+            const dropped = await until(() => chat.evaluate(() => (document.querySelectorAll('#attachments .att-image img').length === 2 ? 2 : 0)), 10000);
+            check(!!beside.target && !beside.inDock && beside.allowed && dropped === 2,
+              'an image dropped on the bottom bar beside the message box, where the log is under the pointer, goes into the box as well', { beside, dropped });
+            await chat.evaluate(() => { const x = [...document.querySelectorAll('#attachments button[data-remove^="img:"]')].pop(); if (x) x.click(); });
+            await until(() => chat.evaluate(() => document.querySelectorAll('#attachments .att-image img').length === 1), 5000);
             await shot('10-pasted-image', { features: ['pasted image'],
               expect: `Inside the message box, above the empty text area, a chip with a small blue square thumbnail, the name square.png and a × button; the model pill under the box shows ${SEEING.name}.`,
               part: '#workbench\\.parts\\.editor' });
@@ -2242,7 +2273,8 @@ async function main() {
       if (carried) await carried.fill('#input', '');
       await ext('return api.test.retitleTabs(false);');
       const reloadTabs = await gapCi.openTabs(reloadCtx, { id: sessionId, text: firstText });
-      /* Records the log's entries by kind and each turn's figures, to compare with the page after the reload. */
+      /* Records the log's entries by kind, each turn's figures, each answered question's answer and the choices checked
+         in its form, and the question tool rows in view, to compare with the page after the reload. */
       const logShape = (f) => f.evaluate(() => {
         const kinds = {};
         for (const e of document.querySelectorAll('#log [data-id]')) {
@@ -2251,7 +2283,10 @@ async function main() {
           const k = ['user', 'subagent', 'tool', 'permission', 'question', 'compaction', 'figures', 'notice', 'reasoning'].find((x) => c.contains(x)) || (c.contains('msg') ? 'reply' : c[0] || '?');
           kinds[k] = (kinds[k] || 0) + 1;
         }
-        return { kinds, figures: [...document.querySelectorAll('#log .figures')].map((x) => x.textContent) };
+        const answered = [...document.querySelectorAll('#log .question.settled.decision-answered')]
+          .map((q) => ({ result: q.querySelector('.perm-result').textContent, picked: [...q.querySelectorAll('input:checked')].map((i) => i.value) }));
+        const questionRows = [...document.querySelectorAll('#log .tool')].filter((t) => t.getClientRects().length && /^question$/i.test((t.querySelector('.tool-name') || {}).textContent || '')).length;
+        return { kinds, figures: [...document.querySelectorAll('#log .figures')].map((x) => x.textContent), answered, questionRows };
       });
       const beforeReload = await gapCi.pageOf(reloadCtx, { id: sessionId, text: firstText }).then((f) => (f ? logShape(f) : null)).catch(() => null);
       /* Each chat tab's name, and whether it is its group's active tab. */
@@ -2270,9 +2305,10 @@ async function main() {
       const again = await gapCi.pageOf(reloadCtx, { id: sessionId, text: firstText });
       const history = again && await until(() => again.evaluate((re) => new RegExp(re).test(document.getElementById('log').textContent), firstText), 30000);
       check(!!history, 'the restored tab shows the conversation so far');
-      /* OpenCode's record of a session holds no requests and no stop reasons, so answered permission requests, questions and
-         notices such as "Stopped." are not replayed. Nor is a /compact the user typed: OpenCode records only the compaction.
-         Every other entry comes back. */
+      /* OpenCode's record of a session holds no requests and no stop reasons, so answered permission requests, a question
+         left open when its turn stopped and notices such as "Stopped." are not replayed. Nor is a /compact the user typed:
+         OpenCode records only the compaction. An answered or dismissed question comes back from its call; every other
+         entry comes back too. */
       const afterReload = again ? await logShape(again).catch(() => null) : null;
       const lost = beforeReload && afterReload ? Object.keys({ ...beforeReload.kinds, ...afterReload.kinds })
         .filter((k) => (beforeReload.kinds[k] || 0) !== (afterReload.kinds[k] || 0)).map((k) => `${k} ${beforeReload.kinds[k] || 0}->${afterReload.kinds[k] || 0}`) : null;
@@ -2281,6 +2317,11 @@ async function main() {
       const users = beforeReload ? beforeReload.kinds.user || 0 : 0;
       check(!!lost && lost.every((d) => /^(permission|question|notice) /.test(d) || (real && compacted > 0 && d === `user ${users}->${users - compacted}`)),
         'after the reload the page has the same messages, replies, tool rows, subagent boxes and compaction lines as before', { before: beforeReload, after: afterReload && afterReload.kinds });
+      if (beforeReload && beforeReload.answered.length) {
+        check(!!afterReload && JSON.stringify(afterReload.answered) === JSON.stringify(beforeReload.answered) && afterReload.questionRows === beforeReload.questionRows,
+          'after the reload each answered question is the same answered card, with its answer and the choice checked, and not a question tool row',
+          { before: beforeReload.answered, after: afterReload && afterReload.answered, rows: [beforeReload.questionRows, afterReload && afterReload.questionRows] });
+      }
       check(!!afterReload && afterReload.figures.some((x) => /ctx \d+%/.test(x)) && afterReload.figures.some((x) => /\$\d/.test(x)),
         "after the reload the replayed turns show their context use and cost", afterReload && afterReload.figures.slice(-4));
       const slr = sessionList.create({ page, call, until, sleep });
@@ -2304,7 +2345,7 @@ async function main() {
       }
       await gapCi.checkTabs(reloadCtx, reloadTabs);
       await shot('07-after-reload', { features: ['reload', 'restored history'],
-        expect: 'After the reload the editor area is split in two again. On the left, two chat tabs; the one in front shows the same conversation as before: its messages, the tool rows on the line down the left and its last reply. On the right, a third chat tab with "Reply with only the word charlie." and the reply "charlie".',
+        expect: 'After the reload the editor area is split in two again. On the left, two chat tabs; the one in front shows the same conversation as before: its messages, the tool rows on the line down the left and its last reply. A question answered before the reload, where it is in view, is the same card as before: "Question" with the question in grey, "Answered: …" and its framed form with the choice checked, and no plain "question" tool row. On the right, a third chat tab with "Reply with only the word charlie." and the reply "charlie".',
         part: '#workbench\\.parts\\.editor' });
       /* With opencodeAgentPlus.loadRestoredTabs on, a reload also loads the chat tab behind the first one, a few seconds
          after the start, and the first is in front again afterwards. */

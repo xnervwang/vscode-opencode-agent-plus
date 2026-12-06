@@ -566,3 +566,17 @@ test('a failed call, the / and @ lists, an open request, a reply\'s rows and, in
   assert.match(CSS, /\ndetails\.reasoning \{\s*color: var\(--faint\);/, 'a thinking row a step lighter');
   assert.match(CSS, /\.model-pill #effort \{\s*color: var\(--faint\);/, 'the effort a step lighter than the model');
 });
+
+test('an image dropped beside the message box goes with the message: the page takes a drop on any part of the bottom bar, which lets the pointer through', () => {
+  const bar = { left: 0, right: 900, top: 600, bottom: 760, width: 900, height: 160 };
+  assert.equal(P.overBar(bar, 10, 700), true, 'beside the message box');
+  assert.equal(P.overBar(bar, 450, 605), true, 'the strip at its top, where the log fades out');
+  assert.equal(P.overBar(bar, 450, 599), false, 'the conversation above it');
+  assert.equal(P.overBar(bar, 900, 700), false, 'past its right edge');
+  assert.equal(P.overBar({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }, 0, 0), false, 'a bar not shown');
+  assert.equal(P.overBar(bar, undefined, 700), false);
+  assert.match(CSS, /#bottom \{[^}]*pointer-events: none;/, 'the bar lets the pointer through to the log');
+  assert.match(PAGE, /document\.addEventListener\('dragover', \(e\) => \{\n\s*if \(onBar\(e\) && /, 'a drag over the bar may drop');
+  assert.match(PAGE, /document\.addEventListener\('drop', \(e\) => \{\n\s*if \(!onBar\(e\)\) return;/, 'a drop is taken by where it lands');
+  assert.doesNotMatch(PAGE, /bottom\.addEventListener\('drop'/, 'not by the element it lands on');
+});

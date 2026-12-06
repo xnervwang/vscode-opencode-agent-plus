@@ -834,13 +834,17 @@ function reduce(s, ev, now) {
       s = ensureTurn(s, at);
       const callId = typeof ev.toolId === 'string' && ev.toolId ? toolItemOf(s, ev.toolId) : null;
       const call = callId ? s.items[indexOf(callId)] : null;
+      /* One from a replay comes settled, with the answer the agent recorded; it waits for nothing. */
+      const settled = ev.settled === 'accept' ? 'answered' : ev.settled === 'decline' || ev.settled === 'cancel' ? 'dismissed' : null;
+      const answer = settled === 'answered' && ev.answer && typeof ev.answer === 'object' && !Array.isArray(ev.answer) ? { answer: { ...ev.answer } } : {};
       const r = append(s, {
         kind: 'question', turn: s.turn.id, at, requestId: String(ev.requestId || ''), message: String(ev.message || ''),
-        fields: formFields(ev.schema), decision: null,
+        fields: formFields(ev.schema), decision: settled, ...answer,
         ...(call ? { toolId: ev.toolId, summary: call.summary || '' } : {}),
         ...(subagentOf(ev) ? { subagent: subagentOf(ev) } : {}),
       });
       s = call ? replace(r.s, callId, { questionItem: r.id }) : r.s;
+      if (settled) return s;
       return settle({ ...s, pending: { ...s.pending, [ev.requestId]: r.id } });
     }
 

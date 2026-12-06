@@ -152,7 +152,8 @@
  *                    a request came from.
  *   question         a form the agent asks the user to fill in, answered with respondQuestion(); `questionSettled`
  *                    says how it was answered. Its `schema` is a JSON Schema object whose properties are strings,
- *                    enums, arrays of enums, numbers, integers or booleans.
+ *                    enums, arrays of enums, numbers, integers or booleans. One a replay brings is already settled:
+ *                    `settled` says how, and an accepted one carries the `answer` content; nothing answers it.
  *   background       work the agent left running after its turn, such as a shell command it moved to the background:
  *                    'running' until the process exits, then 'done'.
  * @typedef {(
@@ -164,7 +165,8 @@
  *   { type: 'toolResult', id: string, content: string, isError: boolean, display?: object, at: number } |
  *   { type: 'permission', requestId: string, request: PermissionRequest, toolId?: string, subagent?: { childId: string, title: string } } |
  *   { type: 'permissionSettled', requestId: string, decision: PermissionDecision } |
- *   { type: 'question', requestId: string, message: string, schema: object, toolId?: string, subagent?: { childId: string, title: string } } |
+ *   { type: 'question', requestId: string, message: string, schema: object, toolId?: string, subagent?: { childId: string, title: string },
+ *     settled?: 'accept' | 'decline' | 'cancel', answer?: object } |
  *   { type: 'questionSettled', requestId: string, action: 'accept' | 'decline' | 'cancel' } |
  *   { type: 'usage', input: number, output: number, cacheRead?: number, cacheWrite?: number, contextUsed: number, contextWindow?: number, costUsd?: number } |
  *   { type: 'turnEnd', turnId: string, reason: StopReason | 'aborted' | 'error', at: number, error?: ProviderError } |

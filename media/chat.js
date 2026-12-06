@@ -446,7 +446,14 @@
     };
   }
 
-  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, inTextField, keysAnswer, TYPING_MS, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
+  /* Whether a drag at (x, y) is over the bottom bar, whose box is `bar` (a DOMRect): beside the message box too, where
+     the bar lets the pointer through to the log, so the drop lands on the log. A bar not shown has no box. */
+  function overBar(bar, x, y) {
+    if (!bar || !(bar.width > 0) || !(bar.height > 0) || typeof x !== 'number' || typeof y !== 'number') return false;
+    return x >= bar.left && x < bar.right && y >= bar.top && y < bar.bottom;
+  }
+
+  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, inTextField, keysAnswer, TYPING_MS, boundedCache, overBar, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -2894,10 +2901,14 @@
     if (!e.clipboardData.getData('text/plain')) e.preventDefault();
     files.forEach(addImageFile);
   });
-  bottom.addEventListener('dragover', (e) => {
-    if (e.dataTransfer && [...e.dataTransfer.items].some((i) => i.kind === 'file')) e.preventDefault();
+  /* Images dropped anywhere on the bottom bar go with the message, beside the message box as well as on it. The bar
+     lets the pointer through its own box, so the page listens for the drop and goes by where it is. */
+  const onBar = (e) => P.overBar(bottom.getBoundingClientRect(), e.clientX, e.clientY);
+  document.addEventListener('dragover', (e) => {
+    if (onBar(e) && e.dataTransfer && [...e.dataTransfer.items].some((i) => i.kind === 'file')) e.preventDefault();
   });
-  bottom.addEventListener('drop', (e) => {
+  document.addEventListener('drop', (e) => {
+    if (!onBar(e)) return;
     const files = [...((e.dataTransfer && e.dataTransfer.files) || [])].filter((f) => /^image\//.test(f.type));
     if (!files.length) return;
     e.preventDefault();

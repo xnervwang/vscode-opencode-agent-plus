@@ -164,6 +164,7 @@ function createSessionManager(deps) {
         e.asking.set(ev.requestId, { tool: (ev.request && ev.request.tool) || '', kind: 'permission' });
         e.state = 'waiting'; e.waitingTool = (ev.request && ev.request.tool) || ''; e.waitingKind = 'permission'; break;
       case 'question':
+        if (ev.settled) break;
         e.asking.set(ev.requestId, { tool: 'question', kind: 'question' });
         e.state = 'waiting'; e.waitingTool = 'question'; e.waitingKind = 'question'; break;
       case 'permissionSettled':

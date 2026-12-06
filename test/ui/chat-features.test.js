@@ -234,6 +234,51 @@ test('a question from the question tool is drawn once', () => {
   assert.deepEqual(t.items.filter((it) => it.kind === 'question').map((it) => it.summary || ''), ['', '']);
 });
 
+/* A saved conversation as OpenCode's replay brings it: a question tool call with its question settled between the call
+   and its result (src/opencode/mapper.js settledQuestion). */
+const REPLAYED = [
+  { type: 'turnStart', turnId: 'replay-1', at: 10 },
+  { type: 'userMessage', text: 'Ask me two questions.', at: 10 },
+  { type: 'toolCall', id: 'call_q', name: 'question', input: { questions: [{ question: 'Do you prefer red or blue?', header: 'Color' }, { question: 'Which do you like?', header: 'Fruit' }] }, at: 11 },
+  { type: 'question', requestId: 'history:call_q', toolId: 'call_q', message: 'Questions', schema: SCHEMA, settled: 'accept', answer: { q0: 'Blue', q1: ['Apple', 'Plum'] }, at: 11 },
+  { type: 'toolResult', id: 'call_q', content: 'User has answered your questions: …', isError: false, at: 25 },
+  { type: 'text', delta: 'Blue, Apple, Plum', at: 26 },
+  { type: 'turnEnd', turnId: 'replay-1', reason: 'endTurn', at: 30 },
+];
+
+test("a question a replay brings back is drawn answered, with its answer, in its call's place, and waits for nothing", () => {
+  const s = vm.reduceAll(REPLAYED, vm.initialState(), 10);
+  const call = s.items.find((it) => it.kind === 'tool');
+  const q = s.items.find((it) => it.kind === 'question');
+  assert.equal(call.questionItem, q.id, 'the call is hidden behind the card');
+  assert.equal(q.decision, 'answered');
+  assert.deepEqual(q.answer, { q0: 'Blue', q1: ['Apple', 'Plum'] });
+  assert.deepEqual(q.fields.map((f) => [f.key, f.type, f.otherKey]), [['q0', 'choice', 'q0_custom'], ['q1', 'multi', 'q1_custom']], 'the same form as when it was asked');
+  assert.deepEqual([q.summary, q.at, q.doneAt], ['Do you prefer red or blue? · Which do you like?', 11, 25]);
+  assert.deepEqual(s.pending, {});
+  assert.equal(s.status, 'idle');
+  assert.ok(!s.items.some((it) => it.decision === 'cancelled'), 'the turn ending does not cancel it');
+
+  let t = vm.reduceAll(REPLAYED.slice(0, 3), vm.initialState(), 10);
+  t = vm.reduce(t, { type: 'question', requestId: 'history:call_q', toolId: 'call_q', message: 'Questions', schema: SCHEMA, settled: 'cancel', answer: { q0: 'Red' } }, 12);
+  const gone = t.items.find((it) => it.kind === 'question');
+  assert.equal(gone.decision, 'dismissed');
+  assert.equal('answer' in gone, false, 'only an accepted form has an answer');
+  assert.equal(t.status, 'working', 'a turn in progress is not waiting on it');
+  assert.notEqual(vm.head(t).waitingFor, 'question');
+});
+
+test('a panel drawn from a replay sends the page the answered card', () => {
+  const { panel, chat } = panelFor(conversation());
+  chat.replaceHistory(REPLAYED);
+  panel.fromPage({ type: 'ready' });
+  const reset = posted(panel, 'reset').pop();
+  const q = reset.items.find((it) => it.kind === 'question');
+  assert.deepEqual([q.decision, q.answer], ['answered', { q0: 'Blue', q1: ['Apple', 'Plum'] }]);
+  assert.equal(reset.head.pending, 0);
+  chat.dispose();
+});
+
 test('a call that starts a subagent carries the prompt it gave, both live and in a saved conversation', () => {
   const input = { description: 'Look through the notes', prompt: 'Look through notes.txt\nfor the retry delay.', subagent_type: 'general' };
   const s = vm.reduceAll([{ type: 'toolCall', id: 'c1', name: 'task', input, at: 11 }, { type: 'toolCall', id: 'c2', name: 'subagent', input: { prompt: 'Count files' }, at: 12 },
@@ -513,6 +558,8 @@ test('a conversation waiting on a question says so to the session list and Agent
     assert.deepEqual(manager.snapshot('ses_a').waitingFor, { kind: 'question' }, 'back to the question still open');
     fire({ type: 'questionSettled', requestId: 'q1', action: 'accept' });
     assert.equal(manager.snapshot('ses_a').activity, 'working');
+    fire({ type: 'question', requestId: 'history:c1', message: 'Questions', schema: SCHEMA, settled: 'accept', answer: { q0: 'Red' } });
+    assert.equal(manager.snapshot('ses_a').activity, 'working', 'a question that comes settled waits for nothing');
     const before = manager.snapshot('ses_a').lastActiveAt;
     fire({ type: 'commands', commands: [] });
     assert.equal(manager.snapshot('ses_a').lastActiveAt, before, 'a command list is no activity');
