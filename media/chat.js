@@ -3047,8 +3047,8 @@
     }
   });
   input.addEventListener('input', () => {
-    typedAt = performance.now();
     saveDraftSoon();
+    typedAt = performance.now();
     paintSend();
     updateMenu();
   });
