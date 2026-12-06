@@ -176,11 +176,38 @@ test('the question prompt shows a form and replies with the choice', async () =>
   const c = await oc.createSession(folder());
   await c.send('Use the question tool to ask me whether I prefer red or blue (two options). Then reply with only the colour I chose.');
   const q = await until(() => c.events.find((e) => e.type === 'question'));
-  assert.deepEqual(q.schema.properties.colour.oneOf.map((o) => o.title), ['Red', 'Blue']);
+  assert.deepEqual(q.schema.properties.q0.oneOf.map((o) => o.title), ['Red', 'Blue'], "OpenCode's form for its question tool");
   assert.equal(c.waitingKind, 'question');
-  c.respondQuestion(q.requestId, { action: 'accept', content: { colour: 'blue' } });
+  c.respondQuestion(q.requestId, { action: 'accept', content: { q0: 'Blue' } });
   await c.idle();
   assert.match(texts(c), /Blue$/);
+  await oc.dispose();
+});
+
+test('a new window gets an answered question, and a dismissed one, back settled from the calls, as OpenCode replays them', async () => {
+  const oc = createOpenCode();
+  const c = await oc.createSession(folder());
+  const ask = async (answer) => {
+    const from = c.events.length;
+    await c.send('Use the question tool to ask me whether I prefer red or blue (two options). Then reply with only the colour I chose.');
+    const q = await until(() => c.events.slice(from).find((e) => e.type === 'question'));
+    c.respondQuestion(q.requestId, answer);
+    await c.idle();
+  };
+  await ask({ action: 'accept', content: { q0: 'Blue' } });
+  await ask({ action: 'cancel' });
+  c.dispose();
+  const again = await createOpenCode().openSession(c.id);
+  const history = await again.history();
+  const calls = history.filter((e) => e.type === 'toolCall' && e.name === 'question').map((e) => e.id);
+  const asked = history.filter((e) => e.type === 'question');
+  assert.deepEqual(asked.map((e) => [e.toolId, e.settled, e.answer]), [[calls[0], 'accept', { q0: 'Blue' }], [calls[1], 'cancel', undefined]]);
+  for (const e of asked) {
+    const i = history.indexOf(e);
+    assert.deepEqual([history[i - 1].type, history[i + 1].type, history[i + 1].id], ['toolCall', 'toolResult', e.toolId], 'between the call and its result');
+  }
+  assert.ok(!history.some((e) => e.type === 'questionSettled'), 'nothing to answer');
+  again.dispose();
   await oc.dispose();
 });
 

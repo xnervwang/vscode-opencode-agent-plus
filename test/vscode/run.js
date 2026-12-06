@@ -2139,7 +2139,8 @@ async function main() {
       if (carried) await carried.fill('#input', '');
       await ext('return api.test.retitleTabs(false);');
       const reloadTabs = await gapCi.openTabs(reloadCtx, { id: sessionId, text: firstText });
-      /* Records the log's entries by kind and each turn's figures, to compare with the page after the reload. */
+      /* Records the log's entries by kind, each turn's figures, each answered question's answer and the choices checked
+         in its form, and the question tool rows in view, to compare with the page after the reload. */
       const logShape = (f) => f.evaluate(() => {
         const kinds = {};
         for (const e of document.querySelectorAll('#log [data-id]')) {
@@ -2148,7 +2149,10 @@ async function main() {
           const k = ['user', 'subagent', 'tool', 'permission', 'question', 'compaction', 'figures', 'notice', 'reasoning'].find((x) => c.contains(x)) || (c.contains('msg') ? 'reply' : c[0] || '?');
           kinds[k] = (kinds[k] || 0) + 1;
         }
-        return { kinds, figures: [...document.querySelectorAll('#log .figures')].map((x) => x.textContent) };
+        const answered = [...document.querySelectorAll('#log .question.settled.decision-answered')]
+          .map((q) => ({ result: q.querySelector('.perm-result').textContent, picked: [...q.querySelectorAll('input:checked')].map((i) => i.value) }));
+        const questionRows = [...document.querySelectorAll('#log .tool')].filter((t) => t.getClientRects().length && /^question$/i.test((t.querySelector('.tool-name') || {}).textContent || '')).length;
+        return { kinds, figures: [...document.querySelectorAll('#log .figures')].map((x) => x.textContent), answered, questionRows };
       });
       const beforeReload = await gapCi.pageOf(reloadCtx, { id: sessionId, text: firstText }).then((f) => (f ? logShape(f) : null)).catch(() => null);
       /* Each chat tab's name, and whether it is its group's active tab. */
@@ -2167,9 +2171,10 @@ async function main() {
       const again = await gapCi.pageOf(reloadCtx, { id: sessionId, text: firstText });
       const history = again && await until(() => again.evaluate((re) => new RegExp(re).test(document.getElementById('log').textContent), firstText), 30000);
       check(!!history, 'the restored tab shows the conversation so far');
-      /* OpenCode's record of a session holds no requests and no stop reasons, so answered permission requests, questions and
-         notices such as "Stopped." are not replayed. Nor is a /compact the user typed: OpenCode records only the compaction.
-         Every other entry comes back. */
+      /* OpenCode's record of a session holds no requests and no stop reasons, so answered permission requests, a question
+         left open when its turn stopped and notices such as "Stopped." are not replayed. Nor is a /compact the user typed:
+         OpenCode records only the compaction. An answered or dismissed question comes back from its call; every other
+         entry comes back too. */
       const afterReload = again ? await logShape(again).catch(() => null) : null;
       const lost = beforeReload && afterReload ? Object.keys({ ...beforeReload.kinds, ...afterReload.kinds })
         .filter((k) => (beforeReload.kinds[k] || 0) !== (afterReload.kinds[k] || 0)).map((k) => `${k} ${beforeReload.kinds[k] || 0}->${afterReload.kinds[k] || 0}`) : null;
@@ -2178,6 +2183,11 @@ async function main() {
       const users = beforeReload ? beforeReload.kinds.user || 0 : 0;
       check(!!lost && lost.every((d) => /^(permission|question|notice) /.test(d) || (real && compacted > 0 && d === `user ${users}->${users - compacted}`)),
         'after the reload the page has the same messages, replies, tool rows, subagent boxes and compaction lines as before', { before: beforeReload, after: afterReload && afterReload.kinds });
+      if (beforeReload && beforeReload.answered.length) {
+        check(!!afterReload && JSON.stringify(afterReload.answered) === JSON.stringify(beforeReload.answered) && afterReload.questionRows === beforeReload.questionRows,
+          'after the reload each answered question is the same answered card, with its answer and the choice checked, and not a question tool row',
+          { before: beforeReload.answered, after: afterReload && afterReload.answered, rows: [beforeReload.questionRows, afterReload && afterReload.questionRows] });
+      }
       check(!!afterReload && afterReload.figures.some((x) => /ctx \d+%/.test(x)) && afterReload.figures.some((x) => /\$\d/.test(x)),
         "after the reload the replayed turns show their context use and cost", afterReload && afterReload.figures.slice(-4));
       const slr = sessionList.create({ page, call, until, sleep });
@@ -2201,7 +2211,7 @@ async function main() {
       }
       await gapCi.checkTabs(reloadCtx, reloadTabs);
       await shot('07-after-reload', { features: ['reload', 'restored history'],
-        expect: 'After the reload the editor area is split in two again. On the left, two chat tabs; the one in front shows the same conversation as before: its messages, the tool rows on the line down the left and its last reply. On the right, a third chat tab with "Reply with only the word charlie." and the reply "charlie".',
+        expect: 'After the reload the editor area is split in two again. On the left, two chat tabs; the one in front shows the same conversation as before: its messages, the tool rows on the line down the left and its last reply. A question answered before the reload, where it is in view, is the same card as before: "Question" with the question in grey, "Answered: …" and its framed form with the choice checked, and no plain "question" tool row. On the right, a third chat tab with "Reply with only the word charlie." and the reply "charlie".',
         part: '#workbench\\.parts\\.editor' });
       /* With opencodeAgentPlus.loadRestoredTabs on, a reload also loads the chat tab behind the first one, a few seconds
          after the start, and the first is in front again afterwards. */

@@ -30,6 +30,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { createFakeConversation, demoTurns, streamText } = require(path.join(__dirname, '..', 'ui', 'fake-conversation.js'));
 const messageLine = require(path.join(__dirname, '..', '..', 'src', 'shared', 'message-line.js'));
+const mapper = require(path.join(__dirname, '..', '..', 'src', 'opencode', 'mapper.js'));
 
 const MODELS = [
   { id: 'fake/fake-small', invokeId: 'fake-small', providerId: 'fake', name: 'Fake Small', vendor: 'Test', contextWindow: 32000, maxOutputTokens: 4096, known: false },
@@ -208,12 +209,24 @@ function received(extra) {
 }
 
 const allowed = (decision) => typeof decision === 'string' && decision !== 'deny';
-/* A session's history as OpenCode records it, without the requests a turn made and their answers. A turn stopped as
-   its window closed has no turnEnd here, because the conversation is disposed before that event comes; replayed()
-   adds one, as OpenCode's history does (src/opencode/mapper.js replayEnd). */
+/* A session's history as OpenCode records it and src/opencode/mapper.js replays it: without the requests a turn made
+   and their answers, but with the question of a question tool call that was answered or dismissed, settled, before the
+   call's result (mapper.settledQuestion, from what the call recorded). A turn stopped as its window closed has no
+   turnEnd here, because the conversation is disposed before that event comes; replayed() adds one, as OpenCode's
+   history does (mapper.js replayEnd). */
 const ASKED = new Set(['permission', 'permissionSettled', 'question', 'questionSettled']);
 const replayed = (events) => {
-  const out = events.filter((e) => !ASKED.has(e.type));
+  const asked = new Map();
+  const out = [];
+  for (const e of events) {
+    if (ASKED.has(e.type)) continue;
+    if (e.type === 'toolCall' && e.name === 'question') asked.set(e.id, e.input);
+    if (e.type === 'toolResult' && asked.has(e.id)) {
+      const q = mapper.settledQuestion(e.id, asked.get(e.id), e.isError ? { error: e.content } : { answers: e.answers });
+      if (q) out.push(q);
+    }
+    out.push(e);
+  }
   let open = null;
   for (const e of out) { if (e.type === 'turnStart') open = e; else if (e.type === 'turnEnd') open = null; }
   if (!open) return out;
@@ -358,22 +371,24 @@ const PROMPTS = [
       ]),
     ];
   }],
+  /* Asked and answered as OpenCode 2.4.1's question tool does: the form built from the call's input, the answer's text
+     as the result, and the answers kept with the call (`answers`, its rawOutput.metadata), from which replayed() brings
+     the question back. */
   [/^Use the question tool to ask me whether I prefer (\w+) or (\w+)/, (m, t) => {
-    const [a, b] = [m[1], m[2]];
     const call = t.id('question'), ask = t.id('question');
-    const q = `Do you prefer ${a} or ${b}?`;
+    const q = `Do you prefer ${m[1]} or ${m[2]}?`;
+    const input = { questions: [{ question: q, header: 'Colour', options: [{ label: capital(m[1]) }, { label: capital(m[2]) }] }] };
     return [
-      { type: 'toolCall', id: call, name: 'question', input: { questions: [{ question: q, header: 'Colour' }] } },
-      { type: 'question', requestId: ask, toolId: call, message: q, schema: { type: 'object', required: ['colour'], properties: {
-        colour: { type: 'string', title: 'Colour', description: q, oneOf: [{ const: a, title: capital(a) }, { const: b, title: capital(b) }] },
-        colour_custom: { type: 'string', description: 'Other' } } } },
+      { type: 'toolCall', id: call, name: 'question', input },
+      { type: 'question', requestId: ask, toolId: call, message: 'Questions', schema: mapper.questionSchema(input) },
       (got) => {
         const answer = got[ask];
         const c = answer && answer.action === 'accept' && answer.content ? answer.content : null;
-        const pick = c ? String(c.colour_custom || (c.colour === a ? capital(a) : c.colour === b ? capital(b) : c.colour || '')) : '';
+        const pick = c ? String(c.q0_custom || c.q0 || '') : '';
         return pick
-          ? [{ type: 'toolResult', id: call, content: `Colour: ${pick}`, isError: false }, ...streamText(pick, 12)]
-          : [{ type: 'toolResult', id: call, content: 'The question was dismissed.', isError: true }, ...streamText('You did not pick a colour.', 12)];
+          ? [{ type: 'toolResult', id: call, content: `User has answered your questions: "${q}"="${pick}". You can now continue with the user's answers in mind.`, isError: false, answers: [[pick]] },
+            ...streamText(pick, 12)]
+          : [{ type: 'toolResult', id: call, content: mapper.QUESTION_DISMISSED, isError: true }, ...streamText('You did not pick a colour.', 12)];
       },
     ];
   }],

@@ -33,6 +33,11 @@
  * file whose text was sent along comes back as part of the text, the way OpenCode wrote it for the model: a line
  * `[<absolute path>:<first line>]` and the text after it. Such parts are taken off the replayed text and named as
  * selections again.
+ *
+ * A replay has no elicitation/create for a question the question tool asked, only the call: its input holds the
+ * questions and its result the answers (rawOutput.metadata.answers), or the error that says the user dismissed the
+ * form. Such a call gets the `question` event it had asked with, already settled, between its toolCall and toolResult,
+ * so the conversation shows the same answered card as before.
  */
 const { fileURLToPath } = require('url');
 
@@ -233,6 +238,84 @@ function retryEvent(r, at) {
   return { type: 'retry', attempt: num(r.attempt) || 1, waitMs, error: pe, at };
 }
 
+/* OpenCode's question tool, the error its call ends with when the user dismissed its form, and the title of that form. */
+const QUESTION_TOOL = 'question';
+const DISMISSED = 'The user dismissed this question';
+const QUESTION_TITLE = 'Questions';
+
+/* The questions of a question tool call; OpenCode numbers them by their place, so one that is not an object keeps its
+   place and is passed over. */
+const questionsOf = (input) => (input && Array.isArray(input.questions) ? input.questions : []);
+const asks = (q) => !!q && typeof q === 'object';
+const labelsOf = (q) => (Array.isArray(q.options) ? q.options.filter((o) => o && typeof o.label === 'string').map((o) => o.label) : []);
+const defined = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
+/*
+ * The form OpenCode 2.4.1 asks with for its question tool (elicitation/create's requestedSchema), built from the call's
+ * input as it builds it: for question i a property q<i> titled with the header and described by the question, a string
+ * of oneOf for one answer or an array whose items are anyOf for several (`multiple`), and q<i>_custom beside it for an
+ * answer of the user's own. Null when the input asks nothing.
+ */
+function questionSchema(input) {
+  const list = questionsOf(input);
+  if (!list.some(asks)) return null;
+  const properties = {};
+  list.forEach((q, i) => {
+    if (!asks(q)) return;
+    const key = `q${i}`;
+    const title = typeof q.header === 'string' ? q.header : undefined;
+    const options = (Array.isArray(q.options) ? q.options : []).filter((o) => o && typeof o.label === 'string')
+      .map((o) => defined({ const: o.label, title: o.label, description: typeof o.description === 'string' ? o.description : undefined }));
+    const head = defined({ title, description: typeof q.question === 'string' ? q.question : undefined });
+    const several = q.multiple === true;
+    properties[key] = several ? { type: 'array', ...head, items: { anyOf: options } } : { type: 'string', ...head, oneOf: options };
+    properties[`${key}_custom`] = { type: 'string', title: `${title === undefined ? key : title} (other)`, description: several ? 'Add your own answer' : 'Type your own answer' };
+  });
+  return { type: 'object', properties, required: [] };
+}
+
+/*
+ * The answers OpenCode recorded for its question tool (one list of strings per question) as the content of the form
+ * questionSchema() builds: the options picked under q<i>, and an answer that is none of them under q<i>_custom, where
+ * the user typed it.
+ */
+function questionContent(input, answers) {
+  const content = {};
+  const list = questionsOf(input);
+  list.forEach((q, i) => {
+    if (!asks(q)) return;
+    const got = Array.isArray(answers) && Array.isArray(answers[i]) ? answers[i].filter((a) => typeof a === 'string' && a) : [];
+    if (!got.length) return;
+    const labels = labelsOf(q);
+    const key = `q${i}`;
+    const picked = got.filter((a) => labels.includes(a));
+    const own = got.filter((a) => !labels.includes(a));
+    if (q.multiple === true) {
+      if (picked.length) content[key] = picked;
+      if (own.length) content[`${key}_custom`] = own.join(', ');
+    } else if (own.length) {
+      content[`${key}_custom`] = own[0];
+    } else {
+      content[key] = picked[0];
+    }
+  });
+  return content;
+}
+
+/*
+ * The settled `question` event for a question tool call a replay brings, from its input and how it ended: answered
+ * (`answers` from its result's metadata) or dismissed. Null for a call that asked nothing, or that failed for another
+ * reason, as when OpenCode could not show the form.
+ */
+function settledQuestion(toolId, input, ended) {
+  const schema = questionSchema(input);
+  if (!schema || !ended) return null;
+  const ev = { type: 'question', requestId: `history:${toolId}`, toolId, message: QUESTION_TITLE, schema };
+  if (Array.isArray(ended.answers)) return { ...ev, settled: 'accept', answer: questionContent(input, ended.answers) };
+  if (ended.error === DISMISSED) return { ...ev, settled: 'cancel' };
+  return null;
+}
+
 function createMapper({ now = Date.now } = {}) {
   let turn = null;
   let replaying = false;
@@ -310,10 +393,15 @@ function createMapper({ now = Date.now } = {}) {
     out.push(...agentOutput());
     if (!t.called && (status === 'in_progress' || status === 'completed' || status === 'failed')) out.push(toolCallEvent(id, t));
     if (t.done) return;
+    const meta = u.rawOutput && u.rawOutput.metadata;
+    if (replaying && t.name === QUESTION_TOOL && (status === 'completed' || status === 'failed')) {
+      const ended = status === 'completed' ? { answers: meta && meta.answers } : { error: (u.rawOutput && u.rawOutput.error) || contentText(u.content) };
+      const asked = settledQuestion(id, t.input, ended);
+      if (asked) out.push({ ...asked, at: now() });
+    }
     if (status === 'completed') {
       t.done = true;
       const display = { title: typeof u.title === 'string' ? u.title : '', kind: t.kind || '' };
-      const meta = u.rawOutput && u.rawOutput.metadata;
       if (meta && typeof meta.sessionID === 'string' && meta.sessionID) display.childId = meta.sessionID;
       const text = contentText(u.content) || (u.rawOutput && typeof u.rawOutput.output === 'string' ? u.rawOutput.output : '');
       out.push({ type: 'toolResult', id, content: text, isError: false, display, at: now() });
@@ -494,4 +582,7 @@ function createMapper({ now = Date.now } = {}) {
   };
 }
 
-module.exports = { createMapper, permissionRequest, toolNameOf, modelsFromConfig, toProviderError, normalizeTitle, contentText, retryEvent, pathOfUri, STOP, RETRY_META };
+module.exports = {
+  createMapper, permissionRequest, toolNameOf, modelsFromConfig, toProviderError, normalizeTitle, contentText, retryEvent, pathOfUri,
+  questionSchema, questionContent, settledQuestion, STOP, RETRY_META, QUESTION_DISMISSED: DISMISSED,
+};

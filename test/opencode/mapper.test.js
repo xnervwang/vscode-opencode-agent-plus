@@ -5,7 +5,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createMapper, permissionRequest, modelsFromConfig, toProviderError, normalizeTitle, toolNameOf } = require('../../src/opencode/mapper');
+const { createMapper, permissionRequest, modelsFromConfig, toProviderError, normalizeTitle, toolNameOf, questionSchema, questionContent } = require('../../src/opencode/mapper');
 
 const clock = () => { let t = 1000; return () => (t += 10); };
 
@@ -212,4 +212,90 @@ test('a user chunk that is the work plan plugin\'s <system-update> note is synth
   live.begin('t1', 'hi', 500);
   const note = live.update({ sessionUpdate: 'user_message_chunk', content: { type: 'text', text: '<system-update> x </system-update>' } });
   assert.deepEqual(note.map((e) => [e.type, e.synthetic]), [['userMessage', true]]);
+});
+
+/* What OpenCode 2.4.1 sent for its question tool in test/opencode/fixtures/v2-question.jsonl: per call, the updates and
+   the form it asked with. */
+function recordedQuestions() {
+  const fs = require('fs');
+  const path = require('path');
+  const lines = fs.readFileSync(path.join(__dirname, 'fixtures', 'v2-question.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  const calls = new Map();
+  for (const l of lines) {
+    for (const s of l.send || []) {
+      const u = s.params && s.params.update;
+      const id = (u && u.toolCallId) || (s.request === 'elicitation/create' && s.params.toolCallId);
+      if (!id) continue;
+      if (!calls.has(id)) calls.set(id, { updates: [], schema: null });
+      if (u) calls.get(id).updates.push(u); else calls.get(id).schema = s.params.requestedSchema;
+    }
+  }
+  return [...calls.values()].map((c) => ({ ...c, input: c.updates.map((u) => u.rawInput).filter((r) => r && r.questions).pop(), end: c.updates[c.updates.length - 1] }));
+}
+
+/* How session/load replays a finished call: a tool_call with its input, then the same update that ended it live. */
+const replayOf = (c) => [{ ...c.updates[0], rawInput: c.input }, c.end];
+
+test("the question tool's form is built from the call's input the way OpenCode 2.4.1 asked with it", () => {
+  const [two, one] = recordedQuestions();
+  assert.deepEqual(questionSchema(two.input), two.schema, 'a choice and a multiple choice, each with a box of its own');
+  assert.deepEqual(questionSchema(one.input), one.schema, 'one choice, its options with descriptions');
+  assert.equal(questionSchema({ questions: [] }), null);
+  assert.equal(questionSchema({ command: 'ls' }), null);
+  const bare = questionSchema({ questions: [{ question: 'Which?', options: [{ label: 'A' }], multiple: true }] });
+  assert.deepEqual(bare.properties, {
+    q0: { type: 'array', description: 'Which?', items: { anyOf: [{ const: 'A', title: 'A' }] } },
+    q0_custom: { type: 'string', title: 'q0 (other)', description: 'Add your own answer' },
+  }, 'without a header the own-answer box is named after the key, as OpenCode names it');
+});
+
+test('the answers OpenCode recorded become the content of that form: the options picked under q<i>, an answer the user typed under q<i>_custom', () => {
+  const [two] = recordedQuestions();
+  assert.deepEqual(questionContent(two.input, two.end.rawOutput.metadata.answers), { q0: 'Blue', q1: ['Apple', 'Plum'] });
+  assert.deepEqual(questionContent(two.input, [['Green'], ['Pear', 'Cherry']]), { q0_custom: 'Green', q1: ['Pear'], q1_custom: 'Cherry' });
+  assert.deepEqual(questionContent(two.input, [[], ['Kiwi']]), { q1_custom: 'Kiwi' }, 'an unanswered question has no value');
+  assert.deepEqual(questionContent(two.input, undefined), {});
+});
+
+test('a replayed question tool call brings its question back settled, between the call and its result; a live one does not', () => {
+  const [two, one] = recordedQuestions();
+  const m = createMapper({ now: clock() });
+  m.replayStart();
+  const evs = [
+    ...m.update({ sessionUpdate: 'user_message_chunk', messageId: 'u1', content: { type: 'text', text: 'ask me' } }),
+    ...replayOf(two).flatMap((u) => m.update(u)),
+    ...replayOf(one).flatMap((u) => m.update(u)),
+    ...m.replayEnd(),
+  ];
+  assert.deepEqual(evs.map((e) => e.type), ['turnStart', 'userMessage', 'toolCall', 'question', 'toolResult', 'toolCall', 'question', 'toolResult', 'turnEnd']);
+  const [answered, dismissed] = evs.filter((e) => e.type === 'question');
+  assert.deepEqual({ ...answered, at: 0 }, {
+    type: 'question', requestId: `history:${two.end.toolCallId}`, toolId: two.end.toolCallId, message: 'Questions', schema: two.schema,
+    settled: 'accept', answer: { q0: 'Blue', q1: ['Apple', 'Plum'] }, at: 0,
+  });
+  assert.equal(dismissed.settled, 'cancel', 'the form the user dismissed');
+  assert.equal('answer' in dismissed, false);
+  assert.deepEqual(dismissed.schema, one.schema);
+
+  const live = createMapper({ now: clock() });
+  live.begin('t1', 'ask me', 500);
+  assert.ok(!two.updates.flatMap((u) => live.update(u)).some((e) => e.type === 'question'), 'live, the form came as elicitation/create');
+});
+
+test('a replayed question tool call that failed for another reason, or asked nothing, stays a tool row', () => {
+  const m = createMapper({ now: clock() });
+  m.replayStart();
+  const input = { questions: [{ question: 'Which?', header: 'Pick', options: [{ label: 'A' }] }] };
+  const evs = [
+    ...m.update({ sessionUpdate: 'user_message_chunk', messageId: 'u1', content: { type: 'text', text: 'ask me' } }),
+    ...m.update({ sessionUpdate: 'tool_call', toolCallId: 'c1', name: 'question', status: 'pending', rawInput: input }),
+    ...m.update({ sessionUpdate: 'tool_call_update', toolCallId: 'c1', status: 'failed', rawOutput: { error: "The question couldn't be shown to the user in this client." } }),
+    ...m.update({ sessionUpdate: 'tool_call', toolCallId: 'c2', name: 'question', status: 'pending', rawInput: {} }),
+    ...m.update({ sessionUpdate: 'tool_call_update', toolCallId: 'c2', status: 'completed', rawOutput: { metadata: { answers: [] } } }),
+    ...m.update({ sessionUpdate: 'tool_call', toolCallId: 'c3', name: 'shell', status: 'pending', rawInput: { command: 'ls' } }),
+    ...m.update({ sessionUpdate: 'tool_call_update', toolCallId: 'c3', status: 'completed', rawOutput: { metadata: { answers: [['x']] } } }),
+    ...m.replayEnd(),
+  ];
+  assert.ok(!evs.some((e) => e.type === 'question'));
+  assert.equal(evs.filter((e) => e.type === 'toolResult').length, 3);
 });
