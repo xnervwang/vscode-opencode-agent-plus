@@ -1355,9 +1355,13 @@ async function main() {
                 for (const x of bar.querySelectorAll('.apb-b')) {
                   const s = x.dataset.state;
                   const fill = over(parse(getComputedStyle(x).backgroundColor), under);
-                  const icon = parse(getComputedStyle(x.querySelector('.apb-icon')).color);
+                  const glyph = x.querySelector('.apb-icon');
+                  const icon = parse(getComputedStyle(glyph).color);
                   const drawn = over(icon, under);
-                  bubbles[s] = { icon: drawn.map(Math.round), off: off(icon, probe(`var(--vscode-${theme[s]})`)), grey: Math.max(...drawn) - Math.min(...drawn) <= 16,
+                  /* Light themes mix black into some icons, by the share the plan bar sets in --apb-deep-<state>. */
+                  const deep = getComputedStyle(glyph).getPropertyValue(`--apb-deep-${s}`).trim() || '0%';
+                  bubbles[s] = { icon: drawn.map(Math.round), off: off(icon, probe(`color-mix(in srgb, var(--vscode-${theme[s]}), black ${deep})`)), deep,
+                    grey: Math.max(...drawn) - Math.min(...drawn) <= 16,
                     fill: fill.map(Math.round), apart: Math.round(Math.hypot(...fill.map((v, i) => v - under[i]))) };
                 }
                 const q = bar.querySelector('.apb-q');
@@ -1413,7 +1417,7 @@ async function main() {
                 && l.colours.bubbles.waiting.grey && !l.colours.bubbles.doing.grey && !l.colours.bubbles.discussing.grey
                 && l.colours.ask.off <= 2 && l.colours.ask.words >= 4.5;
               check(looks.every((l) => !/High Contrast/.test(l.theme) || good(l)) && looks.filter((l) => !/High Contrast/.test(l.theme)).every(good),
-                "each bubble's icon has its state's theme colour (waiting's is a neutral grey) and its tint stands out from the bar, and \"to decide\" is the amber of discussing with text at a contrast of 4.5:1 or more, in every theme", looks.map((l) => [l.theme, l.colours]));
+                "each bubble's icon has its state's theme colour, darkened by the plan bar's share of black in a light theme (waiting's is a neutral grey), and its tint stands out from the bar, and \"to decide\" is the amber of discussing with text at a contrast of 4.5:1 or more, in every theme", looks.map((l) => [l.theme, l.colours]));
               check(looks.filter((l) => /High Contrast/.test(l.theme)).every((l) => parseFloat(l.send.width) > 0 && !/rgba\(0, 0, 0, 0\)|transparent/.test(l.send.colour)),
                 'in the high contrast themes the send button has an outline, like VS Code\'s own buttons', looks.map((l) => [l.theme, l.send]));
               /* rgb() has channels of 0 to 255; color(srgb …), which color-mix() resolves to, has them from 0 to 1. */
