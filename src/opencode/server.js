@@ -111,7 +111,7 @@ function readVersion(bin) {
   let key = bin;
   try { const st = fs.statSync(bin); key = `${bin}\0${st.mtimeMs}\0${st.size}`; } catch (_) { /* uncached */ }
   if (versionCache.has(key)) return versionCache.get(key);
-  const r = childProcess.spawnSync(bin, ['--version'], { encoding: 'utf8', timeout: 15000, windowsHide: true });
+  const r = childProcess.spawnSync(bin, ['--version'], { encoding: 'utf8', timeout: 15000, env: subcommandEnv(), windowsHide: true });
   const v = parseVersion(`${r.stdout || ''} ${r.stderr || ''}`);
   versionCache.set(key, v);
   return v;
@@ -278,9 +278,14 @@ function subcommandArgs(version, args) {
   return (version && version.major >= 2 && !local) ? [...args, '--standalone'] : [...args];
 }
 
-/* The environment for such a subcommand: ours, with autoupdate off as for `acp`. */
+/* The environment for such a subcommand: ours, with autoupdate off as for `acp`. OpenCode writes every run's start and
+   shutdown at INFO to one log file it never rotates, and the session list and usage figures run a subcommand on
+   every refresh, so these log at WARN unless OPENCODE_LOG_LEVEL is set already; warnings and errors are still logged.
+   `acp` keeps OpenCode's own level. */
 function subcommandEnv(env = {}, baseEnv = process.env) {
-  return { ...baseEnv, ...env, OPENCODE_DISABLE_AUTOUPDATE: '1' };
+  const merged = { ...baseEnv, ...env, OPENCODE_DISABLE_AUTOUPDATE: '1' };
+  if (!merged.OPENCODE_LOG_LEVEL) merged.OPENCODE_LOG_LEVEL = 'WARN';
+  return merged;
 }
 
 /*

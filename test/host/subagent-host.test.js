@@ -97,10 +97,13 @@ test('the model-choice wrapper passes the settings through', async () => {
   await assert.rejects(bare.setOption('mode', 'plan'), /no settings/);
 });
 
-test('OpenCode 2 subcommands get --standalone and autoupdate off; 1.x has no such flag', () => {
+test('OpenCode 2 subcommands get --standalone, autoupdate off and WARN logging unless a level is set; 1.x has no such flag', () => {
   assert.deepStrictEqual(server.subcommandArgs({ major: 2 }, ['api', 'session.list']), ['api', 'session.list', '--standalone']);
   assert.deepStrictEqual(server.subcommandArgs({ major: 1 }, ['session', 'delete', 'ses_x']), ['session', 'delete', 'ses_x']);
   assert.deepStrictEqual(server.subcommandArgs(null, ['session', 'list']), ['session', 'list']);
   const env = server.subcommandEnv({ AWS_PROFILE: 'self' }, { PATH: '/bin', OPENCODE_DISABLE_AUTOUPDATE: '0' });
-  assert.deepStrictEqual(env, { PATH: '/bin', AWS_PROFILE: 'self', OPENCODE_DISABLE_AUTOUPDATE: '1' });
+  assert.deepStrictEqual(env, { PATH: '/bin', AWS_PROFILE: 'self', OPENCODE_DISABLE_AUTOUPDATE: '1', OPENCODE_LOG_LEVEL: 'WARN' });
+  assert.strictEqual(server.subcommandEnv({ OPENCODE_LOG_LEVEL: 'DEBUG' }, {}).OPENCODE_LOG_LEVEL, 'DEBUG');
+  assert.strictEqual(server.subcommandEnv({}, { OPENCODE_LOG_LEVEL: 'INFO' }).OPENCODE_LOG_LEVEL, 'INFO');
+  assert.strictEqual(server.acpLaunch({ bin: 'opencode', version: { major: 2 }, baseEnv: {} }).env.OPENCODE_LOG_LEVEL, undefined);
 });
