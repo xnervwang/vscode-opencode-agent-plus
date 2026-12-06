@@ -74,6 +74,9 @@ const toolOfInfo = (info) => {
   const w = info.waitingFor;
   return String((w && w.tool) || info.waitingTool || info.tool || '');
 };
+const modelOf = (conv) => {
+  try { return conv && typeof conv.modelName === 'string' ? conv.modelName.slice(0, 200) : ''; } catch (_) { return ''; }
+};
 
 /*
  * deps:
@@ -119,6 +122,10 @@ function createSessionManager(deps) {
        is what the conversation waits on. */
     else if (e.state === 'stopped' && e.held) { out.activity = 'waiting'; out.waitingFor = { kind: 'heldMessage' }; }
     if (e.lastTurnByUser === false) out.lastTurnByUser = false;
+    /* The model the next message goes to, as <provider>/<model>: the one picked in the chat tab, or else the session's
+       own (src/host/model-choice.js modelName). Account & usage shows it before the conversation has any record. */
+    const model = modelOf(e.conversation);
+    if (model) out.model = model;
     return out;
   }
 
@@ -182,6 +189,9 @@ function createSessionManager(deps) {
         } else if (!e.background.delete(key)) return;
         break;
       }
+      /* A model picked in the chat tab changes the snapshot's model, not when the conversation was last active. */
+      case 'ui.model':
+        break;
       case 'options':
       case 'commands':
         return;
