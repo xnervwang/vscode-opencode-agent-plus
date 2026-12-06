@@ -1288,6 +1288,27 @@ async function main() {
             check(subOn.button && subOn.folded.length + subOn.cards.length > 0 && !!subOff && /^Subagents hidden \(\d+\)$/.test(subOff.text)
               && subOff.folded.every((x) => x.card && !x.child) && subOff.cards.every((x) => !x) && subOff.hidden.every((x) => !x),
             "the Subagents button hides what the subagent did and folds the row of the call that started it, which stays", { subOn, subOff });
+            /* Each run of shown reply rows, told apart by layout rather than by the page's own marks. */
+            const hiddenLines = await chat.evaluate(() => {
+              const px = (v) => parseFloat(v) || 0;
+              const runs = [];
+              let run = [];
+              for (const n of document.getElementById('log').children) {
+                if (!n.getClientRects().length) continue;
+                if (n.classList.contains('tl')) run.push(n); else { if (run.length) runs.push(run); run = []; }
+              }
+              if (run.length) runs.push(run);
+              const bad = [];
+              for (const r of runs) {
+                const a = getComputedStyle(r[0], '::after'), z = getComputedStyle(r[r.length - 1], '::after');
+                const dot = (e) => { const b = getComputedStyle(e, '::before'); return px(b.top) + px(b.height) / 2; };
+                if (r.length === 1) { if (a.display !== 'none') bad.push({ id: r[0].dataset.id, one: a.display }); continue; }
+                if (Math.abs(px(a.top) - dot(r[0])) > 1) bad.push({ id: r[0].dataset.id, start: px(a.top), dot: dot(r[0]) });
+                if (Math.abs(px(z.top) + px(z.height) - dot(r[r.length - 1])) > 1) bad.push({ id: r[r.length - 1].dataset.id, end: px(z.top) + px(z.height), dot: dot(r[r.length - 1]) });
+              }
+              return { runs: runs.length, bad };
+            });
+            check(hiddenLines.runs > 0 && !hiddenLines.bad.length, "with what the subagents did hidden, each reply's line still runs from its first shown dot to its last", hiddenLines);
             await chat.evaluate(() => { const t = document.querySelector('#log .tool.sub-fold') || document.querySelector('#log .tool'), l = document.getElementById('log'); if (t) l.scrollTop += t.getBoundingClientRect().top - l.getBoundingClientRect().top - 8; });
             await shot('04f3-subagents-hidden', { features: ['subagent filter'],
               expect: 'Under the message box a pressed pill "Subagents hidden (n)". The log scrolled up toward the subagent\'s task row, as far as it goes: the row keeps its framed IN and OUT box, with no times, "Finished" line or steps under it; the subagent\'s shell row and its permission row are gone; the parent\'s own messages, replies and notice are there.',
@@ -1681,7 +1702,7 @@ async function main() {
             const askingGap = await logGap();
             check(askingGap < 2, 'while the question waits, the log stays at its end', { askingGap });
             await shot('12-question', { features: ['question form', 'question row in the log'],
-              expect: 'In the log, above the question box, a row with a grey dot on the thin line, its small time and "Question" in bold, and nothing after it. Above the message box (the plan bar may sit between them), a framed question box: a tab-like heading with the question\'s short name, the question about red or blue, each choice a row with a round button (Red, Blue), an own-answer box as wide as the question box, then a small faded grey Submit button with a Cancel button beside it, and a hint about Esc.',
+              expect: 'In the log, above the question box, a row with a grey dot, its small time and "Question" in bold, and nothing after it; it is the turn\'s only row, so no line runs down from its dot, as in Claude Code. Above the message box (the plan bar may sit between them), a framed question box: a tab-like heading with the question\'s short name, the question about red or blue, each choice a row with a round button (Red, Blue), an own-answer box as wide as the question box, then a small faded grey Submit button with a Cancel button beside it, and a hint about Esc.',
               part: '#workbench\\.parts\\.editor' });
             if (form) {
               await chat.evaluate(() => {

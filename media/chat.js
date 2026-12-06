@@ -829,6 +829,28 @@
     if (drew && stick) scrollEnd();
     if (!frame && (staged.lastChild || toRender.size)) frame = requestAnimationFrame(drawFrame);
   }
+  /* The line down a reply runs from the dot of its first shown row to the dot of its last (chat.css .tl[data-line]).
+     A row the subagent filter or Focus view hides, or a question's hidden call, neither ends a reply's rows nor joins
+     them; anything else shown between rows ends them. */
+  function markLines() {
+    const b = document.body.classList;
+    const shown = (n) => !n.hidden && !(b.contains('hide-subagents') && n.classList.contains('sub-hide'))
+      && !(b.contains('focus-view') && n.classList.contains('focus-out'));
+    let run = [];
+    const close = () => {
+      run.forEach((n, i) => {
+        const v = [i === 0 ? 'first' : '', i === run.length - 1 ? 'last' : ''].filter(Boolean).join(' ');
+        if (n.dataset.line !== v) n.dataset.line = v;
+      });
+      run = [];
+    };
+    for (let n = log.firstElementChild; n; n = n.nextElementSibling) {
+      if (!shown(n)) continue;
+      if (n.classList.contains('tl')) run.push(n);
+      else close();
+    }
+    close();
+  }
   function showStaged(until) {
     if (!staged.lastChild) return false;
     const slice = document.createDocumentFragment();
@@ -841,6 +863,7 @@
       if (e && e.clip) folds.push(e);
     } while (staged.lastChild && (until === undefined || performance.now() < until));
     log.prepend(slice);
+    markLines();
     /* Fold them now, before the frame's layout. If foldWatch folded them after it, the whole log would be laid out
        and prepainted a second time. */
     paintFolds(folds);
@@ -1831,6 +1854,7 @@
       for (const e of entries) if (e.item) e.el.classList.toggle('focus-out', !!out && out.has(e.item.id));
       focusMarked = view.focus;
     }
+    markLines();
     schedulePin();
   }
   function fillOutline(rows) {
@@ -3231,12 +3255,14 @@
       try { for (const item of m.items || []) upsert(item); } finally { resetting = false; }
       if (m.head) applyHead(m.head);
       stick = true;
+      markLines();
       showStaged(performance.now() + SLICE_MS);
       scrollEnd();
     } else if (m.type === 'update') {
       const wasAtBottom = stick;
       for (const item of m.items || []) upsert(item);
       if (m.head) applyHead(m.head);
+      markLines();
       if (wasAtBottom) scheduleEnd();
     } else if (m.type === 'models') {
       lastModels = m;

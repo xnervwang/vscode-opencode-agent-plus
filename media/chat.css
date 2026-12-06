@@ -552,21 +552,21 @@ a.peer-name:focus-visible {
   top: 27px;
 }
 /* As in Claude Code, the line runs from the dot of a reply's first row to the dot of its last, and a reply of one row
-   has none. */
-.tl:not(.tl + .tl)::after {
+   has none; chat.js markLines() marks a reply's first and last shown rows. */
+.tl[data-line~="first"]::after {
   top: 22px;
 }
-.msg.reply.tl:not(.tl + .tl)::after {
+.msg.reply.tl[data-line~="first"]::after {
   top: 30px;
 }
-.tl:not(:has(+ .tl))::after {
+.tl[data-line~="last"]::after {
   bottom: auto;
   height: 23px;
 }
-.msg.reply.tl:not(:has(+ .tl))::after {
+.msg.reply.tl[data-line~="last"]::after {
   height: 31px;
 }
-.tl:not(.tl + .tl):not(:has(+ .tl))::after {
+.tl[data-line="first last"]::after {
   display: none;
 }
 
