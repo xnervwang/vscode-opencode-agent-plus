@@ -1996,6 +1996,9 @@ async function main() {
             const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch (_) { return null; } };
             const settledWords = await chat.evaluate(() => [...document.querySelectorAll('#log .permission .perm-result')].map((e) => e.textContent).filter(Boolean));
             check(titled === 'answered' && viaTitle && settledWords.includes('Allowed once'), "Allow Once in a diff's title bar answers the request it shows, and the diff closes", { titled, viaTitle, settledWords });
+            const endGap = () => chat.evaluate(() => { const l = document.getElementById('log'); return l.scrollHeight - l.scrollTop - l.clientHeight; }).catch(() => null);
+            const atEnd = await until(async () => { const g = await endGap(); return g !== null && g < 40 ? { gap: g } : null; }, 5000);
+            check(!!atEnd, 'the diff hid the page while the turn went on, and once it shows again the log still follows the turn to its last row', atEnd || { gap: await endGap() });
             check(read(rewound) === 'v1' && /^Changed notes\.?\s*$/.test(read(notes) || ''), 'the turn wrote rewind-me.txt and changed notes.txt', { rewound: read(rewound), notes: read(notes) });
 
             // 3p. Rewind to before that message: cancelled first (the files come back), then confirmed.
@@ -2049,7 +2052,7 @@ async function main() {
               check(keptAnswers.every((q) => /^Answered: /.test(q.result) && q.picked.length > 0), 'after Rewind an earlier answered question still shows its answer and the choice picked', keptAnswers);
             }
             await shot('17b-rewound', { features: ['rewound conversation'],
-              expect: 'The conversation ends with the turn before the rewound message (the earlier replies are all there, and an answered question above still reads "Answered: …" with its choice checked); the message box holds the rewound request ("Use the write tool to create a file named…"); the ring left of the model is filled to the last reply\'s ctx share.',
+              expect: 'The conversation ends with the turn before the rewound message, the reply "five", and the turns above it are all there; the message box holds the rewound request ("Use the write tool to create a file named…"); the ring left of the model is filled to the last reply\'s ctx share.',
               part: '#workbench\\.parts\\.editor' });
             await chat.fill('#input', '');
           }

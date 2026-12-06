@@ -3372,6 +3372,11 @@
     sized.observe(log);
     sized.observe(bottom);
   }
+  /* VS Code hides a tab's page by shrinking its frame and gives the frame its size back when the tab shows again. The
+     log is laid out at the small size meanwhile, where the browser moves its scroll position to keep a row in view,
+     and the observer above reports nothing while the page is hidden. So a log that followed its end goes back to it
+     as soon as the frame is resized, and the scroll event that comes after finds it at endTop and keeps following. */
+  window.addEventListener('resize', () => { if (stick) scrollEnd(); });
 
   /* ---------- the plan bar ---------- */
 
