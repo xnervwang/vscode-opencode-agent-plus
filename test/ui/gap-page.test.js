@@ -544,7 +544,8 @@ test('in high contrast the context ring and a supervisor\'s marked sentences sta
 
 test('a failed call, the / and @ lists, an open request, a reply\'s rows and, in a light theme, the effort and thinking look as in Claude Code', () => {
   assert.match(PAGE, /const TOOL_STATE_WORDS = \{ running: 'Running…', done: '', error: '', aborted: 'Stopped' \};/, 'no Error word');
-  assert.match(PAGE, /if \(item\.state === 'error'\) entry\.state\.textContent = '';/, 'a failed call shows no count or change');
+  assert.match(PAGE, /if \(item\.state === 'error' \|\| waiting\) entry\.state\.textContent = '';/, 'a failed call, and one waiting on a permission request, shows no count or change');
+  assert.match(CSS, /\.tl\.state-running\.waiting::before \{\s*background: var\(--muted\);\s*animation: none;/, 'a call waiting on a permission request has a still grey dot');
   assert.match(CSS, /\.tool\.state-error \.tool-out pre \{\s*background: transparent;/, 'its output is not on a fill');
   assert.doesNotMatch(CSS, /\.tool\.state-error \.tool-state \{/, 'its row keeps the usual colour');
   assert.match(CSS, /#menu \{[^}]*margin-bottom: 7px;/);
