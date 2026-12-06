@@ -175,7 +175,7 @@ function createSessionSource(deps) {
   let account = { id: null, at: 0, record: null };
   let accountReading = null;
   let accountKey = '';
-  /* missing: the last listing did not find OpenCode. old: why the last listing found it too old to read from, or ''.
+  /* missing: the last listing did not find OpenCode. old: the too-old message of the last listing, or ''.
      statsFailed: today's statistics could not be read last time. */
   let missing = false, old = '', statsFailed = false;
   /* Tells the core when Account & usage would read differently. */

@@ -499,8 +499,8 @@ test('an OpenCode too old to read from lists nothing, its note says how to updat
   assert.equal(calls.filter((c) => c[0] === 'stats').length, 0, 'no statistics are read from an OpenCode that is too old');
   listError.current = null;
   assert.equal((await source.listSessions({ folders: ['/w/p'] })).sessions.length, 1);
-  assert.equal(source.sessionsNotice(), null, 'once it is updated, a good reading clears the note');
-  assert.deepEqual(await rows(), [['Today, all conversations', '$3.50']], 'and the statistics are read again');
+  assert.equal(source.sessionsNotice(), null, 'once it is updated, a successful listing clears the note');
+  assert.deepEqual(await rows(), [['Today, all conversations', '$3.50']], 'the statistics are read again');
 });
 
 test('with no background service, polling the database starts no more private servers', async (t) => {

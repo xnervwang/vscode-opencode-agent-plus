@@ -379,13 +379,13 @@ If OpenCode Agent Plus finds [Python](setup.md#python-for-the-work-plan), it ins
 
 The plan bar above the input box (`opencodeAgentPlus.planBar`) shows the plan's open rows, the row in progress when there is one, and a yellow count of the plan's rows waiting for your answer. Click the bar to open the Work plan view, or click the yellow count to go to their questions in Agent Plus's Answer view.
 
-In Agent Plus 1.19.0 or later, a label at the right end of the plan bar, just before the arrow, starts with a compass and shows one of the following:
+In Agent Plus 1.19.0 or later, a label at the right end of the plan bar starts with a compass and shows one of the following:
 
-- "Supervisor: <title of the supervisor's conversation>" for the lead supervisor. If no VS Code window on this machine shows the lead's conversation, "not open" follows the title in grey.
+- "Supervisor: <title of the supervisor's conversation>" for the [lead supervisor](#claude-code-plus-supervisors). If no VS Code window on this machine shows the lead's conversation, "not open" follows the title in grey.
 - "No lead supervisor" when supervisors observe the conversation but none leads it.
-- The number of conversations a supervisor manages, for example "Manages 3 conversations", in the supervisor's own conversation.
+- The number of conversations a supervisor leads or observes, for example "Manages 3 conversations", in [the supervisor's own conversation](#opencode-agent-plus-conversations-as-supervisors).
 
-Hover over the label to see all supervisors, with the lead first. Click the lead's name to open its conversation. Like the badge on a supervisor's message, the label uses VS Code's display language unless `opencodeAgentPlus.supervisorBadgeLanguage` is set to `chinese` or `english`.
+Hover over the label to see all supervisors, with the lead first. Click the lead's name to open its conversation. Like the [badge on a supervisor's message](#how-the-chat-shows-a-supervisors-message), the label uses VS Code's display language unless `opencodeAgentPlus.supervisorBadgeLanguage` is set to `chinese` or `english`.
 
 When the [Token Mode](#token-mode) enables work plans, each message includes the open rows, and the model gets tools to update the plan (`add_row`, `set_row`, `set_status`, `set_summary`). Reminders to update the plan arrive with the next message. During compaction, the work plan plugin asks the model to include the plan's location and open rows in the summary. If any rows remain open after compaction, the next message instructs the model to read the plan before continuing.
 
