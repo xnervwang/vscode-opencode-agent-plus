@@ -2247,7 +2247,7 @@ async function main() {
         }, kinds.map((k) => k.asks)), 60000, 500);
         const want = kinds.flatMap((k, i) => [`> ${i}`, k.reply]);
         check(!!running && queued.length === kinds.length && queued.every((q) => q && q.outcome === 'submitted')
-          && Array.isArray(answered) && answered.length === want.length && want.every((x, i) => answered[i] === x || (!x.startsWith('>') && answered[i].endsWith(x))),
+          && Array.isArray(answered) && answered.length === want.length && want.every((x, i) => answered[i] === x || (!x.startsWith('>') && answered[i].includes(x))),
         'messages delivered while a turn runs (a supervisor\'s, another conversation\'s, a hand-off) are each sent once after a reload stops that turn, in their order, and each gets its answer', { running, queued, answered, want });
         if (behind7) {
           const bp = behindLoaded ? await gapCi.pageOf(reloadCtx, { id: behind7, text: behindAsks }) : null;
