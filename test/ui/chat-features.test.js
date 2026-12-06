@@ -330,6 +330,35 @@ test("folding a permission request to its title row", () => {
   assert.match(CSS, /\.perm-fold \{[^}]*margin-left: auto;/, 'the arrow at the right end of the title');
 });
 
+test('once the last request or question waiting for an answer has one, the message box takes the focus back, and the number keys answer from it when nothing is being typed, as in Claude Code', () => {
+  const P = require('../../media/chat.js');
+  const fs = require('fs');
+  const path = require('path');
+  const PAGE = fs.readFileSync(path.join(__dirname, '..', '..', 'media', 'chat.js'), 'utf8');
+  for (const tagName of ['INPUT', 'TEXTAREA', 'SELECT']) assert.equal(P.inTextField({ tagName }), true, tagName);
+  assert.equal(P.inTextField({ tagName: 'DIV', isContentEditable: true }), true, 'an editable element');
+  for (const el of [{ tagName: 'BUTTON' }, { tagName: 'BODY' }, { tagName: 'DIV', isContentEditable: false }, null, undefined]) assert.equal(P.inTextField(el), false, String(el && el.tagName));
+  const box = { tagName: 'TEXTAREA' };
+  assert.equal(P.keysAnswer({ tagName: 'BUTTON' }, box, 0, false), true, 'out of every text field the number keys answer');
+  assert.equal(P.keysAnswer(box, box, P.TYPING_MS, false), true, 'in the message box with no typing for a moment, as in Claude Code');
+  assert.equal(P.keysAnswer(box, box, P.TYPING_MS - 1, false), false, 'while typing there they type');
+  assert.equal(P.keysAnswer(box, box, Infinity, true), false, 'and with a / or @ list open');
+  assert.equal(P.keysAnswer({ tagName: 'INPUT' }, box, Infinity, false), false, 'another text field, such as the list filter, keeps them');
+  assert.equal(P.TYPING_MS, 1500);
+  assert.match(PAGE, /P\.keysAnswer\(document\.activeElement, input, performance\.now\(\) - typedAt, !!menu\)\) \{\n\s*const entry = openPermission\(\);/, 'the number keys');
+  assert.match(PAGE, /input\.addEventListener\('input', \(\) => \{\n\s*saveDraftSoon\(\);\n\s*typedAt = performance\.now\(\);/, 'typing is what the user changes in the box');
+  const note = /function noteAsks\(\) \{([\s\S]*?)\n  \}\n/.exec(PAGE)[1];
+  assert.match(note, /\(e\.item\.kind === 'permission' \|\| e\.item\.kind === 'question'\) && !e\.item\.decision && !e\.sent\) asksWaiting\+\+;/, 'counted: undecided and not answered here yet');
+  assert.match(note, /if \(!was \|\| asksWaiting\) return;/, 'only when the count falls to none');
+  assert.match(note, /setTimeout\(\(\) => \{[\s\S]*?if \(asksWaiting \|\| menu \|\| bgEl\.open \|\| !infoBox\.hidden \|\| !document\.hasFocus\(\) \|\| P\.inTextField\(document\.activeElement\)\) return;\n\s*input\.focus\(\);\n\s*\}, 100\);/,
+    'a moment later, and not out of another text field, an open list or box, or a page without the focus');
+  assert.match(PAGE, /api\.postMessage\(\{ type: 'permission', requestId: entry\.item\.requestId, decision \}\);\n\s*noteAsks\(\);/, 'a click or a number key');
+  assert.match(PAGE, /action: accepting \? 'accept' : 'cancel', values \}\);\n\s*entry\.sent = true;\n\s*noteAsks\(\);/, 'Submit or Cancel of a question');
+  assert.match(PAGE, /entry\.cancel\.disabled = false;\n\s*entry\.sent = false;\n\s*\}\n\s*noteAsks\(\);/, 'a question sent back with errors waits again');
+  assert.match(PAGE, /if \(m\.head\) applyHead\(m\.head\);\n\s*noteAsks\(\);\n\s*stick = true;/, 'a page drawn again from scratch');
+  assert.match(PAGE, /if \(\(m\.items \|\| \[\]\)\.some\(\(it\) => it && \(it\.kind === 'permission' \|\| it\.kind === 'question'\)\)\) noteAsks\(\);/, 'an update that brings a request or question, such as one answered elsewhere');
+});
+
 test("a subagent's last step is shown while it runs, and after it ends only if its call's result does not already hold it", () => {
   const P = require('../../media/chat.js');
   const child = (status, last) => ({ status, last });

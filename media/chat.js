@@ -36,8 +36,9 @@
  * The layout is the Claude Code panel's: each row of a reply hangs on a line down the left side with a dot that shows
  * its state, a tool call is one row that opens to its input and result, and the message box carries its buttons in a
  * row under the text. An open permission request or question sits right above the message box until it is answered;
- * 1, 2 and 3 answer a permission request while the focus is not in a text field, also when the arrow at the end of its
- * title has folded it to that row.
+ * 1, 2 and 3 answer a permission request while the focus is in no text field, or in the message box with no typing in it
+ * for a moment, also when the arrow at the end of its title has folded it to that row. Once the last one waiting has its
+ * answer, the message box takes the focus back.
  *
  * Esc stops the turn when no list or box is open. A chime (Agent Plus's kit.js, the same three as Claude Code Plus)
  * sounds when a turn ends and when a permission request or a question arrives, unless the footer's button has muted
@@ -405,6 +406,20 @@
     return height > lines * lineHeight + 1;
   }
 
+  /* Whether `el`, the element with the focus, takes typed text: an answered request does not move the focus out of it. */
+  function inTextField(el) {
+    if (!el) return false;
+    return /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || '') || el.isContentEditable === true;
+  }
+  /* Whether 1, 2 and 3 answer a request rather than type: with the focus out of every text field, or, as in Claude
+     Code's panel, in the message box `box` when its text has not changed for TYPING_MS (`sinceTyped`) and none of its
+     lists is open (`listOpen`). */
+  const TYPING_MS = 1500;
+  function keysAnswer(active, box, sinceTyped, listOpen) {
+    if (!inTextField(active)) return true;
+    return !!box && active === box && !listOpen && sinceTyped >= TYPING_MS;
+  }
+
   /* A map that holds at most `count` entries and `chars` characters of keys and values together, `sizeOf` giving a
      value's. Setting an entry forgets the oldest ones past either limit, never the one just set. */
   function boundedCache(count, chars, sizeOf) {
@@ -438,7 +453,7 @@
     return x >= bar.left && x < bar.right && y >= bar.top && y < bar.bottom;
   }
 
-  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, boundedCache, overBar, HIGHLIGHT_MAX, FOLDS_KEPT };
+  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, inTextField, keysAnswer, TYPING_MS, boundedCache, overBar, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -834,17 +849,20 @@
     if (drew && stick) scrollEnd();
     if (!frame && (staged.lastChild || toRender.size)) frame = requestAnimationFrame(drawFrame);
   }
-  function showStaged(until) {
+  /* Moves staged rows into the log, the latest first, until the time `until` or, with no `until`, all of them; with
+     `through`, a staged row, no further than that row. */
+  function showStaged(until, through) {
     if (!staged.lastChild) return false;
     const slice = document.createDocumentFragment();
     const folds = [];
+    let row;
     do {
-      const row = staged.lastChild;
+      row = staged.lastChild;
       slice.prepend(row);
       const e = nodes.get(row.dataset.id);
       if (e && toRender.has(e)) { drawEntry(e); toRender.delete(e); }
       if (e && e.clip) folds.push(e);
-    } while (staged.lastChild && (until === undefined || performance.now() < until));
+    } while (row !== through && staged.lastChild && (until === undefined || performance.now() < until));
     log.prepend(slice);
     /* Fold them now, before the frame's layout. If foldWatch folded them after it, the whole log would be laid out
        and prepainted a second time. */
@@ -1970,23 +1988,37 @@
     const l = log.getBoundingClientRect(), r = el.getBoundingClientRect();
     log.scrollTop += center ? (r.top + r.height / 2) - (l.top + (l.height - bottom.offsetHeight) / 2) : r.top - l.top - 8;
   }
+  /* A row still staged is moved into the log with those after it, and none before it: in a long conversation that is
+     still being drawn, a jump to a late row does not wait for all of it. The row then starts the log, below its top
+     padding and the row's margin, so the log does not reach the top that shows the rest at once. */
   function jumpTo(entry) {
     if (!entry) return;
-    showStaged();
+    if (staged.contains(entry.el)) {
+      let row = entry.el;
+      while (row.parentNode !== staged) row = row.parentNode;
+      showStaged(undefined, row);
+    }
     scrollLogTo(entry.el, false);
     entry.el.classList.add('flash');
     setTimeout(() => entry.el.classList.remove('flash'), 1200);
   }
   /* The user's message before (`dir` -1) or after (1) the one at the top of the log; before the first is the first,
-     after the last is the end. */
+     after the last is the end. The staged rows all come before those in the log, so only a step back from the log's
+     first message reaches them, to the last of your messages among them. */
   function stepTo(dir) {
-    showStaged();
     const top = log.getBoundingClientRect().top;
-    const users = [...nodes.values()].filter((e) => e.item && e.item.kind === 'user' && !e.el.hidden);
+    const users = [...nodes.values()].filter((e) => e.item && e.item.kind === 'user' && !e.el.hidden && !staged.contains(e.el));
     const off = (e) => e.el.getBoundingClientRect().top - top - 8;
-    const target = dir < 0 ? users.filter((e) => off(e) < -4).pop() || users[0] : users.find((e) => off(e) > 4);
+    const target = dir < 0 ? users.filter((e) => off(e) < -4).pop() || lastStagedUser() || users[0] : users.find((e) => off(e) > 4);
     if (target) jumpTo(target);
     else scrollEnd();
+  }
+  function lastStagedUser() {
+    for (let row = staged.lastChild; row; row = row.previousElementSibling) {
+      const e = nodes.get(row.dataset.id);
+      if (e && e.item && e.item.kind === 'user' && !e.el.hidden) return e;
+    }
+    return null;
   }
   navBtn.addEventListener('click', () => { outlineOpen = !outlineOpen; keep({ outline: outlineOpen }); renderSide(); if (outlineOpen) outlineFilter.focus(); });
   $('railTop').addEventListener('click', () => { showStaged(); log.scrollTop = 0; });
@@ -2393,6 +2425,28 @@
     entry.sent = true;
     for (const b of entry.decide) b.disabled = true;
     api.postMessage({ type: 'permission', requestId: entry.item.requestId, decision });
+    noteAsks();
+  }
+  /* As in Claude Code's panel, the message box takes the focus back 100 ms after the last permission request or
+     question waiting for an answer gets one, here or elsewhere; not while the focus is in another text field, a list
+     or box of the page is open, or the page does not have the focus. `sent` marks one this page has answered. */
+  let asksWaiting = 0;
+  let refocusTimer = 0;
+  /* When the user last changed the message box's text, for P.keysAnswer. */
+  let typedAt = -Infinity;
+  function noteAsks() {
+    const was = asksWaiting;
+    asksWaiting = 0;
+    for (const e of nodes.values()) {
+      if (e.item && (e.item.kind === 'permission' || e.item.kind === 'question') && !e.item.decision && !e.sent) asksWaiting++;
+    }
+    if (!was || asksWaiting) return;
+    clearTimeout(refocusTimer);
+    refocusTimer = setTimeout(() => {
+      refocusTimer = 0;
+      if (asksWaiting || menu || bgEl.open || !infoBox.hidden || !document.hasFocus() || P.inTextField(document.activeElement)) return;
+      input.focus();
+    }, 100);
   }
 
   /* Esc closes the open box or list, and otherwise stops the turn; 1, 2 and 3 answer a permission request. */
@@ -2407,7 +2461,7 @@
     }
     /* The agent map covers the page, so the keys of what is under it do nothing while it is open. */
     if (bgEl.open) return;
-    if (/^[123]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) {
+    if (/^[123]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && P.keysAnswer(document.activeElement, input, performance.now() - typedAt, !!menu)) {
       const entry = openPermission();
       const decision = Object.keys(KEYS).find((k) => KEYS[k] === e.key);
       if (entry && decision) { e.preventDefault(); answer(entry, decision); }
@@ -3006,6 +3060,7 @@
   });
   input.addEventListener('input', () => {
     saveDraftSoon();
+    typedAt = performance.now();
     paintSend();
     updateMenu();
   });
@@ -3091,6 +3146,8 @@
       const values = accepting ? entry.values() : {};
       if (accepting) entry.answerText = answerText(entry.item, values);
       api.postMessage({ type: 'question', requestId: answerBtn.dataset.request, action: accepting ? 'accept' : 'cancel', values });
+      entry.sent = true;
+      noteAsks();
       return;
     }
     const diff = target.closest('button.diff');
@@ -3214,6 +3271,7 @@
       resetting = true;
       try { for (const item of m.items || []) upsert(item); } finally { resetting = false; }
       if (m.head) applyHead(m.head);
+      noteAsks();
       stick = true;
       showStaged(performance.now() + SLICE_MS);
       scrollEnd();
@@ -3222,6 +3280,7 @@
       for (const item of m.items || []) upsert(item);
       if (m.head) applyHead(m.head);
       if (wasAtBottom) scheduleEnd();
+      if ((m.items || []).some((it) => it && (it.kind === 'permission' || it.kind === 'question'))) noteAsks();
     } else if (m.type === 'models') {
       lastModels = m;
       applyModels(m);
@@ -3363,7 +3422,9 @@
         entry.errors.textContent = (m.errors || []).join(' ');
         entry.submit.disabled = false;
         entry.cancel.disabled = false;
+        entry.sent = false;
       }
+      noteAsks();
     }
   });
 
