@@ -483,8 +483,8 @@ test('no OpenCode: no rows and a short note with a download button; another fail
 });
 
 test('an OpenCode too old to read from lists nothing, its note says how to update it, Account & usage shows Too old, and its statistics are not read', async () => {
-  const msg = 'OpenCode 1.2.27 is too old: OpenCode Agent Plus needs 1.19.6 or later. Update OpenCode 2 with npm install -g @opencode/cli@latest, '
-    + 'or OpenCode 1 with npm install -g opencode-ai@latest, and reload the window.';
+  const msg = 'OpenCode 1.2.27 is too old: OpenCode Agent Plus needs 1.19.6 or later. Update it with npm install -g opencode-ai@latest '
+    + 'and reload the window.';
   const listError = { current: Object.assign(new Error(msg), { code: 'tooOld' }) };
   const { source, calls } = setup({ records: [rec('ses_a')], listError });
   const rows = async () => {

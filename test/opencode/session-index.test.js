@@ -113,8 +113,9 @@ test('an OpenCode older than 1.19.6 is not started for a private read: the read 
     && /needs 1\.19\.6 or later/.test(e.message) && /npm install -g @opencode\/cli@latest/.test(e.message));
   await assert.rejects(index.stats(0, 1000, 'UTC'), (e) => e.code === 'tooOld');
   assert.deepEqual(calls, [], 'nothing is run');
-  assert.deepEqual([tooOld({ major: 1, minor: 19, patch: 5 }), tooOld({ major: 1, minor: 19, patch: 6 }), tooOld({ major: 2, minor: 0, patch: 0 }), tooOld(null)],
-    [true, false, false, false], 'only versions before 1.19.6 are too old, and an unknown version is not');
+  assert.deepEqual([tooOld({ major: 1, minor: 19, patch: 5 }), tooOld({ major: 1, minor: 19, patch: 6 }), tooOld({ major: 2, minor: 0, patch: 0 }), tooOld(null),
+    tooOld({ major: 0, minor: 0, patch: 0, text: '0.0.0' })],
+    [true, false, false, false, false], 'only versions before 1.19.6 are too old; an unknown version and a 0.0.0 build are not');
 });
 
 test('the database is read again only after a write to it', async (t) => {

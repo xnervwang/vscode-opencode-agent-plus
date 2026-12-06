@@ -174,13 +174,16 @@ function asksQuestions(version) {
   return true;
 }
 
-/* An OpenCode before this version has no `api` subcommand: it prints its help instead of answering. */
+/* An OpenCode before this version has no `api` subcommand: it prints its help instead of answering. OpenCode 2 starts
+   at 2.0.0. */
 const OLDEST = Object.freeze({ major: 1, minor: 19, patch: 6, text: '1.19.6' });
-const UPDATE_HINT = 'Update OpenCode 2 with npm install -g @opencode/cli@latest, or OpenCode 1 with npm install -g opencode-ai@latest, and reload the window.';
+const UPDATE_HINT = 'Update it with npm install -g opencode-ai@latest and reload the window.';
 
+/* The -dev, -beta and -snapshot builds, old and new, are all numbered 0.0.0. */
 function tooOld(version) {
   if (!version || typeof version !== 'object') return false;
   const a = [version.major, version.minor, version.patch].map((n) => Number(n) || 0);
+  if (a.every((n) => n === 0)) return false;
   const b = [OLDEST.major, OLDEST.minor, OLDEST.patch];
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i];
   return false;
