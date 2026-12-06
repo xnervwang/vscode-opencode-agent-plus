@@ -49,9 +49,9 @@ var agentPlusPlanBar = (function () {
   /* Tinted at half the others' strength, so the grey of waiting draws the eye less than the colours beside it. */
   var QUIET = { waiting: true };
   /* In a light theme, the percentage of black mixed into the icon of these states, in the bubbles and the hover list:
-     there the blue of doing and the amber of discussing are pale enough that the icon would read at under 3:1 against
-     its bubble's tint, the amber at under 3:1 even on white. The question mark of a row waiting for the user's answer
-     has the amber of discussing, so it is darkened as much. */
+     without it the doing and discussing icons read at under 3:1 against their bubble's tint, and the discussing one at
+     under 3:1 even on white. The question mark of a row waiting for the user's answer has the discussing colour, so it
+     is darkened as much. */
   var DEEP = { doing: 25, discussing: 30 };
   /* "to decide" is filled with the amber that discussing and the work plan view's question mark use
      (src/workplan-view.js), with dark words on it; the light high contrast theme makes that amber a deep brown, where
@@ -80,8 +80,7 @@ var agentPlusPlanBar = (function () {
       + '<path fill="currentColor" d="M10.9 5.1L8.9 8.9 5.1 10.9 7.1 7.1z"/>')
   };
 
-  /* `leads` and `observes` make a supervisor's own label: in full, in the short form a compact bar or a crowded label
-     uses, and in the shortest form a label takes when even that does not fit. `mine` heads its hover list and `more`
+  /* `leads`, `observes` and their shorter forms make a supervisor's own label; `mine` heads its hover list and `more`
      ends a list cut at MAX_LIST. */
   var SAY = {
     en: {
@@ -121,8 +120,8 @@ var agentPlusPlanBar = (function () {
     + 'body.vscode-light [' + MARK + '],body.vscode-high-contrast-light [' + MARK + ']{--apb-tint:' + TINT.light + '%;--apb-quiet:' + TINT.light / 2 + '%}'
     + 'body.vscode-light [' + MARK + '],body.vscode-light [' + MARK + '-list],body.vscode-high-contrast-light [' + MARK + '],'
     + 'body.vscode-high-contrast-light [' + MARK + '-list]{--apb-deep-doing:' + DEEP.doing + '%;--apb-deep-discussing:' + DEEP.discussing + '%}'
-    /* A bubble's tint is faint on the black or white of a high contrast theme, the quiet one of waiting the faintest; the
-       theme's contrast border marks out each bubble there. */
+    /* On the black or white of a high contrast theme a bubble's tint barely shows, and waiting's half-strength tint
+       least of all, so each bubble there is outlined in the theme's contrast border. */
     + 'body.vscode-high-contrast [' + MARK + '] .apb-b,body.vscode-high-contrast-light [' + MARK + '] .apb-b{border:1px solid var(--vscode-contrastBorder, transparent)}'
     + '[' + MARK + ']:hover{border-color:var(--vscode-focusBorder, #007fd4)}'
     + '[' + MARK + ']:focus-visible{outline:1px solid var(--vscode-focusBorder, #007fd4);outline-offset:-1px}'
@@ -157,9 +156,9 @@ var agentPlusPlanBar = (function () {
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
 
   /* The supervisor label for `sup` (supervisors in the summary), or null: { text, short, tiny, dim, target, self, list }.
-     `short` is the lead's title alone, or a shorter form of a supervisor's own label, for a label that does not fit, and
-     `tiny` a shorter one still for when `short` does not fit either; `target` is the lead to open, null for a label
-     that names none; `self` is the supervisor's own { sourceId, sessionId } on its own label, for onManaged. */
+     `short`, then `tiny`, take the place of `text` when it does not fit: the lead's title alone, or the shorter forms
+     of a supervisor's own label. `target` is the lead to open, null for a label that names none; `self` is the
+     supervisor's { sourceId, sessionId }, for onManaged. */
   function supervisorOf(sup, compact, lang) {
     if (!sup || typeof sup !== 'object') return null;
     var w = SAY[langOf(lang)], zh = langOf(lang) === 'zh';
@@ -301,8 +300,7 @@ var agentPlusPlanBar = (function () {
     e.innerHTML = ICON[name] || ICON.todo;
     return e;
   };
-  /* The colour of a state's icon in a bubble or the hover list ('question' for a row waiting for the user's answer):
-     its state's colour, darker in a light theme for the states of DEEP. */
+  /* The colour of a state's icon in a bubble or the hover list ('question' for a row waiting for the user's answer). */
   var ink = function (state) {
     var deep = state === 'question' ? 'discussing' : state, c = state === 'question' ? ASK : COLOR[state];
     return DEEP[deep] ? 'color-mix(in srgb, ' + c + ', black var(--apb-deep-' + deep + ', 0%))' : c;
@@ -450,8 +448,6 @@ var agentPlusPlanBar = (function () {
       if (list) showList();
       fitLabel();
     }
-    /* A label that does not fit leaves out the word before the lead's title, or takes the shorter forms of a
-       supervisor's own label in turn, and only then ends in an ellipsis. */
     function fitLabel() {
       if (!supText || !supText.short) return;
       var over = function () { try { return supText.el.scrollWidth > supText.el.clientWidth + 1; } catch (e) { return false; } };
