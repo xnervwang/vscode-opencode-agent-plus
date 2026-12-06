@@ -834,17 +834,20 @@
     if (drew && stick) scrollEnd();
     if (!frame && (staged.lastChild || toRender.size)) frame = requestAnimationFrame(drawFrame);
   }
-  function showStaged(until) {
+  /* Moves staged rows into the log, the latest first, until the time `until` or, with no `until`, all of them; with
+     `through`, a staged row, no further than that row. */
+  function showStaged(until, through) {
     if (!staged.lastChild) return false;
     const slice = document.createDocumentFragment();
     const folds = [];
+    let row;
     do {
-      const row = staged.lastChild;
+      row = staged.lastChild;
       slice.prepend(row);
       const e = nodes.get(row.dataset.id);
       if (e && toRender.has(e)) { drawEntry(e); toRender.delete(e); }
       if (e && e.clip) folds.push(e);
-    } while (staged.lastChild && (until === undefined || performance.now() < until));
+    } while (row !== through && staged.lastChild && (until === undefined || performance.now() < until));
     log.prepend(slice);
     /* Fold them now, before the frame's layout. If foldWatch folded them after it, the whole log would be laid out
        and prepainted a second time. */
@@ -1969,23 +1972,37 @@
     const l = log.getBoundingClientRect(), r = el.getBoundingClientRect();
     log.scrollTop += center ? (r.top + r.height / 2) - (l.top + l.height / 2) : r.top - l.top - 8;
   }
+  /* A row still staged is moved into the log with those after it, and none before it: in a long conversation that is
+     still being drawn, a jump to a late row does not wait for all of it. The row then starts the log, below its top
+     padding and the row's margin, so the log does not reach the top that shows the rest at once. */
   function jumpTo(entry) {
     if (!entry) return;
-    showStaged();
+    if (staged.contains(entry.el)) {
+      let row = entry.el;
+      while (row.parentNode !== staged) row = row.parentNode;
+      showStaged(undefined, row);
+    }
     scrollLogTo(entry.el, false);
     entry.el.classList.add('flash');
     setTimeout(() => entry.el.classList.remove('flash'), 1200);
   }
   /* The user's message before (`dir` -1) or after (1) the one at the top of the log; before the first is the first,
-     after the last is the end. */
+     after the last is the end. The staged rows all come before those in the log, so only a step back from the log's
+     first message reaches them, to the last of your messages among them. */
   function stepTo(dir) {
-    showStaged();
     const top = log.getBoundingClientRect().top;
-    const users = [...nodes.values()].filter((e) => e.item && e.item.kind === 'user' && !e.el.hidden);
+    const users = [...nodes.values()].filter((e) => e.item && e.item.kind === 'user' && !e.el.hidden && !staged.contains(e.el));
     const off = (e) => e.el.getBoundingClientRect().top - top - 8;
-    const target = dir < 0 ? users.filter((e) => off(e) < -4).pop() || users[0] : users.find((e) => off(e) > 4);
+    const target = dir < 0 ? users.filter((e) => off(e) < -4).pop() || lastStagedUser() || users[0] : users.find((e) => off(e) > 4);
     if (target) jumpTo(target);
     else scrollEnd();
+  }
+  function lastStagedUser() {
+    for (let row = staged.lastChild; row; row = row.previousElementSibling) {
+      const e = nodes.get(row.dataset.id);
+      if (e && e.item && e.item.kind === 'user' && !e.el.hidden) return e;
+    }
+    return null;
   }
   navBtn.addEventListener('click', () => { outlineOpen = !outlineOpen; keep({ outline: outlineOpen }); renderSide(); if (outlineOpen) outlineFilter.focus(); });
   $('railTop').addEventListener('click', () => { showStaged(); log.scrollTop = 0; });
