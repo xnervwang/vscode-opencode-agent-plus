@@ -280,8 +280,7 @@ function subcommandArgs(version, args) {
 
 /* The environment for such a subcommand: ours, with autoupdate off as for `acp`. OpenCode writes every run's start and
    shutdown at INFO to one log file it never rotates, and the session list and usage figures run a subcommand on
-   every refresh, so these log at WARN unless OPENCODE_LOG_LEVEL is set already; warnings and errors are still logged.
-   `acp` keeps OpenCode's own level. */
+   every refresh, so these log at WARN unless OPENCODE_LOG_LEVEL is set already. */
 function subcommandEnv(env = {}, baseEnv = process.env) {
   const merged = { ...baseEnv, ...env, OPENCODE_DISABLE_AUTOUPDATE: '1' };
   if (!merged.OPENCODE_LOG_LEVEL) merged.OPENCODE_LOG_LEVEL = 'WARN';
