@@ -109,17 +109,16 @@ test('a page drawn again from scratch folds its long messages after one layout, 
   assert.match(PAGE, /const last = turnLast\.get\(item\.turn\);/);
 });
 
-test('a conversation drawn again from scratch is scrolled to its end once, then shown a slice a frame from its end up', () => {
+test('a conversation drawn again from scratch is scrolled to its end once, then the rows above are added one slice per frame', () => {
   const reset = /if \(m\.type === 'reset'\) \{([\s\S]*?)\} else if \(m\.type === 'update'\)/.exec(PAGE)[1];
   assert.equal((reset.match(/scrollEnd\(\)/g) || []).length, 1, 'one scroll while the message is handled');
   assert.match(reset, /stick = true;\n\s*showStaged\(performance\.now\(\) \+ SLICE_MS\);\n\s*scrollEnd\(\);\n\s*$/, 'after the first slice');
   assert.match(reset, /log\.replaceChildren\(\);\n\s*staged\.replaceChildren\(\);/);
-  assert.match(PAGE, /if \(item\.kind !== 'figures'\) \(resetting \? staged : log\)\.appendChild\(entry\.el\);/, 'the rows wait out of the page');
-  assert.match(PAGE, /if \(!entry\.row\.parentElement\) \(resetting \? staged : log\)\.appendChild\(entry\.row\);/, 'and so do the rows of figures');
+  assert.match(PAGE, /if \(item\.kind !== 'figures'\) \(resetting \? staged : log\)\.appendChild\(entry\.el\);/, 'the rows are kept in staged, outside the page');
+  assert.match(PAGE, /if \(!entry\.row\.parentElement\) \(resetting \? staged : log\)\.appendChild\(entry\.row\);/, 'and so are the rows of figures');
   const show = /function showStaged\(until\) \{([\s\S]*?)\n  \}/.exec(PAGE)[1];
   assert.doesNotMatch(show, /scrollEnd/, 'the caller scrolls');
-  assert.match(show, /do \{\n\s*const row = staged\.lastChild;\n\s*slice\.prepend\(row\);[\s\S]*?\} while \(staged\.lastChild && \(until === undefined \|\| performance\.now\(\) < until\)\);/,
-    'from the end, at least one row, until the time is up or, with no time given, all of them');
+  assert.match(show, /do \{\n\s*const row = staged\.lastChild;\n\s*slice\.prepend\(row\);[\s\S]*?\} while \(staged\.lastChild && \(until === undefined \|\| performance\.now\(\) < until\)\);/);
   assert.match(show, /if \(e && toRender\.has\(e\)\) \{ drawEntry\(e\); toRender\.delete\(e\); \}/, "a row's reply is drawn before it is laid out");
   assert.match(show, /log\.prepend\(slice\);/, 'the slice goes in at once');
   assert.match(show, /if \(e && e\.clip\) folds\.push\(e\);[\s\S]*?log\.prepend\(slice\);[\s\S]*?paintFolds\(folds\);/,
@@ -133,7 +132,7 @@ test('a conversation drawn again from scratch is scrolled to its end once, then 
     'a log scrolled to its top while rows are staged shows them all and stays at the first message');
 });
 
-test('a frame spends SLICE_MS on the waiting replies the log shows, from its end up, then on staged rows, and scrolls once', () => {
+test('a frame spends SLICE_MS on the waiting replies in the log, the last first, then on staged rows, and scrolls once', () => {
   assert.match(PAGE, /function scheduleRender\(entry\) \{\n\s*toRender\.add\(entry\);\n\s*if \(!frame\) frame = requestAnimationFrame\(drawFrame\);\n\s*\}/);
   const draw = /function drawFrame\(\) \{([\s\S]*?)\n  \}/.exec(PAGE)[1];
   assert.match(draw, /const until = performance\.now\(\) \+ SLICE_MS;/, 'one budget for the frame');

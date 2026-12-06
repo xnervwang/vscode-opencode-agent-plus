@@ -517,9 +517,8 @@
   const userEntries = [];
   /* True while a 'reset' draws the whole log. */
   let resetting = false;
-  /* The rows of a reset the log does not show yet, in its order and out of the page. Each frame spends SLICE_MS on
-     the waiting replies and then on moving these rows to the top of the log, from their end up, so that no frame
-     lays out or draws the whole of a long conversation. */
+  /* Rows of a reset that are not in the log yet, kept in order outside the page. drawFrame moves them into the log
+     a slice at a time, so that no frame lays out or draws all of a long conversation. */
   const staged = document.createElement('div');
   const SLICE_MS = 25;
   function lastEntry(ok) {
@@ -811,8 +810,6 @@
     toRender.add(entry);
     if (!frame) frame = requestAnimationFrame(drawFrame);
   }
-  /* A frame's share of the drawing: the waiting replies the log shows, from its end up, then, with time left, staged
-     rows; a reply in a row still staged is drawn as the row is shown. One scroll to the end lays the frame out. */
   function drawFrame() {
     frame = 0;
     const until = performance.now() + SLICE_MS;
@@ -830,8 +827,6 @@
     if (drew && stick) scrollEnd();
     if (!frame && (staged.lastChild || toRender.size)) frame = requestAnimationFrame(drawFrame);
   }
-  /* Moves rows from the end of `staged` to the top of the log, drawing their replies: at least one and then until
-     `until`, or with no `until` all of them. False when there were none. */
   function showStaged(until) {
     if (!staged.lastChild) return false;
     const slice = document.createDocumentFragment();
@@ -844,8 +839,8 @@
       if (e && e.clip) folds.push(e);
     } while (staged.lastChild && (until === undefined || performance.now() < until));
     log.prepend(slice);
-    /* Folded before the frame lays the log out: folded by foldWatch after that, they would lay out and prepaint the
-       whole log a second time. */
+    /* Fold them now, before the frame's layout. If foldWatch folded them after it, the whole log would be laid out
+       and prepainted a second time. */
     paintFolds(folds);
     if (!frame && (staged.lastChild || toRender.size)) frame = requestAnimationFrame(drawFrame);
     schedulePin();
@@ -3199,7 +3194,6 @@
       resetting = true;
       try { for (const item of m.items || []) upsert(item); } finally { resetting = false; }
       if (m.head) applyHead(m.head);
-      /* Shows the end of the log and scrolls to it once; the rows above follow a slice a frame. */
       stick = true;
       showStaged(performance.now() + SLICE_MS);
       scrollEnd();
