@@ -32,15 +32,17 @@ async function until(test, ms, every = 250) {
 }
 
 /* `exe` VS Code's executable; `profile` { exts, user, folder, control }; `env` the window's environment; `trust` leaves
-   Workspace Trust on, which the user settings then decide. */
-async function open({ exe, profile, env, playwright, log, size = '1600x1000', trust = false }) {
+   Workspace Trust on, which the user settings then decide; `scale` the window's pixels per CSS pixel, with the screen
+   of `size` CSS pixels made that much larger under xvfb-run. */
+async function open({ exe, profile, env, playwright, log, size = '1600x1000', trust = false, scale = 1 }) {
   fs.mkdirSync(profile.control, { recursive: true });
   const portFile = path.join(profile.user, 'DevToolsActivePort');
   fs.rmSync(portFile, { force: true });
   const args = [profile.folder, ...FLAGS.filter((f) => !trust || f !== '--disable-workspace-trust'), `--extensions-dir=${profile.exts}`, `--user-data-dir=${profile.user}`,
-    `--extensionDevelopmentPath=${HELPER}`, '--remote-debugging-port=0'];
+    `--extensionDevelopmentPath=${HELPER}`, '--remote-debugging-port=0', ...(scale !== 1 ? [`--force-device-scale-factor=${scale}`] : [])];
+  const screen = size.split('x').map((n) => Math.round(Number(n) * scale)).join('x');
   const [prog, argv] = process.platform === 'linux' && !env.DISPLAY
-    ? ['xvfb-run', ['-a', `--server-args=-screen 0 ${size}x24`, exe, ...args]]
+    ? ['xvfb-run', ['-a', `--server-args=-screen 0 ${screen}x24`, exe, ...args]]
     : [exe, args];
   const proc = spawn(prog, argv, { env: { ...env, OPENCODE_AGENT_PLUS_UI_CONTROL: profile.control }, stdio: ['ignore', 'pipe', 'pipe'], detached: !WINDOWS });
   const out = fs.createWriteStream(log);
