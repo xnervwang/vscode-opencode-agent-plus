@@ -351,7 +351,7 @@ In Restricted Mode, OpenCode Agent Plus does not start, so the list has no OpenC
 
 ## Chat Tabs and Windows
 
-Each chat tab shows the OpenCode mark as its icon. The icon has a green dot while the conversation is working, a red dot while it waits for your permission or an answer, and no dot when it is idle. You also see a red dot when no turn is running and a message from another conversation is waiting in the tab's message box.
+Each chat tab shows the OpenCode mark as its icon. The icon has a green dot while the conversation is working, a red dot while it waits for your permission or an answer, and no dot when it is idle. You also see a red dot when no turn is running and either a message from another conversation is waiting in the tab's message box or the conversation has asked you a new question in its work plan since your last message.
 
 Once the turn ends, the tab icon shows a green ring while work the conversation started is still running. This can be a command moved to the background, a subagent or, on Linux, a detached command or an `opencode run`. If a background tab has an unread reply, an envelope appears after its title and disappears when you view the tab.
 

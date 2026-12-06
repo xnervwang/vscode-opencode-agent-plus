@@ -1309,6 +1309,10 @@ async function main() {
               const counted = await until(async () => { const p = await parts(); return p && p.ask === '2 to decide' && p.bubbles.length === 4 ? p : null; }, 20000);
               check(!!counted && counted.bubbles.join() === 'doing 1,waiting 1,discussing 1,todo 2' && counted.plan && counted.chevron,
                 'the plan bar counts the two rows waiting for the answer only in "2 to decide", and the other doing, waiting, discussing and todo rows in a bubble per state', counted);
+              const tabIcon = async (re) => (await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return re.test(i) ? i : null; }, 10000))
+                || `not ${re}: ${await iconOf((await tabOf(sessionId) || {}).label || '')}`;
+              const askIcon = await tabIcon(/tab-waiting-dark-/);
+              check(/tab-waiting-dark-/.test(askIcon), "with no turn running and a question in the plan asked after the user's last message, the chat tab's icon has a red dot, as in Claude Code Plus", askIcon);
               /* The colours as drawn: for each bubble, how far its icon is from its state's theme colour, whether the
                  icon is grey, and its tint over the bar; how far "to decide"'s fill is from the amber of discussing, and
                  the contrast of its words. */
@@ -1375,7 +1379,7 @@ async function main() {
                 if (name) {
                   const hc = /High Contrast/.test(theme);
                   await shot(name, { features: ['plan bar', 'plan bar bubbles', ...(hc ? ['context ring in high contrast'] : [])],
-                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2; the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. In the light high contrast theme the amber of the speech bubble and of "to decide" is a deep brown; the other bubbles keep the theme's own colours, as in the light theme. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber.${hc ? ' In the row of buttons under the message box, the context ring\'s used part, a short arc, is in the theme\'s own text colour; the rest of the circle is a mix of that colour, clearly fainter than the arc.' : ''}`,
+                    expect: `In ${words}, the one-line bar right above the message box: a list icon, "Plan", then four small rounded bubbles, each with a state's icon and a number on a light tint of the icon's colour: a blue triangle 1, a grey clock 1, an amber speech bubble 1 and a purple circle 2; the grey clock's tint is the palest of the four. Far right a solid pill in the amber of the speech bubble, with a question mark and "2 to decide" in dark words (white in the light high contrast theme), then an arrow. In the light high contrast theme the amber of the speech bubble and of "to decide" is a deep brown; the other bubbles keep the theme's own colours, as in the light theme. The four bubbles must be easy to tell apart, and only the speech bubble and "to decide" share the amber. In the tab row the chat tab's OpenCode mark has a red dot at its top right, as the plan asks the user.${hc ? ' In the row of buttons under the message box, the context ring\'s used part, a short arc, is in the theme\'s own text colour; the rest of the circle is a mix of that colour, clearly fainter than the arc.' : ''}`,
                     part: '#workbench\\.parts\\.editor' });
                 }
                 if (status) {
@@ -1426,6 +1430,8 @@ async function main() {
               await page.mouse.move(5, 5);
               gapCi.writePlan(planFile, [{ title: 'list the files', state: 'doing' }]);
               await until(async () => { const p = await parts(); return p && !p.ask && p.bubbles.join() === 'doing 1' ? p : null; }, 20000);
+              const plainIcon = await tabIcon(/tab-stopped-dark-/);
+              check(/tab-stopped-dark-/.test(plainIcon), "once the plan asks nothing, the chat tab's icon is the plain logo again", plainIcon);
             }
             await call('await vscode.commands.executeCommand("workbench.view.explorer"); return true;').catch(() => {});
             await until(() => page.evaluate(() => !/Work plan/i.test(document.getElementById('workbench.parts.sidebar').textContent)), 5000);

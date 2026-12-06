@@ -67,6 +67,7 @@ const { createWorkPlan } = require('./src/host/work-plan');
 const { createFileSearch } = require('./src/host/file-search');
 const { createSelectionTracker } = require('./src/host/selection');
 const { createPlanBar } = require('./src/host/plan-bar');
+const { createPlanAsks, dotOf } = require('./src/host/plan-asks');
 const { createWindowStates } = require('./src/host/window-states');
 const { createReplyFiles } = require('./src/host/reply-file');
 const { createStewards } = require('./src/host/steward');
@@ -327,6 +328,7 @@ function start(context, log, gate, channel) {
     log,
   });
   subs.push(planBar, vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration(`${brand.prefix}.planBar`)) planBar.settingChanged(); }));
+  const planAsks = createPlanAsks({ dir: () => workplan.planDir() });
 
   /* The user's time zone, as the last chat page to load reported it. The plugin's time-zone hook reads it from
      client-time-zone.json in the plans folder. */
@@ -455,7 +457,7 @@ function start(context, log, gate, channel) {
       recheck: false,
       onDetached: (count) => { manager.setDetached(entry.id, count); scanner.noted(entry.id, count); },
       onHeld: (on) => manager.setHeld(entry.id, on),
-      snapshot: () => manager.snapshot(entry.id),
+      snapshot: () => { const s = manager.snapshot(entry.id); return s && planAsks.asks(s) ? { ...s, asks: true } : s; },
       stop: detaching.supported() ? (work) => stopWork(entry.id, work) : undefined,
       readRange: (file, from, to) => {
         const doc = (vscode.workspace.textDocuments || []).find((d) => d.uri.scheme === 'file' && d.uri.fsPath === file);
@@ -847,16 +849,16 @@ function start(context, log, gate, channel) {
     .filter((t) => ap.isChatTab(t) && ap.sessionOfUri(t.input.uri) === id);
 
 
-  /* A dot on a chat tab's icon shows what its conversation is doing, and an envelope after its title marks a reply
-     the user has not read yet. */
+  /* A dot on a chat tab's icon shows what its conversation is doing, red too for a question in its plan
+     (src/host/plan-asks.js), and an envelope after its title marks a reply the user has not read yet. */
   let icons;
-  const iconFor = (activity) => {
+  const iconFor = (activity, s) => {
     if (icons === undefined) {
       const files = tabIcons(context.extensionPath, context.globalStorageUri.fsPath);
       icons = files ? Object.fromEntries(Object.entries(files).map(([k, v]) => [k, { light: vscode.Uri.file(v.light), dark: vscode.Uri.file(v.dark) }])) : null;
     }
     if (!icons) return undefined;
-    return icons[['working', 'waiting', 'background'].includes(activity) ? activity : 'stopped'];
+    return icons[dotOf(activity, planAsks.asks(s))];
   };
   let link = null;
   const interruptedNotice = 'Closing or reloading the window stopped a turn that was running in this conversation. Send your message again to continue.';
@@ -878,9 +880,12 @@ function start(context, log, gate, channel) {
       return temps.is(id) ? marks.withTemporary(crowned) : crowned;
     },
     iconFor,
-    onDidChangeLook: (fn) => {
+    /* A plan changed while the conversation runs nothing comes with no news of the conversation; the summary the plan
+       bar follows does. */
+    onDidChangeLook: (fn, id) => {
       const theme = envelope.onEnvelopeChange(vscode, fn), temp = temps.onDidChange(() => fn()), crown = crowns.onDidChange(() => fn());
-      return { dispose: () => { theme.dispose(); temp.dispose(); crown.dispose(); } };
+      const plan = planBar.follow(id, () => fn());
+      return { dispose: () => { theme.dispose(); temp.dispose(); crown.dispose(); plan.dispose(); } };
     },
     log,
   });
