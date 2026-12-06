@@ -36,8 +36,9 @@
  * The layout is the Claude Code panel's: each row of a reply hangs on a line down the left side with a dot that shows
  * its state, a tool call is one row that opens to its input and result, and the message box carries its buttons in a
  * row under the text. An open permission request or question sits right above the message box until it is answered;
- * 1, 2 and 3 answer a permission request while the focus is not in a text field, also when the arrow at the end of its
- * title has folded it to that row.
+ * 1, 2 and 3 answer a permission request while the focus is in no text field, or in the message box with no typing in it
+ * for a moment, also when the arrow at the end of its title has folded it to that row. Once the last one waiting has its
+ * answer, the message box takes the focus back.
  *
  * Esc stops the turn when no list or box is open. A chime (Agent Plus's kit.js, the same three as Claude Code Plus)
  * sounds when a turn ends and when a permission request or a question arrives, unless the footer's button has muted
@@ -405,11 +406,18 @@
     return height > lines * lineHeight + 1;
   }
 
-  /* Whether `el`, the element with the focus, takes typed text: the number keys leave it alone, and an answered
-     request does not move the focus out of it. */
+  /* Whether `el`, the element with the focus, takes typed text: an answered request does not move the focus out of it. */
   function inTextField(el) {
     if (!el) return false;
     return /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || '') || el.isContentEditable === true;
+  }
+  /* Whether 1, 2 and 3 answer a request rather than type: with the focus out of every text field, or, as in Claude
+     Code's panel, in the message box `box` when its text has not changed for TYPING_MS (`sinceTyped`) and none of its
+     lists is open (`listOpen`). */
+  const TYPING_MS = 1500;
+  function keysAnswer(active, box, sinceTyped, listOpen) {
+    if (!inTextField(active)) return true;
+    return !!box && active === box && !listOpen && sinceTyped >= TYPING_MS;
   }
 
   /* A map that holds at most `count` entries and `chars` characters of keys and values together, `sizeOf` giving a
@@ -438,7 +446,7 @@
     };
   }
 
-  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, inTextField, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
+  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, inTextField, keysAnswer, TYPING_MS, boundedCache, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -2416,6 +2424,8 @@
      or box of the page is open, or the page does not have the focus. `sent` marks one this page has answered. */
   let asksWaiting = 0;
   let refocusTimer = 0;
+  /* When the user last changed the message box's text, for P.keysAnswer. */
+  let typedAt = -Infinity;
   function noteAsks() {
     const was = asksWaiting;
     asksWaiting = 0;
@@ -2443,7 +2453,7 @@
     }
     /* The agent map covers the page, so the keys of what is under it do nothing while it is open. */
     if (bgEl.open) return;
-    if (/^[123]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !P.inTextField(document.activeElement)) {
+    if (/^[123]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && P.keysAnswer(document.activeElement, input, performance.now() - typedAt, !!menu)) {
       const entry = openPermission();
       const decision = Object.keys(KEYS).find((k) => KEYS[k] === e.key);
       if (entry && decision) { e.preventDefault(); answer(entry, decision); }
@@ -3037,6 +3047,7 @@
     }
   });
   input.addEventListener('input', () => {
+    typedAt = performance.now();
     saveDraftSoon();
     paintSend();
     updateMenu();
