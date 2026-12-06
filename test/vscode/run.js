@@ -33,7 +33,8 @@
  * message box, waits in the queue during a turn, and shows its badge in both languages, both themes and a narrow log
  * (lib/supervisor-message.js). On the fake backend, a conversation led by a stand-in supervisor with a plan row waiting
  * on the build is checked with the clock set ahead: its lead is told after half an hour idle and an hour later, not
- * while a background command runs, and not for a row waiting on the user (lib/unwatched.js). The icons are shot in the
+ * while a background command runs, and not for a row waiting on the user; its plan bar names the lead in English,
+ * in Chinese and in a narrow bar (lib/unwatched.js). The icons are shot in the
  * Extensions view, and on Agent Plus's rows once a second source is registered (Agent Plus draws a source's logo only
  * then). The fake run goes through Agent Plus's session list with this extension's conversations (lib/session-list.js):
  * their rows, dots and stripes, the actions OpenCode carries out, Recently closed, Find Conversation, the New bar, Account & usage, and the look in both themes and a narrow side bar.
@@ -708,6 +709,17 @@ async function main() {
         });
         check(!!box && box.label === 'Allow' && box.tool === 'edit_file?' && !box.summary && box.what === 'Edit sum.js',
           'the request\'s first line is the question and the line below names the call, as in Claude Code', box);
+        /* As in Claude Code the bottom bar floats over the log, which runs down behind it and keeps the bar's height free
+           below its last row; the open request sits right above the message box. */
+        const floating = await chat.evaluate(() => {
+          const at = (e) => e.getBoundingClientRect();
+          const log = document.getElementById('log'), bar = at(document.getElementById('bottom')), form = at(document.getElementById('composer'));
+          const p = document.querySelector('#log .permission:not(.settled)');
+          return { logBottom: Math.round(at(log).bottom), barBottom: Math.round(bar.bottom), barHeight: Math.round(bar.height),
+            room: Math.round(parseFloat(getComputedStyle(log).paddingBottom)), gap: p ? Math.round(form.top - at(p).bottom) : null };
+        });
+        check(floating.logBottom === floating.barBottom && Math.abs(floating.room - floating.barHeight) <= 1 && floating.gap !== null && floating.gap >= 0 && floating.gap <= 60,
+          'the log runs down behind the floating message box, keeps the bar\'s height free below its end, and the open request sits right above the box', floating);
         const waitIcon = await until(async () => { const t = await tabOf(sessionId); const i = t ? await iconOf(t.label) : ''; return /tab-waiting-dark-/.test(i) ? i : null; }, 10000);
         check(!!waitIcon, "while it waits, the chat tab's icon is the logo with a red dot", waitIcon || await iconOf((await tabOf(sessionId) || {}).label || ''));
         const waitRow = await chat.evaluate(() => {
@@ -921,6 +933,14 @@ async function main() {
         const subShown = await until(async () => { const v = await subagentView(chat); return v.button && v.text === 'Subagents' ? v : null; }, 5000);
         /* A place in the middle of the whole log, to come back to once the subagents show again. */
         const placeBefore = await chat.evaluate(() => { const l = document.getElementById('log'); l.scrollTop = Math.floor((l.scrollHeight - l.clientHeight) / 2); return { top: l.scrollTop, room: l.scrollHeight - l.clientHeight }; });
+        /* Scrolled away from the end, the subagent's open request stays right above the message box, over the rows the
+           log scrolls behind the box. */
+        const stuck = await chat.evaluate(() => {
+          const p = [...document.querySelectorAll('#log .permission:not(.settled)')].pop(), form = document.getElementById('composer').getBoundingClientRect();
+          const l = document.getElementById('log');
+          return p ? { gap: Math.round(form.top - p.getBoundingClientRect().bottom), end: Math.round(l.scrollHeight - l.scrollTop - l.clientHeight) } : null;
+        });
+        check(!!stuck && stuck.gap >= 0 && stuck.gap <= 60, 'scrolled away from the end, the open request stays right above the message box', stuck);
         await chat.click('#subBtn');
         const subHidden = await until(async () => { const v = await subagentView(chat); return v.pressed === 'true' ? v : null; }, 5000);
         check(!quiet.button && !!subShown && subShown.folded.every((x) => x.card && x.child) && subShown.hidden.every(Boolean)
@@ -1744,6 +1764,18 @@ async function main() {
               && !/a message from the steward/.test(JSON.stringify(latest)),
             'when the turn ends, the latest reply is written beside the plan: the message just sent and the reply to it, and not the refused one', { latest, shown: await lastReply() });
 
+            // 3m2. A message delivered through the source while the user has typed something and not sent it: the
+            // message starts its own turn, and the message box still holds what the user typed.
+            const draft = 'A note the user has typed but not sent';
+            await chat.fill('#input', draft);
+            const beforeDraft = await figures();
+            const withDraft = await ext('return api.test.source.deliverAnswer(arg, "Reply with only the word four.", { deliveryId: "window-test-draft" });', sessionId);
+            await waitTurn(beforeDraft, '14b');
+            const kept = await chat.inputValue('#input');
+            check(!!withDraft && withDraft.outcome === 'submitted' && (await figures()) > beforeDraft && kept === draft,
+              'a message delivered through the source while the user has typed something runs as its own turn and leaves the message box as it was', { withDraft, kept });
+            await chat.fill('#input', '');
+
             // 3n. A reply in a tab not in front: an envelope after its title, gone once the tab comes to the front.
             await call('return vscode.commands.executeCommand("opencodeAgentPlus.newConversation");');
             const secondId = await until(async () => {
@@ -2246,6 +2278,61 @@ async function main() {
           'with opencodeAgentPlus.loadRestoredTabs on, a reload loads the chat tab behind another without a click, and the first tab is back in front', { early, loaded, front });
         await setLoad(false);
       }
+      // 7b. Messages delivered while a turn runs wait behind it: a supervisor's for the user, one from another
+      // conversation and a hand-off. A reload stops the turn; once the window is back, each is sent once, in the order
+      // delivered, and gets its own answer. Fake backend only: its turn runs until it is stopped.
+      if (!real) {
+        let page7 = await gapCi.pageOf(reloadCtx, { id: sessionId, text: firstText });
+        const kinds = [
+          { asks: 'Reply with only the word alpha.', head: 'Sent by the supervisor "Window test" for the user:\n', reply: 'alpha' },
+          { asks: 'Reply with only the word bravo.', head: 'Message from "Window test peer" (opencode-plus:ses_windowtestpeer0000000001), not from the user:\n', reply: 'bravo' },
+          { asks: 'Reply with only the word charlie.', head: 'Handoff from "Window test peer" (opencode-plus:ses_windowtestpeer0000000001), not a message from the user:\n', reply: 'Noted.' },
+        ];
+        if (page7) { await page7.fill('#input', 'Use the shell tool to run the command "sleep 600" in the foreground.'); await page7.press('#input', 'Enter'); }
+        const running = await until(async () => { const sn = await ext('return api.test.snapshot(arg);', sessionId); return sn && sn.activity === 'working' ? sn.activity : null; }, 30000, 300);
+        const queued = [];
+        for (const [i, k] of kinds.entries()) {
+          if (running) queued.push(await ext('return api.test.source.deliverAnswer(arg.id, arg.text, { deliveryId: arg.key });', { id: sessionId, text: k.head + k.asks, key: `window-test-reload-${i}` }, 20000));
+        }
+        /* And one in the conversation of the tab behind the first: with loadRestoredTabs off, the reload loads that tab
+           without a click, for the message queued in it. */
+        const behind7 = reloadTabs[1] ? reloadTabs[1].id : '';
+        const behindAsks = 'Reply with only the word delta.';
+        let behindQueued = null;
+        if (running && behind7) {
+          await ext('await api.test.send(arg.id, arg.text); return true;', { id: behind7, text: 'Use the shell tool to run the command "sleep 600" in the foreground.' });
+          const busy = await until(async () => { const sn = await ext('return api.test.snapshot(arg);', behind7); return sn && sn.activity === 'working' ? true : null; }, 30000, 300);
+          if (busy) behindQueued = await ext('return api.test.source.deliverAnswer(arg.id, arg.text, { deliveryId: "window-test-reload-behind" });', { id: behind7, text: `Sent by the supervisor "Window test" for the user:\n${behindAsks}` }, 20000);
+        }
+        await w.reload();
+        await until(() => ext('return !!(api && api.test);'), 60000);
+        const behindLoaded = behindQueued ? await until(async () => (((await ext('return api.test.chatPages();')) || []).includes(behind7) || null), 40000, 500) : null;
+        await until(async () => (await call(`const g = vscode.window.tabGroups.all.find((x) => x.viewColumn === 1); const t = g && g.activeTab;
+          return t && t.input instanceof vscode.TabInputCustom ? t.input.uri.path.split("/")[1] : null;`)) === sessionId || null, 10000, 300);
+        page7 = await gapCi.pageOf(reloadCtx, { id: sessionId, text: firstText });
+        /* The page's messages and replies after the first of these, in order, once the conversation is idle again. */
+        const answered = !!page7 && await until(() => page7.evaluate((asks) => {
+          if (document.body.dataset.status !== 'idle') return null;
+          const rows = [...document.querySelectorAll('#log .msg.user, #log .msg.reply')].map((e) => ({ user: e.classList.contains('user'), text: e.textContent }));
+          const from = rows.findIndex((r) => r.user && r.text.includes(asks[0]));
+          const after = from < 0 ? [] : rows.slice(from);
+          return after.length >= asks.length * 2 ? after.map((r) => (r.user ? `> ${asks.findIndex((a) => r.text.includes(a))}` : r.text.trim())) : null;
+        }, kinds.map((k) => k.asks)), 60000, 500);
+        const want = kinds.flatMap((k, i) => [`> ${i}`, k.reply]);
+        check(!!running && queued.length === kinds.length && queued.every((q) => q && q.outcome === 'submitted')
+          && Array.isArray(answered) && answered.length === want.length && want.every((x, i) => answered[i] === x || (!x.startsWith('>') && answered[i].includes(x))),
+        'messages delivered while a turn runs (a supervisor\'s, another conversation\'s, a hand-off) are each sent once after a reload stops that turn, in their order, and each gets its answer', { running, queued, answered, want });
+        if (behind7) {
+          const bp = behindLoaded ? await gapCi.pageOf(reloadCtx, { id: behind7, text: behindAsks }) : null;
+          const behindAnswered = !!bp && await until(() => bp.evaluate((q) => {
+            const log = document.getElementById('log').textContent;
+            return document.body.dataset.status === 'idle' && log.includes(q) && /delta/.test(log.split(q).pop()) ? true : null;
+          }, behindAsks), 60000, 500);
+          check(!!behindQueued && behindQueued.outcome === 'submitted' && !!behindLoaded && !!behindAnswered,
+            'with opencodeAgentPlus.loadRestoredTabs off, a reload still loads, without a click, a tab behind another whose conversation had a message queued, and that message is sent and answered',
+            { behindQueued, behindLoaded: !!behindLoaded, behindAnswered });
+        }
+      }
       await gapCi.closeTabs(call, reloadTabs.slice(1));
       await sleep(800);
 
@@ -2500,7 +2587,7 @@ async function main() {
     if (step('model-groups')) await require('./lib/model-groups').run({ page, call, check, until, sleep, shot, frameWith, real });
     if (step('prefill')) await require('./lib/prefill').run({ page, call, ext, check, shot, until, sleep, frameWith, chatUris, front, real });
     if (step('supervisor-message')) await require('./lib/supervisor-message').run({ page, call, ext, check, shot, until, sleep, frameWith, chatUris, front, real });
-    if (!real && step('unwatched-wait')) await require('./lib/unwatched').run({ page, call, ext, check, until, sleep, frameWith, folder: p.folder, root, plans: plansDir });
+    if (!real && step('unwatched-wait')) await require('./lib/unwatched').run({ page, call, ext, check, shot, until, sleep, frameWith, folder: p.folder, root, plans: plansDir });
     if (step('temp-conversation')) await require('./lib/temporary').run({ page, call, ext, check, shot, until, sleep });
     if (step('page-rebuild')) await require('./lib/page-rebuild').run({ page, call, ext, check, shot, until, sleep, exts: p.exts, logs: path.join(p.user, 'logs') });
     if (!real && step('messages')) await require('./lib/messages').run({ page, call, ext, check, shot, until, sleep, frameWith, front, folder: p.folder, home: p.agentHome });

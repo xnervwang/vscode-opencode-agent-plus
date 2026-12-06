@@ -38,6 +38,7 @@
  *   src/host/agent-map.js         the chat tab's agent map: what a conversation started that still runs
  *   src/host/agent-stop.js        the agent map's Stop button for those processes (Linux)
  *   src/host/messages.js          whether a conversation open here made the request to message another one
+ *   src/host/unsent.js            the messages a closing window had not given OpenCode, sent when the conversation opens again
  *   src/host/update-notice.js     telling the window that a later version of the extension is installed
  *
  * OPENCODE_AGENT_PLUS_TEST_BACKEND, an absolute path to a module shaped like src/opencode/index.js, stands in for OpenCode in
@@ -50,6 +51,7 @@ const brand = require('./src/brand');
 const paths = require('./src/paths');
 const { createLocks, windowToken } = require('./src/host/locks');
 const { createSessionManager } = require('./src/host/session-manager');
+const { createUnsent } = require('./src/host/unsent');
 const { chatColumn } = require('./src/host/chat-group');
 const { createBackend } = require('./src/host/backend');
 const { createModels, visibleModels } = require('./src/host/models');
@@ -285,10 +287,13 @@ function start(context, log, gate, channel) {
   const plainTitle = (title) => marks.withoutMarks(title);
   const autoEdit = autoEditing.createAutoEdit({ memo: context.workspaceState });
   const interrupted = createInterrupted({ store: () => path.join(context.globalStorageUri.fsPath, 'interrupted-turns'), log });
+  const unsent = createUnsent({ store: () => path.join(context.globalStorageUri.fsPath, 'unsent-messages'), log });
+  unsent.prune();
   let manager = null;
   manager = createSessionManager({
     locks,
     keepInterrupted: (id) => interrupted.save(id),
+    keepUnsent: (id, items) => unsent.save(id, items),
     makeConversation: async ({ id }) => {
       const inner = made.get(id) || await backend.session(id, folders.has(id) ? { cwd: folders.get(id) } : {});
       made.delete(id);
@@ -396,10 +401,18 @@ function start(context, log, gate, channel) {
     if (e.affectsConfiguration(`${brand.prefix}.foldedMessageLines`)) for (const c of chats) c.postFold();
   }));
   const foldLines = () => vscode.workspace.getConfiguration(brand.prefix).get('foldedMessageLines');
-  const deliverHere = (id, text) => {
+  const deliverHere = (id, text, extra) => {
     const e = manager.get(id);
     if (e) for (const c of chats) if (!c.disposed && c.conversation === e.conversation) c.delivered(text);
-    manager.send(id, text);
+    manager.send(id, text, extra);
+  };
+  /* The messages a window that closed had not given OpenCode (src/host/unsent.js), in their order, the later ones
+     queued behind the first as they were. */
+  const resendUnsent = (id, items) => {
+    log(`sending ${items.length} message(s) ${id} had queued when a window closed`);
+    for (const m of items) {
+      try { deliverHere(id, m.text, m.extra); } catch (e) { log(`sending a queued message to ${id} failed: ${(e && e.message) || e}`); }
+    }
   };
 
   /* Shared by the chat tabs. A tab lists files only while @ is being typed, and follows the selection only while it is
@@ -793,19 +806,23 @@ function start(context, log, gate, channel) {
    * opencodeAgentPlus.loadRestoredTabs: each chat tab VS Code restored behind another is shown for a moment, which
    * builds its page and opens its conversation (src/shared/load-tabs.js), a few seconds after the start so that the
    * window has settled. The tabs are not opened again under their titles meanwhile: that would move them under the
-   * positions the loading goes through.
+   * positions the loading goes through. With the setting off, only the tabs whose conversations have messages kept
+   * from a window that closed (src/host/unsent.js) are loaded: those messages go once the page is built, and would
+   * otherwise wait for a click, and after ten minutes not go at all.
    */
   async function loadRestored() {
-    if (vscode.workspace.getConfiguration(brand.prefix).get('loadRestoredTabs', false) !== true) return 0;
+    const all = vscode.workspace.getConfiguration(brand.prefix).get('loadRestoredTabs', false) === true;
+    const waiting = (t) => ap.isChatTab(t) && unsent.has(ap.sessionOfUri(t.input.uri));
+    if (!all && !vscode.window.tabGroups.all.some((g) => g.tabs.some((t) => !t.isActive && waiting(t)))) return 0;
     loadingTabs = true;
     let n = 0;
     try {
-      n = await loadTabs.loadAll({ groups: vscode.window.tabGroups.all, front: vscode.window.tabGroups.activeTabGroup, isTab: ap.isChatTab,
+      n = await loadTabs.loadAll({ groups: vscode.window.tabGroups.all, front: vscode.window.tabGroups.activeTabGroup, isTab: all ? ap.isChatTab : waiting,
         exec: (...a) => vscode.commands.executeCommand(...a), sleep: (ms) => new Promise((r) => setTimeout(r, ms)) });
     } finally {
       loadingTabs = false;
     }
-    if (n) log(`loaded ${n} restored chat tab(s) that were behind another tab`);
+    if (n) log(`loaded ${n} restored chat tab(s) that were behind another tab${all ? '' : ', for the messages queued in them'}`);
     return n;
   }
   const loadTimer = setTimeout(() => { loadRestored().catch((e) => log(`loading the restored chat tabs failed: ${(e && e.message) || e}`)); }, 8000);
@@ -863,7 +880,13 @@ function start(context, log, gate, channel) {
   const editor = new ChatEditorProvider({
     manager,
     show,
-    reopened: (id) => { if (interrupted.take(id)) tell(interruptedNotice); },
+    reopened: (id) => {
+      if (interrupted.take(id)) tell(interruptedNotice);
+      const left = unsent.take(id);
+      /* The editor builds the tab's chat page right after this call, in the same task; sent after that, each message
+         is on the page from the start of its turn. */
+      if (left.length) setImmediate(() => { if (manager.has(id)) resendUnsent(id, left); });
+    },
     focus: (id) => { if (link) link.focus(id); },
     busy: (id) => takeOver(id),
     ownWindow: (id) => locks.ownWindow(id),
@@ -893,6 +916,7 @@ function start(context, log, gate, channel) {
     if (gone.length) log(`deleted the plan files of ${id}: ${gone.join(', ')}`);
     unwatched.forget(id);
     interrupted.forget(id);
+    unsent.forget(id);
     try {
       if (workplan.removeScratch(id)) log(`deleted the scratch folder of ${id}`);
     } catch (e) { log(`could not delete the scratch folder of ${id}: ${e.message}`); }

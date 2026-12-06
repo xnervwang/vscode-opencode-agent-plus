@@ -77,6 +77,7 @@ function withModelChoice(inner, deps) {
       return inner.send(text, extra);
     },
     abort: pass('abort'),
+    unsent: () => (typeof inner.unsent === 'function' ? inner.unsent() : []),
     setModel,
     getModel: () => facade.modelName,
     options: () => (typeof inner.options === 'function' ? inner.options() : []),

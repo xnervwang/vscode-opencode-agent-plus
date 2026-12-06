@@ -17,6 +17,8 @@
   --ok: var(--vscode-testing-iconPassed, var(--vscode-charts-green));
   --dock: 680px;
   --faint: var(--muted);
+  /* The strip at the top of the bottom bar over which the conversation fades out as it scrolls behind the bar. */
+  --fade: 24px;
 }
 /* In a light theme grey text keeps descriptionForeground, which can be the text's own colour, as Claude Code draws a
    tool's arguments and a choice's description; the times, the effort, a thinking row and how a subagent ended are a
@@ -30,6 +32,7 @@ html, body {
 }
 
 body {
+  position: relative;
   margin: 0;
   padding: 0;
   display: flex;
@@ -92,7 +95,9 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
   container: middle / inline-size;
 }
 /* A column, so that an open request can be pushed down to the message box when the conversation is short. The
-   scrollbar's room is kept whether or not it shows, and chat.js puts its width in --sb for what lines up with it. */
+   scrollbar's room is kept whether or not it shows, and chat.js puts its width in --sb for what lines up with it.
+   The log runs down behind the bottom bar, as in Claude Code; chat.js puts the bar's height in --float-h, and the
+   padding below the last row, and the room scrolling into view leaves, are that height. */
 #log {
   flex: 1 1 auto;
   min-width: 0;
@@ -100,7 +105,8 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
   scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
-  padding: 12px 35px 24px 20px;
+  padding: 12px 35px var(--float-h, var(--fade)) 20px;
+  scroll-padding-bottom: var(--float-h, var(--fade));
   line-height: 1.5;
 }
 #log > * {
@@ -125,9 +131,10 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
 #log::-webkit-scrollbar-thumb:hover {
   background: var(--vscode-scrollbarSlider-hoverBackground);
 }
+/* Centred on the log above the bottom bar's contents. */
 #welcome {
   position: absolute;
-  inset: 0;
+  inset: 0 0 calc(var(--float-h, var(--fade)) - var(--fade));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -848,7 +855,9 @@ details.reasoning .md {
 
 /* ---------- requests: the open one sits right above the message box ---------- */
 
-/* Centred on the panel like the message box: the log's right padding is 15px wider than its left. */
+/* Centred on the panel like the message box: the log's right padding is 15px wider than its left. The log's bottom
+   padding, which is the bottom bar's height, counts towards where it sticks, so scrolled away from the end it stays
+   where the end puts it, above the strip over which the log fades into the bottom bar. */
 .permission:not(.settled), .question:not(.settled) {
   position: sticky;
   bottom: 0;
@@ -1544,10 +1553,11 @@ button.rewind .codicon {
 
 /* ---------- the rail on the right edge and the list of your messages ---------- */
 
+/* In the middle of the log above the bottom bar's contents, so that it never reaches the message box. */
 #rail {
   position: absolute;
   right: 0;
-  top: 50%;
+  top: calc((100% - var(--float-h, var(--fade)) + var(--fade)) / 2);
   transform: translateY(-50%);
   z-index: 6;
   display: flex;
@@ -1595,7 +1605,7 @@ body.vscode-light .rail-btn {
   top: 8px;
   z-index: 7;
   width: min(360px, calc(100% - 60px));
-  max-height: calc(100% - 16px);
+  max-height: calc(100% - 16px - var(--float-h, var(--fade)) + var(--fade));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -1658,9 +1668,21 @@ body.vscode-light .rail-btn {
 
 /* ---------- bottom: the status row and the message box ---------- */
 
+/* The bar floats over the bottom of the log, as Claude Code's message box does. The log fades out over the strip at
+   its top and is hidden below it; the scrollbar beside it is left uncovered. The bar's own box lets the pointer
+   through to the log, so the wheel and clicks beside the message box reach the conversation. */
 #bottom {
-  flex: none;
-  padding: 0 20px 16px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: var(--fade) 20px 16px;
+  background: linear-gradient(transparent, var(--page-bg) var(--fade)) left top / calc(100% - var(--sb, 0px)) 100% no-repeat;
+  pointer-events: none;
+}
+#bottom > * {
+  pointer-events: auto;
 }
 /* Its words end 30px above the message box, as Claude Code's spinner row does. */
 #status {

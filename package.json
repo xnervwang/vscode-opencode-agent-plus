@@ -466,7 +466,7 @@
         "opencodeAgentPlus.loadRestoredTabs": {
           "type": "boolean",
           "default": false,
-          "markdownDescription": "After a reload, or when the window opens, load the OpenCode conversations in background tabs too, instead of each one when you first click its tab. Each tab comes to the front for a moment, then the tab you had in front comes back."
+          "markdownDescription": "After a reload, or when the window opens, load the OpenCode conversations in background tabs too, instead of each one when you first click its tab. Each tab comes to the front for a moment, then the tab you had in front comes back. Off, a background tab still loads when its conversation has messages queued from before the reload."
         },
         "opencodeAgentPlus.pinPrompt": {
           "type": "boolean",

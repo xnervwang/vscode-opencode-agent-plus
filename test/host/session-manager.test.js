@@ -33,17 +33,19 @@ function setup({ infos = {}, looking = false, alive = () => true, pid = 1000, wi
   const locks = createLocks({ dir, pid, alive });
   const made = [];
   const interrupted = [];
+  const unsent = [];
   const manager = createSessionManager({
     locks: withLocks ? locks : undefined,
     info: async (id, conv) => { conv.askedFor = id; return id in infos ? infos[id] : { id, cwd: '/work/folder', status: 'idle' }; },
     makeConversation: async ({ id }) => { const c = fakeConversation(); c.id = id; made.push(c); return c; },
     isLooking: () => looking,
     keepInterrupted: (id) => interrupted.push(id),
+    keepUnsent: (id, items) => unsent.push([id, items]),
     now: () => 5000,
   });
   const changes = [];
   manager.onDidChange((e) => changes.push(e.sessionId));
-  return { manager, locks, made, changes, interrupted, dir };
+  return { manager, locks, made, changes, interrupted, unsent, dir };
 }
 
 test("opens a conversation with the backend's folder and state", async () => {
@@ -403,4 +405,45 @@ test('detached commands the chat tab found keep a stopped conversation in the ba
   assert.strictEqual(manager.snapshot(A).activity, 'stopped');
   manager.setDetached('ses_nobody', 3);
   assert.strictEqual(manager.snapshot('ses_nobody'), null);
+});
+
+test('a window reload keeps the messages each conversation has not given OpenCode, and a turn whose own had not gone is not interrupted', async () => {
+  const { manager, made, interrupted, unsent } = setup();
+  const C = '3f2b6c1e-0000-4000-8000-00000000000c';
+  await manager.open(A);
+  await manager.open(B);
+  await manager.open(C);
+  const first = { text: 'Sent by the supervisor "Night" for the user:\nFirst.', extra: {} };
+  const second = { text: 'Second.', extra: { images: [{ mediaType: 'image/png', data: 'AAAA' }] } };
+  made[0].unsent = () => [first, second];
+  made[1].unsent = () => [{ ...first, running: true }, second];
+  made[2].unsent = () => [];
+  for (const c of made) c.fire({ type: 'turnStart', at: 1 });
+  manager.disposeAll({ abort: true });
+  assert.deepStrictEqual(unsent, [[A, [first, second]], [B, [{ ...first, running: true }, second]]], 'only the conversations with messages left');
+  assert.deepStrictEqual(interrupted, [A, C], "B's running turn had not reached OpenCode: its message is kept instead");
+  assert.deepStrictEqual(made.map((c) => c.aborted), [1, 1, 1]);
+});
+
+test('closing a tab keeps none of the messages queued in its conversation', async () => {
+  const { manager, made, unsent } = setup();
+  await manager.open(A);
+  made[0].unsent = () => [{ text: 'x', extra: {} }];
+  made[0].fire({ type: 'turnStart', at: 1 });
+  const p = {};
+  manager.attach(A, p);
+  manager.detach(A, p);
+  assert.strictEqual(made[0].aborted, 1);
+  assert.deepStrictEqual(unsent, []);
+});
+
+test('send passes along what goes with a message, and nothing when there is none', async () => {
+  const { manager, made } = setup();
+  await manager.open(A);
+  const calls = [];
+  made[0].send = (...a) => { calls.push(a); return Promise.resolve(); };
+  manager.send(A, 'one');
+  manager.send(A, 'two', {});
+  manager.send(A, 'three', { files: [{ path: '/w/a.txt' }] });
+  assert.deepStrictEqual(calls, [['one'], ['two'], ['three', { files: [{ path: '/w/a.txt' }] }]]);
 });
