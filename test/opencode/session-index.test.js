@@ -98,6 +98,25 @@ test('with no background service it reads a private server page by page, and kee
   assert.ok(!got.some((r) => r.id === 'ses_other'));
 });
 
+test('an OpenCode older than 1.19.6 is not started for a private read: the read fails as too old, naming the version', async (t) => {
+  const { tooOld } = require('../../src/opencode/server');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'oap-index-old-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const state = path.join(root, 'state');
+  fs.mkdirSync(state);
+  const db = path.join(root, 'opencode.db');
+  fs.writeFileSync(db, 'x');
+  const calls = [];
+  const index = createSessionIndex({ found: () => ({ path: '/fake/opencode', version: { major: 1, minor: 2, patch: 27, text: '1.2.27' } }),
+    paths: async () => ({ state, db }), execFile: (file, args, opts, cb) => { calls.push(args); cb(null, '{"data":[]}', ''); }, platform: 'linux', log: () => {} });
+  await assert.rejects(index.list({ folders: ['/w/p'] }), (e) => e.code === 'tooOld' && /OpenCode 1\.2\.27 is too old/.test(e.message)
+    && /needs 1\.19\.6 or later/.test(e.message) && /npm install -g @opencode\/cli@latest/.test(e.message));
+  await assert.rejects(index.stats(0, 1000, 'UTC'), (e) => e.code === 'tooOld');
+  assert.deepEqual(calls, [], 'nothing is run');
+  assert.deepEqual([tooOld({ major: 1, minor: 19, patch: 5 }), tooOld({ major: 1, minor: 19, patch: 6 }), tooOld({ major: 2, minor: 0, patch: 0 }), tooOld(null)],
+    [true, false, false, false], '1.19.6 and later are not too old, and a version not known is not either');
+});
+
 test('the database is read again only after a write to it', async (t) => {
   const pages = [{ data: [row('ses_a', '/w', { created: 1 })], cursor: { next: null } }];
   const clock = { at: 1e12 };

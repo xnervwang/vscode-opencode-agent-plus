@@ -131,19 +131,26 @@ function createSessionSource(deps) {
     notice = next;
     noticeChanged.fire();
   }
-  /* The notice for an error reading the rows; true when the error means there is nothing to list (OpenCode not found). */
+  /* The notice for an error reading the rows; true when the error means there is nothing to list (OpenCode not found,
+     or too old to read from). */
   function noteFailure(e) {
     const text = String((e && e.message) || e).replace(/\s+/g, ' ').trim();
     const logs = commands.logs ? [{ label: 'Show Logs', command: commands.logs, arguments: [] }] : [];
     /* The note has room for 300 characters: the whole message, which says where else to look, is in the log. */
     if (e && e.code === 'notFound') {
-      if (!missing) { missing = true; retellAccount(); }
+      if (!missing || old) { missing = true; old = ''; retellAccount(); }
       const can = !!(commands.download && deps.canDownload && deps.canDownload());
       const download = can ? [{ label: 'Download OpenCode', command: commands.download, arguments: [] }] : [];
       /* The list draws the note as plain text. */
       setNotice({ text: `OpenCode was not found. Install OpenCode 2 with npm install -g @opencode/cli and reload the window, ${can
         ? 'or download it with the button here.' : 'or set the path of the one you have in opencodeAgentPlus.opencode.path.'}`, actions: [...download, ...logs] });
       log(text);
+      return true;
+    }
+    if (e && e.code === 'tooOld') {
+      /* Said once in the log: the list asks again on every pass, and nothing changes until OpenCode is updated. */
+      if (old !== text || missing) { old = text; missing = false; log(text); retellAccount(); }
+      setNotice({ text: text.slice(0, 300), actions: logs });
       return true;
     }
     setNotice({ text: `Couldn't list OpenCode's conversations: ${text}`.slice(0, 300), actions: logs });
@@ -168,8 +175,9 @@ function createSessionSource(deps) {
   let account = { id: null, at: 0, record: null };
   let accountReading = null;
   let accountKey = '';
-  /* missing: the last listing did not find OpenCode. statsFailed: today's statistics could not be read last time. */
-  let missing = false, statsFailed = false;
+  /* missing: the last listing did not find OpenCode. old: why the last listing found it too old to read from, or ''.
+     statsFailed: today's statistics could not be read last time. */
+  let missing = false, old = '', statsFailed = false;
   /* Tells the core when Account & usage would read differently. */
   function retellAccount() {
     const k = JSON.stringify(accountOf(account.id));
@@ -234,7 +242,7 @@ function createSessionSource(deps) {
     accountReading = (async () => {
       const all = await deps.index.all().catch(() => []);
       const record = sessionId ? all.find((x) => x.id === sessionId) || null : null;
-      if (typeof deps.stats === 'function') {
+      if (typeof deps.stats === 'function' && !old) {
         const t = now();
         const zone = deps.timeZone ? deps.timeZone() : '';
         const day = startOfDay(t, zone);
@@ -263,6 +271,7 @@ function createSessionSource(deps) {
   function stateRow() {
     const m = typeof deps.models === 'function' ? deps.models() || {} : {};
     if (missing) return { label: 'OpenCode', value: 'Not found', tooltip: 'Install OpenCode 2, or set opencodeAgentPlus.opencode.path to the one you have' };
+    if (old) return { label: 'OpenCode', value: 'Too old', tooltip: old.slice(0, 300) };
     if (m.listed && !m.count) return { label: 'Provider', value: 'No provider configured', tooltip: 'Connect one from the model picker in a chat tab' };
     if (statsFailed) return { label: 'Usage', value: 'Not available', tooltip: 'OpenCode\'s statistics could not be read; Show Logs has the error' };
     return { label: 'Usage', value: account.at ? 'Nothing recorded today' : 'Reading' };
@@ -376,7 +385,7 @@ function createSessionSource(deps) {
       throw e;
     }
     setNotice(null);
-    if (missing) { missing = false; retellAccount(); }
+    if (missing || old) { missing = false; old = ''; retellAccount(); }
     if (typeof deps.noted === 'function') { try { deps.noted(records); } catch (e) { log(`noting OpenCode's records failed: ${e.message}`); } }
     const known = deps.elsewhere.noteRuns(records, reading);
     const far = await others();

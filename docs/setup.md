@@ -10,9 +10,11 @@ Back to the [README](../README.md).
 npm install -g @opencode/cli
 ```
 
-At the time of writing, `@opencode/cli` provides OpenCode 2.4.1. The installer `curl -fsSL https://opencode.ai/install | bash` installs OpenCode 1, whose npm package is `opencode-ai` (1.19.6). Both packages provide the `opencode` command.
+At the time of writing, `@opencode/cli` provides OpenCode 2.4.5. The installer `curl -fsSL https://opencode.ai/install | bash` installs OpenCode 1, whose npm package is `opencode-ai` (1.19.6). Both packages provide the `opencode` command.
 
 OpenCode Agent Plus was tested only with OpenCode 1.19.6 and 2.4.1.
+
+An OpenCode older than 1.19.6 can't list its conversations for the extension. The Conversations sidebar then says which version it found and how to update it, Account & usage shows Too old, and the extension stops asking that OpenCode for its conversations and statistics until you update it and reload the window.
 
 If the extension can't find OpenCode, it offers to download version 2.4.1 from OpenCode's GitHub releases into `~/.opencode-agent-plus/opencode/2.4.1/` (110 to 126 MB, depending on your platform). Select Download OpenCode in the notification, or run `OpenCode Agent Plus: Download OpenCode 2.4.1`. The download is available only for macOS, Linux and Windows on x64 or arm64.
 

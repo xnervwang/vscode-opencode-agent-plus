@@ -174,6 +174,26 @@ function asksQuestions(version) {
   return true;
 }
 
+/* The oldest OpenCode whose conversations this extension can read: an earlier one has no `api` subcommand, and prints
+   its help instead of answering. */
+const OLDEST = Object.freeze({ major: 1, minor: 19, patch: 6, text: '1.19.6' });
+const UPDATE_HINT = 'Update OpenCode 2 with npm install -g @opencode/cli@latest, or OpenCode 1 with npm install -g opencode-ai@latest, and reload the window.';
+
+/* Whether `version` ({ major, minor, patch }) is older than OLDEST; false when it is not known. */
+function tooOld(version) {
+  if (!version || typeof version !== 'object') return false;
+  const a = [version.major, version.minor, version.patch].map((n) => Number(n) || 0);
+  const b = [OLDEST.major, OLDEST.minor, OLDEST.patch];
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i];
+  return false;
+}
+
+/* The error for an OpenCode older than OLDEST, which names its version and how to update it. */
+function tooOldError(version) {
+  const v = version && version.text ? version.text : [version.major, version.minor, version.patch].join('.');
+  return new OpenCodeError('tooOld', `OpenCode ${v} is too old: OpenCode Agent Plus needs ${OLDEST.text} or later. ${UPDATE_HINT}`);
+}
+
 /* Default rules: ask before edits, commands, web fetches and paths outside the project. From QUESTIONS_FROM on, the
  * question tool asks through forms the chat page answers; before it (1.x has no way to ask over ACP at all) the tool
  * is off. `version` is the one findOpenCode() read, or just its major. */
@@ -297,6 +317,9 @@ module.exports = {
   DOWNLOAD_HINT,
   findOpenCode,
   parseVersion,
+  OLDEST,
+  tooOld,
+  tooOldError,
   permissionConfig,
   asksFirst,
   asksQuestions,

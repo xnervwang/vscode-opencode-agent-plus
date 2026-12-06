@@ -482,6 +482,27 @@ test('no OpenCode: no rows and a short note with a download button; another fail
   assert.ok(nowhere.sessionsNotice().text.length <= 300, 'the note fits the 300 characters the list gives it');
 });
 
+test('an OpenCode too old to read from: no rows, a note naming it and how to update, Too old in Account & usage, and no statistics asked for', async () => {
+  const msg = 'OpenCode 1.2.27 is too old: OpenCode Agent Plus needs 1.19.6 or later. Update OpenCode 2 with npm install -g @opencode/cli@latest, '
+    + 'or OpenCode 1 with npm install -g opencode-ai@latest, and reload the window.';
+  const listError = { current: Object.assign(new Error(msg), { code: 'tooOld' }) };
+  const { source, calls } = setup({ records: [rec('ses_a')], listError });
+  const rows = async () => {
+    source.accountInfo({ sessionId: '' });
+    for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 5));
+    return (source.accountInfo({ sessionId: '' }).rows || []).map((r) => [r.label, r.value]);
+  };
+  assert.deepEqual(await source.listSessions({ folders: ['/w/p'] }), { sessions: [], cursor: null }, 'nothing to list is not a failed list');
+  assert.deepEqual(source.sessionsNotice(), { text: msg, actions: [{ label: 'Show Logs', command: 'x.showLogs', arguments: [] }] });
+  assert.ok(msg.length <= 300, 'the note fits the 300 characters the list gives it');
+  assert.deepEqual(await rows(), [['OpenCode', 'Too old']]);
+  assert.equal(calls.filter((c) => c[0] === 'stats').length, 0, 'statistics are not asked of an OpenCode too old to give them');
+  listError.current = null;
+  assert.equal((await source.listSessions({ folders: ['/w/p'] })).sessions.length, 1);
+  assert.equal(source.sessionsNotice(), null, 'once it is updated, a good reading clears the note');
+  assert.deepEqual(await rows(), [['Today, all conversations', '$3.50']], 'and the statistics are read again');
+});
+
 test('with no background service, polling the database starts no more private servers', async (t) => {
   const fs = require('fs');
   const os = require('os');
