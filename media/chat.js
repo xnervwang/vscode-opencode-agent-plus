@@ -3313,16 +3313,15 @@
       if (m.head) applyHead(m.head);
       noteAsks();
       stick = true;
-      markLines();
       showStaged(performance.now() + SLICE_MS);
       scrollEnd();
     } else if (m.type === 'update') {
       const wasAtBottom = stick;
       for (const item of m.items || []) upsert(item);
       if (m.head) applyHead(m.head);
-      markLines();
       if (wasAtBottom) scheduleEnd();
       if ((m.items || []).some((it) => it && (it.kind === 'permission' || it.kind === 'question'))) noteAsks();
+      markLines();
     } else if (m.type === 'models') {
       lastModels = m;
       applyModels(m);
