@@ -93,6 +93,8 @@ def window_of(line):
 """How the injected block and the reminders tell the model to change rows."""
 WAITING_ON_WORD = "waiting_on" if TOOLS else "--waiting-on"
 QUESTION_WORD = "question" if TOOLS else "--question"
+AWAITS_WORD = "awaits" if TOOLS else "--awaits"
+AWAITS_TITLE_WORD = "awaits_title" if TOOLS else "--awaits-title"
 NOTE_WORD = "note" if TOOLS else "--note"
 SESSION_HINT = "If a subagent you started is working on it, set the row to doing."
 READ_HINT = "Read it with a tool"
@@ -106,13 +108,15 @@ def _command(path):
 def row_help(path, command, quoted):
     """The injected block's lines on how to change a row of the plan at `path`; `command` is the row command for it."""
     if TOOLS:
-        return ["To change a row, call the set_row tool (row, and any of state, note, detail, waiting_on and question); "
-                "to add one, add_row (state and title, and any of under, note, waiting_on and question). Both work on "
+        return ["To change a row, call the set_row tool (row, and any of state, note, detail, waiting_on, question, "
+                "awaits and awaits_title); to add one, add_row (state and title, and any of under, note, waiting_on, "
+                "question, awaits and awaits_title). Both work on "
                 "this conversation's plan, read the clock themselves and need no approval. Send them in the same reply "
                 "as the tool call they go with, not in a reply of their own: a reply that holds only a plan call costs a "
                 "whole model call."]
-    return ["To change a row, run: %s set <row> <state> [--note TEXT] [--waiting-on WHO] [--question TEXT]. To add one: "
-            "%s add <state> TITLE [--under <row>] [--waiting-on WHO] [--question TEXT]. Both read the clock "
+    return ["To change a row, run: %s set <row> <state> [--note TEXT] [--waiting-on WHO] [--question TEXT] [--awaits "
+            "KEY|ROW]. To add one: %s add <state> TITLE [--under <row>] [--waiting-on WHO] [--question TEXT] [--awaits "
+            "KEY|ROW]. Both read the clock "
             "themselves.%s" % (command, command, " In PowerShell, put & and a space in front of either command line."
                                if quoted else "")]
 

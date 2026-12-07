@@ -96,6 +96,7 @@ const pageRebuild = require('./page-rebuild');
 const { groupOf } = require('../host/models');
 const agentMap = require('../host/agent-map');
 const { PERMISSION_DECISIONS } = require('../contracts');
+const { ROW_NUMBER } = require('../host/plan-bar');
 const noticeTime = require('../shared/notice-time');
 
 const DIFF_SCHEME = 'opencodeAgentPlus-diff';
@@ -224,7 +225,8 @@ class ChatPanel {
    *   findFiles?: (query: string) => Promise<Array<{ path: string, rel: string, name: string }>>,
    *   addFiles?: (paths: string[]) => ({ refs: object[], note?: string } | Promise<{ refs: object[], note?: string }>),
    *   selection?: { describe(): ({ label: string } | null), current(): object | null, onDidChange(fn: () => void): { dispose(): void } },
-   *   planBar?: { summary(): (object | null), onDidChange(fn: (summary: object | null) => void): { dispose(): void }, open(part: string): unknown },
+   *   planBar?: { summary(): (object | null), onDidChange(fn: (summary: object | null) => void): { dispose(): void }, open(part: string, row?: string): unknown,
+   *     openConversation?(target: { sourceId: string, sessionId: string, title: string }): unknown },
    *   onTimeZone?: (zone: string) => void,
    *   onPage?: () => void, called on every message from the page,
    *   rewind?: (target: { itemId: string, messageId: string, text: string, ordinal: number }) => unknown,
@@ -1091,9 +1093,22 @@ ${hl}<script src="${media('kit.js')}"></script>
       case 'abort':
         Promise.resolve().then(() => this.conversation.abort()).catch((err) => this.showError(err));
         break;
-      case 'planBarOpen':
-        if (this.planBar) Promise.resolve().then(() => this.planBar.open(msg.part === 'answer' ? 'answer' : 'plan')).catch((err) => this.showError(err));
+      case 'planBarOpen': {
+        if (!this.planBar) break;
+        const part = msg.part === 'answer' ? 'answer' : 'plan';
+        const row = part === 'plan' && typeof msg.row === 'string' && ROW_NUMBER.test(msg.row) ? msg.row : '';
+        Promise.resolve().then(() => (row ? this.planBar.open(part, row) : this.planBar.open(part))).catch((err) => this.showError(err));
         break;
+      }
+      case 'planBarConversation': {
+        if (!this.planBar || typeof this.planBar.openConversation !== 'function') break;
+        const sourceId = /^[a-z0-9][a-z0-9-]{0,63}$/.test(String(msg.sourceId || '')) ? String(msg.sourceId) : '';
+        const sessionId = String(msg.sessionId || '').slice(0, 200);
+        if (!sourceId || !sessionId) break;
+        const title = String(msg.title || '').slice(0, 200);
+        Promise.resolve().then(() => this.planBar.openConversation({ sourceId, sessionId, title })).catch((err) => this.showError(err));
+        break;
+      }
       case 'permission':
         if (PERMISSION_DECISIONS.includes(msg.decision) && msg.requestId) {
           Promise.resolve().then(() => this.respond(String(msg.requestId), msg.decision)).catch((err) => this.showError(err));

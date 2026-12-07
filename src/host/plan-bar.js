@@ -11,8 +11,15 @@
  * Agent Plus is asked for summaries, and listened to, only while some page follows one, the bar is switched on
  * (`on()`) and Agent Plus offers planSummary; otherwise the summary is null and the page draws no bar. No editor API
  * here.
+ *
+ * A click on the bar shows the conversation's plan in Agent Plus's Work plan view; on a row that another row waits for,
+ * the view also selects that row. A click on a conversation that a row waits for opens it with
+ * agentPlus.openConversation, as Agent Plus's own pages do.
  */
 const SOURCE = 'opencode-plus';
+/* A row number of a plan, such as 2.1 (Agent Plus's src/workplan.js). */
+const ROW_NUMBER = /^[1-9][0-9]{0,5}(?:\.[1-9][0-9]{0,5}){0,7}$/;
+const SOURCE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 /* `run(command, arg)` is vscode.commands.executeCommand, passed in so the tests need no editor. */
 function createPlanBar({ on, run, log = () => {} }) {
@@ -72,9 +79,20 @@ function createPlanBar({ on, run, log = () => {} }) {
         },
       };
     },
-    async open(sessionId, part) {
+    /* `row`, with part 'plan', is the row the Work plan view selects. */
+    async open(sessionId, part, row) {
       if (closed || typeof sessionId !== 'string' || !sessionId || !usesCore()) return false;
-      await run(part === 'answer' ? 'agentPlus.answerQuestionOf' : 'agentPlus.showWorkPlanOf', { sourceId: SOURCE, sessionId });
+      if (part === 'answer') await run('agentPlus.answerQuestionOf', { sourceId: SOURCE, sessionId });
+      else if (typeof row === 'string' && ROW_NUMBER.test(row)) await run('agentPlus.showWorkPlanOf', { sourceId: SOURCE, sessionId, row });
+      else await run('agentPlus.showWorkPlanOf', { sourceId: SOURCE, sessionId });
+      return true;
+    },
+    /* The conversation a row waits for, { sourceId, sessionId, title }, which may be another agent's. */
+    async openConversation(target) {
+      const t = target && typeof target === 'object' ? target : {};
+      if (closed || !usesCore() || typeof t.sourceId !== 'string' || !SOURCE_ID.test(t.sourceId)
+        || typeof t.sessionId !== 'string' || !t.sessionId || t.sessionId.length > 200) return false;
+      await run('agentPlus.openConversation', { sourceId: t.sourceId, sessionId: t.sessionId, title: typeof t.title === 'string' ? t.title.slice(0, 200) : '' });
       return true;
     },
     following: () => [...followers.keys()],
@@ -82,4 +100,4 @@ function createPlanBar({ on, run, log = () => {} }) {
   };
 }
 
-module.exports = { createPlanBar, SOURCE };
+module.exports = { createPlanBar, SOURCE, ROW_NUMBER };

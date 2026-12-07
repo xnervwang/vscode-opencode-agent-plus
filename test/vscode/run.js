@@ -1534,6 +1534,77 @@ async function main() {
               await shot('04b9-plan-bar-bubble-hover', { features: ['plan bar', 'plan bar hover'],
                 expect: 'Above the plan bar, a small framed list with "1 waiting" and under it one row, a grey clock and "2 Wait for the build"; while the pointer is on the bar, the bar\'s outline is in the focus colour (the picture does not show the pointer itself).',
                 part: '#workbench\\.parts\\.editor' });
+
+              /* Waiting rows that name what they wait for: another row of this plan, and another conversation, here a
+                 second one of this window. The waiting bubble's list says so under each row's title, in the page's
+                 language, and a click opens the row in the Work plan view or brings that conversation's tab forward. */
+              await page.mouse.move(5, 5);
+              await call('return vscode.commands.executeCommand("opencodeAgentPlus.newConversation");');
+              const waitedId = await until(async () => {
+                const u = await call('const t = vscode.window.tabGroups.activeTabGroup.activeTab; return t && t.input instanceof vscode.TabInputCustom ? t.input.uri.path.split("/")[1] : null;');
+                return u && u !== sessionId ? u : null;
+              }, 30000);
+              const toFront = async (id) => {
+                await call('return vscode.commands.executeCommand("opencodeAgentPlus.openConversation", arg);', id);
+                return until(async () => { const t = await tabOf(id); return t && t.active ? t : null; }, 15000);
+              };
+              await toFront(sessionId);
+              gapCi.writePlan(planFile, [{ title: 'list the files', state: 'doing' },
+                { title: 'Ship it', state: 'waiting', waitingOn: 'other', awaits: { row: '1' } },
+                { title: 'Merge the docs', state: 'waiting', waitingOn: 'session', awaits: { session: `opencode-plus:${waitedId}`, title: 'Keeps a brief' } }]);
+              await until(async () => { const p = await parts(); return p && p.bubbles.join() === 'doing 1,waiting 2' ? p : null; }, 20000);
+              /* The page hears nothing of the pointer leaving it, so the pointer goes to the input box first. */
+              const waitWords = async () => {
+                await chat.hover('#input');
+                await chat.hover('[data-agent-plus-plan-bar] .apb-b[data-state="waiting"]');
+                return until(() => chat.evaluate(() => {
+                  const ws = [...document.querySelectorAll('[data-agent-plus-plan-bar-list] .apb-wait')];
+                  return ws.length === 2 ? ws.map((e) => ({ text: e.textContent, role: e.getAttribute('role'), row: e.getAttribute('data-row'), session: e.getAttribute('data-session'), lang: e.lang })) : null;
+                }), 5000);
+              };
+              const en = await waitWords();
+              const toRow = en && en.find((w) => w.row), toConv = en && en.find((w) => w.session);
+              check(!!toRow && toRow.text === 'waiting for row 1 "list the files" (doing)' && toRow.role === 'link' && toRow.row === '1'
+                && !!toConv && toConv.session === waitedId && /^waiting for ".+"$/.test(toConv.text) && toConv.role === 'link',
+                "the waiting bubble's list names under each waiting row what it waits for, as a link: the other row by its number, title and state, the conversation by its title", en);
+              await shot('04b10-plan-bar-waits-for', { features: ['plan bar', 'plan bar hover', 'what a row waits for'],
+                expect: `Above the plan bar, a small framed list with "2 waiting", then "2 Ship it" and "3 Merge the docs", each with a grey clock. Under each title, on a line of its own that starts in line with the title, words in the link colour: under the first ${toRow ? toRow.text : 'waiting for row 1 "list the files" (doing)'}, under the second ${toConv ? toConv.text : 'waiting for "<the other conversation>"'}.`,
+                part: '#workbench\\.parts\\.editor' });
+              await call('await vscode.commands.executeCommand("workbench.view.explorer"); return true;').catch(() => {});
+              await until(() => page.evaluate(() => !/Work plan/i.test(document.getElementById('workbench.parts.sidebar').textContent)), 5000);
+              await chat.click('[data-agent-plus-plan-bar-list] .apb-wait[data-row="1"]', { timeout: 5000 }).catch(() => {});
+              await chat.hover('#input');
+              const selectedRow = () => page.evaluate(() => {
+                const r = document.querySelector('[id="workbench.parts.sidebar"] .monaco-list-row.selected');
+                return r ? r.textContent.replace(/\s+/g, ' ').trim() : '';
+              });
+              const rowShown = await until(async () => { const t = await selectedRow(); return /list the files/.test(t) ? t : null; }, 20000);
+              check(!!rowShown, "a click on the row it waits for opens Agent Plus's Work plan view with that row selected", await selectedRow());
+              await shot('04b11-plan-bar-waits-for-row', { features: ['what a row waits for', 'Agent Plus work plan'],
+                expect: 'The side bar shows Agent Plus\'s Work plan view for this conversation with three rows, "1. list the files" (doing) selected, and the two waiting rows "2. Ship it" and "3. Merge the docs" with grey clocks.',
+                part: '#workbench\\.parts\\.sidebar' });
+              await waitWords();
+              await chat.click(`[data-agent-plus-plan-bar-list] .apb-wait[data-session="${waitedId}"]`, { timeout: 5000 }).catch(() => {});
+              const broughtUp = await until(async () => { const t = await tabOf(waitedId); return t && t.active ? t : null; }, 15000);
+              check(!!broughtUp, "a click on the conversation it waits for brings that conversation's tab to the front", broughtUp || await tabOf(waitedId));
+              await toFront(sessionId);
+              const LANG = 'supervisorBadgeLanguage';
+              const langWas = await call('return vscode.workspace.getConfiguration("opencodeAgentPlus").inspect(arg).globalValue;', LANG);
+              const setLang = (value) => call('await vscode.workspace.getConfiguration("opencodeAgentPlus").update(arg.key, arg.value, vscode.ConfigurationTarget.Global); return true;', { key: LANG, value });
+              await setLang('chinese');
+              const zh = await until(async () => { const w = await waitWords(); return w && w.every((x) => /^在等/.test(x.text)) ? w : null; }, 15000);
+              const zhRow = zh && zh.find((w) => w.row), zhConv = zh && zh.find((w) => w.session);
+              check(!!zhRow && zhRow.text === '在等第 1 行「list the files」（doing）' && zhRow.lang === 'zh-CN'
+                && !!zhConv && /^在等「.+」$/.test(zhConv.text) && zhConv.role === 'link',
+                'with the supervisor badge in Chinese, the plan bar says what each row waits for in Chinese', zh);
+              await shot('04b12-plan-bar-waits-for-zh', { features: ['plan bar', 'plan bar hover', 'what a row waits for'],
+                expect: `The same list in Chinese, in a Chinese font: "2 waiting" and the two rows as before, and under them, in the link colour, ${zhRow ? zhRow.text : '在等第 1 行「list the files」（doing）'} and ${zhConv ? zhConv.text : '在等「<the other conversation>」'}. The count above the rows stays in English.`,
+                part: '#workbench\\.parts\\.editor' });
+              await chat.hover('#input');
+              await setLang(langWas);
+              await call(`const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => t.input instanceof vscode.TabInputCustom && t.input.uri.path.split("/")[1] === arg);
+                await vscode.window.tabGroups.close(tabs); return true;`, waitedId).catch(() => {});
+              await until(async () => { const t = await tabOf(sessionId); return t && t.active ? t : null; }, 15000);
               await page.mouse.move(5, 5);
               gapCi.writePlan(planFile, [{ title: 'list the files', state: 'doing' }]);
               await until(async () => { const p = await parts(); return p && !p.ask && p.bubbles.join() === 'doing 1' ? p : null; }, 20000);

@@ -33,6 +33,55 @@ CLOSED_STATES = ("done", "dropped")
 WAITING_ON = ("user", "build", "someone", "session", "other")
 # The states a row can say it is waiting on someone in.
 HELD_STATES = ("waiting", "discussing")
+
+# Which conversation or row a `waiting` row waits for, in its `awaits` field: {"session": KEY, "title": TITLE} on a row
+# waiting on "session", or {"row": NUMBER} on a row waiting on "other", NUMBER being a row of the same plan. KEY is a
+# Claude Code session id in lower case or "<source id>:<session id>" (docs/protocol.md, Conversation keys); TITLE is the
+# conversation's title when the row was written, so that the row can still name a conversation that has gone. The
+# extension reads the same shapes (awaitsOf in src/workplan.js). AWAITS_ON gives the waitingOn each form goes with.
+AWAITS_ON = {"session": "session", "row": "other"}
+MAX_AWAITS_TITLE = 200
+CLAUDE_KEY = re.compile(r"^[0-9a-f][0-9a-f-]{7,}$")
+OTHER_KEY = re.compile(r"^([a-z0-9][a-z0-9-]{0,63}):([A-Za-z0-9][A-Za-z0-9_-]{0,199})$")
+ROW_NUMBER = re.compile(r"^[1-9][0-9]{0,5}(?:\.[1-9][0-9]{0,5}){0,7}$")
+CLAUDE_SOURCE = "claude-code"
+
+
+def conversation_key(text):
+    """`text` as a conversation key, or "" when it is none. A Claude Code id is read in lower case, with or without
+    "claude-code:" in front of it."""
+    s = str(text or "").strip()
+    m = OTHER_KEY.match(s)
+    if m and m.group(1) != CLAUDE_SOURCE:
+        return s
+    s = (m.group(2) if m else s).lower()
+    return s if CLAUDE_KEY.match(s) else ""
+
+
+def key_parts(key):
+    """(source id, session id) of a key conversation_key() gave."""
+    m = OTHER_KEY.match(key)
+    return (m.group(1), m.group(2)) if m else (CLAUDE_SOURCE, key)
+
+
+def own_key(plan):
+    """The key of the conversation whose plan is at `plan`."""
+    session = os.path.splitext(os.path.basename(plan))[0]
+    return session.lower() if A.SOURCE_ID == CLAUDE_SOURCE else "%s:%s" % (A.SOURCE_ID, session)
+
+
+def awaits_of(node):
+    """A row's `awaits` as ("session", key, title) or ("row", number, ""), or None when it has none in either shape."""
+    got = node.get("awaits") if isinstance(node, dict) else None
+    if not isinstance(got, dict):
+        return None
+    if isinstance(got.get("row"), str) and ROW_NUMBER.match(got["row"]):
+        return ("row", got["row"], "")
+    key = conversation_key(got.get("session")) if isinstance(got.get("session"), str) else ""
+    if not key:
+        return None
+    title = " ".join(got["title"].split()) if isinstance(got.get("title"), str) else ""
+    return ("session", key, title if len(title) <= MAX_AWAITS_TITLE else "")
 # A row waiting on the user carries the one question they have to answer, in `question`, on one line. Long enough for
 # a real question and short enough to read in a list of them across conversations.
 MAX_QUESTION_CHARS = 200
@@ -810,6 +859,49 @@ def read_title(plan):
     steward = text("steward")
     return {"title": text("title"), "by": got["by"] if got.get("by") in TITLE_BY else "user", "at": _ms(got.get("at")),
             "steward": steward if ":" in steward else steward.lower()}
+
+
+def attention_home():
+    """The folder Agent Plus's windows share (`~/.agent-work-plan`, or AGENT_WORK_PLAN_HOME)."""
+    return os.environ.get("AGENT_WORK_PLAN_HOME") or os.path.join(os.path.expanduser("~"), ".agent-work-plan")
+
+
+def conversation_title(key, plan, home=None, now_ms=None):
+    """The title of conversation `key` as this machine last saw it, or "". First the attention files of Agent Plus's
+    live windows (one rewritten in the last minute), which list the conversations they show; then the title record
+    beside the conversation's plan, looked for beside `plan` when the conversation is this agent's and in Claude Code
+    Plus's data folder when it is Claude Code's. Another agent's plan folder is not known here."""
+    source, session = key_parts(key)
+    now = time.time() * 1000 if now_ms is None else now_ms
+    folder = os.path.join(home or attention_home(), "attention")
+    try:
+        names = sorted(os.listdir(folder))
+    except OSError:
+        names = []
+    for name in names:
+        if not name.endswith(".json"):
+            continue
+        got = _read_object(os.path.join(folder, name))
+        at = got.get("at") if got else None
+        if not _ms(at) or not now - at < 60000 or not isinstance(got.get("items"), list):
+            continue
+        for it in got["items"][:500]:
+            if isinstance(it, dict) and it.get("sourceId") == source and it.get("sessionId") == session:
+                title = " ".join(str(it.get("title") or "").split())
+                if title and title != session:
+                    return title[:MAX_AWAITS_TITLE]
+    places = []
+    if source == A.SOURCE_ID and plan:
+        places.append(os.path.join(os.path.dirname(plan), session + ".json"))
+    if source == CLAUDE_SOURCE:
+        base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+        places.append(os.path.join(base, "plugins", "data", "agent-work-plan-claude-code-extras", session + ".json"))
+    for place in places:
+        record = read_title(place)
+        title = " ".join(record["title"].split()) if record else ""
+        if title:
+            return title[:MAX_AWAITS_TITLE]
+    return ""
 
 
 def read_titling(plan):

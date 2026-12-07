@@ -22,11 +22,12 @@
  *               supervisorBadge { mode, ui }, supervisors { keys }, note { text }; each carries the extension host's `now`.
  * Messages out: ready { tz }, send { text, images?, files?, ranges?, selections?, context? }, abort, permission, question
  *               { requestId, action, values }, viewDiff, setModel, setOption, reloadModels, connectProvider, copy,
- *               openLink, findFiles { query, seq }, addSelection, planBarOpen { part: 'plan' | 'answer' }, rewind
+ *               openLink, findFiles { query, seq }, addSelection, planBarOpen { part: 'plan' | 'answer', row? }, rewind
  *               { itemId }, forkFrom { itemId }, info, setSound { on }, image { id, src }, background, stopWork { key },
  *               openConversation { sourceId, sessionId }, setPermissionMode { mode }, checkPaths { paths },
  *               openFile { path, line, col }, setFocusView { on }, prefilled { id, ok }, messageDrafted { id, ok, busy },
- *               openSupervisor { sourceId, sessionId, title }, held { on }, dropFiles { paths }.
+ *               openSupervisor { sourceId, sessionId, title }, planBarConversation { sourceId, sessionId, title }, held { on },
+ *               dropFiles { paths }.
  *
  * With each message the page sends the editor's selection, or else the file open in the editor (the composer settings
  * say which), shown lit on the pill under the box; the pill's × leaves it out of this message, and a click on a selection
@@ -518,7 +519,20 @@
     return `Could not attach ${shown}. Only images can be attached${atFiles ? '; use @ for a file in this project' : ''}.`;
   }
 
-  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, planLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, inTextField, keysAnswer, TYPING_MS, boundedCache, dragKinds, uriPath, dropPaths, dropRefused, HIGHLIGHT_MAX, FOLDS_KEPT };
+  /* What the plan bar (Agent Plus's media/plan-bar.js) calls on its clicks, each posting a message to the extension with
+     `post`: the bar, or a row that another row waits for, opens the plan (at that row); "to decide" opens the question;
+     the supervisor label opens the lead, as the badge does; a conversation that a row waits for opens that
+     conversation. */
+  function planBarCalls(post) {
+    return {
+      onOpen: (at) => post(at && at.row ? { type: 'planBarOpen', part: 'plan', row: String(at.row) } : { type: 'planBarOpen', part: 'plan' }),
+      onAnswer: () => post({ type: 'planBarOpen', part: 'answer' }),
+      onSupervisor: (t) => post({ type: 'openSupervisor', sourceId: t.sourceId, sessionId: t.sessionId, title: t.title }),
+      onConversation: (t) => post({ type: 'planBarConversation', sourceId: t.sourceId, sessionId: t.sessionId, title: t.title }),
+    };
+  }
+
+  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, planLanguage, planBarCalls, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, inTextField, keysAnswer, TYPING_MS, boundedCache, dragKinds, uriPath, dropPaths, dropRefused, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -3395,12 +3409,7 @@
     if (!PB || typeof PB.create !== 'function') return;
     if (!planBar) {
       if (!summary) return;
-      planBar = PB.create(document, {
-        onOpen: () => api.postMessage({ type: 'planBarOpen', part: 'plan' }),
-        onAnswer: () => api.postMessage({ type: 'planBarOpen', part: 'answer' }),
-        onSupervisor: (t) => api.postMessage({ type: 'openSupervisor', sourceId: t.sourceId, sessionId: t.sessionId, title: t.title }),
-        lang: planLang(),
-      });
+      planBar = PB.create(document, { ...P.planBarCalls((m) => api.postMessage(m)), lang: planLang() });
       dock.insertBefore(planBar.el, menuEl);
     }
     planBar.update(summary || null);

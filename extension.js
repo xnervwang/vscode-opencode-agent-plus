@@ -484,7 +484,8 @@ function start(context, log, gate, channel) {
       planBar: {
         summary: () => planBar.summaryOf(entry.id),
         onDidChange: (fn) => planBar.follow(entry.id, fn),
-        open: (part) => planBar.open(entry.id, part),
+        open: (part, row) => planBar.open(entry.id, part, row),
+        openConversation: (target) => planBar.openConversation(target),
       },
       log,
       vscode,

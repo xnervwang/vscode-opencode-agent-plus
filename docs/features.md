@@ -397,6 +397,12 @@ If OpenCode Agent Plus finds [Python](setup.md#python-for-the-work-plan), it ins
 
 The plan bar above the input box (`opencodeAgentPlus.planBar`) shows the plan's open rows, the row in progress when there is one, and a yellow count of the plan's rows waiting for your answer. Click the bar to open the Work plan view, or click the yellow count to go to their questions in Agent Plus's Answer view.
 
+In Agent Plus 1.21.0 or later, the list of rows that shows when you hover over the plan bar can say, under a row's title, what that row is waiting for.
+
+The model can use the `awaits` parameter of `set_row` and `add_row` to record what a row is waiting for. If it is waiting for another conversation, a second line under the row's title reads `waiting for "<conversation title>"`. Hover over the conversation title to see which row that conversation is working on, if it has one. Click the title to open the conversation. Agent Plus brings the VS Code window showing it to the front or asks the extension that owns it to open it. This also works for conversations in Claude Code Plus and Codex Plus.
+
+If the row is waiting for another row in the same plan, the second line reads `waiting for row <N> "<row title>"` followed by that row's state in parentheses, or "(no such row)" if the row is no longer in the plan. Click the row on that line to open the Work plan view with that row selected. The second line and the supervisor label described below both use VS Code's display language unless you set `opencodeAgentPlus.supervisorBadgeLanguage` to `chinese` or `english`.
+
 In Agent Plus 1.19.0 or later, a label at the right end of the plan bar starts with a compass and shows one of the following:
 
 - "Supervisor: <title of the supervisor's conversation>" for the [lead supervisor](#claude-code-plus-supervisors). If no VS Code window on this machine shows the lead's conversation, "not open" follows the title in grey.

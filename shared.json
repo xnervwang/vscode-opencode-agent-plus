@@ -1,5 +1,5 @@
 {
-  "core": "f3e46e8630e84792e8d8a7055bb67005651c9e43",
+  "core": "fa6f99ce7c1219534186b68d5d42ffa250bebc0b",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -54,12 +54,12 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_common.py",
       "from": "shared/plugin/hooks/plan_common.py",
-      "sha256": "a8fad896e4def9ebda7f5976c5de866c8b3443b3ca270c415160cb5d1bdc78f7"
+      "sha256": "70c3c938acd72de1307ee7d33d58f25904583bad3b2063b2de38d9cf2fec902c"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan-row.py",
       "from": "shared/plugin/hooks/plan-row.py",
-      "sha256": "61b07243d2915429072884fb5b65ba37958721df65dd1620cc085d0315b50ce2"
+      "sha256": "a276d0ce0ffbd7b0e84113c1c7533c41be503a146a27ddbfb6fc778828cf8dab"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/changes.py",
@@ -69,7 +69,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/inject-work-plan.py",
       "from": "shared/plugin/hooks/inject-work-plan.py",
-      "sha256": "fce7e971611ec0aa62f8922295c6e5081d4ec99d19e9f6cec20f022619449678"
+      "sha256": "25ae97271337f620a6faac395e59eefb55e695df987604ed9a3d670f1a6e541a"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/resume-work-plan.py",
@@ -99,7 +99,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_agent.py",
       "from": "shared/plugin/opencode/plan_agent.py",
-      "sha256": "4b74b0aed92350673a1d9d22908e4cdc205f4f57a35f80152a89cc5d3fd487df"
+      "sha256": "151fd6d0182bf7778cfd15c66234a2d0efa6e34e0f79a8a3c0156bf1777aa682"
     },
     {
       "path": "src/shared/title-marks.js",
@@ -124,7 +124,7 @@
     {
       "path": "media/plan-bar.js",
       "from": "shared/page/plan-bar.js",
-      "sha256": "6a4e348f580a69f7fb703db29ff0fa828c588ea516893ab8b93f70ad57477585"
+      "sha256": "51c17d99631a41601d1a2ef6905db56fc380a23acb75033b60f368720540ba1e"
     },
     {
       "path": "media/kit.js",

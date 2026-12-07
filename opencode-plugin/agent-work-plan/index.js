@@ -233,6 +233,8 @@ const COMMON = {
   note: { type: 'string', description: "Replace the row's note; an empty string removes it." },
   waiting_on: { type: 'string', enum: [...WAITING_ON, ''], description: 'For a row in the waiting state: who or what it is waiting for (user, build, someone, session or other); an empty string removes it.' },
   question: { type: 'string', description: 'With waiting_on user: the one question the user has to answer.' },
+  awaits: { type: 'string', description: "For a row in the waiting state: what it waits for, another conversation by its key (a Claude Code session id, codex:<thread id> or opencode-plus:<session id>) or another row of this plan by its number; an empty string removes it. Without waiting_on, the tool sets it to session for a key and other for a row number." },
+  awaits_title: { type: 'string', description: 'With awaits naming a conversation: its title, when no Agent Plus window lists that conversation.' },
 };
 const TOOLS = [
   {
@@ -243,7 +245,7 @@ const TOOLS = [
       state: { type: 'string', enum: STATES, description: "Leave it out to keep the row's state." },
       detail: { type: 'string', description: "Replace the row's description; an empty string removes it." },
       ...COMMON } },
-    argv: (a) => ['set', ...opts(a, ['note', 'detail', 'waiting_on', 'question']), '--', str(a.row), ...(a.state ? [str(a.state)] : [])],
+    argv: (a) => ['set', ...opts(a, ['note', 'detail', 'waiting_on', 'question', 'awaits', 'awaits_title']), '--', str(a.row), ...(a.state ? [str(a.state)] : [])],
   },
   {
     name: 'add_row',
@@ -253,7 +255,7 @@ const TOOLS = [
       title: { type: 'string' },
       under: { type: 'string', description: 'The row to add it under, such as 2.' },
       ...COMMON } },
-    argv: (a) => ['add', ...opts(a, ['under', 'note', 'waiting_on', 'question']), '--', str(a.state), str(a.title)],
+    argv: (a) => ['add', ...opts(a, ['under', 'note', 'waiting_on', 'question', 'awaits', 'awaits_title']), '--', str(a.state), str(a.title)],
   },
   {
     name: 'set_summary',

@@ -22,6 +22,12 @@
  * then its text down to READABLE (3 ems) with an ellipsis, then the "not open" after a lead with no open window
  * (hovering the label still shows it), then all its words, leaving the compass icon in front of them, and last the
  * whole capsule.
+ *
+ * A waiting row that names what it waits for (`awaits` in the summary's `open`) is listed with it on a line of its own
+ * under its title, in line with the title:
+ * another conversation, which a click on the words opens (onConversation), or another row of the plan, which a click
+ * shows in the work plan view (onOpen with the row's number). A hover list with such a link takes the pointer and stays
+ * up while the pointer is on it, for LINGER_MS after the pointer leaves it or the bar.
  */
 var agentPlusPlanBar = (function () {
   'use strict';
@@ -31,6 +37,7 @@ var agentPlusPlanBar = (function () {
   /* A hover list shows at most this many rows, the same limit as the summary's. */
   var MAX_LIST = 30;
   var HOVER_MS = 350;
+  var LINGER_MS = 300;
   var MARK = 'data-agent-plus-plan-bar';
 
   /* The states that get a bubble, in their order on the bar, from work under way to work not started. Parked and done
@@ -105,7 +112,12 @@ var agentPlusPlanBar = (function () {
       notOpen: 'not open', leadMark: 'lead', watchMark: 'observing', head: 'Supervisors of this conversation',
       mine: 'Conversations this supervisor manages', more: function (n) { return 'and ' + n + ' more'; },
       open: function (t) { return 'Open the supervisor\'s conversation, ' + t; },
-      choose: 'Choose the conversations this supervisor manages'
+      choose: 'Choose the conversations this supervisor manages',
+      waits: function (t) { return 'waiting for "' + t + '"'; },
+      waitsRow: function (n, t, state) {
+        return 'waiting for row ' + n + (t ? ' "' + t + '"' : '') + (state === null ? ' (no such row)' : state ? ' (' + state + ')' : '');
+      },
+      doing: function (t) { return 'It is doing: ' + t; }
     },
     zh: {
       decide: function (n) { return n + ' \u5f85\u4f60\u5b9a'; },
@@ -118,7 +130,13 @@ var agentPlusPlanBar = (function () {
       notOpen: '\u672a\u6253\u5f00', leadMark: '\u76d1\u7763', watchMark: '\u65c1\u89c2', head: '\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u4e3b\u7ba1',
       mine: '\u8fd9\u4e2a\u4e3b\u7ba1\u7ba1\u7740\u7684\u5bf9\u8bdd', more: function (n) { return '\u8fd8\u6709 ' + n + ' \u6761'; },
       open: function (t) { return '\u6253\u5f00\u4e3b\u7ba1\u5bf9\u8bdd\uff1a' + t; },
-      choose: '\u9009\u62e9\u8fd9\u4e2a\u4e3b\u7ba1\u7ba1\u7740\u7684\u5bf9\u8bdd'
+      choose: '\u9009\u62e9\u8fd9\u4e2a\u4e3b\u7ba1\u7ba1\u7740\u7684\u5bf9\u8bdd',
+      waits: function (t) { return '\u5728\u7b49\u300c' + t + '\u300d'; },
+      waitsRow: function (n, t, state) {
+        return '\u5728\u7b49\u7b2c ' + n + ' \u884c' + (t ? '\u300c' + t + '\u300d' : '') + (state === null ? '\uff08\u6ca1\u6709\u8fd9\u4e00\u884c\uff09'
+          : state === 'done' ? '\uff08\u5df2\u5b8c\u6210\uff09' : state === 'dropped' ? '\uff08\u5df2\u653e\u5f03\uff09' : state ? '\uff08' + state + '\uff09' : '');
+      },
+      doing: function (t) { return '\u5b83\u5728\u505a\uff1a' + t; }
     },
     'zh-tw': {
       decide: function (n) { return n + ' \u5f85\u4f60\u5b9a'; },
@@ -131,7 +149,13 @@ var agentPlusPlanBar = (function () {
       notOpen: '\u672a\u6253\u958b', leadMark: '\u76e3\u7763', watchMark: '\u65c1\u89c0', head: '\u9019\u500b\u5c0d\u8a71\u7684\u4e3b\u7ba1',
       mine: '\u9019\u500b\u4e3b\u7ba1\u7ba1\u8457\u7684\u5c0d\u8a71', more: function (n) { return '\u9084\u6709 ' + n + ' \u689d'; },
       open: function (t) { return '\u6253\u958b\u4e3b\u7ba1\u5c0d\u8a71\uff1a' + t; },
-      choose: '\u9078\u64c7\u9019\u500b\u4e3b\u7ba1\u7ba1\u8457\u7684\u5c0d\u8a71'
+      choose: '\u9078\u64c7\u9019\u500b\u4e3b\u7ba1\u7ba1\u8457\u7684\u5c0d\u8a71',
+      waits: function (t) { return '\u5728\u7b49\u300c' + t + '\u300d'; },
+      waitsRow: function (n, t, state) {
+        return '\u5728\u7b49\u7b2c ' + n + ' \u884c' + (t ? '\u300c' + t + '\u300d' : '') + (state === null ? '\uff08\u6c92\u6709\u9019\u4e00\u884c\uff09'
+          : state === 'done' ? '\uff08\u5df2\u5b8c\u6210\uff09' : state === 'dropped' ? '\uff08\u5df2\u653e\u68c4\uff09' : state ? '\uff08' + state + '\uff09' : '');
+      },
+      doing: function (t) { return '\u5b83\u5728\u505a\uff1a' + t; }
     }
   };
   var DOT = ' \u00b7 ';
@@ -192,6 +216,10 @@ var agentPlusPlanBar = (function () {
     + '.apb-now{white-space:normal;overflow-wrap:anywhere;margin:0 0 4px}'
     + '.apb-li{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}'
     + '.apb-li .apb-text{flex:1;min-width:0}'
+    + '.apb-li{flex-wrap:wrap;row-gap:0}'
+    + '.apb-wait{flex:0 0 100%;box-sizing:border-box;min-width:0;padding-left:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:' + MUTED + '}'
+    + '.apb-wait[role=link]{cursor:pointer;color:var(--vscode-textLink-foreground, #3794ff)}'
+    + '.apb-wait[role=link]:hover{text-decoration:underline;color:var(--vscode-textLink-activeForeground, var(--vscode-textLink-foreground, #3794ff))}'
     + '.apb-head,.apb-more{color:' + MUTED + '}';
 
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
@@ -247,11 +275,29 @@ var agentPlusPlanBar = (function () {
       target: { sourceId: lead.sourceId, sessionId: lead.sessionId, title: lead.title }, self: null, list: list };
   }
 
+  /* What an `open` row's `awaits` adds to its line in a hover list, or null: { wait, link }. `wait` is the words, `link`
+     what a click opens, { kind: 'session', sourceId, sessionId, title, doing } or { kind: 'row', row }. */
+  function waitOf(a, lang) {
+    if (!a || typeof a !== 'object') return null;
+    var w = SAY[langOf(lang)];
+    if (a.kind === 'row' && a.number) {
+      var state = a.state === null ? null : typeof a.state === 'string' ? a.state : '';
+      return { wait: w.waitsRow(String(a.number), String(a.title || ''), state), link: { kind: 'row', row: String(a.number) } };
+    }
+    if (a.kind === 'session' && a.sessionId) {
+      var title = String(a.title || '') || String(a.sessionId);
+      return { wait: w.waits(title), link: { kind: 'session', sourceId: String(a.sourceId || ''), sessionId: String(a.sessionId), title: title,
+        doing: a.doing ? w.doing(String(a.doing)) : '' } };
+    }
+    return null;
+  }
+
   /*
    * What the bar draws for `summary` at `width`, or null for no bar:
    *   { compact, bubbles: [{ state, n }], done, questions, supervisor, label, lists }
    * `lists` holds the hover list of each part, under the bubble's state, 'ask' for "to decide", 'sup' for the
-   * supervisor label and '' for the rest of the bar, each { now, head, rows: [{ state, text, depth }], more }.
+   * supervisor label and '' for the rest of the bar, each { now, head, rows: [{ state, text, depth, wait, link }], more };
+   * `wait` and `link` are on a row that names what it waits for (waitOf).
    * `wasCompact` is the form drawn last, for the hysteresis. A summary without `asking` (from a core older than the
    * bubbles) counts its asking rows in their states' bubbles too.
    */
@@ -265,12 +311,20 @@ var agentPlusPlanBar = (function () {
     var rows = [];
     for (var j = 0; j < open.length; j++) {
       var r = open[j];
-      if (r && r.title) rows.push({ state: r.state, text: (r.number ? r.number + ' ' : '') + r.title, depth: Math.max(1, +r.depth || 1), asks: !!r.asks });
+      if (r && r.title) {
+        var aim = waitOf(r.awaits, lang);
+        rows.push({ state: r.state, text: (r.number ? r.number + ' ' : '') + r.title, depth: Math.max(1, +r.depth || 1), asks: !!r.asks,
+          wait: aim ? aim.wait : '', link: aim ? aim.link : null });
+      }
     }
     /* A row waiting for the user's answer is listed with the question mark, as the work plan view draws it. */
     var take = function (list) {
       var out = [];
-      for (var k = 0; k < list.length && out.length < MAX_LIST; k++) out.push({ state: list[k].asks ? 'question' : list[k].state, text: list[k].text, depth: list[k].depth });
+      for (var k = 0; k < list.length && out.length < MAX_LIST; k++) {
+        var it = { state: list[k].asks ? 'question' : list[k].state, text: list[k].text, depth: list[k].depth };
+        if (list[k].wait) { it.wait = list[k].wait; it.link = list[k].link; }
+        out.push(it);
+      }
       return out;
     };
     var left = Math.max(0, (+s.total || 0) - (+s.done || 0));
@@ -288,7 +342,9 @@ var agentPlusPlanBar = (function () {
       bubbles.push({ state: state, n: n });
       said.push(n + ' ' + WORD[state]);
       var mine = [];
-      for (var m = 0; m < rows.length; m++) if (rows[m].state === state && !rows[m].asks) mine.push({ state: state, text: rows[m].text, depth: 1 });
+      for (var m = 0; m < rows.length; m++) {
+        if (rows[m].state === state && !rows[m].asks) mine.push({ state: state, text: rows[m].text, depth: 1, wait: rows[m].wait, link: rows[m].link });
+      }
       var shown = take(mine);
       lists[state] = { now: '', head: n + ' ' + WORD[state], rows: shown, more: Math.max(0, n - shown.length) };
     }
@@ -351,9 +407,11 @@ var agentPlusPlanBar = (function () {
    * A bar for document `doc`. `opts.onOpen()` runs on a click on the bar or Enter on it, `opts.onAnswer()` on a click
    * on "to decide", `opts.onSupervisor({ sourceId, sessionId, title })` on a click on a supervisor label that names
    * the lead, and `opts.onManaged({ sourceId, sessionId })` on a click on a supervisor's own label, with that
-   * supervisor's ids; `opts.css` is added to the bar's own style, for a page that wants it closer to its input box, and
-   * `opts.lang` is the language of the supervisor label and of "to decide" (langOf). Returns { el, update(summary),
-   * fit(width), language(lang), model(), destroy() }.
+   * supervisor's ids; `opts.onConversation({ sourceId, sessionId, title })` on a click on the conversation a row waits
+   * for in a hover list, `opts.onSupervisor` in its place when the page gives no onConversation, and `opts.onOpen({ row })`
+   * on a click on the row a row waits for; `opts.css` is added to the bar's own style, for a page that wants it closer to
+   * its input box, and `opts.lang` is the language of the supervisor label, of "to decide" and of what a row waits for
+   * (langOf). Returns { el, update(summary), fit(width), language(lang), model(), destroy() }.
    */
   function create(doc, opts) {
     var o = opts || {};
@@ -365,14 +423,34 @@ var agentPlusPlanBar = (function () {
     if (o.css) el.style.cssText = o.css;
     el.style.display = 'none';
     var shown = null, summary = null, width = 0, compact = false, drawn = '', list = null, timer = 0, hovering = false, key = '';
+    var linger = 0;
     var paintedWidth = -1, lang = o.lang, supText = null;
     var win = doc.defaultView || (typeof window === 'object' ? window : null);
     var call = function (fn) { if (typeof fn === 'function') { try { fn(); } catch (e) { /* the page's own handler */ } } };
 
     function hideList() {
       if (timer) { clearTimeout(timer); timer = 0; }
+      if (linger) { clearTimeout(linger); linger = 0; }
       if (list && list.parentNode) list.parentNode.removeChild(list);
       list = null;
+    }
+    /* The pointer left the bar or a list it can click in: the list goes, after LINGER_MS when it holds a link, so that
+       the pointer can cross the gap to it. */
+    function leave() {
+      if (linger) { clearTimeout(linger); linger = 0; }
+      var done = function () { linger = 0; hovering = false; key = ''; hideList(); };
+      if (list && list.getAttribute(MARK + '-links') === '1') linger = setTimeout(done, LINGER_MS);
+      else done();
+    }
+    /* What a click on the words of row `r` in a hover list calls, or null when the page gives no callback for it. */
+    function follow(r) {
+      var to = r.link;
+      if (!to) return null;
+      if (to.kind === 'row') {
+        return typeof o.onOpen === 'function' ? function () { o.onOpen({ row: to.row }); } : null;
+      }
+      var fn = typeof o.onConversation === 'function' ? o.onConversation : typeof o.onSupervisor === 'function' ? o.onSupervisor : null;
+      return fn ? function () { fn({ sourceId: to.sourceId, sessionId: to.sessionId, title: to.title }); } : null;
     }
     function showList() {
       timer = 0;
@@ -383,12 +461,33 @@ var agentPlusPlanBar = (function () {
       box.setAttribute(MARK + '-list', '1');
       if (l.now) box.appendChild(part(doc, 'div', 'apb-now', l.now));
       box.appendChild(part(doc, 'div', 'apb-head', l.head));
+      var links = false;
       for (var i = 0; i < l.rows.length; i++) {
         var r = l.rows[i], li = part(doc, 'div', 'apb-li');
         li.style.paddingLeft = ((r.depth - 1) * 12) + 'px';
         li.appendChild(icon(doc, r.state, ink(r.state)));
         li.appendChild(part(doc, 'span', 'apb-text', r.text));
+        if (r.wait) {
+          var wt = part(doc, 'span', 'apb-wait', r.wait), go = follow(r);
+          wt.lang = TAG[langOf(lang)];
+          if (r.link && r.link.doing) wt.title = r.link.doing;
+          if (go) {
+            links = true;
+            wt.setAttribute('role', 'link');
+            wt.setAttribute('data-' + r.link.kind, r.link.kind === 'row' ? r.link.row : r.link.sessionId);
+            wt.addEventListener('click', (function (run) {
+              return function (ev) { ev.preventDefault(); ev.stopPropagation(); hideList(); hovering = false; key = ''; call(run); };
+            })(go));
+          }
+          li.appendChild(wt);
+        }
         box.appendChild(li);
+      }
+      if (links) {
+        box.setAttribute(MARK + '-links', '1');
+        box.style.pointerEvents = 'auto';
+        box.addEventListener('mouseenter', function () { if (linger) { clearTimeout(linger); linger = 0; } });
+        box.addEventListener('mouseleave', leave);
       }
       if (l.more) box.appendChild(part(doc, 'div', 'apb-more', l.tail || 'and ' + l.more + ' more' + (key ? '' : ' open')));
       doc.body.appendChild(box);
@@ -536,6 +635,7 @@ var agentPlusPlanBar = (function () {
       ev.preventDefault(); call(o.onOpen);
     });
     el.addEventListener('mouseover', function (ev) {
+      if (linger) { clearTimeout(linger); linger = 0; }
       var next = keyOf(ev.target);
       if (hovering && next === key && (list || timer)) return;
       var showing = !!list;
@@ -545,7 +645,7 @@ var agentPlusPlanBar = (function () {
       if (showing) showList();
       else timer = setTimeout(showList, HOVER_MS);
     });
-    el.addEventListener('mouseleave', function () { hovering = false; key = ''; hideList(); });
+    el.addEventListener('mouseleave', leave);
 
     var watcher = null;
     if (win && typeof win.ResizeObserver === 'function') {
@@ -593,7 +693,7 @@ var agentPlusPlanBar = (function () {
   }
 
   return { COMPACT_BELOW: COMPACT_BELOW, HYSTERESIS: HYSTERESIS, MAX_LIST: MAX_LIST, BUBBLES: BUBBLES, WORD: WORD, COLOR: COLOR, TINT: TINT, QUIET: QUIET,
-    DEEP: DEEP, ASK: ASK, ASK_TEXT: ASK_TEXT, SUP_FILL: SUP_FILL, READABLE: READABLE, HOVER_MS: HOVER_MS, MARK: MARK, SAY: SAY, langOf: langOf, model: model,
-    create: create };
+    DEEP: DEEP, ASK: ASK, ASK_TEXT: ASK_TEXT, SUP_FILL: SUP_FILL, READABLE: READABLE, HOVER_MS: HOVER_MS, LINGER_MS: LINGER_MS, MARK: MARK, SAY: SAY,
+    langOf: langOf, waitOf: waitOf, model: model, create: create };
 })();
 if (typeof module === 'object' && module) module['exports'] = agentPlusPlanBar;

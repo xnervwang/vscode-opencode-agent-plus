@@ -7,15 +7,23 @@
  * The OpenCode plugin against a fake OpenCode 2 context and a fake OpenCode 1 input. The shared scripts are stand-ins
  * written in JavaScript and started with this Node through launcher.json, so the plugin's own process handling runs
  * as it does with Python; each stand-in records its arguments, its input and, for the reminder, the turn record it was
- * handed.
+ * handed. The test of what a row waits for runs the shared scripts themselves, with the Python the extension would find.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const cp = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
 const plugin = require('../../opencode-plugin/agent-work-plan/index.js');
+const { PYTHONS } = require('../../src/shared/python-runtime');
+
+const REAL_HOOKS = path.join(__dirname, '..', '..', 'opencode-plugin', 'agent-work-plan', 'hooks');
+const PYTHON = PYTHONS.find(([cmd, ...pre]) => {
+  const r = cp.spawnSync(cmd, [...pre, '-c', 'import sys; print(sys.version_info[0])'], { encoding: 'utf8', windowsHide: true });
+  return r.status === 0 && String(r.stdout).trim() === '3';
+}) || null;
 
 const SID = 'ses_df3c28ab2ffe0TYFbXAnoBpqy6';
 const OTHER = 'ses_aaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -265,6 +273,78 @@ test('the plan tools run plan-row.py on this session\'s plan with every value as
     [plan, 'status', '--doing=a', '--progress=b', '--next=none'],
   ]);
   assert.ok(env.runs().every((r) => r.name === 'plan-row.py'));
+  await stop();
+});
+
+test('set_row and add_row hand awaits and awaits_title to plan-row.py as --awaits and --awaits-title', async () => {
+  const env = makeEnv();
+  const f = fakeCtx();
+  const stop = await plugin.setup(f.ctx);
+  const plan = path.join(env.plans, `${SID}.json`);
+  const call = async (name, input) => (await f.tool(name).execute(input, { sessionID: SID })).content;
+  for (const name of ['set_row', 'add_row']) {
+    const props = f.tool(name).input.properties;
+    assert.equal(props.awaits.type, 'string', name);
+    assert.match(props.awaits.description, /key .*or another row of this plan by its number; an empty string removes it/, name);
+    assert.equal(props.awaits_title.type, 'string', name);
+  }
+  await call('add_row', { state: 'waiting', title: 'Ship', awaits: '1' });
+  await call('add_row', { state: 'waiting', title: 'Merge', under: '1', awaits: `opencode-plus:${OTHER}`, awaits_title: '-Keeps a brief' });
+  await call('set_row', { row: '2', awaits: 'codex:thr_1', awaits_title: 'Reviews the docs', waiting_on: 'session' });
+  await call('set_row', { row: '2', awaits: '' });
+  assert.deepEqual(env.runs().map((r) => r.args), [
+    [plan, 'add', '--awaits=1', '--', 'waiting', 'Ship'],
+    [plan, 'add', '--under=1', `--awaits=opencode-plus:${OTHER}`, '--awaits-title=-Keeps a brief', '--', 'waiting', 'Merge'],
+    [plan, 'set', '--waiting-on=session', '--awaits=codex:thr_1', '--awaits-title=Reviews the docs', '--', '2'],
+    [plan, 'set', '--awaits=', '--', '2'],
+  ]);
+  await stop();
+});
+
+test('what a row waits for, set through the tools on the shared plan-row.py, is in the plan and in the next injection', { skip: !PYTHON && 'no Python 3' }, async (t) => {
+  const env = makeEnv();
+  env.config({ enabled: true, tellTimeZone: false, replyImages: false });
+  for (const name of fs.readdirSync(REAL_HOOKS)) if (name.endsWith('.py')) fs.copyFileSync(path.join(REAL_HOOKS, name), path.join(env.hooks, name));
+  fs.writeFileSync(path.join(env.hooks, 'launcher.json'), JSON.stringify({ row: PYTHON }));
+  const saved = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = path.join(env.root, 'claude');
+  t.after(() => { if (saved === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = saved; });
+  const f = fakeCtx();
+  const stop = await plugin.setup(f.ctx);
+  const plan = path.join(env.plans, `${SID}.json`);
+  const call = async (name, input) => (await f.tool(name).execute(input, { sessionID: SID })).content;
+  const rows = () => JSON.parse(fs.readFileSync(plan, 'utf8')).nodes;
+  fs.writeFileSync(path.join(env.plans, `${OTHER}.title.json`), JSON.stringify({ format: 1, title: 'Keeps a brief', by: 'agent', at: 1 }));
+
+  assert.match(await call('add_row', { state: 'doing', title: 'Build' }), /^row 1 added/);
+  assert.match(await call('add_row', { state: 'waiting', title: 'Ship', awaits: '1' }), /awaits row 1 "Build"/);
+  assert.match(await call('add_row', { state: 'waiting', title: 'Merge', awaits: `opencode-plus:${OTHER}` }), /awaits "Keeps a brief"/,
+    'the title comes from the title record beside the plan');
+  assert.match(await call('set_row', { row: '3', awaits: 'codex:thr_1', awaits_title: 'Reviews the docs' }), /awaits "Reviews the docs"/);
+  assert.deepEqual(rows().map((n) => [n.title, n.waitingOn || null, n.awaits || null]), [
+    ['Build', null, null],
+    ['Ship', 'other', { row: '1' }],
+    ['Merge', 'session', { session: 'codex:thr_1', title: 'Reviews the docs' }],
+  ]);
+  const before = fs.readFileSync(plan, 'utf8');
+  assert.match(await call('set_row', { row: '2', awaits: 'codex:thr_2' }), /could not be found.*give its title with awaits_title\./,
+    'no title anywhere: refused, asking for the tool\'s parameter');
+  assert.equal(fs.readFileSync(plan, 'utf8'), before, 'and the plan is as it was');
+
+  const ev = prompt(SID, 'msg_1', 'go');
+  await f.hooks.prompt(ev);
+  const text = ev.metadata.agentWorkPlan;
+  assert.match(text, /awaits row 1 "Build"/);
+  assert.match(text, /awaits "Reviews the docs" \(codex:thr_1\)/);
+  assert.match(text, /call the set_row tool \(row, and any of state, note, detail, waiting_on, question, awaits and awaits_title\)/,
+    'the injection names the tools\' parameters, not the shell command\'s');
+  await call('set_row', { row: '1', state: 'done' });
+  const next = prompt(SID, 'msg_2', 'go on');
+  await f.hooks.prompt(next);
+  assert.match(next.metadata.agentWorkPlan, /Row 2 waits for row 1, which is done now/);
+
+  assert.match(await call('set_row', { row: '2', awaits: '' }), /^row 2/);
+  assert.deepEqual(rows()[1].awaits, undefined, 'an empty awaits removes it');
   await stop();
 });
 

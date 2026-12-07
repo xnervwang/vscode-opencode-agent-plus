@@ -29,8 +29,10 @@ While the brief is on, each of the three ends with a sentence asking for the sta
 answers that request with two more model calls, each sending the whole context again; asked for at the start, it goes
 out beside the turn's other calls. The request at the end stays, for the turn that forgot.
 
-A `doing` row and a row asking the user carry their note or question, cut at NOTED_CHARS; every other row is its title,
-cut at TITLE_CHARS. The whole text stays within MAX_CHARS, the brief included, and says how many open rows it left
+A `doing` row and a row asking the user carry their note or question, cut at NOTED_CHARS; a `waiting` row that names
+what it waits for (`awaits`, plan_common.AWAITS_ON) carries that conversation's title and key or that row's number and
+title; every other row is its title, cut at TITLE_CHARS. When a row of the plan that another row waits for is closed or
+is not there, the text says so, so that the waiting row is picked up again. The whole text stays within MAX_CHARS, the brief included, and says how many open rows it left
 out. Claude Code saves a hook's output of more than 10,000 characters to a file and shows the model the first 2,000,
 which for a long plan is a few of its rows.
 
@@ -63,10 +65,11 @@ sys.dont_write_bytecode = not getattr(sys, "pycache_prefix", None)
 # the import path, and plan_path is in it.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from plan_path import (COMPACTED_SUFFIX, INJECTED_SUFFIX, OPEN_STATES, QUESTION_WORD, STATUS_PARTS, TITLE_EVERY,
-                       TURN_FIELD, WAITING_ON, WAITING_ON_WORD, any_in, brief_of, children, epoch, launcher_quoted, listed,
-                       plan_file, peer_message, read_payload, read_title, row_command, row_gist, row_help, settings,
-                       side_file, status_ahead, steward_notice, write_quietly, write_turn)
+from plan_path import (AWAITS_WORD, CLOSED_STATES, COMPACTED_SUFFIX, INJECTED_SUFFIX, OPEN_STATES, QUESTION_WORD,
+                       STATUS_PARTS, TITLE_EVERY, TURN_FIELD, WAITING_ON, WAITING_ON_WORD, any_in, awaits_of, brief_of,
+                       children, epoch, launcher_quoted, listed, plan_file, peer_message, read_payload, read_title,
+                       row_command, row_gist, row_help, settings, side_file, status_ahead, steward_notice, write_quietly,
+                       write_turn)
 
 GLYPH = {"discussing": "?", "todo": "o", "doing": ">", "waiting": "~", "parked": "=", "done": "+", "dropped": "x"}
 LEGEND = "> doing, ? discussing, o todo, ~ waiting, = parked"
@@ -76,6 +79,8 @@ MAX_ROWS = 40
 MAX_CHARS = 6000
 TITLE_CHARS = 80
 NOTED_CHARS = 200
+# How much of the title of what a row waits for its line carries.
+AWAITED_CHARS = 60
 # The two states a row is meant to leave soon, so how long one has been in either is worth saying: a row `doing` for
 # three days is not being done, and nothing else on the row shows that.
 TIMED = ("doing", "waiting")
@@ -170,14 +175,68 @@ def asks(node):
     return node.get("waitingOn") == "user" and bool(str(node.get("question", "")).strip())
 
 
-def line(node, num, depth, now):
+def target(node, index):
+    """What a `waiting` row says it waits for, as the words its line carries, or ""."""
+    got = awaits_of(node) if node.get("state") == "waiting" else None
+    if not got:
+        return ""
+    kind, value, title = got
+    if kind == "session":
+        return 'awaits "%s" (%s)' % (cut(one_line(title), AWAITED_CHARS), value) if title else "awaits %s" % value
+    row = index.get(value)
+    return 'awaits row %s "%s"' % (value, cut(one_line(row.get("title", "")), AWAITED_CHARS)) if row \
+        else "awaits row %s" % value
+
+
+def index_of(nodes, prefix="", out=None):
+    """Every row of the plan by its number, closed ones and placeholders included."""
+    out = {} if out is None else out
+    for num, node in numbered(nodes, prefix):
+        if isinstance(node, dict):
+            out[num] = node
+            index_of(children(node), num, out)
+    return out
+
+
+def freed(nodes, index, prefix=""):
+    """(number, number of the row it waits for, that row's state or "") for each open `waiting` row whose `awaits`
+    names a row of this plan that is closed or not there."""
+    out = []
+    for i, node in enumerate(listed(nodes)):
+        if not isinstance(node, dict):
+            continue
+        num = "%s%d" % (prefix + "." if prefix else "", i + 1)
+        got = awaits_of(node) if node.get("state") == "waiting" else None
+        if got and got[0] == "row":
+            row = index.get(got[1])
+            state = row.get("state", "todo") if row else ""
+            if not row or state in CLOSED_STATES:
+                out.append((num, got[1], state))
+        out.extend(freed(children(node), index, num))
+    return out
+
+
+def freed_line(items):
+    """The sentence about the rows freed() found, or ""."""
+    if not items:
+        return ""
+    said = "; ".join("row %s waits for row %s, which %s" % (num, row, "is %s now" % state if state
+                                                             else "this plan does not have")
+                     for num, row, state in items[:8])
+    one = len(items) == 1
+    return "%s%s: carry on with %s, or give %s what it waits on now." % (said[0].upper(), said[1:], "it" if one else "them",
+                                                                      "it" if one else "each")
+
+
+def line(node, num, depth, now, index=None):
     """A row as one line. When `now` is None the time in the state is left out, which is how two injections are
-    compared."""
+    compared. `index` is index_of() for the plan, for the title of a row this one waits for."""
     state = node.get("state", "todo")
     title = one_line(node.get("title", ""))
     # The dot is only in what is drawn; `num` stays bare because children are numbered from it.
     lead = "%s%s %s. " % ("  " * depth, GLYPH.get(state, "o"), num)
-    if state != "doing" and not asks(node):
+    aimed = target(node, index or {})
+    if state != "doing" and not asks(node) and not aimed:
         return lead + cut(title, TITLE_CHARS)
     note = one_line(node.get("note", ""))
     said = str(state)
@@ -189,8 +248,8 @@ def line(node, num, depth, now):
         if since is not None and now >= since:
             said += " for " + age(int(now - since))
     asked = one_line(node.get("question", "")) if on == "user" else ""
-    return lead + cut("%s   [%s%s%s]" % (cut(title, TITLE_CHARS), said, " · asks: " + asked if asked else "",
-                                         " · " + note if note else ""), NOTED_CHARS)
+    return lead + cut("%s   [%s%s%s%s]" % (cut(title, TITLE_CHARS), said, " · asks: " + asked if asked else "",
+                                           " · " + aimed if aimed else "", " · " + note if note else ""), NOTED_CHARS)
 
 
 def unsaid(nodes, prefix=""):
@@ -205,7 +264,7 @@ def unsaid(nodes, prefix=""):
     return out
 
 
-def rows(nodes, now, limit=MAX_ROWS):
+def rows(nodes, now, limit=MAX_ROWS, index=None):
     """The open rows as (line, the same line without how long the row has been in its state, whether the row is open),
     each numbered by where it sits in the file, and how many open rows did not fit.
 
@@ -218,20 +277,22 @@ def rows(nodes, now, limit=MAX_ROWS):
     first would let the newest row's subtree take every line and hide the other open work at the top, with nothing to
     show it was there.
     """
+    index = index_of(nodes) if index is None else index
     top = [(num, node) for num, node in numbered(nodes, "") if shown(node)]
     room = [max(0, limit - len(top))]
     out, left = [], [0]
     for num, node in top:
-        out.append(entry(node, num, 0, now))
-        below(children(node), 1, out, now, num, room, left)
+        out.append(entry(node, num, 0, now, index))
+        below(children(node), 1, out, now, num, room, left, index)
     return out, left[0]
 
 
-def entry(node, num, depth, now):
-    return (line(node, num, depth, now), line(node, num, depth, None), node.get("state", "todo") in OPEN_STATES)
+def entry(node, num, depth, now, index=None):
+    return (line(node, num, depth, now, index), line(node, num, depth, None, index),
+            node.get("state", "todo") in OPEN_STATES)
 
 
-def below(nodes, depth, out, now, prefix, room, left):
+def below(nodes, depth, out, now, prefix, room, left, index=None):
     for num, node in numbered(nodes, prefix):
         if not shown(node):
             continue
@@ -239,8 +300,8 @@ def below(nodes, depth, out, now, prefix, room, left):
             left[0] += open_below(node)
             continue
         room[0] -= 1
-        out.append(entry(node, num, depth, now))
-        below(children(node), depth + 1, out, now, num, room, left)
+        out.append(entry(node, num, depth, now, index))
+        below(children(node), depth + 1, out, now, num, room, left, index)
 
 
 def any_open(nodes):
@@ -289,9 +350,9 @@ def read_side_json(path, suffix):
     return value if isinstance(value, dict) else {}
 
 
-def block(plan, nodes, path, head, missing, out, left, now, whole, with_brief, hint=""):
+def block(plan, nodes, path, head, missing, out, left, now, whole, with_brief, hint="", loose=""):
     """The injected text when rows are shown: the whole explanation when `whole`, else a short head. `hint` goes at the
-    end, within MAX_CHARS like the rest."""
+    end, within MAX_CHARS like the rest; `loose` is freed_line() for the plan."""
     command = row_command(path)
     doing = any_in(nodes, "doing")
     # What is said about `doing` is here rather than only in the skill because here is the one moment that comes BEFORE
@@ -314,7 +375,9 @@ def block(plan, nodes, path, head, missing, out, left, now, whole, with_brief, h
             "row, move it on: `done` if it is finished, `waiting` if it now waits on someone else. A `waiting` row says who "
             "with %s (user, build, someone, session, other), and one waiting on the user carries %s: the one sentence "
             "they have to answer, answerable without reading the conversation. A `discussing` row you have put to the user "
-            "for a decision can say %s user with its question too." % (WAITING_ON_WORD, QUESTION_WORD, WAITING_ON_WORD),
+            "for a decision can say %s user with its question too. When you know which conversation a row waits for, or "
+            "which other row of this plan, name it with %s." % (WAITING_ON_WORD, QUESTION_WORD, WAITING_ON_WORD,
+                                                               AWAITS_WORD),
             left_doing if doing else "Nothing is `doing` right now.",
         ] + row_help(path, command, launcher_quoted())
     else:
@@ -330,6 +393,8 @@ def block(plan, nodes, path, head, missing, out, left, now, whole, with_brief, h
             "%d waiting row%s" % (len(missing), "" if len(missing) == 1 else "s"), "does" if len(missing) == 1 else "do",
             "it waits" if len(missing) == 1 else "they wait", "" if len(missing) == 1 else "s", ", ".join(missing[:12]),
             WAITING_ON_WORD))
+    if loose:
+        lines.append(loose)
     tail = (brief_lines(plan, now) if with_brief else []) + (["", hint] if hint else [])
     return fit(lines + [""], out, left, tail)
 
@@ -374,7 +439,8 @@ def main():
         write_turn(path, {"prompt": prompt, "began": now, "changes": 0, "reminded": False,
                           "notice": steward_notice(said), "peer": peer_message(said)})
     nodes = listed(plan.get("nodes"))
-    out, left = rows(nodes, now)
+    index = index_of(nodes)
+    out, left = rows(nodes, now, index=index)
     if not out:
         return 0
     n = counts(nodes)
@@ -383,9 +449,10 @@ def main():
     if closed:
         head += " · %d closed" % closed
     missing = unsaid(nodes)
+    loose = freed_line(freed(nodes, index))
     # Only compared with the last one, so a checksum is enough.
-    digest = "%08x" % (zlib.crc32("\n".join([head, ",".join(missing), str(left)] + [o[1] for o in out]).encode("utf-8"))
-                       & 0xffffffff)
+    digest = "%08x" % (zlib.crc32("\n".join([head, ",".join(missing), str(left), loose] + [o[1] for o in out])
+                                  .encode("utf-8")) & 0xffffffff)
     last = read_side_json(path, INJECTED_SUFFIX)
     compacted = read_side_text(path, COMPACTED_SUFFIX)
     whole = not last or (bool(compacted) and last.get("compacted") != compacted)
@@ -394,12 +461,14 @@ def main():
         text = ("This conversation's work plan has not changed since it was last shown: %d doing, %d waiting, %d open in "
                 "all; the file is %s. Set a row to `doing` as you start on it." % (
                     n.get("doing", 0), n.get("waiting", 0), sum(n.get(s, 0) for s in OPEN_STATES), path))
+        if loose:
+            text += " " + loose
         if limits["brief"]:
             text += " " + status_ahead(path, False)
         if hint:
             text += " " + hint
     else:
-        text = block(plan, nodes, path, head, missing, out, left, now, whole, limits["brief"], hint)
+        text = block(plan, nodes, path, head, missing, out, left, now, whole, limits["brief"], hint, loose)
     shown = {"digest": digest, "compacted": compacted if whole else last.get("compacted", ""), "tops": len(nodes)}
     # Each write is an event for every window watching the plan folder.
     if shown != last:
