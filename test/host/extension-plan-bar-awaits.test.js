@@ -32,7 +32,7 @@ const summaryFor = () => ({
   total: 3, done: 0, counts: { doing: 1, waiting: 2 }, current: { number: '1', title: 'Build', state: 'doing', dim: false }, allDone: false, questions: 0,
   open: [
     { number: '1', title: 'Build', state: 'doing', depth: 1 },
-    { number: '2', title: 'Ship', state: 'waiting', depth: 1, awaits: { kind: 'row', number: '1', title: 'Build', state: 'doing' } },
+    { number: '2', title: 'Ship', state: 'waiting', depth: 1, awaits: { kind: 'row', number: '1', title: 'Build', state: '' } },
     { number: '3', title: 'Merge', state: 'waiting', depth: 1,
       awaits: { kind: 'session', sourceId: 'claude-code', sessionId: CLAUDE_ID, title: 'Keeps a brief', doing: 'Reviewing' } },
   ],

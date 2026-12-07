@@ -165,18 +165,22 @@ test('the page script finds Agent Plus\'s fragment under the name it exports', (
 
 test('the fragment lists what a waiting row waits for, in English and in Chinese, with the link a click follows', () => {
   const fragment = require('../../media/plan-bar.js');
-  const summary = { total: 3, done: 0, counts: { doing: 1, waiting: 2 }, current: { number: '1', title: 'Build', state: 'doing', dim: false }, allDone: false, questions: 0,
+  /* Agent Plus gives a row's state only once that row is done or dropped, and null when the plan has no such row. */
+  const summary = { total: 5, done: 1, counts: { doing: 1, waiting: 3, done: 1 }, current: { number: '1', title: 'Build', state: 'doing', dim: false }, allDone: false, questions: 0,
     open: [
       { number: '1', title: 'Build', state: 'doing', depth: 1 },
-      { number: '2', title: 'Ship', state: 'waiting', depth: 1, awaits: { kind: 'row', number: '1', title: 'Build', state: 'doing' } },
+      { number: '2', title: 'Ship', state: 'waiting', depth: 1, awaits: { kind: 'row', number: '1', title: 'Build', state: '' } },
       { number: '3', title: 'Merge', state: 'waiting', depth: 1, awaits: { kind: 'session', sourceId: 'codex', sessionId: 'thr_1', title: 'Keeps a brief', doing: 'Reviewing' } },
+      { number: '4', title: 'Tag', state: 'waiting', depth: 1, awaits: { kind: 'row', number: '5', title: 'Notes', state: 'done' } },
     ] };
   const rows = (lang) => fragment.model(summary, 600, false, lang).lists.waiting.rows.map((r) => [r.text, r.wait, r.link]);
   assert.deepEqual(rows('en'), [
-    ['2 Ship', 'waiting for row 1 "Build" (doing)', { kind: 'row', row: '1' }],
+    ['2 Ship', 'waiting for row 1 "Build"', { kind: 'row', row: '1' }],
     ['3 Merge', 'waiting for "Keeps a brief"', { kind: 'session', sourceId: 'codex', sessionId: 'thr_1', title: 'Keeps a brief', doing: 'It is doing: Reviewing' }],
+    ['4 Tag', 'waiting for row 5 "Notes" (done)', { kind: 'row', row: '5' }],
   ]);
-  assert.deepEqual(rows('zh').map((r) => r[1]), ['\u5728\u7b49\u7b2c 1 \u884c\u300cBuild\u300d\uff08doing\uff09', '\u5728\u7b49\u300cKeeps a brief\u300d']);
+  assert.deepEqual(rows('zh').map((r) => r[1]), ['\u5728\u7b49\u7b2c 1 \u884c\u300cBuild\u300d', '\u5728\u7b49\u300cKeeps a brief\u300d',
+    '\u5728\u7b49\u7b2c 5 \u884c\u300cNotes\u300d\uff08\u5df2\u5b8c\u6210\uff09']);
 });
 
 test('the page posts a message for each of the bar\'s clicks, the supervisor label\'s as the badge does, and the bar starts in the plan bar\'s language', () => {
