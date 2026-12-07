@@ -24,6 +24,14 @@ const DRAFT2 = 'a second draft that stays put';
 const EN_BODY = ['The build on main is green again.', "Run the unit tests next and post the count. (the supervisor's arrangement)", 'Reply with only the word two.'];
 const QUEUED_BODY = ['Check the logs once this turn is over.', 'Reply with only the word four.'];
 const ZH_BODY = ['主干上的构建又通过了。', '先把单元测试跑一遍，再把通过的条数告诉我。（主管的安排）', '有审批我来点。'];
+/* Scrolls the log, and only the log, so that the latest supervisor's message sits in the middle of the part above the
+   bottom bar, as the page's own scrollLogTo does: scrollIntoView would also scroll VS Code's frame around the page. */
+const centreLast = (frame) => frame.evaluate(() => {
+  const ms = document.querySelectorAll('#log .msg.user.supervisor');
+  const log = document.getElementById('log'), bottom = document.getElementById('bottom');
+  const l = log.getBoundingClientRect(), r = ms[ms.length - 1].getBoundingClientRect();
+  log.scrollTop += (r.top + r.height / 2) - (l.top + (l.height - bottom.offsetHeight) / 2);
+});
 
 /* t: { page, call, ext, check, shot, until, sleep, frameWith, chatUris, front, real } */
 async function run(t) {
@@ -196,7 +204,7 @@ async function run(t) {
   await setting('chinese');
   const zh2 = await until(async () => { const l = await look(chat); return l.sups.every((s) => s.lang === 'zh-CN') ? l : null; }, 10000);
   check(!!auto && !!en && !!zh2, `the ${KEY} setting at auto follows VS Code's display language, and english or chinese puts every badge in that language`, { auto: !!auto, en: !!en, zh: !!zh2 });
-  await chat.evaluate(() => { const ms = document.querySelectorAll('#log .msg.user.supervisor'); ms[ms.length - 1].scrollIntoView({ block: 'center' }); });
+  await centreLast(chat);
   await picture('sm3-supervisor-chinese-dark', { features: ['supervisor message', 'supervisor badge', 'badge language'],
     expect: `In the lower part of the log, scrolled to its end, the latest supervisor's message: a box with a purple bar and a faint purple background, its time first (in the same column as the user's own messages), then a rounded purple badge with its compass and "主管「构建主管」的指示", and an underlined "打开主管 ↗". Its three lines below; the middle one, "${ZH_BODY[1]}", sits on a slightly lighter purple patch in a lighter purple. Above it the user's own Chinese messages ("Say: 先别动配置。" and the like) with the blue bar; any earlier supervisor's message in sight has the Chinese badge "主管「Fleet lead」的指示", with its compass, too.` });
 
@@ -216,7 +224,7 @@ async function run(t) {
     light && { own: light.own.map((o) => [o.bar, o.tint]), focus: light.focus, want: mixed(light.blue, light.inputBg, 0.12) });
   check(!!light && light.sups.every((s) => s.bar === 'rgb(124, 58, 237)') && light.sups[2].ownTint !== light.sups[2].tint,
     'in the light theme the bar is a deeper purple, the tint very faint, and the supervisor\'s sentence a shade more purple', light && light.sups.map((s) => [s.bar, s.tint, s.ownTint]));
-  await chat.evaluate(() => { const ms = document.querySelectorAll('#log .msg.user.supervisor'); ms[ms.length - 1].scrollIntoView({ block: 'center' }); });
+  await centreLast(chat);
   await picture('sm4-supervisor-chinese-light', { features: ['supervisor message', 'light theme'],
     expect: 'The light theme: the supervisor\'s message has a deeper purple bar and a very faint purple background; its badge has dark purple words on a pale purple fill with a purple outline, and "打开主管 ↗" is underlined in dark purple. The sentence ending "（主管的安排）" sits on a slightly more purple patch in dark purple. The user\'s own messages keep their blue bar and a pale blue background that is plainly bluer than the page. Every word reads clearly.' });
   await theme(CONTRAST);
@@ -241,7 +249,7 @@ async function run(t) {
   check(!!narrow && narrow.sups[2].short === '构建主管' && narrow.sups[0].short === 'Fleet lead',
     "in a narrow log each badge shrinks to the compass and the supervisor's name, and the link beside it is left out", narrow || (chat && await look(chat)));
   if (chat) {
-    await chat.evaluate(() => { const ms = document.querySelectorAll('#log .msg.user.supervisor'); ms[ms.length - 1].scrollIntoView({ block: 'center' }); });
+    await centreLast(chat);
     await picture('sm5-supervisor-narrow-dark', { features: ['supervisor message', 'narrow log'],
       expect: 'The editor area in three columns, the chat narrow in the left one. Each supervisor\'s message has its time, then a badge cut down to the compass and the name: "构建主管" on the latest, in the middle of the log; any earlier one in sight has "Fleet lead". No "打开主管" link beside a badge. The purple bar, the faint tint and the lighter supervisor\'s sentence are as before, and the text wraps normally in the narrow column, with nothing squeezed into a sliver.' });
     await chat.evaluate(() => { const b = document.querySelectorAll('#log .sup-badge'); b[b.length - 1].click(); });
