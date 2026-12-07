@@ -17,7 +17,11 @@
  * At the right end, before the arrow, the supervisor label names the conversation's lead supervisor or says it has
  * none. In a supervisor's own conversation it says how many conversations it leads and how many it observes instead.
  * It is a light grey capsule of the same shape as "to decide". The page's `lang` picks English, Simplified
- * Chinese or Traditional Chinese for the label and for "to decide".
+ * Chinese or Traditional Chinese for the label and for "to decide". Compact or not, the label gives way before
+ * anything else on the bar, in this order: its shorter words (the title without "Supervisor: ", or shorter counts),
+ * then its text down to READABLE (3 ems) with an ellipsis, then the "not open" after a lead with no open window
+ * (hovering the label still shows it), then all its words, leaving the compass icon in front of them, and last the
+ * whole capsule.
  */
 var agentPlusPlanBar = (function () {
   'use strict';
@@ -63,6 +67,9 @@ var agentPlusPlanBar = (function () {
   /* The supervisor label's fill: a faint grey, so that the capsule shows on the bar but catches the eye less than
      the amber of "to decide". */
   var SUP_FILL = { dark: 'rgba(128,128,128,.18)', light: 'rgba(0,0,0,.06)' };
+  /* The narrowest the label's text may get, in ems of its font: room for an ellipsis and about two Chinese characters
+     or four Latin letters. */
+  var READABLE = 3;
 
   /* 16 by 16 shapes in the spirit of the work plan view's icons; each takes the colour of the text around it. */
   var svg = function (body) { return '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">' + body + '</svg>'; };
@@ -143,22 +150,23 @@ var agentPlusPlanBar = (function () {
     + 'margin:0 0 6px;padding:0 8px 0 10px;overflow:hidden;cursor:pointer;user-select:none;font-size:12px;line-height:18px;'
     + 'white-space:nowrap;color:var(--vscode-foreground, #ccc);background:var(--vscode-input-background, #252526);'
     + 'border:1px solid var(--vscode-input-border, var(--vscode-widget-border, rgba(128,128,128,.35)));border-radius:6px;'
-    + '--apb-tint:' + TINT.dark + '%;--apb-quiet:' + TINT.dark / 2 + '%;--apb-sup:' + SUP_FILL.dark + '}'
+    + '--apb-tint:' + TINT.dark + '%;--apb-quiet:' + TINT.dark / 2 + '%;--apb-sup:' + SUP_FILL.dark + ';--apb-edge:0px}'
     + 'body.vscode-light [' + MARK + '],body.vscode-high-contrast-light [' + MARK + ']{--apb-tint:' + TINT.light + '%;--apb-quiet:' + TINT.light / 2 + '%;'
     + '--apb-sup:' + SUP_FILL.light + '}'
     + 'body.vscode-light [' + MARK + '],body.vscode-light [' + MARK + '-list],body.vscode-high-contrast-light [' + MARK + '],'
     + 'body.vscode-high-contrast-light [' + MARK + '-list]{--apb-deep-doing:' + DEEP.doing + '%;--apb-deep-discussing:' + DEEP.discussing + '%}'
     /* On the black or white of a high contrast theme a bubble's tint barely shows, and waiting's half-strength tint
        least of all, so each bubble there is outlined in the theme's contrast border, and so is the supervisor label's
-       grey. */
+       grey. The outline comes out of their padding, so it takes no room from the label's text. */
+    + 'body.vscode-high-contrast [' + MARK + '],body.vscode-high-contrast-light [' + MARK + ']{--apb-edge:1px}'
     + 'body.vscode-high-contrast [' + MARK + '] .apb-b,body.vscode-high-contrast-light [' + MARK + '] .apb-b,'
-    + 'body.vscode-high-contrast [' + MARK + '] .apb-sup,body.vscode-high-contrast-light [' + MARK + '] .apb-sup{border:1px solid var(--vscode-contrastBorder, transparent)}'
+    + 'body.vscode-high-contrast [' + MARK + '] .apb-sup,body.vscode-high-contrast-light [' + MARK + '] .apb-sup{border:var(--apb-edge) solid var(--vscode-contrastBorder, transparent)}'
     + '[' + MARK + ']:hover{border-color:var(--vscode-focusBorder, #007fd4)}'
     + '[' + MARK + ']:focus-visible{outline:1px solid var(--vscode-focusBorder, #007fd4);outline-offset:-1px}'
     + '[' + MARK + '] svg{display:block;flex:none}'
     + '.apb-icon{display:flex;flex:none;color:' + MUTED + '}'
     + '.apb-name{flex:none;font-weight:700}'
-    + '.apb-b{' + pill + 'padding:0 7px 0 5px}'
+    + '.apb-b{' + pill + 'padding:0 calc(7px - var(--apb-edge)) 0 calc(5px - var(--apb-edge))}'
     + '.apb-text{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
     + '.apb-dim{color:' + MUTED + '}'
     + '.apb-gap{flex:1 1 0;min-width:0}'
@@ -167,10 +175,12 @@ var agentPlusPlanBar = (function () {
     + '.apb-q:hover{background:color-mix(in srgb, ' + ASK + ' 82%, white)}'
     + '.apb-q:focus-visible{outline:1px solid var(--vscode-focusBorder, #007fd4);outline-offset:1px}'
     + '.apb-q .apb-icon{color:inherit}'
-    /* Shrinks before anything else on the bar. */
-    + '.apb-sup{' + pill + 'flex:0 1 auto;min-width:0;overflow:hidden;padding:0 8px 0 5px;background:var(--apb-sup)}'
+    + '.apb-sup{' + pill + 'flex:0 1 auto;min-width:0;overflow:hidden;padding:0 calc(8px - var(--apb-edge)) 0 calc(5px - var(--apb-edge));background:var(--apb-sup)}'
     + '.apb-sup .apb-text{flex:0 1 auto}'
     + '.apb-sup-dim{flex:none;color:' + MUTED + '}'
+    + '.apb-sup[data-fit=words] .apb-sup-dim,.apb-sup[data-fit=icon] .apb-sup-dim,.apb-sup[data-fit=icon] .apb-text{display:none}'
+    + '.apb-sup[data-fit=icon]{padding:0 calc(5px - var(--apb-edge))}'
+    + '.apb-sup[data-fit=none]{display:none}'
     + '.apb-sup[role=button]:hover .apb-text{text-decoration:underline}'
     + '.apb-sup[role=button]:focus-visible{outline:1px solid var(--vscode-focusBorder, #007fd4);outline-offset:1px}'
     + '.apb-chev{display:flex;flex:none;color:' + MUTED + '}'
@@ -469,8 +479,9 @@ var agentPlusPlanBar = (function () {
         var words = part(doc, 'span', 'apb-text', m.supervisor.text);
         sp.appendChild(words);
         if (m.supervisor.dim) sp.appendChild(part(doc, 'span', 'apb-sup-dim', m.supervisor.dim));
+        sp.setAttribute('data-fit', 'all');
         el.appendChild(sp);
-        supText = { el: words, full: m.supervisor.text, short: m.supervisor.short, tiny: m.supervisor.tiny };
+        supText = { el: words, box: sp, dim: !!m.supervisor.dim, full: m.supervisor.text, short: m.supervisor.short, tiny: m.supervisor.tiny };
       }
       if (!m.compact) {
         var chev = icon(doc, 'chevron', '');
@@ -480,12 +491,36 @@ var agentPlusPlanBar = (function () {
       if (list) showList();
       fitLabel();
     }
+    /* Shows as much of the supervisor label as has room, in the order the header comment lists. A step is taken only
+       while the words still overflow: each shorter form right away, and the rest only once the text is under
+       READABLE. Runs on each paint; when the whole label fits, it measures the words and writes nothing. */
     function fitLabel() {
-      if (!supText || !supText.short) return;
-      var over = function () { try { return supText.el.scrollWidth > supText.el.clientWidth + 1; } catch (e) { return false; } };
-      var forms = [supText.short].concat(supText.tiny ? [supText.tiny] : []);
-      supText.el.textContent = supText.full;
-      for (var i = 0; i < forms.length && over(); i++) supText.el.textContent = forms[i];
+      if (!supText) return;
+      var t = supText.el, box = supText.box;
+      /* The words get a pixel of slack for their rounding; the capsule none, so that its right padding is never cut. */
+      var over = function (e, slack) { try { return e.scrollWidth > e.clientWidth + slack; } catch (err) { return false; } };
+      var least = 0;
+      var cramped = function () {
+        if (!over(t, 1)) return false;
+        if (!least) {
+          var size = 0;
+          try { size = parseFloat(win.getComputedStyle(t).fontSize); } catch (e) { size = 0; }
+          least = READABLE * (size > 0 ? size : 12);
+        }
+        return !(t.clientWidth >= least);
+      };
+      var fit = function (how) { if (box.getAttribute('data-fit') !== how) box.setAttribute('data-fit', how); };
+      fit('all');
+      if (t.textContent !== supText.full) t.textContent = supText.full;
+      var forms = [supText.short, supText.tiny];
+      for (var i = 0; i < forms.length && over(t, 1); i++) if (forms[i]) t.textContent = forms[i];
+      if (!cramped()) return;
+      if (supText.dim) {
+        fit('words');
+        if (!cramped()) return;
+      }
+      fit('icon');
+      if (over(box, 0)) fit('none');
     }
 
     var keyOf = function (target) {
@@ -558,6 +593,7 @@ var agentPlusPlanBar = (function () {
   }
 
   return { COMPACT_BELOW: COMPACT_BELOW, HYSTERESIS: HYSTERESIS, MAX_LIST: MAX_LIST, BUBBLES: BUBBLES, WORD: WORD, COLOR: COLOR, TINT: TINT, QUIET: QUIET,
-    DEEP: DEEP, ASK: ASK, ASK_TEXT: ASK_TEXT, SUP_FILL: SUP_FILL, HOVER_MS: HOVER_MS, MARK: MARK, SAY: SAY, langOf: langOf, model: model, create: create };
+    DEEP: DEEP, ASK: ASK, ASK_TEXT: ASK_TEXT, SUP_FILL: SUP_FILL, READABLE: READABLE, HOVER_MS: HOVER_MS, MARK: MARK, SAY: SAY, langOf: langOf, model: model,
+    create: create };
 })();
 if (typeof module === 'object' && module) module['exports'] = agentPlusPlanBar;

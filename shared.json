@@ -1,5 +1,5 @@
 {
-  "core": "41ad2fd94a4d33c852bdbb75fe3b41415e0c2f5b",
+  "core": "f3e46e8630e84792e8d8a7055bb67005651c9e43",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -124,7 +124,7 @@
     {
       "path": "media/plan-bar.js",
       "from": "shared/page/plan-bar.js",
-      "sha256": "bc6c1e9e4dd43b24e78215bd3233490849d2bd995a833cf89911c7907448806d"
+      "sha256": "6a4e348f580a69f7fb703db29ff0fa828c588ea516893ab8b93f70ad57477585"
     },
     {
       "path": "media/kit.js",
