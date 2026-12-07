@@ -95,7 +95,7 @@ test('a click under a waiting row opens the row it waits for in the plan, or its
   bar.attach(fakeCore());
   assert.equal(await bar.open('ses_a', 'plan', '2.1'), true);
   assert.equal(await bar.open('ses_a', 'plan', '0'), true, 'not a row number: the plan opens without one');
-  assert.equal(await bar.open('ses_a', 'answer', '2'), true, 'the question part takes no row');
+  assert.equal(await bar.open('ses_a', 'answer', '2'), true, 'the answer part ignores the row');
   assert.equal(await bar.openConversation({ sourceId: 'claude-code', sessionId: '3f2b6c1e-0000-4000-8000-00000000000a', title: 'Keeps a brief' }), true);
   assert.equal(await bar.openConversation({ sourceId: SOURCE, sessionId: 'ses_b', title: 'x'.repeat(300) }), true);
   assert.deepEqual(ran, [
