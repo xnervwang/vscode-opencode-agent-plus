@@ -114,6 +114,15 @@ test("the badge's language: the setting, and with auto VS Code's display languag
   assert.equal(P.badgeLanguage(undefined, ''), 'en');
 });
 
+test("the plan bar's language: VS Code's own Chinese display language, so Traditional Chinese reaches the bar", () => {
+  assert.equal(P.planLanguage('auto', 'zh-tw'), 'zh-tw');
+  assert.equal(P.planLanguage('auto', 'zh-cn'), 'zh-cn');
+  assert.equal(P.planLanguage('chinese', 'en'), 'zh');
+  assert.equal(P.planLanguage('chinese', 'zh-hk'), 'zh-hk');
+  assert.equal(P.planLanguage('english', 'zh-tw'), 'en');
+  assert.equal(P.planLanguage('auto', 'en-us'), 'en');
+});
+
 test("the badge shows the supervisor's title as written, and a plain label for a supervisor with no title", () => {
   assert.deepEqual(P.badgeWords('zh', '构建主管'), { full: '主管「构建主管」的指示', short: '构建主管', open: '打开主管 ↗',
     tip: '主管「构建主管」给这个对话的指示，点击打开主管对话' });

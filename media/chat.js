@@ -272,6 +272,13 @@
     return /^zh\b/i.test(String(ui || '')) ? 'zh' : 'en';
   }
 
+  /* The plan bar's language, in the same setting: VS Code's display language itself when it is Chinese, so that a
+     Traditional Chinese one gets the bar's Traditional words; 'zh' when the setting asks for Chinese otherwise. */
+  function planLanguage(mode, ui) {
+    if (badgeLanguage(mode, ui) === 'en') return 'en';
+    return /^zh\b/i.test(String(ui || '')) ? String(ui) : 'zh';
+  }
+
   /* The badge's text in `lang`: `full`, and `short` for a narrow log; `open` for the link to the supervisor's
      conversation. The badge reads as an instruction the supervisor gave this conversation, and the title is shown as
      it is. */
@@ -511,7 +518,7 @@
     return `Could not attach ${shown}. Only images can be attached${atFiles ? '; use @ for a file in this project' : ''}.`;
   }
 
-  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, inTextField, keysAnswer, TYPING_MS, boundedCache, dragKinds, uriPath, dropPaths, dropRefused, HIGHLIGHT_MAX, FOLDS_KEPT };
+  return { highlightCode, openFence, markdownHtml, pacer, pathRefs, fileTurn, codePathRef, focusHidden, sideChanged, pinIndex, supervisorParts, badgeLanguage, planLanguage, badgeWords, conversationChanges, touchedBy, senderWords, SENDER_COLORS, requestLines, questionAsking, foldedRequests, childEnded, keptSteps, childLastShown, foldLines, folds, inTextField, keysAnswer, TYPING_MS, boundedCache, dragKinds, uriPath, dropPaths, dropRefused, HIGHLIGHT_MAX, FOLDS_KEPT };
 }));
 
 (function () {
@@ -611,6 +618,7 @@
   let skew = 0;
   let supBadge = { mode: 'auto', ui: '' };
   const supLang = () => P.badgeLanguage(supBadge.mode, supBadge.ui);
+  const planLang = () => P.planLanguage(supBadge.mode, supBadge.ui);
   let ticker = null;
   let frame = 0;
   let stick = true;
@@ -3391,7 +3399,7 @@
         onOpen: () => api.postMessage({ type: 'planBarOpen', part: 'plan' }),
         onAnswer: () => api.postMessage({ type: 'planBarOpen', part: 'answer' }),
         onSupervisor: (t) => api.postMessage({ type: 'openSupervisor', sourceId: t.sourceId, sessionId: t.sessionId, title: t.title }),
-        lang: supLang(),
+        lang: planLang(),
       });
       dock.insertBefore(planBar.el, menuEl);
     }
@@ -3439,7 +3447,7 @@
     } else if (m.type === 'supervisorBadge') {
       supBadge = { mode: ['auto', 'chinese', 'english'].includes(m.mode) ? m.mode : 'auto', ui: typeof m.ui === 'string' ? m.ui : '' };
       paintSupervisors();
-      if (planBar && typeof planBar.language === 'function') planBar.language(supLang());
+      if (planBar && typeof planBar.language === 'function') planBar.language(planLang());
     } else if (m.type === 'supervisors') {
       supKeys = new Set((Array.isArray(m.keys) ? m.keys : []).filter((k) => typeof k === 'string').map((k) => k.toLowerCase()));
       paintSenders();
