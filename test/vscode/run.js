@@ -1553,7 +1553,7 @@ async function main() {
                 { title: 'Ship it', state: 'waiting', waitingOn: 'other', awaits: { row: '1' } },
                 { title: 'Merge the docs', state: 'waiting', waitingOn: 'session', awaits: { session: `opencode-plus:${waitedId}`, title: 'Keeps a brief' } }]);
               await until(async () => { const p = await parts(); return p && p.bubbles.join() === 'doing 1,waiting 2' ? p : null; }, 20000);
-              /* The page hears nothing of the pointer leaving it, so the pointer goes to the input box first. */
+              /* The page gets no event when the pointer leaves it, so the pointer moves to the input box first. */
               const waitWords = async () => {
                 await chat.hover('#input');
                 await chat.hover('[data-agent-plus-plan-bar] .apb-b[data-state="waiting"]');
@@ -1566,9 +1566,9 @@ async function main() {
               const toRow = en && en.find((w) => w.row), toConv = en && en.find((w) => w.session);
               check(!!toRow && toRow.text === 'waiting for row 1 "list the files"' && toRow.role === 'link' && toRow.row === '1'
                 && !!toConv && toConv.session === waitedId && /^waiting for ".+"$/.test(toConv.text) && toConv.role === 'link',
-                "the waiting bubble's list names under each waiting row what it waits for, as a link: the other row, still open, by its number and title, the conversation by its title", en);
+                "the waiting bubble's list links what each row waits for: row 1 by its number and title, the conversation by its title", en);
               await shot('04b10-plan-bar-waits-for', { features: ['plan bar', 'plan bar hover', 'what a row waits for'],
-                expect: `Above the plan bar, a small framed list with "2 waiting", then "2 Ship it" and "3 Merge the docs", each with a grey clock. Under each title, on a line of its own that starts in line with the title, words in the link colour: under the first ${toRow ? toRow.text : 'waiting for row 1 "list the files"'}, under the second ${toConv ? toConv.text : 'waiting for "<the other conversation>"'}.`,
+                expect: `Above the plan bar, a small framed list with "2 waiting", then "2 Ship it" and "3 Merge the docs", each with a grey clock. Under each title, on its own line and aligned with the title, words in the link colour: under the first ${toRow ? toRow.text : 'waiting for row 1 "list the files"'}, under the second ${toConv ? toConv.text : 'waiting for "<the other conversation>"'}.`,
                 part: '#workbench\\.parts\\.editor' });
               await call('await vscode.commands.executeCommand("workbench.view.explorer"); return true;').catch(() => {});
               await until(() => page.evaluate(() => !/Work plan/i.test(document.getElementById('workbench.parts.sidebar').textContent)), 5000);
@@ -1596,7 +1596,7 @@ async function main() {
               const zhRow = zh && zh.find((w) => w.row), zhConv = zh && zh.find((w) => w.session);
               check(!!zhRow && zhRow.text === '在等第 1 行「list the files」' && zhRow.lang === 'zh-CN'
                 && !!zhConv && /^在等「.+」$/.test(zhConv.text) && zhConv.role === 'link',
-                'with the supervisor badge in Chinese, the plan bar says what each row waits for in Chinese', zh);
+                'with supervisorBadgeLanguage set to chinese, the lines under the waiting rows are in Chinese', zh);
               await shot('04b12-plan-bar-waits-for-zh', { features: ['plan bar', 'plan bar hover', 'what a row waits for'],
                 expect: `The same list in Chinese, in a Chinese font: "2 waiting" and the two rows as before, and under them, in the link colour, ${zhRow ? zhRow.text : '在等第 1 行「list the files」'} and ${zhConv ? zhConv.text : '在等「<the other conversation>」'}. The count above the rows stays in English.`,
                 part: '#workbench\\.parts\\.editor' });

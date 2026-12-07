@@ -7,7 +7,7 @@
  * The OpenCode plugin against a fake OpenCode 2 context and a fake OpenCode 1 input. The shared scripts are stand-ins
  * written in JavaScript and started with this Node through launcher.json, so the plugin's own process handling runs
  * as it does with Python; each stand-in records its arguments, its input and, for the reminder, the turn record it was
- * handed. The test of what a row waits for runs the shared scripts themselves, with the Python the extension would find.
+ * handed. One test runs the real shared scripts instead, with the Python the extension would find.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -276,7 +276,7 @@ test('the plan tools run plan-row.py on this session\'s plan with every value as
   await stop();
 });
 
-test('set_row and add_row hand awaits and awaits_title to plan-row.py as --awaits and --awaits-title', async () => {
+test('awaits and awaits_title reach plan-row.py as --awaits and --awaits-title', async () => {
   const env = makeEnv();
   const f = fakeCtx();
   const stop = await plugin.setup(f.ctx);
@@ -285,7 +285,7 @@ test('set_row and add_row hand awaits and awaits_title to plan-row.py as --await
   for (const name of ['set_row', 'add_row']) {
     const props = f.tool(name).input.properties;
     assert.equal(props.awaits.type, 'string', name);
-    assert.match(props.awaits.description, /key .*or another row of this plan by its number; an empty string removes it/, name);
+    assert.match(props.awaits.description, /by its key .*and a row by its number; an empty string removes it/, name);
     assert.equal(props.awaits_title.type, 'string', name);
   }
   await call('add_row', { state: 'waiting', title: 'Ship', awaits: '1' });
@@ -301,7 +301,7 @@ test('set_row and add_row hand awaits and awaits_title to plan-row.py as --await
   await stop();
 });
 
-test('what a row waits for, set through the tools on the shared plan-row.py, is in the plan and in the next injection', { skip: !PYTHON && 'no Python 3' }, async (t) => {
+test('with the shared plan-row.py, awaits set through the tools goes into the plan and into the next injection', { skip: !PYTHON && 'no Python 3' }, async (t) => {
   const env = makeEnv();
   env.config({ enabled: true, tellTimeZone: false, replyImages: false });
   for (const name of fs.readdirSync(REAL_HOOKS)) if (name.endsWith('.py')) fs.copyFileSync(path.join(REAL_HOOKS, name), path.join(env.hooks, name));

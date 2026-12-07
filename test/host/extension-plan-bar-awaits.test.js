@@ -4,10 +4,9 @@
 
 'use strict';
 /*
- * Runs the extension with an Agent Plus that offers plan summaries. The chat page of a conversation gets a summary
- * whose waiting rows name what they wait for, and the page's clicks on those reach Agent Plus as commands: a row opens
- * the Work plan view at that row (agentPlus.showWorkPlanOf with `row`), a conversation opens with
- * agentPlus.openConversation.
+ * Runs the extension with an Agent Plus that offers plan summaries, whose waiting rows name what they wait for. The
+ * chat page is sent those, and a click there on a row runs agentPlus.showWorkPlanOf with `row`; a click on a
+ * conversation runs agentPlus.openConversation.
  */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -68,7 +67,7 @@ const until = async (fn, ms = 10000) => {
   }
 };
 
-test('the page gets the rows a waiting row waits for, and its clicks on them run Agent Plus\'s commands', async () => {
+test('the page is sent what each waiting row waits for, and clicking it runs Agent Plus\'s command', async () => {
   const api = extension.activate(context);
   await api.test.registered;
   assert.strictEqual(api.test.agentPlus.accepted, true);
@@ -84,7 +83,7 @@ test('the page gets the rows a waiting row waits for, and its clicks on them run
   const bar = await until(() => panel.webview.posted.filter((m) => m.type === 'planBar' && m.summary).at(-1));
   assert.ok(bar, 'the page is sent the summary');
   assert.deepStrictEqual(bar.summary.open.map((r) => r.awaits || null), summaryFor().open.map((r) => r.awaits || null),
-    'with what each waiting row waits for, as Agent Plus gave it');
+    'each waiting row keeps the awaits Agent Plus gave');
 
   const ran = () => control.state.commands.filter(([c]) => c === 'agentPlus.showWorkPlanOf' || c === 'agentPlus.openConversation');
   panel.fromPage({ type: 'planBarOpen', part: 'plan', row: '1' });
@@ -97,7 +96,7 @@ test('the page gets the rows a waiting row waits for, and its clicks on them run
     ['agentPlus.showWorkPlanOf', { sourceId: 'opencode-plus', sessionId: id, row: '1' }],
     ['agentPlus.openConversation', { sourceId: 'claude-code', sessionId: CLAUDE_ID, title: 'Keeps a brief' }],
     ['agentPlus.showWorkPlanOf', { sourceId: 'opencode-plus', sessionId: id }],
-  ], 'a row opens this conversation\'s plan at that row, a conversation opens through Agent Plus, a malformed source id opens nothing');
+  ], 'three commands, in order; the conversation with a malformed source id runs none');
 
   panel.dispose();
   extension.deactivate();

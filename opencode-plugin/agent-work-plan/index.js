@@ -233,8 +233,8 @@ const COMMON = {
   note: { type: 'string', description: "Replace the row's note; an empty string removes it." },
   waiting_on: { type: 'string', enum: [...WAITING_ON, ''], description: 'For a row in the waiting state: who or what it is waiting for (user, build, someone, session or other); an empty string removes it.' },
   question: { type: 'string', description: 'With waiting_on user: the one question the user has to answer.' },
-  awaits: { type: 'string', description: "For a row in the waiting state: what it waits for, another conversation by its key (a Claude Code session id, codex:<thread id> or opencode-plus:<session id>) or another row of this plan by its number; an empty string removes it. Without waiting_on, the tool sets it to session for a key and other for a row number." },
-  awaits_title: { type: 'string', description: 'With awaits naming a conversation: its title, when no Agent Plus window lists that conversation.' },
+  awaits: { type: 'string', description: "The conversation or the row of this plan that a waiting row waits for. Give a conversation by its key (a Claude Code session id, codex:<thread id> or opencode-plus:<session id>) and a row by its number; an empty string removes it. If waiting_on is left out, the tool sets it to session for a key and to other for a row number." },
+  awaits_title: { type: 'string', description: 'The title of the conversation given in awaits, for when no Agent Plus window lists that conversation.' },
 };
 const TOOLS = [
   {

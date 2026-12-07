@@ -3,8 +3,7 @@
 // All rights reserved.
 
 'use strict';
-/* The plan bar: a page follows Agent Plus's summary of its conversation's plan while open, and the bar's clicks go to
-   Agent Plus, those on what a row waits for included. */
+/* The plan bar: a page follows Agent Plus's summary of its conversation's plan while open, and the bar's clicks go to Agent Plus. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
@@ -151,7 +150,7 @@ test('the chat page gets the summary when it loads and when it changes, and its 
   panel.fromPage({ type: 'planBarConversation', sourceId: 'codex', sessionId: '', title: 'T' });
   await settle();
   assert.deepEqual(opened, [['plan', '2.1'], 'plan', 'answer', ['conversation', { sourceId: 'codex', sessionId: 'thr_1', title: 'Keeps a brief' }]],
-    'a row number goes with the plan, a malformed one is left out, and only a conversation with a source id and a session id opens');
+    'a malformed row number is left out, and a conversation needs a well-formed source id and a session id');
   chat.dispose();
   assert.equal(tell, null, 'the page stops following when it goes');
 });
@@ -163,7 +162,7 @@ test('the page script finds Agent Plus\'s fragment under the name it exports', (
   assert.equal(fragment.model(null, 600, false), null);
 });
 
-test('the fragment lists what a waiting row waits for, in English and in Chinese, with the link a click follows', () => {
+test('the fragment names what each waiting row waits for, in English and Chinese, and links it', () => {
   const fragment = require('../../media/plan-bar.js');
   /* Agent Plus gives a row's state only once that row is done or dropped, and null when the plan has no such row. */
   const summary = { total: 5, done: 1, counts: { doing: 1, waiting: 3, done: 1 }, current: { number: '1', title: 'Build', state: 'doing', dim: false }, allDone: false, questions: 0,

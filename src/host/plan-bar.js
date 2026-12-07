@@ -12,9 +12,9 @@
  * (`on()`) and Agent Plus offers planSummary; otherwise the summary is null and the page draws no bar. No editor API
  * here.
  *
- * A click on the bar shows the conversation's plan in Agent Plus's Work plan view; on a row that another row waits for,
- * the view also selects that row. A click on a conversation that a row waits for opens it with
- * agentPlus.openConversation, as Agent Plus's own pages do.
+ * A click on the bar opens the conversation's plan in Agent Plus's Work plan view. Under a waiting row the bar can
+ * name what the row waits for: a click on a row named there opens the view at that row, and one on a conversation
+ * opens it with agentPlus.openConversation, as Agent Plus's own pages do.
  */
 const SOURCE = 'opencode-plus';
 /* A row number of a plan, such as 2.1 (Agent Plus's src/workplan.js). */
@@ -79,7 +79,6 @@ function createPlanBar({ on, run, log = () => {} }) {
         },
       };
     },
-    /* `row`, with part 'plan', is the row the Work plan view selects. */
     async open(sessionId, part, row) {
       if (closed || typeof sessionId !== 'string' || !sessionId || !usesCore()) return false;
       if (part === 'answer') await run('agentPlus.answerQuestionOf', { sourceId: SOURCE, sessionId });
@@ -87,7 +86,7 @@ function createPlanBar({ on, run, log = () => {} }) {
       else await run('agentPlus.showWorkPlanOf', { sourceId: SOURCE, sessionId });
       return true;
     },
-    /* The conversation a row waits for, { sourceId, sessionId, title }, which may be another agent's. */
+    /* `target` can be another agent's conversation, so any well-formed source id is accepted, not only SOURCE. */
     async openConversation(target) {
       const t = target && typeof target === 'object' ? target : {};
       if (closed || !usesCore() || typeof t.sourceId !== 'string' || !SOURCE_ID.test(t.sourceId)

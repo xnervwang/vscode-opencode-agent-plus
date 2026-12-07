@@ -519,10 +519,8 @@
     return `Could not attach ${shown}. Only images can be attached${atFiles ? '; use @ for a file in this project' : ''}.`;
   }
 
-  /* What the plan bar (Agent Plus's media/plan-bar.js) calls on its clicks, each posting a message to the extension with
-     `post`: the bar, or a row that another row waits for, opens the plan (at that row); "to decide" opens the question;
-     the supervisor label opens the lead, as the badge does; a conversation that a row waits for opens that
-     conversation. */
+  /* The callbacks Agent Plus's media/plan-bar.js runs on a click. onOpen gets `at.row` when the click was on a row
+     named under a waiting one, and onSupervisor posts the same message as the supervisor badge. */
   function planBarCalls(post) {
     return {
       onOpen: (at) => post(at && at.row ? { type: 'planBarOpen', part: 'plan', row: String(at.row) } : { type: 'planBarOpen', part: 'plan' }),
