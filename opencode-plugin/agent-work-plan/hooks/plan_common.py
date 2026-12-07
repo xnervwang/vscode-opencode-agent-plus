@@ -34,7 +34,7 @@ WAITING_ON = ("user", "build", "someone", "session", "other")
 # The states a row can say it is waiting on someone in.
 HELD_STATES = ("waiting", "discussing")
 
-# Which conversation or row a `waiting` row waits for, in its `awaits` field: {"session": KEY, "title": TITLE} on a row
+# A `waiting` row's `awaits` field names the conversation or row it waits for: {"session": KEY, "title": TITLE} on a row
 # waiting on "session", or {"row": NUMBER} on a row waiting on "other", NUMBER being a row of the same plan. KEY is a
 # Claude Code session id in lower case or "<source id>:<session id>" (docs/protocol.md, Conversation keys); TITLE is the
 # conversation's title when the row was written, so that the row can still name a conversation that has gone. The
@@ -71,7 +71,7 @@ def own_key(plan):
 
 
 def awaits_of(node):
-    """A row's `awaits` as ("session", key, title) or ("row", number, ""), or None when it has none in either shape."""
+    """A row's `awaits` as ("session", key, title) or ("row", number, ""), or None when it has neither shape."""
     got = node.get("awaits") if isinstance(node, dict) else None
     if not isinstance(got, dict):
         return None
@@ -82,6 +82,8 @@ def awaits_of(node):
         return None
     title = " ".join(got["title"].split()) if isinstance(got.get("title"), str) else ""
     return ("session", key, title if len(title) <= MAX_AWAITS_TITLE else "")
+
+
 # A row waiting on the user carries the one question they have to answer, in `question`, on one line. Long enough for
 # a real question and short enough to read in a list of them across conversations.
 MAX_QUESTION_CHARS = 200
@@ -867,9 +869,9 @@ def attention_home():
 
 
 def conversation_title(key, plan, home=None, now_ms=None):
-    """The title of conversation `key` as this machine last saw it, or "". First the attention files of Agent Plus's
-    live windows (one rewritten in the last minute), which list the conversations they show; then the title record
-    beside the conversation's plan, looked for beside `plan` when the conversation is this agent's and in Claude Code
+    """The title of conversation `key` as this machine last saw it, or "". Looks first in the attention files of Agent
+    Plus's live windows (rewritten in the last minute), which list the conversations they show; then in the
+    conversation's title record, which sits beside `plan` when the conversation is this agent's and in Claude Code
     Plus's data folder when it is Claude Code's. Another agent's plan folder is not known here."""
     source, session = key_parts(key)
     now = time.time() * 1000 if now_ms is None else now_ms

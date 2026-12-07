@@ -16,9 +16,8 @@
 ROW is the number shown in front of a row, closed rows counted: 3 is the third row at the top, 2.1 the first one under
 the second. `--awaits` names what a `waiting` row waits for: another conversation by its key, or another row of this
 plan by its number (plan_common.AWAITS_ON). `summary` and `status` write the conversation's brief
-(plan_common.BRIEF_WIDTH). Not a hook: the model runs
-it, and the injected block gives its full path every turn. In Codex, plan-mcp.py also calls run() for the model's
-set_row, add_row, set_summary and set_status tools.
+(plan_common.BRIEF_WIDTH). Not a hook: the model runs it, and the injected block gives its full path every turn. In
+Codex, plan-mcp.py also calls run() for the model's set_row, add_row, set_summary and set_status tools.
 
 It exists because a change of state is one small action, but done by hand it means reading the whole file, changing
 one field and writing all of it back, usually with a one-off script, and reading the clock first, which is the step
@@ -52,8 +51,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plan_path import (ARCHIVE_AFTER, ARCHIVED_TITLE_CHARS, AWAITS_ON, AWAITS_TITLE_WORD, AWAITS_WORD, BRIEF_WIDTH,
                        CLOSED_STATES, HELD_STATES, MAX_AWAITS_TITLE, MAX_DETAIL_CHARS, MAX_DETAIL_LINES,
                        MAX_QUESTION_CHARS, PLAN_NAME, ROW_NUMBER, SESSION_HINT, SETTING_PREFIX, STATES, STATUS_PARTS,
-                       WAITING_ON, archived, awaits_of, children, closed_file, conversation_key, conversation_title,
-                       detail_over, epoch, now_stamp, own_key, plan_lock, questions_in, settings, width, write_atomic)
+                       WAITING_ON, WAITING_ON_WORD, archived, awaits_of, children, closed_file, conversation_key,
+                       conversation_title, detail_over, epoch, now_stamp, own_key, plan_lock, questions_in, settings,
+                       width, write_atomic)
 
 
 class Refused(Exception):
@@ -188,42 +188,40 @@ def target_of(text):
 
 
 def awaited(target, title):
-    """What the output says about an `awaits`: the row or the conversation it names."""
     kind, value = target
     return 'row %s "%s"' % (value, title) if kind == "row" else '"%s" (%s)' % (title, value)
 
 
 def aim(node, plan, path, number, changed, was_on, target, title):
-    """Record what the row waits for, from --awaits and --awaits-title, after hold() has settled who it waits on.
+    """Record the row's `awaits` from --awaits and --awaits-title, once hold() has set waitingOn.
 
-    Like waitingOn and the question, `awaits` describes why the row is held where it is, so a change of state drops it,
-    and so does a change of who the row waits on, unless the same command gives --awaits again; --awaits "" removes
-    it. `number` is the row's own number. Returns the words for the output, or "". Raises Refused before anything is
-    written.
+    Like waitingOn and the question, `awaits` says why the row is held, so a change of state or of waitingOn drops it
+    unless the same command gives --awaits again; --awaits "" removes it. Returns the text to add to the command's
+    output, or "". Raises Refused before anything is written.
     """
     if (changed or node.get("waitingOn") != was_on) and target is None:
         node.pop("awaits", None)
     if title is not None and target is None:
-        raise Refused("%s goes with %s, which names the conversation it is the title of." % (AWAITS_TITLE_WORD, AWAITS_WORD))
+        raise Refused("%s needs %s with a conversation's key." % (AWAITS_TITLE_WORD, AWAITS_WORD))
     said = ""
     if target is not None:
         kind, value = target_of(target)
         if not kind:
             node.pop("awaits", None)
         elif node.get("state") != "waiting":
-            raise Refused("Only a waiting row waits for a conversation or a row, and this one is %s." % node.get("state"))
+            raise Refused("%s is only for a waiting row, and this one is %s." % (AWAITS_WORD, node.get("state")))
         elif kind == "row":
             if value == number or number.startswith(value + "."):
-                raise Refused("Row %s cannot wait for %s: a row waits for another row of the plan that is not above it."
-                              % (number, "itself" if value == number else "row %s, which it is under" % value))
+                raise Refused("Row %s cannot wait for %s." % (number, "itself" if value == number
+                                                              else "row %s, which it is under" % value))
             row = find(plan["nodes"], value)
             if row is None:
-                raise Refused("There is no row %s in this plan for row %s to wait for." % (value, number))
+                raise Refused("%s %s: this plan has no such row." % (AWAITS_WORD, value))
             node["awaits"] = {"row": value}
             said = awaited(target_of(value), " ".join(str(row.get("title", "")).split()))
         else:
             if value == own_key(path):
-                raise Refused("That is this conversation's own key; a row waits for another conversation.")
+                raise Refused("That is this conversation's own key.")
             named = " ".join((title or "").split())
             named = named or conversation_title(value, path)
             if not named:
@@ -236,9 +234,8 @@ def aim(node, plan, path, number, changed, was_on, target, title):
             said = awaited(("session", value), named)
     got = awaits_of(node)
     if got and AWAITS_ON[got[0]] != node.get("waitingOn"):
-        raise Refused("A row that waits for %s says %s %s." % ("another row of this plan" if got[0] == "row"
-                                                                 else "another conversation", "--waiting-on",
-                                                                 AWAITS_ON[got[0]]))
+        raise Refused("%s with %s needs %s %s." % (AWAITS_WORD, "a row number" if got[0] == "row"
+                                                   else "a conversation's key", WAITING_ON_WORD, AWAITS_ON[got[0]]))
     return said
 
 
@@ -436,12 +433,12 @@ def change(path, args):
 # Said after a row is put on "session" without --awaits. The row command cannot tell which conversation it is; the agent
 # usually can.
 AWAITS_HINT = ("When you know which conversation it waits for, name it with %s and its key, so that the row shows it; "
-               "when you do not, leave it as it is." % AWAITS_WORD)
+               "do not guess a key." % AWAITS_WORD)
 
 
 def edit(plan, args, told):
     """Make the change `args` asks for. `told` gets "session", whether this command named the conversation the row
-    waits for, and "named", whether the row names a conversation or a row it waits for once the command is done."""
+    waits for, and "named", whether the row has an `awaits` afterwards."""
     now = now_stamp()
     if args.action in ("summary", "status"):
         said = brief(plan, args, now)
@@ -507,7 +504,6 @@ def edit(plan, args, told):
 
 
 def who_of(given, target):
-    """--waiting-on as given, or, when it is left out, the value --awaits goes with."""
     if given is not None or not (target or "").strip():
         return given
     try:
@@ -522,7 +518,7 @@ def path_of(args):
 
 
 def awaits_args(parser):
-    parser.add_argument("--awaits", metavar="KEY|ROW", help="what a waiting row waits for: another conversation's key "
+    parser.add_argument("--awaits", metavar="KEY|ROW", help="for a waiting row, another conversation's key "
                         "(--waiting-on session) or another row's number (--waiting-on other); an empty one removes it")
     parser.add_argument("--awaits-title", metavar="TEXT", help="with --awaits KEY: that conversation's title, when no "
                         "window lists it")

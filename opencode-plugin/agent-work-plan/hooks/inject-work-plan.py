@@ -31,10 +31,10 @@ out beside the turn's other calls. The request at the end stays, for the turn th
 
 A `doing` row and a row asking the user carry their note or question, cut at NOTED_CHARS; a `waiting` row that names
 what it waits for (`awaits`, plan_common.AWAITS_ON) carries that conversation's title and key or that row's number and
-title; every other row is its title, cut at TITLE_CHARS. When a row of the plan that another row waits for is closed or
-is not there, the text says so, so that the waiting row is picked up again. The whole text stays within MAX_CHARS, the brief included, and says how many open rows it left
-out. Claude Code saves a hook's output of more than 10,000 characters to a file and shows the model the first 2,000,
-which for a long plan is a few of its rows.
+title; every other row is its title, cut at TITLE_CHARS. When the row another row waits for is closed or missing, the
+text says so, so that the waiting row is picked up again. The whole text stays within MAX_CHARS, the brief included, and
+says how many open rows it left out. Claude Code saves a hook's output of more than 10,000 characters to a file and
+shows the model the first 2,000, which for a long plan is a few of its rows.
 
 Silence is the normal case. A conversation that keeps no plan gets nothing, so installing this plugin costs nothing
 until something starts writing one.
@@ -79,7 +79,7 @@ MAX_ROWS = 40
 MAX_CHARS = 6000
 TITLE_CHARS = 80
 NOTED_CHARS = 200
-# How much of the title of what a row waits for its line carries.
+# A row's line cuts the title of the conversation or row it waits for to this many characters.
 AWAITED_CHARS = 60
 # The two states a row is meant to leave soon, so how long one has been in either is worth saying: a row `doing` for
 # three days is not being done, and nothing else on the row shows that.
@@ -176,7 +176,6 @@ def asks(node):
 
 
 def target(node, index):
-    """What a `waiting` row says it waits for, as the words its line carries, or ""."""
     got = awaits_of(node) if node.get("state") == "waiting" else None
     if not got:
         return ""

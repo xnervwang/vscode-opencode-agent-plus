@@ -23,11 +23,9 @@
  * (hovering the label still shows it), then all its words, leaving the compass icon in front of them, and last the
  * whole capsule.
  *
- * A waiting row that names what it waits for (`awaits` in the summary's `open`) is listed with it on a line of its own
- * under its title, in line with the title:
- * another conversation, which a click on the words opens (onConversation), or another row of the plan, which a click
- * shows in the work plan view (onOpen with the row's number). A hover list with such a link takes the pointer and stays
- * up while the pointer is on it, for LINGER_MS after the pointer leaves it or the bar.
+ * In a hover list, a waiting row with `awaits` (in the summary's `open`) gets a second line, indented to its title,
+ * naming what it waits for: another conversation or another row of the plan. A hover list with such a link takes the
+ * pointer and stays up while the pointer is on it, and for LINGER_MS after the pointer leaves it or the bar.
  */
 var agentPlusPlanBar = (function () {
   'use strict';
@@ -405,13 +403,13 @@ var agentPlusPlanBar = (function () {
 
   /*
    * A bar for document `doc`. `opts.onOpen()` runs on a click on the bar or Enter on it, `opts.onAnswer()` on a click
-   * on "to decide", `opts.onSupervisor({ sourceId, sessionId, title })` on a click on a supervisor label that names
-   * the lead, and `opts.onManaged({ sourceId, sessionId })` on a click on a supervisor's own label, with that
-   * supervisor's ids; `opts.onConversation({ sourceId, sessionId, title })` on a click on the conversation a row waits
-   * for in a hover list, `opts.onSupervisor` in its place when the page gives no onConversation, and `opts.onOpen({ row })`
-   * on a click on the row a row waits for; `opts.css` is added to the bar's own style, for a page that wants it closer to
-   * its input box, and `opts.lang` is the language of the supervisor label, of "to decide" and of what a row waits for
-   * (langOf). Returns { el, update(summary), fit(width), language(lang), model(), destroy() }.
+   * on "to decide", `opts.onSupervisor({ sourceId, sessionId, title })` on a click on a supervisor label that names the
+   * lead, and `opts.onManaged({ sourceId, sessionId })` on a click on a supervisor's own label, with that supervisor's
+   * ids; in a hover list, `opts.onConversation({ sourceId, sessionId, title })` on a click on the conversation a row
+   * waits for (`opts.onSupervisor` when the page gives no onConversation), and `opts.onOpen({ row })` when what the row
+   * waits for is another row; `opts.css` is added to the bar's own style, for a page that wants it closer to its input
+   * box, and `opts.lang` is the language of the supervisor label, of "to decide" and of what a row waits for (langOf).
+   * Returns { el, update(summary), fit(width), language(lang), model(), destroy() }.
    */
   function create(doc, opts) {
     var o = opts || {};
@@ -442,7 +440,6 @@ var agentPlusPlanBar = (function () {
       if (list && list.getAttribute(MARK + '-links') === '1') linger = setTimeout(done, LINGER_MS);
       else done();
     }
-    /* What a click on the words of row `r` in a hover list calls, or null when the page gives no callback for it. */
     function follow(r) {
       var to = r.link;
       if (!to) return null;
