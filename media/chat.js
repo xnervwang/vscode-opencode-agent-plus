@@ -272,8 +272,8 @@
     return /^zh\b/i.test(String(ui || '')) ? 'zh' : 'en';
   }
 
-  /* The plan bar's language, in the same setting: VS Code's display language itself when it is Chinese, so that a
-     Traditional Chinese one gets the bar's Traditional words; 'zh' when the setting asks for Chinese otherwise. */
+  /* The plan bar's language: VS Code's display language as it is when that is Chinese, which tells the bar Traditional
+     from Simplified, and otherwise 'zh' when the setting asks for Chinese. */
   function planLanguage(mode, ui) {
     if (badgeLanguage(mode, ui) === 'en') return 'en';
     return /^zh\b/i.test(String(ui || '')) ? String(ui) : 'zh';

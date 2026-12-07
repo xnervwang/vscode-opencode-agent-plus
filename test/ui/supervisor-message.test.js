@@ -114,7 +114,7 @@ test("the badge's language: the setting, and with auto VS Code's display languag
   assert.equal(P.badgeLanguage(undefined, ''), 'en');
 });
 
-test("the plan bar's language: VS Code's own Chinese display language, so Traditional Chinese reaches the bar", () => {
+test("the plan bar gets VS Code's display language when it is Chinese, and 'zh' or 'en' from the setting otherwise", () => {
   assert.equal(P.planLanguage('auto', 'zh-tw'), 'zh-tw');
   assert.equal(P.planLanguage('auto', 'zh-cn'), 'zh-cn');
   assert.equal(P.planLanguage('chinese', 'en'), 'zh');

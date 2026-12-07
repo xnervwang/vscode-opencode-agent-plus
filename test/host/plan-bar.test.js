@@ -127,7 +127,7 @@ test('the page script finds Agent Plus\'s fragment under the name it exports', (
   assert.equal(fragment.model(null, 600, false), null);
 });
 
-test('the bar\'s supervisor label opens the lead as the badge does, in the badge\'s setting and VS Code\'s own Chinese', () => {
+test('the bar\'s supervisor label opens the lead as the badge does, in the plan bar\'s language', () => {
   const page = require('fs').readFileSync(path.join(ROOT, 'media', 'chat.js'), 'utf8');
   const made = /planBar = PB\.create\(document, \{([\s\S]*?)\n {6}\}\);/.exec(page)[1];
   assert.match(made, /onSupervisor: \(t\) => api\.postMessage\(\{ type: 'openSupervisor', sourceId: t\.sourceId, sessionId: t\.sessionId, title: t\.title \}\),/,
