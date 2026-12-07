@@ -161,7 +161,7 @@ test('the page script finds Agent Plus\'s fragment under the name it exports', (
   assert.equal(fragment.model(null, 600, false), null);
 });
 
-test('the fragment names what each waiting row waits for, in English and Chinese', () => {
+test('the fragment names what each waiting row waits for', () => {
   const fragment = require('../../media/plan-bar.js');
   /* Agent Plus gives a row's state only once that row is done or dropped, and null when the plan has no such row. */
   const summary = { total: 5, done: 1, counts: { doing: 1, waiting: 3, done: 1 }, current: { number: '1', title: 'Build', state: 'doing', dim: false }, allDone: false, questions: 0,
@@ -184,7 +184,7 @@ test('the fragment names what each waiting row waits for, in English and Chinese
 test('each of the bar\'s clicks posts a message', () => {
   const page = require('fs').readFileSync(path.join(ROOT, 'media', 'chat.js'), 'utf8');
   assert.match(page, /planBar = PB\.create\(document, \{ \.\.\.P\.planBarCalls\(\(m\) => api\.postMessage\(m\)\), lang: planLang\(\) \}\);/,
-    'the bar gets the page\'s callbacks and starts in the plan bar\'s language (planLanguage)');
+    'the bar gets the page\'s callbacks and starts in the plan bar\'s language');
   const posted = [];
   const calls = require('../../media/chat.js').planBarCalls((m) => posted.push(m));
   calls.onOpen();

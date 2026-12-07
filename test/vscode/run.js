@@ -1535,7 +1535,6 @@ async function main() {
                 expect: 'Above the plan bar, a small framed list with "1 waiting" and under it one row, a grey clock and "2 Wait for the build"; while the pointer is on the bar, the bar\'s outline is in the focus colour (the picture does not show the pointer itself).',
                 part: '#workbench\\.parts\\.editor' });
 
-              /* Two waiting rows: one waits for row 1, the other for a second conversation of this window. */
               await page.mouse.move(5, 5);
               await call('return vscode.commands.executeCommand("opencodeAgentPlus.newConversation");');
               const waitedId = await until(async () => {
