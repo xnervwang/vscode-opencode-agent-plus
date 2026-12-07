@@ -1535,9 +1535,7 @@ async function main() {
                 expect: 'Above the plan bar, a small framed list with "1 waiting" and under it one row, a grey clock and "2 Wait for the build"; while the pointer is on the bar, the bar\'s outline is in the focus colour (the picture does not show the pointer itself).',
                 part: '#workbench\\.parts\\.editor' });
 
-              /* Waiting rows that name what they wait for: another row of this plan, and another conversation, here a
-                 second one of this window. The waiting bubble's list says so under each row's title, in the page's
-                 language, and a click opens the row in the Work plan view or brings that conversation's tab forward. */
+              /* Two waiting rows: one waits for row 1, the other for a second conversation of this window. */
               await page.mouse.move(5, 5);
               await call('return vscode.commands.executeCommand("opencodeAgentPlus.newConversation");');
               const waitedId = await until(async () => {
@@ -1586,7 +1584,7 @@ async function main() {
               await waitWords();
               await chat.click(`[data-agent-plus-plan-bar-list] .apb-wait[data-session="${waitedId}"]`, { timeout: 5000 }).catch(() => {});
               const broughtUp = await until(async () => { const t = await tabOf(waitedId); return t && t.active ? t : null; }, 15000);
-              check(!!broughtUp, "a click on the conversation it waits for brings that conversation's tab to the front", broughtUp || await tabOf(waitedId));
+              check(!!broughtUp, "a click on the conversation's line brings its tab to the front", broughtUp || await tabOf(waitedId));
               await toFront(sessionId);
               const LANG = 'supervisorBadgeLanguage';
               const langWas = await call('return vscode.workspace.getConfiguration("opencodeAgentPlus").inspect(arg).globalValue;', LANG);

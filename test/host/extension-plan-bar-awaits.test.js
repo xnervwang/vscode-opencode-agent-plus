@@ -4,9 +4,7 @@
 
 'use strict';
 /*
- * Runs the extension with an Agent Plus that offers plan summaries, whose waiting rows name what they wait for. The
- * chat page is sent those, and a click there on a row runs agentPlus.showWorkPlanOf with `row`; a click on a
- * conversation runs agentPlus.openConversation.
+ * Runs the extension with an Agent Plus that offers plan summaries, whose waiting rows name what they wait for.
  */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -82,8 +80,7 @@ test('the page is sent what each waiting row waits for, and clicking it runs Age
   panel.fromPage({ type: 'ready', tz: 'UTC' });
   const bar = await until(() => panel.webview.posted.filter((m) => m.type === 'planBar' && m.summary).at(-1));
   assert.ok(bar, 'the page is sent the summary');
-  assert.deepStrictEqual(bar.summary.open.map((r) => r.awaits || null), summaryFor().open.map((r) => r.awaits || null),
-    'each waiting row keeps the awaits Agent Plus gave');
+  assert.deepStrictEqual(bar.summary.open.map((r) => r.awaits || null), summaryFor().open.map((r) => r.awaits || null));
 
   const ran = () => control.state.commands.filter(([c]) => c === 'agentPlus.showWorkPlanOf' || c === 'agentPlus.openConversation');
   panel.fromPage({ type: 'planBarOpen', part: 'plan', row: '1' });

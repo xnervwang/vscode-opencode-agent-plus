@@ -89,7 +89,7 @@ test('clicks go to Agent Plus\'s two commands with this source and conversation;
   assert.equal(ran.length, 2);
 });
 
-test('a click on what a row waits for: a row opens the plan at that row, a conversation opens with agentPlus.openConversation', async () => {
+test('a click under a waiting row opens the row it waits for in the plan, or its conversation with agentPlus.openConversation', async () => {
   const ran = [];
   const bar = createPlanBar({ on: () => true, run: async (c, a) => ran.push([c, a]) });
   bar.attach(fakeCore());
@@ -162,7 +162,7 @@ test('the page script finds Agent Plus\'s fragment under the name it exports', (
   assert.equal(fragment.model(null, 600, false), null);
 });
 
-test('the fragment names what each waiting row waits for, in English and Chinese, and links it', () => {
+test('the fragment names what each waiting row waits for, in English and Chinese', () => {
   const fragment = require('../../media/plan-bar.js');
   /* Agent Plus gives a row's state only once that row is done or dropped, and null when the plan has no such row. */
   const summary = { total: 5, done: 1, counts: { doing: 1, waiting: 3, done: 1 }, current: { number: '1', title: 'Build', state: 'doing', dim: false }, allDone: false, questions: 0,
@@ -182,7 +182,7 @@ test('the fragment names what each waiting row waits for, in English and Chinese
     '\u5728\u7b49\u7b2c 5 \u884c\u300cNotes\u300d\uff08\u5df2\u5b8c\u6210\uff09']);
 });
 
-test('the page posts a message for each of the bar\'s clicks, the supervisor label\'s as the badge does, and the bar starts in the plan bar\'s language', () => {
+test('each of the bar\'s clicks posts a message, the supervisor label posting the badge\'s openSupervisor, and the bar starts in the plan bar\'s language', () => {
   const page = require('fs').readFileSync(path.join(ROOT, 'media', 'chat.js'), 'utf8');
   assert.match(page, /planBar = PB\.create\(document, \{ \.\.\.P\.planBarCalls\(\(m\) => api\.postMessage\(m\)\), lang: planLang\(\) \}\);/,
     'the bar gets the page\'s callbacks and starts in the plan bar\'s language (planLanguage)');

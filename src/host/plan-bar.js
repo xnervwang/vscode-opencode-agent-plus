@@ -17,7 +17,7 @@
  * opens it with agentPlus.openConversation, as Agent Plus's own pages do.
  */
 const SOURCE = 'opencode-plus';
-/* A row number of a plan, such as 2.1 (Agent Plus's src/workplan.js). */
+/* A plan's row number, such as 2.1 (Agent Plus's src/workplan.js). */
 const ROW_NUMBER = /^[1-9][0-9]{0,5}(?:\.[1-9][0-9]{0,5}){0,7}$/;
 const SOURCE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
