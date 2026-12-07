@@ -16,7 +16,8 @@
  *
  * At the right end, before the arrow, the supervisor label names the conversation's lead supervisor or says it has
  * none. In a supervisor's own conversation it says how many conversations it leads and how many it observes instead.
- * Its words are English or Chinese, as the page's `lang` says.
+ * It is a light grey capsule of the same shape as "to decide". The page's `lang` picks English, Simplified
+ * Chinese or Traditional Chinese for the label and for "to decide".
  */
 var agentPlusPlanBar = (function () {
   'use strict';
@@ -59,6 +60,9 @@ var agentPlusPlanBar = (function () {
   var ASK = 'var(--vscode-charts-yellow, #cca700)';
   var ASK_TEXT = '#1f1f1f';
   var MUTED = 'var(--vscode-descriptionForeground, #8c8c8c)';
+  /* The supervisor label's fill: a faint grey, so that the capsule shows on the bar but catches the eye less than
+     the amber of "to decide". */
+  var SUP_FILL = { dark: 'rgba(128,128,128,.18)', light: 'rgba(0,0,0,.06)' };
 
   /* 16 by 16 shapes in the spirit of the work plan view's icons; each takes the colour of the text around it. */
   var svg = function (body) { return '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">' + body + '</svg>'; };
@@ -84,6 +88,7 @@ var agentPlusPlanBar = (function () {
      ends a list cut at MAX_LIST. */
   var SAY = {
     en: {
+      decide: function (n) { return n + ' to decide'; },
       lead: function (t) { return 'Supervisor: ' + t; },
       none: 'No lead supervisor',
       manages: function (n) { return 'Manages ' + plural(n, 'conversation', 'conversations'); },
@@ -96,33 +101,58 @@ var agentPlusPlanBar = (function () {
       choose: 'Choose the conversations this supervisor manages'
     },
     zh: {
+      decide: function (n) { return n + ' \u5f85\u4f60\u5b9a'; },
       lead: function (t) { return '\u4e3b\u7ba1\uff1a' + t; },
-      none: '\u65e0\u4e3b\u7ba1\u9886\u5934',
+      none: '\u65e0\u4eba\u76d1\u7763',
       manages: function (n) { return '\u7ba1\u7740 ' + n + ' \u4e2a\u5bf9\u8bdd'; },
-      leads: function (n) { return '\u9886\u5934 ' + n; }, observes: function (n) { return '\u89c2\u5bdf ' + n; },
-      leadsShort: function (n) { return '\u9886 ' + n; }, observesShort: function (n) { return '\u89c2 ' + n; },
-      leadsTiny: function (n) { return '\u9886' + n; }, observesTiny: function (n) { return '\u89c2' + n; },
-      notOpen: '\u672a\u6253\u5f00', leadMark: '\u9886\u5934', watchMark: '\u89c2\u5bdf', head: '\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u4e3b\u7ba1',
+      leads: function (n) { return '\u76d1\u7763 ' + n; }, observes: function (n) { return '\u65c1\u89c2 ' + n; },
+      leadsShort: function (n) { return '\u76d1 ' + n; }, observesShort: function (n) { return '\u65c1 ' + n; },
+      leadsTiny: function (n) { return '\u76d1' + n; }, observesTiny: function (n) { return '\u65c1' + n; },
+      notOpen: '\u672a\u6253\u5f00', leadMark: '\u76d1\u7763', watchMark: '\u65c1\u89c2', head: '\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u4e3b\u7ba1',
       mine: '\u8fd9\u4e2a\u4e3b\u7ba1\u7ba1\u7740\u7684\u5bf9\u8bdd', more: function (n) { return '\u8fd8\u6709 ' + n + ' \u6761'; },
       open: function (t) { return '\u6253\u5f00\u4e3b\u7ba1\u5bf9\u8bdd\uff1a' + t; },
       choose: '\u9009\u62e9\u8fd9\u4e2a\u4e3b\u7ba1\u7ba1\u7740\u7684\u5bf9\u8bdd'
+    },
+    'zh-tw': {
+      decide: function (n) { return n + ' \u5f85\u4f60\u5b9a'; },
+      lead: function (t) { return '\u4e3b\u7ba1\uff1a' + t; },
+      none: '\u7121\u4eba\u76e3\u7763',
+      manages: function (n) { return '\u7ba1\u8457 ' + n + ' \u500b\u5c0d\u8a71'; },
+      leads: function (n) { return '\u76e3\u7763 ' + n; }, observes: function (n) { return '\u65c1\u89c0 ' + n; },
+      leadsShort: function (n) { return '\u76e3 ' + n; }, observesShort: function (n) { return '\u65c1 ' + n; },
+      leadsTiny: function (n) { return '\u76e3' + n; }, observesTiny: function (n) { return '\u65c1' + n; },
+      notOpen: '\u672a\u6253\u958b', leadMark: '\u76e3\u7763', watchMark: '\u65c1\u89c0', head: '\u9019\u500b\u5c0d\u8a71\u7684\u4e3b\u7ba1',
+      mine: '\u9019\u500b\u4e3b\u7ba1\u7ba1\u8457\u7684\u5c0d\u8a71', more: function (n) { return '\u9084\u6709 ' + n + ' \u689d'; },
+      open: function (t) { return '\u6253\u958b\u4e3b\u7ba1\u5c0d\u8a71\uff1a' + t; },
+      choose: '\u9078\u64c7\u9019\u500b\u4e3b\u7ba1\u7ba1\u8457\u7684\u5c0d\u8a71'
     }
   };
   var DOT = ' \u00b7 ';
-  var langOf = function (lang) { return /^(zh|chinese)/i.test(String(lang || '')) ? 'zh' : 'en'; };
+  /* SAY's key for `lang`: Traditional Chinese for Taiwan, Hong Kong, Macau and zh-Hant, Simplified Chinese for any other
+     Chinese, English otherwise. Agent Plus's src/supervisor-label.js picks its words the same way. */
+  var langOf = function (lang) {
+    var s = String(lang || '');
+    if (!/^(zh|chinese)/i.test(s)) return 'en';
+    return /^zh[-_](tw|hk|mo|hant)\b/i.test(s) ? 'zh-tw' : 'zh';
+  };
+  /* The `lang` attribute for each key of SAY, so that an English page still draws Chinese with Chinese glyphs. */
+  var TAG = { en: 'en', zh: 'zh-CN', 'zh-tw': 'zh-TW' };
 
   var pill = 'display:flex;align-items:center;gap:4px;flex:none;box-sizing:border-box;height:18px;border-radius:9px;font-variant-numeric:tabular-nums;';
   var CSS = '[' + MARK + ']{display:flex;align-items:center;gap:6px;box-sizing:border-box;width:100%;min-width:0;height:26px;'
     + 'margin:0 0 6px;padding:0 8px 0 10px;overflow:hidden;cursor:pointer;user-select:none;font-size:12px;line-height:18px;'
     + 'white-space:nowrap;color:var(--vscode-foreground, #ccc);background:var(--vscode-input-background, #252526);'
     + 'border:1px solid var(--vscode-input-border, var(--vscode-widget-border, rgba(128,128,128,.35)));border-radius:6px;'
-    + '--apb-tint:' + TINT.dark + '%;--apb-quiet:' + TINT.dark / 2 + '%}'
-    + 'body.vscode-light [' + MARK + '],body.vscode-high-contrast-light [' + MARK + ']{--apb-tint:' + TINT.light + '%;--apb-quiet:' + TINT.light / 2 + '%}'
+    + '--apb-tint:' + TINT.dark + '%;--apb-quiet:' + TINT.dark / 2 + '%;--apb-sup:' + SUP_FILL.dark + '}'
+    + 'body.vscode-light [' + MARK + '],body.vscode-high-contrast-light [' + MARK + ']{--apb-tint:' + TINT.light + '%;--apb-quiet:' + TINT.light / 2 + '%;'
+    + '--apb-sup:' + SUP_FILL.light + '}'
     + 'body.vscode-light [' + MARK + '],body.vscode-light [' + MARK + '-list],body.vscode-high-contrast-light [' + MARK + '],'
     + 'body.vscode-high-contrast-light [' + MARK + '-list]{--apb-deep-doing:' + DEEP.doing + '%;--apb-deep-discussing:' + DEEP.discussing + '%}'
     /* On the black or white of a high contrast theme a bubble's tint barely shows, and waiting's half-strength tint
-       least of all, so each bubble there is outlined in the theme's contrast border. */
-    + 'body.vscode-high-contrast [' + MARK + '] .apb-b,body.vscode-high-contrast-light [' + MARK + '] .apb-b{border:1px solid var(--vscode-contrastBorder, transparent)}'
+       least of all, so each bubble there is outlined in the theme's contrast border, and so is the supervisor label's
+       grey. */
+    + 'body.vscode-high-contrast [' + MARK + '] .apb-b,body.vscode-high-contrast-light [' + MARK + '] .apb-b,'
+    + 'body.vscode-high-contrast [' + MARK + '] .apb-sup,body.vscode-high-contrast-light [' + MARK + '] .apb-sup{border:1px solid var(--vscode-contrastBorder, transparent)}'
     + '[' + MARK + ']:hover{border-color:var(--vscode-focusBorder, #007fd4)}'
     + '[' + MARK + ']:focus-visible{outline:1px solid var(--vscode-focusBorder, #007fd4);outline-offset:-1px}'
     + '[' + MARK + '] svg{display:block;flex:none}'
@@ -137,7 +167,8 @@ var agentPlusPlanBar = (function () {
     + '.apb-q:hover{background:color-mix(in srgb, ' + ASK + ' 82%, white)}'
     + '.apb-q:focus-visible{outline:1px solid var(--vscode-focusBorder, #007fd4);outline-offset:1px}'
     + '.apb-q .apb-icon{color:inherit}'
-    + '.apb-sup{display:flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;overflow:hidden}'
+    /* Shrinks before anything else on the bar. */
+    + '.apb-sup{' + pill + 'flex:0 1 auto;min-width:0;overflow:hidden;padding:0 8px 0 5px;background:var(--apb-sup)}'
     + '.apb-sup .apb-text{flex:0 1 auto}'
     + '.apb-sup-dim{flex:none;color:' + MUTED + '}'
     + '.apb-sup[role=button]:hover .apb-text{text-decoration:underline}'
@@ -161,7 +192,7 @@ var agentPlusPlanBar = (function () {
      supervisor's { sourceId, sessionId }, for onManaged. */
   function supervisorOf(sup, compact, lang) {
     if (!sup || typeof sup !== 'object') return null;
-    var w = SAY[langOf(lang)], zh = langOf(lang) === 'zh';
+    var w = SAY[langOf(lang)], zh = langOf(lang) !== 'en';
     var manages = Math.max(0, Math.floor(+sup.manages || 0));
     var who = function (x) {
       if (!x || typeof x !== 'object' || !x.sessionId) return null;
@@ -269,7 +300,7 @@ var agentPlusPlanBar = (function () {
       compact: compact,
       bubbles: bubbles,
       done: !!s.allDone,
-      questions: q ? (compact ? String(q) : q + ' to decide') : '',
+      questions: q ? (compact ? String(q) : SAY[langOf(lang)].decide(q)) : '',
       supervisor: sup ? { text: sup.text, short: sup.short, tiny: sup.tiny || '', dim: sup.dim, target: sup.target, self: sup.self } : null,
       label: label,
       lists: lists
@@ -311,8 +342,8 @@ var agentPlusPlanBar = (function () {
    * on "to decide", `opts.onSupervisor({ sourceId, sessionId, title })` on a click on a supervisor label that names
    * the lead, and `opts.onManaged({ sourceId, sessionId })` on a click on a supervisor's own label, with that
    * supervisor's ids; `opts.css` is added to the bar's own style, for a page that wants it closer to its input box, and
-   * `opts.lang` is the supervisor label's language. Returns { el, update(summary), fit(width), language(lang),
-   * model(), destroy() }.
+   * `opts.lang` is the language of the supervisor label and of "to decide" (langOf). Returns { el, update(summary),
+   * fit(width), language(lang), model(), destroy() }.
    */
   function create(doc, opts) {
     var o = opts || {};
@@ -403,6 +434,7 @@ var agentPlusPlanBar = (function () {
         q.setAttribute('tabindex', '0');
         q.setAttribute('data-key', 'ask');
         q.setAttribute('aria-label', 'Answer the questions in the plan');
+        q.lang = TAG[langOf(lang)];
         q.appendChild(icon(doc, 'question', ''));
         q.appendChild(part(doc, 'span', '', m.questions));
         q.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); hideList(); call(o.onAnswer); });
@@ -432,7 +464,7 @@ var agentPlusPlanBar = (function () {
             ev.preventDefault(); ev.stopPropagation(); go();
           });
         }
-        sp.lang = langOf(lang) === 'zh' ? 'zh-CN' : 'en';
+        sp.lang = TAG[langOf(lang)];
         sp.appendChild(icon(doc, 'compass', ''));
         var words = part(doc, 'span', 'apb-text', m.supervisor.text);
         sp.appendChild(words);
@@ -526,6 +558,6 @@ var agentPlusPlanBar = (function () {
   }
 
   return { COMPACT_BELOW: COMPACT_BELOW, HYSTERESIS: HYSTERESIS, MAX_LIST: MAX_LIST, BUBBLES: BUBBLES, WORD: WORD, COLOR: COLOR, TINT: TINT, QUIET: QUIET,
-    DEEP: DEEP, ASK: ASK, ASK_TEXT: ASK_TEXT, HOVER_MS: HOVER_MS, MARK: MARK, SAY: SAY, model: model, create: create };
+    DEEP: DEEP, ASK: ASK, ASK_TEXT: ASK_TEXT, SUP_FILL: SUP_FILL, HOVER_MS: HOVER_MS, MARK: MARK, SAY: SAY, langOf: langOf, model: model, create: create };
 })();
 if (typeof module === 'object' && module) module['exports'] = agentPlusPlanBar;
