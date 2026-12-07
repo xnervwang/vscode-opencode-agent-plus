@@ -239,6 +239,20 @@ async function run(t) {
     await picture('sv1d-supervisor-own-label-narrow', { features: ['plan bar', 'supervisor label'],
       expect: 'The plan bar, only about 340 pixels wide: a list icon, the bubble with its play mark and "1", and at the right end the compass and "Lead 1 · Obs 1"; no "Plan" and no arrow.' });
     await lf.evaluate(() => { document.querySelector('[data-agent-plus-plan-bar]').style.maxWidth = ''; }).catch(() => {});
+    // With the badge language set to chinese, the label and "to decide" are in Chinese: "监督 1 · 旁观 1" and "1 待你定".
+    const LANG = 'supervisorBadgeLanguage';
+    const langWas = await call('return vscode.workspace.getConfiguration("opencodeAgentPlus").inspect(arg).globalValue;', LANG);
+    const setLang = (value) => call('await vscode.workspace.getConfiguration("opencodeAgentPlus").update(arg.key, arg.value, vscode.ConfigurationTarget.Global); return true;', { key: LANG, value });
+    fs.writeFileSync(ownPlan, JSON.stringify({ format: 1, nodes: [{ title: 'Watch the docs pass', state: 'doing' },
+      { title: 'Pick a name', state: 'waiting', waitingOn: 'user', question: 'Which name should the docs page take?' }] }));
+    await setLang('chinese');
+    const askText = () => lf.evaluate(() => { const q = document.querySelector('[data-agent-plus-plan-bar] .apb-q'); return q ? q.textContent : ''; }).catch(() => '');
+    const zh = await until(async () => { const l = await ownLabel(); return l && l.text === '监督 1 · 旁观 1' && l.compact === '0' && (await askText()) === '1 待你定' ? l : null; }, 30000);
+    check(!!zh && zh.inside && !zh.cut,
+      'with the badge language set to chinese the label reads "监督 1 · 旁观 1" and "to decide" reads "1 待你定"', zh || { label: await ownLabel(), ask: await askText() });
+    await picture('sv1e-supervisor-own-label-chinese', { features: ['plan bar', 'supervisor label', 'badge language'],
+      expect: 'The same plan bar as wide as the box: "Plan" in English and the play bubble with "1" at the left; at the right, a solid amber pill with a question mark and "1 待你定" in dark words, then the compass and "监督 1 · 旁观 1" in the light grey capsule, then an arrow. The Chinese characters are drawn as characters, not boxes, and neither pill is cut off.' });
+    await setLang(langWas);
     await call('const r = globalThis.__opencodeAgentPlusOwnLabelStandIn; if (r) r.dispose(); globalThis.__opencodeAgentPlusOwnLabelStandIn = null; return true;').catch(() => {});
     fs.rmSync(ownPlan, { force: true });
 
