@@ -127,12 +127,12 @@ test('the page script finds Agent Plus\'s fragment under the name it exports', (
   assert.equal(fragment.model(null, 600, false), null);
 });
 
-test('the bar\'s supervisor label opens the lead as the badge does, in the badge\'s language', () => {
+test('the bar\'s supervisor label opens the lead as the badge does, in the badge\'s setting and VS Code\'s own Chinese', () => {
   const page = require('fs').readFileSync(path.join(ROOT, 'media', 'chat.js'), 'utf8');
   const made = /planBar = PB\.create\(document, \{([\s\S]*?)\n {6}\}\);/.exec(page)[1];
   assert.match(made, /onSupervisor: \(t\) => api\.postMessage\(\{ type: 'openSupervisor', sourceId: t\.sourceId, sessionId: t\.sessionId, title: t\.title \}\),/,
     'clicking the lead\'s name posts the badge\'s openSupervisor message');
-  assert.match(made, /lang: supLang\(\),/, 'it starts in the badge\'s language');
-  assert.match(page, /paintSupervisors\(\);\n\s*if \(planBar && typeof planBar\.language === 'function'\) planBar\.language\(supLang\(\)\);/,
-    'and changes with the badge\'s language, when the fragment has language()');
+  assert.match(made, /lang: planLang\(\),/, 'it starts in the plan bar\'s language (planLanguage)');
+  assert.match(page, /paintSupervisors\(\);\n\s*if \(planBar && typeof planBar\.language === 'function'\) planBar\.language\(planLang\(\)\);/,
+    'and changes with the badge setting, when the fragment has language()');
 });
