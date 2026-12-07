@@ -89,7 +89,7 @@ test('clicks go to Agent Plus\'s two commands with this source and conversation;
   assert.equal(ran.length, 2);
 });
 
-test('a click under a waiting row opens the row it waits for in the plan, or its conversation with agentPlus.openConversation', async () => {
+test('a click under a waiting row opens the row it waits for in the plan, or its conversation', async () => {
   const ran = [];
   const bar = createPlanBar({ on: () => true, run: async (c, a) => ran.push([c, a]) });
   bar.attach(fakeCore());
@@ -149,8 +149,7 @@ test('the chat page gets the summary when it loads and when it changes, and its 
   panel.fromPage({ type: 'planBarConversation', sourceId: '../x', sessionId: 'thr_1', title: 'T' });
   panel.fromPage({ type: 'planBarConversation', sourceId: 'codex', sessionId: '', title: 'T' });
   await settle();
-  assert.deepEqual(opened, [['plan', '2.1'], 'plan', 'answer', ['conversation', { sourceId: 'codex', sessionId: 'thr_1', title: 'Keeps a brief' }]],
-    'a malformed row number is left out, and a conversation needs a well-formed source id and a session id');
+  assert.deepEqual(opened, [['plan', '2.1'], 'plan', 'answer', ['conversation', { sourceId: 'codex', sessionId: 'thr_1', title: 'Keeps a brief' }]]);
   chat.dispose();
   assert.equal(tell, null, 'the page stops following when it goes');
 });
@@ -182,7 +181,7 @@ test('the fragment names what each waiting row waits for, in English and Chinese
     '\u5728\u7b49\u7b2c 5 \u884c\u300cNotes\u300d\uff08\u5df2\u5b8c\u6210\uff09']);
 });
 
-test('each of the bar\'s clicks posts a message, the supervisor label posting the badge\'s openSupervisor, and the bar starts in the plan bar\'s language', () => {
+test('each of the bar\'s clicks posts a message', () => {
   const page = require('fs').readFileSync(path.join(ROOT, 'media', 'chat.js'), 'utf8');
   assert.match(page, /planBar = PB\.create\(document, \{ \.\.\.P\.planBarCalls\(\(m\) => api\.postMessage\(m\)\), lang: planLang\(\) \}\);/,
     'the bar gets the page\'s callbacks and starts in the plan bar\'s language (planLanguage)');

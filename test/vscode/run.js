@@ -1564,7 +1564,7 @@ async function main() {
               const toRow = en && en.find((w) => w.row), toConv = en && en.find((w) => w.session);
               check(!!toRow && toRow.text === 'waiting for row 1 "list the files"' && toRow.role === 'link' && toRow.row === '1'
                 && !!toConv && toConv.session === waitedId && /^waiting for ".+"$/.test(toConv.text) && toConv.role === 'link',
-                "the waiting bubble's list links what each row waits for: row 1 by its number and title, the conversation by its title", en);
+                "the waiting bubble's list links what each row waits for", en);
               await shot('04b10-plan-bar-waits-for', { features: ['plan bar', 'plan bar hover', 'what a row waits for'],
                 expect: `Above the plan bar, a small framed list with "2 waiting", then "2 Ship it" and "3 Merge the docs", each with a grey clock. Under each title, on its own line and aligned with the title, words in the link colour: under the first ${toRow ? toRow.text : 'waiting for row 1 "list the files"'}, under the second ${toConv ? toConv.text : 'waiting for "<the other conversation>"'}.`,
                 part: '#workbench\\.parts\\.editor' });
@@ -1596,7 +1596,7 @@ async function main() {
                 && !!zhConv && /^在等「.+」$/.test(zhConv.text) && zhConv.role === 'link',
                 'with supervisorBadgeLanguage set to chinese, the lines under the waiting rows are in Chinese', zh);
               await shot('04b12-plan-bar-waits-for-zh', { features: ['plan bar', 'plan bar hover', 'what a row waits for'],
-                expect: `The same list in Chinese, in a Chinese font: "2 waiting" and the two rows as before, and under them, in the link colour, ${zhRow ? zhRow.text : '在等第 1 行「list the files」'} and ${zhConv ? zhConv.text : '在等「<the other conversation>」'}. The count above the rows stays in English.`,
+                expect: `The same list in Chinese, in a CJK font: "2 waiting" and the two rows as before, and under them, in the link colour, ${zhRow ? zhRow.text : '在等第 1 行「list the files」'} and ${zhConv ? zhConv.text : '在等「<the other conversation>」'}. The count above the rows stays in English.`,
                 part: '#workbench\\.parts\\.editor' });
               await chat.hover('#input');
               await setLang(langWas);
