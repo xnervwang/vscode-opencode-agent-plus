@@ -96,9 +96,10 @@ credentials or tokens, or deleting something, the classifier may reject the rela
 unauthorized access. The classifier's check prevents one session from passing itself off as the user; do not try to get
 around it.
 
-When a notice tells you that the conversation's turn has ended, call `supervise_peek` with its session id or key
-(see "Reading a conversation"). Check its latest reply for a statement that the permission classifier denied or blocked
-the action, and check its open work plan rows for a new row waiting on the user about that action.
+When a notice tells you that the conversation's turn has ended, find out whether its latest reply says the permission
+classifier denied or blocked the action, and whether a new open plan row waits on the user about it. Start with the line
+under "finished its turn." in the notice ("Its plan says:" or "Its reply began:"). If that line is missing or does not
+settle both, call `supervise_peek` with its session id or key (see "Reading a conversation").
 
 If the classifier blocked the action, do not reword or resend the approval. If no work plan row is waiting for the
 user's approval of that action, ask the conversation to add a row asking the user whether to go ahead with it. Tell the
@@ -498,6 +499,10 @@ newer than that message, "Its reply began:" gives the first lines of its reply.
 Update the rows of your own plan that the user's message affects. Do not pass on a question the user answered there, and
 close any row of your plan that waits for its answer. Follow any new direction the user gave there. Do not send the
 user's words to that conversation again.
+
+A "finished its turn." line can carry the same two lines: "Its plan says:" when the conversation wrote its plan's status
+during the turn, and otherwise "Its reply began:". For a Codex or OpenCode Agent Plus conversation, "Its reply began:"
+shows the reply that agent wrote beside the plan.
 
 ### A conversation closes plan rows on its own
 

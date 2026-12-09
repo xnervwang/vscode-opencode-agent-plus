@@ -1,5 +1,5 @@
 {
-  "core": "0d14e0f6d592de3124e5b803d270d2251459ffec",
+  "core": "db1d19a1fdee5d727d5c670d6371829816062d2c",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -202,7 +202,7 @@
       "path": "opencode-plugin/skills/supervisor/SKILL.md",
       "from": "shared/plugin/skills/supervisor/SKILL.md",
       "fill": "shared/plugin/opencode/supervisor-skill.txt",
-      "sha256": "9598e1f9e99a8dd78bcf052700a5aadb0178d24fd6ae82e28ee34269483b78c5"
+      "sha256": "76d8cc04fe8b03c4ea37238e757e499b84caea992740f93d820910c8ce84fb37"
     }
   ]
 }
