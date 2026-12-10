@@ -429,7 +429,17 @@ Other supervisors that tick the conversation are observers. They only read the c
 An observer can act on the conversation only after you agree to let it take over from the lead. Claude Code Plus makes
 another supervisor that ticked the conversation its lead if the current lead's own conversation stays closed or if the
 current lead unticks the supervised conversation or is archived. For an OpenCode Agent Plus conversation, only the lead
-can send messages, and no supervisor can open or close the conversation's tab.
+can send messages.
+
+With Agent Plus 1.22.0 or later and Claude Code Plus 1.28.0 or later, the lead can close an OpenCode Agent Plus
+conversation's tab, reopen the conversation with a message, or archive it under the same rules as for a Claude Code
+conversation, and only when you ask. If the conversation is working, running background work, or waiting for an answer,
+the lead asks for confirmation and closes the tab only if you agree. The lead closes the tab in the VS Code window that
+shows it, as if you clicked the tab's close button: a running turn stops and queued messages are dropped (see [Closing,
+Reloading and Other Windows](#closing-reloading-and-other-windows)), but the conversation stays in the Conversations
+list for you to open again. When you ask the lead to reopen the conversation with a message, it opens the conversation
+in a VS Code window whose Conversations list includes it, then sends the message. If you have an earlier version of
+either extension, no supervisor can open or close an OpenCode Agent Plus conversation's tab.
 
 A supervisor can rename the conversation from Claude Code Plus. The request goes through Agent Plus to OpenCode Agent
 Plus, which refuses it if the new title exceeds the width limit, if you set the current title, or if the model or a
