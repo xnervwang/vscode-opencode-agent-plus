@@ -63,7 +63,7 @@ const until = async (fn, ms = 10000) => {
 };
 const fakeDb = () => JSON.parse(fs.readFileSync(path.join(HOME, 'fake-backend.json'), 'utf8'));
 
-test('the close action closes the chat tab of a conversation shown here, even one running a turn, and refuses one not shown here', async () => {
+test('the close action closes the chat tab of a conversation shown here', async () => {
   control.state.config['opencodeAgentPlus.model'] = 'fake/fake-small';
   const api = extension.activate(context);
   await api.test.registered;
@@ -74,7 +74,7 @@ test('the close action closes the chat tab of a conversation shown here, even on
   const opened = [];
   control.state.handlers['vscode.openWith'] = (uri) => { opened.push(uri); return true; };
   const provider = control.state.editors['opencodeAgentPlus.chat'].provider;
-  /* Starts a conversation from the list, and gives it a tab in front with its page. */
+  /* Starts a conversation from the list and shows it in a chat tab with its page loaded. */
   const start = async () => {
     const made = await source.runSessionAction('create', [], { where: 'tab' });
     const id = made.results[0].sessionId;

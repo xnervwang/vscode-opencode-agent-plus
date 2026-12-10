@@ -327,7 +327,7 @@ test('actions: what the source can do, and each one carried out or refused with 
     [{ sessionId: 'ses_open', outcome: 'refused', reason: 'Not closed: this window cannot close conversation tabs.' }], 'no close without the tabs to close');
 });
 
-test('close: closes the chat tabs of a conversation shown here and leaves it in the list', async () => {
+test('close: closes the chat tabs of a conversation shown here', async () => {
   const records = [rec('ses_shown'), rec('ses_busy', { busy: true }), rec('ses_hidden'), rec('ses_stuck')];
   const chatTabs = { ids: new Set(['ses_shown', 'ses_busy', 'ses_stuck']), stuck: new Set(['ses_stuck']) };
   const { source, calls } = setup({ records, here: { ses_shown: { activity: 'stopped' }, ses_busy: { activity: 'working' } }, active: ['ses_busy'], chatTabs });

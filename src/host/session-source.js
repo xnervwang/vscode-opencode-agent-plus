@@ -475,7 +475,7 @@ function createSessionSource(deps) {
       }
       /* Agent Plus's closeConversation() sends this only for a conversation that is not working, running background
          work or waiting for an answer, or once its caller has confirmed. Closing the last tab releases the conversation
-         in this window as the user's own close does, and stops a running turn; OpenCode keeps the conversation. */
+         in this window and stops a running turn; OpenCode keeps the conversation. */
       case 'close': {
         if (!canClose()) return { sessionId: id, outcome: 'refused', reason: 'Not closed: this window cannot close conversation tabs.' };
         if (!deps.tabbed(id)) return { sessionId: id, outcome: 'refused', reason: 'Not closed: it is not shown in this window.' };
