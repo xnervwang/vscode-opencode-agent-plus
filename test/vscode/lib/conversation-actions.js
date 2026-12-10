@@ -7,8 +7,8 @@
  * Agent Plus's closeConversation() and resumeConversation() on this extension's conversations, on the fake backend,
  * called as a Claude Code Plus window calls them for a supervisor (Agent Plus docs/protocol.md, "Closing and reopening a
  * conversation for another extension"). An idle conversation's tab is closed and the conversation stays in the session
- * list with the grey stripe that marks a conversation closed in this window. A conversation running a turn is not closed
- * until the call is confirmed. The idle conversation is then reopened with a message and replies to it.
+ * list. A conversation running a turn is not closed until the call is confirmed. The idle conversation is then reopened
+ * with a message and replies to it.
  */
 const sessionList = require('./session-list');
 
