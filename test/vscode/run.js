@@ -46,10 +46,10 @@
  * (lib/messages.js). On the fake backend too, one of this extension's conversations supervises another: it calls
  * supervise_list and supervise_relay, the test plays the Claude Code Plus window that takes the request and has Agent
  * Plus confirm it with this extension, and the other conversation shows it as a message its supervisor sent for the
- * user (lib/supervisors.js). Agent Plus's closeConversation() closes an idle conversation's tab, and one running a turn
- * only when confirmed; its resumeConversation() reopens the first with a message, which it answers
- * (lib/conversation-actions.js). Last, later versions of this extension are installed while the window runs this one, from
- * the window and from the command line; the window shows one notice for each, with a Reload Window button
+ * user (lib/supervisors.js). Agent Plus's closeConversation() closes an idle conversation's tab, and a busy one's only
+ * when the call is confirmed; resumeConversation() then reopens the idle one with a message, and the conversation
+ * replies (lib/conversation-actions.js). Last, later versions of this extension are installed while the window runs this
+ * one, from the window and from the command line; the window shows one notice for each, with a Reload Window button
  * (lib/update-notice.js). With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @
  * lists, question forms and compaction line show only what it offers, and its tab offers Fork but not Rename. The
  * plugin writes what it does to <out>/plugin.jsonl (OPENCODE_AGENT_PLUS_PLAN_LOG).

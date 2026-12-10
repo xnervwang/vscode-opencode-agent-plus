@@ -4,12 +4,11 @@
 
 'use strict';
 /*
- * Agent Plus's closeConversation() and resumeConversation() with this extension's source (Agent Plus docs/protocol.md,
- * "Closing and reopening a conversation for another extension"), called through Agent Plus's interface as a Claude Code
- * Plus window calls them for a supervisor's --close and --resume of an OpenCode Agent Plus conversation, on the fake
- * backend. An idle conversation's tab is closed and the conversation stays in the session list with the stripe of one
- * closed here. A conversation running a turn is not closed until the call is confirmed. The first is then reopened with a
- * message, which it answers.
+ * Agent Plus's closeConversation() and resumeConversation() on this extension's conversations, on the fake backend,
+ * called as a Claude Code Plus window calls them for a supervisor (Agent Plus docs/protocol.md, "Closing and reopening a
+ * conversation for another extension"). An idle conversation's tab is closed and the conversation stays in the session
+ * list with the stripe of one closed here. A conversation running a turn is not closed until the call is confirmed. The
+ * idle conversation is then reopened with a message and replies to it.
  */
 const sessionList = require('./session-list');
 
@@ -65,13 +64,13 @@ async function run(t) {
   const rows = folder ? ((await ext('return api.test.source.listSessions({ folders: [arg] });', folder)) || {}).sessions || [] : [];
   check(rows.some((r) => r.sessionId === A), 'the source still lists it, so it can be opened again', rows.map((r) => [r.sessionId, r.title]));
 
-  // A3. The busy one is not closed without confirmed, and is with it.
+  // A3. The busy one stays open until the call is confirmed.
   await ext('return api.test.send(arg.id, arg.text);', { id: B, text: BUSY });
   const working = await until(async () => { const s = await snapshot(B); return s && s.activity === 'working' ? s : null; }, 20000);
   check(!!working, 'the second conversation is running a turn', await snapshot(B));
   const busy = await api('closeConversation', { sourceId: SOURCE, sessionId: B, confirmed: false });
   check(!!busy && busy.outcome === 'busy' && busy.reason === 'it is working' && await shown(B),
-    'without confirmed a conversation running a turn is not closed, and the reason says it is working', busy);
+    'a conversation running a turn is not closed unless the call is confirmed, and the reason says it is working', busy);
   const forced = await api('closeConversation', { sourceId: SOURCE, sessionId: B, confirmed: true });
   check(!!forced && forced.outcome === 'closed', 'with confirmed it is closed', forced);
   check(!!await until(async () => (!(await shown(B)) && !(await snapshot(B))) || null, 10000),
