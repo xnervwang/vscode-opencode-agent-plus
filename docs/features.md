@@ -433,12 +433,16 @@ can send messages.
 
 Only when you ask, the lead can close an OpenCode Agent Plus conversation's tab, reopen the conversation with a message,
 or archive it. These actions require Agent Plus 1.22.0 or later and a version of Claude Code Plus that passes them on to
-Agent Plus. If the conversation has a turn in progress, has background work running, or is waiting for your answer, the
-lead asks for confirmation and closes the tab only if you agree. The lead closes the tab in the VS Code window that
-shows it, as if you clicked the tab's close button: a running turn stops and queued messages are dropped (see [Closing,
-Reloading and Other Windows](#closing-reloading-and-other-windows)), but the conversation stays in the Conversations
-list for you to open again. To reopen the conversation with a message, the lead first opens it in a VS Code window whose
-Conversations list includes it, then sends the message.
+Agent Plus.
+
+If the conversation has a turn in progress, has background work running, or is waiting for your answer, the lead asks
+for confirmation and closes the tab only if you agree. The lead closes the tab in the VS Code window that shows it, as
+if you clicked the tab's close button: a running turn stops and queued messages are dropped (see [Closing, Reloading and
+Other Windows](#closing-reloading-and-other-windows)), but the conversation stays in the Conversations list for you to
+open again.
+
+To reopen the conversation with a message, the lead first opens it in a VS Code window whose Conversations list includes
+it, then sends the message.
 
 A supervisor can rename the conversation from Claude Code Plus. The request goes through Agent Plus to OpenCode Agent
 Plus, which refuses it if the new title exceeds the width limit, if you set the current title, or if the model or a
