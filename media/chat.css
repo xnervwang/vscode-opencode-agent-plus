@@ -825,9 +825,10 @@ details.reasoning .md {
 .tool-row + .tool-row {
   border-top: 0.5px solid var(--box-edge);
 }
+/* As wide as the longer label, OUT, as Claude Code sizes the column to its labels. */
 .tool-row-label {
   flex: none;
-  width: 24px;
+  width: 3ch;
   padding: 4px 8px 4px 4px;
   font-family: var(--mono);
   font-size: var(--small);
