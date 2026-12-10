@@ -327,7 +327,7 @@ test('actions: what the source can do, and each one carried out or refused with 
     [{ sessionId: 'ses_open', outcome: 'refused', reason: 'Not closed: this window cannot close conversation tabs.' }], 'no close without the tabs to close');
 });
 
-test('close: the chat tabs of a conversation shown here are closed and it stays in the list; one not shown here is refused', async () => {
+test('close: closes the chat tabs of a conversation shown here and leaves it in the list', async () => {
   const records = [rec('ses_shown'), rec('ses_busy', { busy: true }), rec('ses_hidden'), rec('ses_stuck')];
   const chatTabs = { ids: new Set(['ses_shown', 'ses_busy', 'ses_stuck']), stuck: new Set(['ses_stuck']) };
   const { source, calls } = setup({ records, here: { ses_shown: { activity: 'stopped' }, ses_busy: { activity: 'working' } }, active: ['ses_busy'], chatTabs });
@@ -344,7 +344,7 @@ test('close: the chat tabs of a conversation shown here are closed and it stays 
   assert.equal(calls.filter((c) => c[0] === 'remove').length, 0, 'nothing is deleted');
   assert.ok((await source.listSessions({ folders: ['/w/p'] })).sessions.some((s) => s.sessionId === 'ses_shown'), 'it can be opened again from the list');
   assert.deepEqual((await source.runSessionAction('close', ['ses_busy'], {})).results, [{ sessionId: 'ses_busy', outcome: 'done' }],
-    'Agent Plus has already checked whether it is at work');
+    'a busy one is closed too: Agent Plus sends close for it only once the caller has confirmed');
   const stuck = (await source.runSessionAction('close', ['ses_stuck'], {})).results[0];
   assert.equal(stuck.outcome, 'failed');
   assert.match(stuck.reason, /did not close/);

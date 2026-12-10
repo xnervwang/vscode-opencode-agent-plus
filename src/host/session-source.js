@@ -473,8 +473,9 @@ function createSessionSource(deps) {
         deps.index.invalidate();
         return { sessionId: id, outcome: 'done' };
       }
-      /* Agent Plus's closeConversation(), which has already checked whether the conversation is at work. Closing its
-         last tab lets go of it here as the user's close does, stopping a running turn; OpenCode keeps it. */
+      /* Agent Plus's closeConversation() sends this only for a conversation that is not working, running background
+         work or waiting for an answer, or once its caller has confirmed. Closing the last tab releases the conversation
+         in this window as the user's own close does, and stops a running turn; OpenCode keeps the conversation. */
       case 'close': {
         if (!canClose()) return { sessionId: id, outcome: 'refused', reason: 'Not closed: this window cannot close conversation tabs.' };
         if (!deps.tabbed(id)) return { sessionId: id, outcome: 'refused', reason: 'Not closed: it is not shown in this window.' };

@@ -1147,7 +1147,7 @@ function start(context, log, gate, channel) {
       log,
     }),
     tabbed: (id) => chatTabs(id).length > 0,
-    /* The focus stays where the user has it, in the supervisor's message box say. */
+    /* `true` keeps the focus where the user has it, for example in a supervisor's message box. */
     closeTabs: async (id) => (await vscode.window.tabGroups.close(chatTabs(id), true)) !== false,
     canFork: () => backend.canFork(),
     fork: async (id) => { const f = await backend.forkSession(id); titleRecords.noteCreated(f.id); folders.set(f.id, f.cwd); log(`forked ${id} as ${f.id}`); return openSession(f.id); },

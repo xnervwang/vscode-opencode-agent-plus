@@ -4,9 +4,9 @@
 
 'use strict';
 /*
- * Through extension.js with the window tests' fake backend and an Agent Plus that takes the registration: the source's
- * close action, which Agent Plus's closeConversation() sends, closes the conversation's chat tab here as its close
- * button does. The conversation stays in OpenCode and in the list; a turn it was running stops with its last tab.
+ * Through extension.js with the window tests' fake backend: the source's close action, which Agent Plus's
+ * closeConversation() sends, closes the conversation's chat tab here as its close button does. The conversation stays
+ * in OpenCode and in the list; a turn it was running stops with its last tab.
  */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -63,7 +63,7 @@ const until = async (fn, ms = 10000) => {
 };
 const fakeDb = () => JSON.parse(fs.readFileSync(path.join(HOME, 'fake-backend.json'), 'utf8'));
 
-test('the close action closes the chat tab of a conversation shown here, also of one at work, and refuses one not shown here', async () => {
+test('the close action closes the chat tab of a conversation shown here, even one running a turn, and refuses one not shown here', async () => {
   control.state.config['opencodeAgentPlus.model'] = 'fake/fake-small';
   const api = extension.activate(context);
   await api.test.registered;
@@ -97,13 +97,14 @@ test('the close action closes the chat tab of a conversation shown here, also of
   await until(() => !api.test.snapshot(idle.id));
   assert.strictEqual(api.test.snapshot(idle.id), null, 'this window let go of it');
   assert.ok(fakeDb().sessions[idle.id], 'OpenCode keeps the conversation');
-  assert.ok((await source.listSessions({ folders: [folder], cursor: null, limit: 500 })).sessions.some((s) => s.sessionId === idle.id), 'and the list has it');
+  assert.ok((await source.listSessions({ folders: [folder], cursor: null, limit: 500 })).sessions.some((s) => s.sessionId === idle.id), 'the list still has it');
   assert.deepStrictEqual(await close(idle.id), [{ sessionId: idle.id, outcome: 'refused', reason: 'Not closed: it is not shown in this window.' }]);
 
   const busy = await start();
   await api.test.send(busy.id, 'Use the shell tool to run the command "sleep 600" in the foreground.');
   assert.ok(await until(() => { const s = api.test.snapshot(busy.id); return s && s.activity === 'working'; }), 'its turn is running');
-  assert.deepStrictEqual(await close(busy.id), [{ sessionId: busy.id, outcome: 'done' }], 'Agent Plus decides about a conversation at work');
+  assert.deepStrictEqual(await close(busy.id), [{ sessionId: busy.id, outcome: 'done' }],
+    'a conversation running a turn is closed too: Agent Plus sends close for it only once the caller has confirmed');
   await until(() => !api.test.snapshot(busy.id));
   assert.strictEqual(api.test.snapshot(busy.id), null);
   assert.deepStrictEqual((await source.runSessionAction('open', [busy.id], { where: 'tab' })).results, [{ sessionId: busy.id, outcome: 'done' }], 'opened again from the list');
