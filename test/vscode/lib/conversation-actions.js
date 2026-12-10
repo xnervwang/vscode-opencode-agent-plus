@@ -100,6 +100,13 @@ async function run(t) {
     return asked && replies.some((r) => /reopened/.test(r)) && document.body.dataset.status === 'idle' ? { asked, replies } : null;
   }, WORDS).catch(() => null), 30000) : null;
   check(!!got, 'the message is in the conversation as the user\'s, and the conversation answers it', got);
+  /* Agent Plus counts a reply as seen once its tab has been in front for a moment, and the row then reads it back. */
+  const unread = () => sl.sl.evaluate((key) => {
+    const r = document.querySelector(`.sl-section:not([data-key="closed"]) .sl-row[data-key='${key}']`);
+    return r ? !!r.querySelector('.sl-unread') : null;
+  }, JSON.stringify([SOURCE, A])).catch(() => null);
+  check(!!await until(async () => ((await unread()) === false ? true : null), 15000),
+    'with its tab in front, its session list row stops marking the reply as unread', await unread());
   const twice = await api('resumeConversation', { sourceId: SOURCE, sessionId: A, text: WORDS });
   check(!!twice && twice.outcome === 'alreadyOpen' && twice.opened === false, 'resuming it again finds it open and sends nothing', twice);
   await page.mouse.move(2, 450);
