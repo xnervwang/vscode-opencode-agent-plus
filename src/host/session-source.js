@@ -103,6 +103,8 @@ const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n /
  *                    and its own things (src/host/temporary.js remover); `children` its subagents' session ids, `gone`
  *                    when OpenCode no longer has it
  *   tabbed(id)       optional: whether a tab of this window shows it, its page loaded or not
+ *   closeTabs(id)    optional, needed with `tabbed` for the close action: Promise<boolean>, closes the chat tabs of this
+ *                    window that show it as their close buttons do; false when VS Code did not close them
  *   canFork()        whether OpenCode can fork
  *   fork(id)         Promise: opens a copy of the conversation
  *   markViewed(id, idle)  optional Promise: OpenCode's record that the turn that ended at `idle` was seen
@@ -421,6 +423,7 @@ function createSessionSource(deps) {
   const canTemporary = () => {
     try { return !!deps.temporary && typeof deps.removeTemporary === 'function' && deps.temporary.supported() === true; } catch (_) { return false; }
   };
+  const canClose = () => typeof deps.tabbed === 'function' && typeof deps.closeTabs === 'function';
 
   /* Agent Plus asks for this delete once a temporary conversation's grace period has run out. */
   async function removeTemporary(id) {
@@ -470,6 +473,14 @@ function createSessionSource(deps) {
         deps.index.invalidate();
         return { sessionId: id, outcome: 'done' };
       }
+      /* Agent Plus's closeConversation(), which has already checked whether the conversation is at work. Closing its
+         last tab lets go of it here as the user's close does, stopping a running turn; OpenCode keeps it. */
+      case 'close': {
+        if (!canClose()) return { sessionId: id, outcome: 'refused', reason: 'Not closed: this window cannot close conversation tabs.' };
+        if (!deps.tabbed(id)) return { sessionId: id, outcome: 'refused', reason: 'Not closed: it is not shown in this window.' };
+        if ((await deps.closeTabs(id)) === false) return { sessionId: id, outcome: 'failed', reason: 'Its tab did not close.' };
+        return { sessionId: id, outcome: 'done' };
+      }
       case 'fork': {
         if (!deps.canFork || !deps.canFork()) return { sessionId: id, outcome: 'refused', reason: 'This version of OpenCode cannot fork conversations.' };
         await deps.fork(id);
@@ -499,7 +510,7 @@ function createSessionSource(deps) {
     },
 
     get sessionActions() {
-      return Object.freeze({ open: ['tab'], create: ['tab'], rename: !!deps.canRename(), delete: true,
+      return Object.freeze({ open: ['tab'], create: ['tab'], rename: !!deps.canRename(), delete: true, close: canClose(),
         own: deps.canFork && deps.canFork() ? [{ id: 'fork', title: 'Fork Conversation' }] : [] });
     },
 

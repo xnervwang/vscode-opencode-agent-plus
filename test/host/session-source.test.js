@@ -13,7 +13,7 @@ const { createSessionSource, startOfDay, SCAN_MS, SLOW_SCAN_MS, RESCAN_MS } = re
 const rec = (id, extra = {}) => ({ id, title: `Title ${id}`, cwd: '/w/p', parentId: '', createdAt: 100, lastActiveAt: 300, lastReplyAt: 300, viewedAt: 0,
   archivedAt: 0, busy: false, cost: 0.25, tokens: { input: 1200, output: 30, reasoning: 0, cacheRead: 5000, cacheWrite: 0 }, model: 'amazon-bedrock/x.grok', outcome: 'succeeded', ...extra });
 
-function setup({ modelsState = null, statsError = null, records = [], here = {}, far = [], places = {}, known = {}, holders = {}, active = [], activeRef = null, canRename = true, canFork = true, listError = null, canDownload = true, git = null, noted, clock = null, steward, onPoll, db = null, locked = null, tabsRef = null, platform = 'linux' } = {}) {
+function setup({ modelsState = null, statsError = null, records = [], here = {}, far = [], places = {}, known = {}, holders = {}, active = [], activeRef = null, canRename = true, canFork = true, listError = null, canDownload = true, git = null, noted, clock = null, steward, onPoll, db = null, locked = null, tabsRef = null, platform = 'linux', chatTabs = null } = {}) {
   const calls = [];
   const timers = [];
   let readings = 0;
@@ -35,6 +35,9 @@ function setup({ modelsState = null, statsError = null, records = [], here = {},
   const source = createSessionSource({
     index, elsewhere, manager, git, noted, steward, onPoll, platform, ours: () => false, holder: (id) => { calls.push(['holder', id]); return holders[id] || null; }, otherWindows: async () => far,
     ...(locked ? { locked: () => locked.current } : {}),
+    /* chatTabs: { ids, stuck }, the conversations with a chat tab here and those whose tab VS Code does not close. */
+    ...(chatTabs ? { tabbed: (id) => chatTabs.ids.has(id),
+      closeTabs: async (id) => { calls.push(['closeTabs', id]); if (chatTabs.stuck && chatTabs.stuck.has(id)) return false; chatTabs.ids.delete(id); return true; } } : {}),
     open: async (id, where) => { calls.push(['open', id, where]); return true; },
     create: async (where) => { calls.push(['create', where]); return 'ses_new'; },
     canRename: () => canRename, rename: async (id, t) => calls.push(['rename', id, t]),
@@ -300,7 +303,7 @@ test('actions: what the source can do, and each one carried out or refused with 
   const records = [rec('ses_a'), rec('ses_open'), rec('ses_far'), rec('ses_tui'), rec('ses_kid', { parentId: 'ses_a' })];
   const { source, calls } = setup({ records, here: { ses_open: { activity: 'stopped' } }, holders: { ses_far: { pid: 9 } },
     places: { ses_tui: [{ kind: 'terminal', label: 'terminal pts/3 in ~/p', detail: [], running: false }] } });
-  assert.deepEqual(source.sessionActions, { open: ['tab'], create: ['tab'], rename: true, delete: true, own: [{ id: 'fork', title: 'Fork Conversation' }] });
+  assert.deepEqual(source.sessionActions, { open: ['tab'], create: ['tab'], rename: true, delete: true, close: false, own: [{ id: 'fork', title: 'Fork Conversation' }] });
   assert.deepEqual((await source.runSessionAction('create', [], { where: 'tab' })).results, [{ sessionId: 'ses_new', outcome: 'done' }]);
   assert.deepEqual((await source.runSessionAction('open', ['ses_a'], { where: 'tab' })).results, [{ sessionId: 'ses_a', outcome: 'done' }]);
   const tui = (await source.runSessionAction('open', ['ses_tui'], { where: 'tab' })).results[0];
@@ -318,8 +321,33 @@ test('actions: what the source can do, and each one carried out or refused with 
   assert.equal((await source.runSessionAction('pin', ['ses_a'], {})).results[0].outcome, 'refused', 'an action the source does not have');
   assert.equal((await source.describeDeletion(['ses_a', 'ses_kid']))[0].what, "The conversation and the sessions of its 1 subagent, from OpenCode's database");
   const old = setup({ records, canRename: false, canFork: false }).source;
-  assert.deepEqual(old.sessionActions, { open: ['tab'], create: ['tab'], rename: false, delete: true, own: [] });
+  assert.deepEqual(old.sessionActions, { open: ['tab'], create: ['tab'], rename: false, delete: true, close: false, own: [] });
   assert.match((await old.runSessionAction('rename', ['ses_a'], { title: 'x' })).results[0].reason, /OpenCode 2/);
+  assert.deepEqual((await source.runSessionAction('close', ['ses_open'], {})).results,
+    [{ sessionId: 'ses_open', outcome: 'refused', reason: 'Not closed: this window cannot close conversation tabs.' }], 'no close without the tabs to close');
+});
+
+test('close: the chat tabs of a conversation shown here are closed and it stays in the list; one not shown here is refused', async () => {
+  const records = [rec('ses_shown'), rec('ses_busy', { busy: true }), rec('ses_hidden'), rec('ses_stuck')];
+  const chatTabs = { ids: new Set(['ses_shown', 'ses_busy', 'ses_stuck']), stuck: new Set(['ses_stuck']) };
+  const { source, calls } = setup({ records, here: { ses_shown: { activity: 'stopped' }, ses_busy: { activity: 'working' } }, active: ['ses_busy'], chatTabs });
+  assert.equal(source.sessionActions.close, true);
+  const seen = [];
+  source.onDidChangeSessions(() => seen.push(1));
+  assert.deepEqual((await source.runSessionAction('close', ['ses_shown', 'ses_hidden'], {})).results, [
+    { sessionId: 'ses_shown', outcome: 'done' },
+    { sessionId: 'ses_hidden', outcome: 'refused', reason: 'Not closed: it is not shown in this window.' },
+  ]);
+  assert.deepEqual(calls.filter((c) => c[0] === 'closeTabs'), [['closeTabs', 'ses_shown']], 'a conversation without a tab here is left alone');
+  assert.ok(!chatTabs.ids.has('ses_shown'));
+  assert.ok(seen.length > 0, 'the list is read again');
+  assert.equal(calls.filter((c) => c[0] === 'remove').length, 0, 'nothing is deleted');
+  assert.ok((await source.listSessions({ folders: ['/w/p'] })).sessions.some((s) => s.sessionId === 'ses_shown'), 'it can be opened again from the list');
+  assert.deepEqual((await source.runSessionAction('close', ['ses_busy'], {})).results, [{ sessionId: 'ses_busy', outcome: 'done' }],
+    'Agent Plus has already checked whether it is at work');
+  const stuck = (await source.runSessionAction('close', ['ses_stuck'], {})).results[0];
+  assert.equal(stuck.outcome, 'failed');
+  assert.match(stuck.reason, /did not close/);
 });
 
 /* OpenCode 2.4.1's session.update changes the title of an archived session and leaves time.archived as it was. */
