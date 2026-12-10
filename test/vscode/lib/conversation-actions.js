@@ -7,8 +7,8 @@
  * Agent Plus's closeConversation() and resumeConversation() on this extension's conversations, on the fake backend,
  * called as a Claude Code Plus window calls them for a supervisor (Agent Plus docs/protocol.md, "Closing and reopening a
  * conversation for another extension"). An idle conversation's tab is closed and the conversation stays in the session
- * list with the stripe of one closed here. A conversation running a turn is not closed until the call is confirmed. The
- * idle conversation is then reopened with a message and replies to it.
+ * list with the grey stripe that marks a conversation closed in this window. A conversation running a turn is not closed
+ * until the call is confirmed. The idle conversation is then reopened with a message and replies to it.
  */
 const sessionList = require('./session-list');
 
@@ -70,9 +70,9 @@ async function run(t) {
   check(!!working, 'the second conversation is running a turn', await snapshot(B));
   const busy = await api('closeConversation', { sourceId: SOURCE, sessionId: B, confirmed: false });
   check(!!busy && busy.outcome === 'busy' && busy.reason === 'it is working' && await shown(B),
-    'a conversation running a turn is not closed unless the call is confirmed, and the reason says it is working', busy);
+    'a conversation running a turn is not closed unless the call is confirmed', busy);
   const forced = await api('closeConversation', { sourceId: SOURCE, sessionId: B, confirmed: true });
-  check(!!forced && forced.outcome === 'closed', 'with confirmed it is closed', forced);
+  check(!!forced && forced.outcome === 'closed', 'once the call is confirmed, it is closed', forced);
   check(!!await until(async () => (!(await shown(B)) && !(await snapshot(B))) || null, 10000),
     'its tab is gone and its turn stopped with it', { tabs: await chatUris(), snapshot: await snapshot(B) });
   const again = await api('closeConversation', { sourceId: SOURCE, sessionId: B, confirmed: false });

@@ -32,7 +32,7 @@ const core = {
 };
 control.state.extensions.set('xnervwang.agent-plus', { isActive: true, exports: { agentPlus: core } });
 
-/* VS Code's close: the tabs leave their group, then the panels of those that had a page are disposed. */
+/* As VS Code closes tabs: they leave their group, then each one's panel, if it had a page, is disposed. */
 const panelOf = new Map();
 vscode.window.tabGroups.close = async (tabs) => {
   const list = [].concat(tabs);
