@@ -359,6 +359,26 @@ async function main() {
   const w = await open({ exe, profile: p, env, playwright, log: path.join(OUT, 'vscode.log'), trust: RESTRICTED });
   win = w;
   const { page, call } = w;
+  /* VS Code's own notice that its Agent Host did not start. On Linux with a glibc older than 2.28 the Agent Host's native
+     module cannot load, and from VS Code 1.150 the notice comes after every start and reload, over the right end of the
+     chat. It is not this extension's, and VS Code has no setting that keeps the Agent Host from starting, so the notice
+     is cleared as soon as it shows and again before each shot. It is cleared with its own button, without moving the
+     pointer; notifications.clearAll would also take the notifications that steps picture. */
+  const AGENT_HOST_FAILED = 'The Agent Host failed to start.';
+  let agentHostCleared = 0, agentHostWatching = true;
+  const clearAgentHostNotice = async () => {
+    const item = page.locator('.notification-list-item').filter({ hasText: AGENT_HOST_FAILED }).first();
+    if (!await item.isVisible().catch(() => false)) return;
+    await item.locator('.codicon-notifications-clear').first().dispatchEvent('click').catch(() => {});
+    agentHostCleared++;
+  };
+  const agentHostWatch = (async () => {
+    while (agentHostWatching) {
+      try { await clearAgentHostNotice(); } catch (_) { /* the window is reloading */ }
+      /* Unreferenced, so that a run that fails before closeWindow() still exits. */
+      await new Promise((resolve) => setTimeout(resolve, 500).unref());
+    }
+  })();
   /* Starts step `name` of lib/steps.js if this run takes it: prints the name, which the failures that follow are kept
      under, and returns true. */
   const step = (name) => {
@@ -369,6 +389,9 @@ async function main() {
   };
   /* Closes the window after the failures are saved, then copies VS Code's logs. */
   const closeWindow = async () => {
+    agentHostWatching = false;
+    await agentHostWatch;
+    if (agentHostCleared) console.log(`  note  VS Code's notice that its Agent Host failed to start was cleared ${agentHostCleared} time(s)`);
     await Promise.all(keeping);
     await w.close();
     try { fs.cpSync(path.join(p.user, 'logs'), path.join(OUT, 'vscode-logs'), { recursive: true }); } catch (e) { console.log(`  note  VS Code's logs were not copied: ${e.message}`); }
@@ -382,6 +405,7 @@ async function main() {
      one before. `settle` is the wait before it, for a state that lasts only a moment. */
   const shot = async (name, { features, expect, unchanged = null, part = null, frame = null, note, settle = 600 } = {}) => {
     await sleep(settle);
+    await clearAgentHostNotice().catch(() => {});
     const full = path.join(shots, `${name}-full.png`);
     await page.screenshot({ path: full });
     let image = full;
