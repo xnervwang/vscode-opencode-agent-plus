@@ -46,7 +46,9 @@
  * (lib/messages.js). On the fake backend too, one of this extension's conversations supervises another: it calls
  * supervise_list and supervise_relay, the test plays the Claude Code Plus window that takes the request and has Agent
  * Plus confirm it with this extension, and the other conversation shows it as a message its supervisor sent for the
- * user (lib/supervisors.js). Last, later versions of this extension are installed while the window runs this one, from
+ * user (lib/supervisors.js). Agent Plus's closeConversation() closes an idle conversation's tab, and one running a turn
+ * only when confirmed; its resumeConversation() reopens the first with a message, which it answers
+ * (lib/conversation-actions.js). Last, later versions of this extension are installed while the window runs this one, from
  * the window and from the command line; the window shows one notice for each, with a Reload Window button
  * (lib/update-notice.js). With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @
  * lists, question forms and compaction line show only what it offers, and its tab offers Fork but not Rename. The
@@ -2824,6 +2826,7 @@ async function main() {
     if (step('page-rebuild')) await require('./lib/page-rebuild').run({ page, call, ext, check, shot, until, sleep, exts: p.exts, logs: path.join(p.user, 'logs') });
     if (!real && step('messages')) await require('./lib/messages').run({ page, call, ext, check, shot, until, sleep, frameWith, front, folder: p.folder, home: p.agentHome });
     if (!real && step('supervisors')) await require('./lib/supervisors').run({ page, call, ext, check, shot, until, sleep, frameWith, front, folder: p.folder, home: p.agentHome });
+    if (!real && step('conversation-actions')) await require('./lib/conversation-actions').run({ page, call, ext, check, shot, until, sleep, frameWith, chatUris, front });
     if (step('update-notice')) await require('./lib/update-notice').run({ page, call, ext, check, shot, until, sleep, code, env, exts: p.exts, user: p.user, vsix, dir: root,
       reload: w.reload, hostUp: w.hostUp });
   } catch (e) {
