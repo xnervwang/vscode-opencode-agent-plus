@@ -5,8 +5,8 @@
 'use strict';
 /*
  * Through extension.js with the window tests' fake backend: the source's close action, which Agent Plus's
- * closeConversation() sends, closes the conversation's chat tab here as its close button does. The conversation stays
- * in OpenCode and in the list; a turn it was running stops with its last tab.
+ * closeConversation() sends, closes the conversation's chat tab in this window as the tab's close button does. The
+ * conversation stays in OpenCode and in the list; a turn it was running stops with its last tab.
  */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -32,7 +32,7 @@ const core = {
 };
 control.state.extensions.set('xnervwang.agent-plus', { isActive: true, exports: { agentPlus: core } });
 
-/* As VS Code closes tabs: they leave their group, then each one's panel, if it had a page, is disposed. */
+/* Closes tabs as VS Code does. */
 const panelOf = new Map();
 vscode.window.tabGroups.close = async (tabs) => {
   const list = [].concat(tabs);

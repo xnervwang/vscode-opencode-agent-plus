@@ -58,13 +58,13 @@ async function run(t) {
 
   // A2. The idle one is closed: its tab goes, the conversation stays.
   const idle = await api('closeConversation', { sourceId: SOURCE, sessionId: A, confirmed: false });
-  check(!!idle && idle.outcome === 'closed' && idle.reason === '', 'closeConversation() closes the conversation at rest', idle);
+  check(!!idle && idle.outcome === 'closed' && idle.reason === '', 'closeConversation() closes the idle conversation', idle);
   check(!!await until(async () => (!(await shown(A)) && !(await snapshot(A))) || null, 10000) && await shown(B),
     'its tab is gone and this window let go of it; the other tab stays', { tabs: await chatUris(), snapshot: await snapshot(A) });
   const rows = folder ? ((await ext('return api.test.source.listSessions({ folders: [arg] });', folder)) || {}).sessions || [] : [];
   check(rows.some((r) => r.sessionId === A), 'the source still lists it, so it can be opened again', rows.map((r) => [r.sessionId, r.title]));
 
-  // A3. The busy one stays open until the call is confirmed.
+  // A3. The busy one.
   await ext('return api.test.send(arg.id, arg.text);', { id: B, text: BUSY });
   const working = await until(async () => { const s = await snapshot(B); return s && s.activity === 'working' ? s : null; }, 20000);
   check(!!working, 'the second conversation is running a turn', await snapshot(B));
