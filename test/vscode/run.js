@@ -359,11 +359,10 @@ async function main() {
   const w = await open({ exe, profile: p, env, playwright, log: path.join(OUT, 'vscode.log'), trust: RESTRICTED });
   win = w;
   const { page, call } = w;
-  /* VS Code's notice that its Agent Host did not start. On Linux with a glibc older than 2.28 the Agent Host's native
-     module cannot load, and from VS Code 1.150 the notice comes after every start and reload, over the right end of the
-     chat. VS Code has no setting that keeps the Agent Host from starting, so the notice's own clear button is clicked as
-     soon as it shows and again before each shot; notifications.clearAll would also remove the notifications that some
-     steps take shots of. */
+  /* Clears VS Code's notice that its Agent Host did not start. On Linux with a glibc older than 2.28 the Agent Host's
+     native module cannot load, and from VS Code 1.150 the notice comes after every start and reload, over the right end
+     of the chat. VS Code has no setting that keeps the Agent Host from starting. notifications.clearAll would also
+     remove the notifications that some steps take shots of. */
   const AGENT_HOST_FAILED = 'The Agent Host failed to start.';
   let agentHostCleared = 0, agentHostWatching = true;
   const clearAgentHostNotice = async () => {
