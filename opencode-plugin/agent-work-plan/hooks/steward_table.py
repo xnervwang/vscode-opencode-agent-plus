@@ -12,7 +12,9 @@ of its list ticked by hand rather than added by "all"; it is written only for a 
 steward's own title, and "newSince", "newSkip" and "newBefore" belong to its "New conversations" switch. "since" gives
 when the steward started managing each conversation, and "allSince" when "All, including new ones" was turned on.
 "allSkip" lists the conversations a steward with "all" on does not manage, because the user moved them to another
-steward (steward-relay.py --transfer); it is written only with "all" on.
+steward (steward-relay.py --transfer); it is written only with "all" on. "byNew" lists the conversations its "New
+conversations" switch added and that the user has not ticked, unticked or moved since: the only ones the steward may move
+to another steward without the user's request (steward-relay.py --transfer --auto).
 
 Of the stewards that manage a conversation, one is its lead, the only one that may act on it; the others observe it.
 Version 4 keeps the leads beside the stewards: "leads" maps a key to { lead, term, at, why, was, pending, tell }, where
@@ -174,7 +176,8 @@ def entries_of(data):
                     "allSkip": _ids(v.get("allSkip"), sid) if v.get("all") is True else [],
                     "title": v["title"][:MAX_NAME] if isinstance(v.get("title"), str) else "",
                     "newSince": since, "newSkip": _ids(v.get("newSkip"), sid) if since else [],
-                    "newBefore": _ids(v.get("newBefore"), sid) if since else []}
+                    "newBefore": _ids(v.get("newBefore"), sid) if since else [],
+                    "byNew": [m for m in _ids(v.get("byNew"), sid) if m in manages]}
     return out
 
 
@@ -222,6 +225,13 @@ class Table(dict):
         self.version = version
 
 
+def by_new(table, sid):
+    """The conversations steward `sid` may move without the user's request: those its "New conversations" switch added
+    and the user has not ticked, unticked or moved since ("byNew")."""
+    e = table.get(sid) if table else None
+    return list(e.get("byNew") or []) if e else []
+
+
 def is_steward(e):
     return bool(e) and (bool(e["manages"]) or e["all"] or e["newSince"] > 0)
 
@@ -240,6 +250,7 @@ def settle(entries):
         t["names"].pop(c, None)
         t["paths"].pop(c, None)
         t.get("since", {}).pop(c, None)
+        t["byNew"] = [x for x in t.get("byNew", []) if x != c]
         if not is_steward(t):
             del out[h]
 
@@ -254,7 +265,8 @@ def settle(entries):
              "since": {c: e["since"][c] for c in kept if c in e.get("since", {})}, "allSince": e.get("allSince") or 0,
              "at": e["at"], "all": e["all"], "allSkip": [c for c in e.get("allSkip") or [] if c not in kept] if e["all"] else [],
              "title": e.get("title") or "", "newSince": since,
-             "newSkip": list(e.get("newSkip") or []) if since else [], "newBefore": list(e.get("newBefore") or []) if since else []}
+             "newSkip": list(e.get("newSkip") or []) if since else [], "newBefore": list(e.get("newBefore") or []) if since else [],
+             "byNew": [c for c in e.get("byNew") or [] if c in kept]}
         if not is_steward(t):
             continue
         for h in list(out):

@@ -125,6 +125,13 @@ DECISIONS = ("Release, push a tag, approve, merge or speak for the user in publi
 FIRST_LINE = '`Sent by the supervisor "<title>" (<session id>) for the user:`'
 FIRST_LINE_KEY = '`Sent by the supervisor "<title>" (<source id>:<session id>) for the user:`'
 TOLD_NOTE = "This note was left for you while no window had this conversation open:"
+JOINED = "joined through New conversations"
+ROUTE_NEW = ("Joined your list through New conversations since your previous turn: %s. Check whether each belongs to one of "
+             "the other supervisors below, as the supervisor skill's \"Conversations that New conversations brought\" says.")
+NO_OTHERS = "No other supervisor is in the Supervisor panel, so it stays with you."
+NO_SUMMARY = "its plan has no summary"
+MAX_SUMMARY = 400
+MAX_ROUTED = 200
 
 
 def claude_dir():
@@ -301,7 +308,7 @@ def roles_of(table, sid, ids):
     return out
 
 
-def lines_of(ids, names, now, directory, paths=None, roles=None):
+def lines_of(ids, names, now, directory, paths=None, roles=None, joined=()):
     lines = []
     running = background(directory)
     paths = paths or {}
@@ -320,9 +327,88 @@ def lines_of(ids, names, now, directory, paths=None, roles=None):
             parts.append("doing: " + " / ".join(doing))
         if questions:
             parts.append("%d question%s for the user" % (questions, "" if questions == 1 else "s"))
+        if m in joined:
+            parts.append(JOINED)
         where = "%s, %s" % (m, steward_table.label_of(m)) if other else m
         lines.append('- "%s" (%s): %s' % (name, where, "; ".join(parts)))
     return lines
+
+
+def folder_of(sid):
+    """The folder Claude Code conversation `sid` runs in: from the record of a running claude process, else from the
+    first lines of its transcript; "" for another agent's conversation or when neither says."""
+    if steward_table.is_other(sid):
+        return ""
+    folder = os.path.join(claude_dir(), "sessions")
+    try:
+        names = [n for n in os.listdir(folder) if n.endswith(".json") and n[:-5].isdigit()]
+    except OSError:
+        names = []
+    for name in names:
+        try:
+            with open(os.path.join(folder, name), encoding="utf-8") as fh:
+                rec = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        if isinstance(rec, dict) and str(rec.get("sessionId") or "").lower() == sid and isinstance(rec.get("cwd"), str):
+            return rec["cwd"]
+    projects = os.path.join(claude_dir(), "projects")
+    try:
+        dirs = os.listdir(projects)
+    except OSError:
+        return ""
+    for d in dirs:
+        try:
+            with open(os.path.join(projects, d, sid + ".jsonl"), encoding="utf-8") as fh:
+                for _ in range(50):
+                    line = fh.readline()
+                    if not line:
+                        break
+                    try:
+                        rec = json.loads(line)
+                    except ValueError:
+                        continue
+                    if isinstance(rec, dict) and isinstance(rec.get("cwd"), str):
+                        return rec["cwd"]
+        except OSError:
+            continue
+    return ""
+
+
+def summary_of(directory, key):
+    """The summary in the brief of supervisor `key`'s plan, or "" (another agent's plan is not found from here)."""
+    if steward_table.is_other(key):
+        return ""
+    try:
+        with open(os.path.join(directory, key + ".json"), encoding="utf-8") as fh:
+            plan = json.load(fh)
+    except (OSError, ValueError):
+        return ""
+    brief = plan.get("brief") if isinstance(plan, dict) else None
+    summary = brief.get("summary") if isinstance(brief, dict) else None
+    return " ".join(summary.split())[:MAX_SUMMARY] if isinstance(summary, str) else ""
+
+
+def route_note(table, sid, ids, roles, names, directory, routed):
+    """(the note on conversations that "New conversations" added and the steward leads, which it has not been told of
+    before, with the other supervisors and their summaries; those keys). Each is offered once (turn_text keeps them)."""
+    fresh = [m for m in steward_table.by_new(table, sid) if m in ids and roles.get(m, ("",))[0] == "lead" and m not in routed]
+    if not fresh:
+        return "", []
+    joined = []
+    for m in fresh:
+        where = folder_of(m)
+        label = m if not steward_table.is_other(m) else "%s, %s" % (m, steward_table.label_of(m))
+        joined.append('"%s" (%s%s)' % (str(names.get(m) or m)[:TITLE_CHARS], label, ", in " + where if where else ""))
+    text = ROUTE_NEW % "; ".join(joined)
+    others = [s for s in table if s != sid]
+    if not others:
+        return text + " " + NO_OTHERS, fresh
+    for s in others:
+        where = folder_of(s)
+        text += '\n- "%s" (%s%s): %s' % (str(table[s].get("title") or s)[:TITLE_CHARS], s, ", in " + where if where else "",
+                                          summary_of(directory, s) or NO_SUMMARY)
+    return text, fresh
 
 
 def skill_version(paths=None):
@@ -428,7 +514,8 @@ def turn_text(sid, directory, own=None, record=True):
     seen = last.get("states") if isinstance(last.get("states"), dict) else ({} if "digest" in last else last)
     was = last.get("roles") if isinstance(last.get("roles"), dict) else {}
     roles = roles_of(table, sid, ids)
-    lines = lines_of(ids, names, now, directory, paths, roles)
+    joined = set(steward_table.by_new(table, sid))
+    lines = lines_of(ids, names, now, directory, paths, roles, joined)
     digest = hashlib.sha1("\n".join(lines).encode("utf-8")).hexdigest()
     if last.get("digest") == digest and last.get("compacted", "") == compacted:
         text = lead(ids, roles, elsewhere) + " Nothing has changed since your previous turn."
@@ -443,8 +530,16 @@ def turn_text(sid, directory, own=None, record=True):
         text += "\n" + note
     if not record:
         return text
+    routed = set(listed(last.get("routed")))
+    route, fresh = route_note(table, sid, ids, roles, names, directory, routed)
+    if route:
+        text += "\n" + route
     kept = {"states": {m: now.get(m, STOPPED) for m in ids}, "digest": digest, "compacted": compacted, "skill": version,
             "roles": {m: roles[m][0] for m in ids}}
+    # Only keys still on "byNew" are kept, so the file stays small; one that left it is never offered again.
+    offered = sorted((routed | set(fresh)) & joined)[:MAX_ROUTED]
+    if offered:
+        kept["routed"] = offered
     # Each write is an event for every window watching the plugin's data directory.
     if kept != last:
         write_quietly(seen_path, json.dumps(kept))
