@@ -374,7 +374,7 @@ async function main() {
   const agentHostWatch = (async () => {
     while (agentHostWatching) {
       try { await clearAgentHostNotice(); } catch (_) { /* the window is reloading */ }
-      /* Unreferenced, so that a run that fails before closeWindow() still exits. */
+      /* Unreferenced, so that a run that fails before closeWindow() stops this loop still exits. */
       await new Promise((resolve) => setTimeout(resolve, 500).unref());
     }
   })();
