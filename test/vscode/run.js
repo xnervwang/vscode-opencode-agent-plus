@@ -361,9 +361,9 @@ async function main() {
   const { page, call } = w;
   /* VS Code's own notice that its Agent Host did not start. On Linux with a glibc older than 2.28 the Agent Host's native
      module cannot load, and from VS Code 1.150 the notice comes after every start and reload, over the right end of the
-     chat. It is not this extension's, and VS Code has no setting that keeps the Agent Host from starting, so the notice
-     is cleared as soon as it shows and again before each shot. It is cleared with its own button, without moving the
-     pointer; notifications.clearAll would also take the notifications that steps picture. */
+     chat. VS Code has no setting that keeps the Agent Host from starting, so the notice's own clear button is clicked as
+     soon as it shows and again before each shot, without moving the pointer; notifications.clearAll would also remove
+     the notifications that some steps take shots of. */
   const AGENT_HOST_FAILED = 'The Agent Host failed to start.';
   let agentHostCleared = 0, agentHostWatching = true;
   const clearAgentHostNotice = async () => {
@@ -391,7 +391,7 @@ async function main() {
   const closeWindow = async () => {
     agentHostWatching = false;
     await agentHostWatch;
-    if (agentHostCleared) console.log(`  note  VS Code's notice that its Agent Host failed to start was cleared ${agentHostCleared} time(s)`);
+    if (agentHostCleared) console.log(`  note  cleared VS Code's notice "${AGENT_HOST_FAILED}" ${agentHostCleared} time(s)`);
     await Promise.all(keeping);
     await w.close();
     try { fs.cpSync(path.join(p.user, 'logs'), path.join(OUT, 'vscode-logs'), { recursive: true }); } catch (e) { console.log(`  note  VS Code's logs were not copied: ${e.message}`); }
