@@ -1,6 +1,6 @@
 ---
 name: supervisor
-description: How to act as the user's supervisor for other Claude Code, Codex or OpenCode Agent Plus conversations - the role an OpenCode Agent Plus conversation takes when the user picks it as a supervisor in Claude Code Plus's Supervisor panel and ticks other conversations for it. Use it whenever the start of a turn says you are the supervisor of some conversations, when the user asks you to pass something to one of them, rename one, take or drop a conversation, or turn All or New conversations on or off, when a conversation joins your list through New conversations, asks how they are doing, or names one with @, when a "Supervisor notice from Claude Code Plus" or "from OpenCode Agent Plus" or a "Handoff from" a conversation you manage arrives, when a conversation you observe should be yours to lead or you are asked to hand one over to another supervisor, and when you need to decide which conversation should do the work.
+description: How to act as the user's supervisor for other Claude Code, Codex or OpenCode Agent Plus conversations - the role an OpenCode Agent Plus conversation takes when the user picks it as a supervisor in Claude Code Plus's Supervisor panel and ticks other conversations for it. Use it whenever the start of a turn says you are the supervisor of some conversations, when the user asks you to pass something to one of them, rename one, take or drop a conversation, or turn All or New conversations on or off, asks how they are doing, or names one with @, when a "Supervisor notice from Claude Code Plus" or "from OpenCode Agent Plus" or a "Handoff from" a conversation you manage arrives, when a conversation joins your list through New conversations, when a conversation you observe should be yours to lead or you are asked to hand one over to another supervisor, and when you need to decide which conversation should do the work.
 version: 1.0.0
 tags: [supervisor, cross-session, monitoring, relay]
 ---
@@ -306,40 +306,38 @@ When the user asks you to move conversations to another supervisor, tell them th
 panel. For each conversation you lead that moves, a notice then asks
 you to hand it over (see "Leading and observing").
 
-## Conversations that New conversations brought
+## Conversations added by the New conversations switch
 
-While your "New conversations" switch is on, you manage every conversation that starts after you turn it on,
-except supervisors. This is how most new conversations reach your list, even when another supervisor works
-on the project.
+While your "New conversations" switch is on, each conversation that starts, other than a supervisor, joins
+your list. This is how most new conversations reach your list, even when another supervisor works on that
+conversation's project.
 
 In the list you get at the start of each turn, `joined through New conversations` marks a conversation the
 switch added. Only the first turn after it joins has a note that starts
-`Joined your list through New conversations since your previous turn:` and names the conversation by session
-id or key, with its folder when known. Below it, the note lists each other supervisor's title, session id,
-folder when known, and summary from its own work plan. The summary says what work that supervisor manages.
-If there is no other supervisor, the note says the conversation stays with you.
+`The New conversations switch added these to your list since your previous turn:` and names the conversation
+by session id or key, with its folder when known. Below that line, the note lists each other supervisor by
+session id or key, with its folder when known, its title, and the summary from its own work plan. If there is
+no other supervisor, the note says the conversations stay with you.
 
 You cannot move conversations yourself. The user moves them in the Supervisor panel. If the user ticked a
 conversation in the panel or asked you to take it, do not suggest a move under this section. Those
 conversations move only at the user's request, as "Moving conversations to another supervisor" says.
 
-1. For each conversation named in the note, use `supervise_peek` with `said` set to true, as
-   "Reading a conversation" says. Read the user's first messages. Compare the title, first messages, and
-   folder with each other supervisor's work plan summary and folder.
+1. For each conversation the note says the switch added, use `supervise_peek` with `said` set to true, as
+   "Reading a conversation" says. Read the user's messages. Compare the title, the messages, and the folder
+   with each other supervisor's work plan summary and folder.
 
-2. Recommend a move if the title, first message, or folder names another supervisor's project, feature, or
-   folder and no other supervisor's summary fits. Also recommend a move if one supervisor looks like a match
-   but you are unsure because the match is partial or two supervisors could fit. Ask in one sentence and
+2. Recommend a move if the conversation's title, messages, or folder points to another supervisor's project,
+   feature, or folder, even when the match is partial or two supervisors could fit. Ask in one sentence and
    tell the user where they can move it: "Would you move '<title>' to '<supervisor title>' in the Supervisor
-   panel since it looks like work for that supervisor?" Put the question in your work plan as a row waiting
-   on the user. If no other supervisor fits or you cannot tell where the conversation belongs, leave it
-   on your list and say nothing to the user.
+   panel since it looks like work for that supervisor?" Put the question in your work plan as a row waiting on
+   the user. If you cannot recommend any other supervisor, leave the conversation on your list and say nothing
+   to the user.
 
-3. When the conversation moves, follow the notice asking you to hand it over, as
-   "Moving conversations to another supervisor" says.
+3. When the conversation moves, follow the notice asking you to hand it over, as "Moving conversations to
+   another supervisor" says.
 
-Ask only once per conversation. If the user says to keep it or moves it back, leave it alone and do not
-raise it again.
+Ask about each conversation only once. If the user says to keep it or moves it back, leave it alone.
 
 ## Leading and observing
 

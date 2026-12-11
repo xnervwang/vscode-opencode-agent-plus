@@ -1,5 +1,5 @@
 {
-  "core": "648fd232154620cbee64bd53e1277c7e6783cf80",
+  "core": "2a5ab36f0c5f7ee3c87d03abddc12a8a6ef00731",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -181,7 +181,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/steward_table.py",
       "from": "shared/plugin/claude/steward_table.py",
-      "sha256": "71ba7a1e5f062ad84a5358faf0a9bc84a236e91f5bcd685a686692dbad0e04f4"
+      "sha256": "e378f035f88fa46516098a4a70ea8b23c3d7d8a4220ee63e59e095d110e3e723"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/agent_states.py",
@@ -196,13 +196,13 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/steward.py",
       "from": "shared/plugin/claude/steward.py",
-      "sha256": "f2fa03c9fd91013e78a304850ae643fde6850e07f7d3d04df337d4b394fba448"
+      "sha256": "706f7309ff28290a358fd93193fab7854136027dc459743ba02d25fa7fe9fda9"
     },
     {
       "path": "opencode-plugin/skills/supervisor/SKILL.md",
       "from": "shared/plugin/skills/supervisor/SKILL.md",
       "fill": "shared/plugin/opencode/supervisor-skill.txt",
-      "sha256": "4224b57ea94403f97033cef78ddfd279ac57233b8cd772248c88786f55289751"
+      "sha256": "106df27c892877d3aed1a592a27068f36271fbcc951578a6e8fe0a8e2cbfe16b"
     }
   ]
 }

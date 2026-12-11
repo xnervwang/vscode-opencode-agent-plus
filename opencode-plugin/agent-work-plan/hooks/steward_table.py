@@ -13,7 +13,7 @@ steward's own title, and "newSince", "newSkip" and "newBefore" belong to its "Ne
 when the steward started managing each conversation, and "allSince" when "All, including new ones" was turned on.
 "allSkip" lists the conversations a steward with "all" on does not manage, because the user moved them to another
 steward (steward-relay.py --transfer); it is written only with "all" on. "byNew" lists the conversations its "New
-conversations" switch added and that the user has not ticked, unticked or moved since: the only ones the steward may move
+conversations" switch added and that the user has not ticked, unticked or moved since. The steward may move only these
 to another steward without the user's request (steward-relay.py --transfer --auto).
 
 Of the stewards that manage a conversation, one is its lead, the only one that may act on it; the others observe it.
@@ -226,8 +226,7 @@ class Table(dict):
 
 
 def by_new(table, sid):
-    """The conversations steward `sid` may move without the user's request: those its "New conversations" switch added
-    and the user has not ticked, unticked or moved since ("byNew")."""
+    """Steward `sid`'s "byNew" list (see the top of this file)."""
     e = table.get(sid) if table else None
     return list(e.get("byNew") or []) if e else []
 
