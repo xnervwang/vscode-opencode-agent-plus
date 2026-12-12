@@ -4,13 +4,13 @@
 
 'use strict';
 /*
- * Which folder is Claude Code Plus's plugin data folder, where its supervisors' table is, by the rule of the work plan
- * plugin's claude_data.py (opencode-plugin/agent-work-plan/hooks/claude_data.py, copied from Agent Plus): the folder
- * named NAME is the one in use when it holds the file MARK; otherwise the one named EARLIER_NAME is. The names are read
- * from that file, the copy this extension ships, so they are written only there. The file is read once: it is in the
- * extension's own folder and does not change while the extension runs. The folder is judged again on every call, since
- * Claude Code Plus can move it while this window runs. The plugin's index.js follows the same rule on its own, as it
- * runs inside OpenCode as a single file.
+ * This module finds Claude Code Plus's plugin data folder, which holds the supervisors' table. The folder named NAME is
+ * in use if it contains the file MARK. Otherwise, the folder named EARLIER_NAME is in use. The work plan plugin defines
+ * this rule in opencode-plugin/agent-work-plan/hooks/claude_data.py, a copy of the file from Agent Plus. The names are
+ * read from that file, the copy this extension ships, so they are written only there. `names()` caches the names after
+ * the first read that finds all three because the file is in the extension's own folder and does not change while the
+ * extension runs. The folder is judged again on every call, since Claude Code Plus can move it while this window runs.
+ * The plugin's index.js follows the same rule on its own, as it runs inside OpenCode as a single file.
  */
 const fs = require('fs');
 const os = require('os');
@@ -50,7 +50,7 @@ function folderIn(parent, given = names()) {
   return marked ? moved : path.join(parent, given.earlier);
 }
 
-/** The folder in use under Claude Code's configuration folder; null without the names. */
+/** folderIn() for <config>/plugins/data, <config> being configDir(env). */
 const folder = (env = process.env) => folderIn(path.join(configDir(env), 'plugins', 'data'));
 
 module.exports = { RULE, namesIn, names, configDir, folderIn, folder };

@@ -12,9 +12,9 @@
  * or "New conversations" on, as steward_table.is_steward decides in the work plan plugin. Tables older than version 5
  * cannot name another agent's conversation as a supervisor.
  *
- * Nothing here watches the file. check() finds the table's folder again (src/host/claude-data.js), since Claude Code
- * Plus can move it, and reads the table again only when its path, size, modification time or inode changed; a file
- * that does not parse, such as one caught while it is being replaced, leaves the supervisors as they were and is read
+ * Nothing here watches the file. Claude Code Plus can move the table's folder, so check() finds it again each time
+ * (src/host/claude-data.js), and reads the table again only when its path, size, modification time or inode changed; a
+ * file that does not parse, such as one caught while it is being replaced, leaves the supervisors as they were and is read
  * again at the next check. The extension checks at the session list's poll, when Agent Plus says the supervisors may
  * have changed, and every half minute when it rewrites its window entry.
  */
@@ -26,8 +26,8 @@ const FILE = 'stewards.json';
 const PREFIX = 'opencode-plus:';
 const FIRST_VERSION = 5;
 
-/* Where Claude Code Plus keeps the table now: in the folder in use, as steward_table.claude_data_dir finds it. Null
-   when the rule's names cannot be read. */
+/* The table's path, in the folder in use as steward_table.claude_data_dir finds it; null when the rule's names cannot
+   be read. */
 function tablePath(env = process.env) {
   const dir = claudeData.folder(env);
   return dir ? path.join(dir, FILE) : null;

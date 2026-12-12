@@ -4,9 +4,9 @@
 
 'use strict';
 /*
- * For the tests: Claude Code Plus's data folder under Claude Code's configuration folder `config`, made the folder in
- * use by the rule of opencode-plugin/agent-work-plan/hooks/claude_data.py, whose names src/host/claude-data.js reads:
- * the folder of the new name, with the mark in it. Returns the folder.
+ * For the tests: sets up Claude Code Plus's data folder in the configuration folder `config` as moved: under the new
+ * name, with the mark in it, so that the rule of opencode-plugin/agent-work-plan/hooks/claude_data.py takes it for the
+ * folder in use. The names come from src/host/claude-data.js, which reads them from that file.
  */
 const fs = require('fs');
 const path = require('path');

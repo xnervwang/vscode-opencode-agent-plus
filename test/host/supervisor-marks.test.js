@@ -55,7 +55,7 @@ test('a table before version 5 names no supervisor of another agent; version 5 a
   assert.deepEqual([...supervisorsIn(claudeOnly)], [], 'a conversation that a Claude Code supervisor looks after is not a supervisor');
 });
 
-test('the table is found in CLAUDE_CONFIG_DIR, or under ~/.claude, in the earlier folder while no folder of the new name holds the mark', () => {
+test('the table is in CLAUDE_CONFIG_DIR, or under ~/.claude, and in the earlier folder while the new folder has no mark', () => {
   const none = path.join(os.tmpdir(), 'oap-crowns-no-such-config');
   assert.equal(tablePath({ CLAUDE_CONFIG_DIR: none }), path.join(none, 'plugins', 'data', EARLIER, 'stewards.json'));
   assert.equal(path.dirname(path.dirname(tablePath({}))), path.join(os.homedir(), '.claude', 'plugins', 'data'));
@@ -72,7 +72,7 @@ function claudeConfig(kind) {
   return { config, earlier: path.join(data, EARLIER, 'stewards.json'), now: path.join(data, NAME, 'stewards.json') };
 }
 
-test('tablePath() is in the folder of the new name only once it holds the mark', () => {
+test('tablePath() is in the new folder only once it has the mark', () => {
   const got = ['only', 'both', 'moved'].map((kind) => {
     const c = claudeConfig(kind);
     const at = tablePath({ CLAUDE_CONFIG_DIR: c.config });
@@ -82,7 +82,7 @@ test('tablePath() is in the folder of the new name only once it holds the mark',
   assert.deepEqual(got, ['only', 'both', 'moved']);
 });
 
-test('check() finds the table\'s folder again each time, so a mark written or the folder moved between two checks is followed', (t) => {
+test('check() finds the table\'s folder again each time, so it follows a mark written, or the folder moved, between two checks', (t) => {
   const c = claudeConfig('only');
   const saved = process.env.CLAUDE_CONFIG_DIR;
   process.env.CLAUDE_CONFIG_DIR = c.config;
@@ -100,7 +100,7 @@ test('check() finds the table\'s folder again each time, so a mark written or th
 
   fs.mkdirSync(path.dirname(c.now));
   write(c.now, Y);
-  assert.equal(marks.check(), false, 'a folder of the new name without the mark is not read');
+  assert.equal(marks.check(), false, 'the new folder without the mark is not read');
   assert.deepEqual(marks.list(), [X]);
 
   fs.writeFileSync(path.join(path.dirname(c.now), MARK), '{}\n');

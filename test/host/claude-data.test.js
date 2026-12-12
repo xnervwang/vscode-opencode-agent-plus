@@ -25,7 +25,7 @@ test('the names are the ones claude_data.py defines', { skip: !python && 'no Pyt
   assert.notEqual(n.name, n.earlier);
 });
 
-test('namesIn() takes only quoted names on lines of their own, and gives none while one is missing', () => {
+test('namesIn() takes only quoted names on lines of their own, and returns null when a name is missing', () => {
   assert.deepEqual(claudeData.namesIn('NAME = "a"\r\nEARLIER_NAME = "b"\r\nNAMES = (NAME, EARLIER_NAME)\r\nMARK = "m.json"\r\n'),
     { name: 'a', earlier: 'b', mark: 'm.json' });
   assert.equal(claudeData.namesIn('NAME = "a"\nMARK = "m.json"\n'), null);
@@ -33,7 +33,7 @@ test('namesIn() takes only quoted names on lines of their own, and gives none wh
   assert.equal(claudeData.namesIn(''), null);
 });
 
-test('the folder in use is the earlier one with only it there and with both there before the mark, and the new one once it holds the mark; judged again on every call', (t) => {
+test('the earlier folder is in use until the new folder has the mark, and each call looks again', (t) => {
   const { name, earlier, mark } = claudeData.names();
   const config = fs.mkdtempSync(path.join(os.tmpdir(), 'oap-claude-data-'));
   t.after(() => fs.rmSync(config, { recursive: true, force: true }));
@@ -60,7 +60,7 @@ test('the folder in use is the earlier one with only it there and with both ther
   assert.equal(claudeData.folder(env), old, 'the mark in the earlier folder alone moves nothing');
   fs.renameSync(old, now);
   fs.symlinkSync(now, old, 'junction');
-  assert.equal(claudeData.folder(env), now, 'after the rename, with the link of the earlier name left: the new one');
+  assert.equal(claudeData.folder(env), now, 'renamed, with a link left at the earlier name: the new one');
 });
 
 test('folder() is under CLAUDE_CONFIG_DIR, else under ~/.claude', () => {

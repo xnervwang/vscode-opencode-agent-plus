@@ -750,7 +750,7 @@ test('a user message reads config.json and the supervisors\' table once each, an
   await stop();
 });
 
-test("Claude Code Plus's data folder is the earlier one until the folder of the new name holds the mark, found again at every message", async (t) => {
+test("Claude Code Plus's data folder is the earlier one until the new folder has the mark, and the plugin looks again at every message", async (t) => {
   const env = makeEnv();
   env.config({ enabled: true, tellTimeZone: false, replyImages: false });
   const claude = path.join(env.root, 'claude');
@@ -769,7 +769,7 @@ test("Claude Code Plus's data folder is the earlier one until the folder of the 
   const f = fakeCtx();
   const stop = await plugin.setup(f.ctx);
   let n = 0;
-  /* Which of SID and OTHER the plugin takes for supervisors at a message of each, as it logs it. */
+  /* Sends a message in SID and in OTHER and returns those the plugin logged as supervisors. */
   const supervisors = async () => {
     const out = [];
     for (const id of [SID, OTHER]) {
@@ -788,14 +788,15 @@ test("Claude Code Plus's data folder is the earlier one until the folder of the 
   fs.writeFileSync(path.join(data, name, mark), '{}\n');
   assert.deepEqual(await supervisors(), [OTHER], 'the mark written between two messages: the new folder at the next one');
 
-  /* The move as Claude Code Plus makes it: the mark into the earlier folder and the folder renamed. Claude Code makes a
+  /* The move as Claude Code Plus makes it, the mark into the earlier folder and the folder renamed, then the state once
+     the link of the earlier name is gone (unregistering the earlier marketplace removes it): Claude Code makes a real
      folder of the earlier name again, empty, for a conversation that began before the move. */
   fs.rmSync(path.join(data, name), { recursive: true });
   assert.deepEqual(await supervisors(), [SID], 'the new folder gone: the earlier one again');
   fs.writeFileSync(path.join(data, earlier, mark), '{}\n');
   fs.renameSync(path.join(data, earlier), path.join(data, name));
   fs.mkdirSync(path.join(data, earlier));
-  assert.deepEqual(await supervisors(), [SID], 'moved: the table is read in the folder of the new name, not in the empty one of the earlier name');
+  assert.deepEqual(await supervisors(), [SID], 'moved: the table is read in the new folder, not in the empty earlier one');
   await stop();
 });
 
