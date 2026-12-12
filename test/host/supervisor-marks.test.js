@@ -61,8 +61,8 @@ test('the table is found in CLAUDE_CONFIG_DIR, or under ~/.claude', () => {
   assert.equal(path.dirname(path.dirname(tablePath({}))), path.join(os.homedir(), '.claude', 'plugins', 'data'));
 });
 
-/* A configuration folder with Claude Code Plus's data folder in one of three states: only the earlier folder; both, the
-   new one without the mark; and the new one with the mark. */
+/* A configuration folder with Claude Code Plus's data folder (src/host/claude-data.js) in one of three states: only the
+   earlier folder; both, the new one without the mark; and the new one with it. */
 function claudeConfig(kind) {
   const config = fs.mkdtempSync(path.join(os.tmpdir(), `oap-crowns-${kind}-`));
   const data = path.join(config, 'plugins', 'data');
@@ -107,8 +107,8 @@ test('check() finds the table\'s folder again each time', (t) => {
   assert.equal(marks.check(), true, 'the mark written since the last check: the new folder\'s table');
   assert.deepEqual(marks.list(), [Y]);
 
-  /* The move as Claude Code Plus makes it: the mark into the earlier folder, the folder renamed, and a link of the
-     earlier name to the moved folder. */
+  /* Claude Code Plus moves the folder this way: it writes the mark into the earlier folder, renames that folder and
+     leaves a link of the earlier name to it. */
   fs.rmSync(path.dirname(c.now), { recursive: true });
   assert.equal(marks.check(), true, 'the new folder gone: the earlier one again');
   assert.deepEqual(marks.list(), [X]);

@@ -3,8 +3,8 @@
 // All rights reserved.
 
 'use strict';
-/* Tests for src/host/claude-data.js: the names it reads from the plugin's claude_data.py, and the folder in use in each
-   state of Claude Code Plus's data folder. */
+/* Tests for src/host/claude-data.js: the two folder names and the mark's file name it reads from the plugin's
+   claude_data.py, and the folder in use in each state of Claude Code Plus's data folder. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const cp = require('child_process');
@@ -52,8 +52,8 @@ test('the earlier folder is in use until the new folder has the mark', (t) => {
   assert.equal(claudeData.folder(env), now, 'the mark written since the last call: the new one');
   assert.equal(claudeData.folderIn(data), now);
 
-  /* The move as Claude Code Plus makes it: the mark into the earlier folder, the folder renamed, and a link of the
-     earlier name to the moved folder. */
+  /* Claude Code Plus moves the folder this way: it writes the mark into the earlier folder, renames that folder and
+     leaves a link of the earlier name to it. */
   fs.rmSync(now, { recursive: true });
   assert.equal(claudeData.folder(env), old, 'the new folder gone: the earlier one again');
   fs.writeFileSync(path.join(old, mark), '{}\n');

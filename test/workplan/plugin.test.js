@@ -769,7 +769,7 @@ test("Claude Code Plus's data folder is the earlier one until the new folder has
   const f = fakeCtx();
   const stop = await plugin.setup(f.ctx);
   let n = 0;
-  /* Sends a message in SID and in OTHER and returns those the plugin logged as supervisors. */
+  /* Sends a message in SID and in OTHER and returns which of the two the plugin logged as supervisors. */
   const supervisors = async () => {
     const out = [];
     for (const id of [SID, OTHER]) {
@@ -788,9 +788,9 @@ test("Claude Code Plus's data folder is the earlier one until the new folder has
   fs.writeFileSync(path.join(data, name, mark), '{}\n');
   assert.deepEqual(await supervisors(), [OTHER], 'the mark written between two messages: the new folder at the next one');
 
-  /* The move as Claude Code Plus makes it, the mark into the earlier folder and the folder renamed, then the state once
-     the link of the earlier name is gone (unregistering the earlier marketplace removes it): Claude Code makes a real
-     folder of the earlier name again, empty, for a conversation that began before the move. */
+  /* The move as Claude Code Plus makes it, the mark into the earlier folder and the folder renamed, with a link of the
+     earlier name left to it, then the state once that link is gone (unregistering the earlier marketplace removes it):
+     Claude Code makes a real folder of the earlier name again, empty, for a conversation that began before the move. */
   fs.rmSync(path.join(data, name), { recursive: true });
   assert.deepEqual(await supervisors(), [SID], 'the new folder gone: the earlier one again');
   fs.writeFileSync(path.join(data, earlier, mark), '{}\n');
