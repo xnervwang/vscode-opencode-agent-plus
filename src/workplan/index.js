@@ -57,7 +57,7 @@ function scriptsDir(root = paths.root()) {
   return path.join(pluginDir(root), 'hooks');
 }
 
-/* Other projects' code kept as released, beside the scripts: skill-search.py imports skillfind from vendor/skillfind. */
+/* Third-party code as released, beside hooks/: skill-search.py imports skillfind from vendor/skillfind. */
 function vendorDir(root = paths.root()) {
   return path.join(pluginDir(root), 'vendor');
 }
@@ -104,8 +104,8 @@ function installScripts({ root = paths.root(), source }) {
 }
 
 /*
- * Copies every file under `source` (the plugin's vendor/ folder) into vendorDir(root), keeping the folders; Python's
- * __pycache__ folders are left out. Files only there are left. Returns { dir, changed: [paths written, relative] }.
+ * Copies every file under `source` (the plugin's vendor/ folder) into vendorDir(root), folder by folder, skipping
+ * Python's __pycache__ folders, and deletes nothing. Returns { dir, changed: [paths written, relative] }.
  */
 function installVendor({ root = paths.root(), source }) {
   const dir = vendorDir(root);

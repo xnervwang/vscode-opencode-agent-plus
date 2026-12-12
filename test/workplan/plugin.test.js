@@ -1164,7 +1164,7 @@ function madeSkill(dir, name, more = {}) {
   return { id: name, name, description: `About ${name}.`, path: file, content: `# ${name}`, ...more };
 }
 
-test('each user message writes the skill list from OpenCode\'s: the skills it lists to the model whose SKILL.md is on disk, rewritten only when it changes', async () => {
+test('each user message saves the skills OpenCode shows the model that have a SKILL.md on disk, and rewrites the file only when they change', async () => {
   const env = makeEnv();
   const dir = path.join(env.root, 'skills');
   const pdf = madeSkill(dir, 'pdf-tools');
@@ -1204,7 +1204,7 @@ test('each user message writes the skill list from OpenCode\'s: the skills it li
   await stopOld();
 });
 
-test('the skill-search skill is among OpenCode\'s skills only while skillSearch is on, and its note goes with a message only then', async () => {
+test('the skill-search skill is added, and its note sent, only while skillSearch is on', async () => {
   const env = makeEnv();
   fs.writeFileSync(path.join(env.hooks, 'tell-skill-search.py'), `${RECORDER}
 function main(p) { console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: p.hook_event_name, additionalContext: 'SKILLS ' + p.hook_event_name } })); }`);
@@ -1220,7 +1220,7 @@ function main(p) { console.log(JSON.stringify({ hookSpecificOutput: { hookEventN
     'its text is the file without the frontmatter and the source line');
   const on = prompt(SID, 'msg_1', 'hello');
   await f.hooks.prompt(on);
-  assert.equal(on.metadata.agentWorkPlan, '<system-update>\nSKILLS UserPromptSubmit\n</system-update>', 'the note goes with the message');
+  assert.equal(on.metadata.agentWorkPlan, '<system-update>\nSKILLS UserPromptSubmit\n</system-update>');
   for (const [value, registered] of [['auto', 0], ['on', 1], ['off', 0], ['sometimes', 0]]) {
     env.config({ enabled: false, tellTimeZone: false, skillSearch: value });
     const runs = env.runs().length;
@@ -1240,5 +1240,5 @@ function main(p) { console.log(JSON.stringify({ hookSpecificOutput: { hookEventN
   await f.hooks.prompt(prompt(SID, 'msg_10', 'back'));
   assert.equal(f.liveSkills().length, 1);
   await stop();
-  assert.equal(f.liveSkills().length, 0, 'and the cleanup setup returns takes it out');
+  assert.equal(f.liveSkills().length, 0, 'and stopping the plugin takes it out');
 });

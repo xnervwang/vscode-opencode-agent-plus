@@ -110,7 +110,7 @@ test('the plan offer on OpenCode names no skill and points to add_row', { skip: 
   assert.deepEqual(named.filter((n) => !shipped.includes(n.replace(/^agent-work-plan:/, ''))), [], said);
 });
 
-test('with skillSearch on, the note gives the command, and the command searches the skills listed beside the plan', { skip: !python && 'no Python 3' }, (t) => {
+test('with skillSearch on, the note gives a command that searches the skills listed beside the plan', { skip: !python && 'no Python 3' }, (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-skills-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const plans = path.join(home, 'plans');
@@ -139,5 +139,5 @@ test('with skillSearch on, the note gives the command, and the command searches 
     '   Extract text and tables from PDF files.', `   ${path.join(skills, 'pdf-tools', 'SKILL.md')}`]);
   const vendored = path.join(HOOKS, '..', 'vendor', 'skillfind');
   assert.ok(fs.existsSync(path.join(vendored, 'skillfind', 'cli.py')) && !fs.existsSync(path.join(vendored, 'skillfind', '__pycache__')),
-    'skillfind is beside the scripts, and searching writes no bytecode there');
+    'the search wrote no __pycache__ into vendor/skillfind');
 });

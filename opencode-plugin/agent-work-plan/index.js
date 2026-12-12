@@ -78,8 +78,8 @@ const EVENTS = ['session.compaction.ended', 'session.usage.updated', 'session.ex
 const RUNNER = 'run-hooks.py';
 /* Notes that run on a user message and after a compaction, besides the plan. The first two have their own settings;
    tell-message-from.py has none, since it says nothing unless the message came from another conversation.
-   tell-skill-search.py runs on a user message only while skill search can be on for the conversation (skillSearchOn),
-   and after every compaction, where it forgets a note the summary dropped even while skill search is off. */
+   tell-skill-search.py runs on a user message only when skillSearchOn() holds for the conversation, and after every
+   compaction even while skill search is off, to forget the note the summary dropped. */
 const SKILL_NOTE = 'tell-skill-search.py';
 const NOTES = ['tell-time-zone.py', 'tell-reply-images.py', 'tell-message-from.py', SKILL_NOTE];
 
@@ -133,7 +133,6 @@ function settingsNow() {
   return { given, installed };
 }
 
-/* `sessionID` is the conversation of a user message; `compacted` is for the notes after a compaction. */
 function notesOn(snap = settingsNow(), { sessionID = '', compacted = false } = {}) {
   const { given, installed } = snap;
   if (!installed) return [];
@@ -645,7 +644,7 @@ const skillToldPath = (sessionID) => path.join(plansDir(), 'stewards-told', `${s
 
 /*
  * Skill search. The conversation's skill list (plan_common.read_skills) is OpenCode's own list of skills, from
- * ctx.skill.list(): each one OpenCode puts in front of the model, that is with a description and autoinvoke not false,
+ * ctx.skill.list(): the skills OpenCode lists to the model (those with a description and without autoinvoke: false)
  * whose SKILL.md is on disk; one at a skill:// address has no file and is left out, and so is the skill-search skill
  * this plugin adds. OpenCode lists each of them with its whole description, so the list always fits, and with auto the
  * note never comes. The list is the instance's: OpenCode drops the skills a session's permissions refuse only from what
@@ -700,8 +699,8 @@ function writeSkills(sessionID, skills) {
   }
 }
 
-/* Whether skill search can be on for `sessionID`, as tell-skill-search.py decides: config.json's skillSearch is on, or
-   auto (also any value it does not have) with a skill list that does not fit. */
+/* Whether skill search can be on for `sessionID`, as tell-skill-search.py decides: config.json's skillSearch is on,
+   or it is auto (an unknown value counts as auto) and the skill list does not fit. */
 function skillSearchOn(given, sessionID) {
   const value = SKILL_SEARCH_VALUES.includes(given.skillSearch) ? given.skillSearch : 'auto';
   if (value !== 'auto') return value === 'on';
@@ -709,8 +708,9 @@ function skillSearchOn(given, sessionID) {
   return !!listed && listed.fits === false;
 }
 
-/* The skill-search skill as OpenCode takes a skill: ../skills/skill-search/SKILL.md beside the plugin, its description
-   from the frontmatter and its text without the frontmatter and the source line. Read again only when the file changed. */
+/* The skill-search skill in the form editor.add() of ctx.skill.transform() takes, from ../skills/skill-search/SKILL.md
+   beside the plugin: the description from its frontmatter, and its text without the frontmatter and the source line.
+   The file is read again only when it changed. */
 let searchKept = null;
 function searchSkill() {
   const file = path.join(__dirname, '..', 'skills', SKILL_SEARCH, 'SKILL.md');
@@ -1062,8 +1062,8 @@ async function setup(ctx) {
   };
   await syncTools();
 
-  /* The skill-search skill is among OpenCode's skills only while config.json's skillSearch is on, and never while the
-     plugin is unloaded. A change applies to the requests made after it. */
+  /* OpenCode 1 has no ctx.skill.transform and gets no skill-search skill. Adding or removing the skill affects only the
+     requests OpenCode makes afterwards. */
   let searchReg = null;
   let searchBusy = Promise.resolve();
   const syncSearch = (snap = null) => {

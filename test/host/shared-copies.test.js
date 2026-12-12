@@ -17,7 +17,7 @@ test('every copy listed in shared.json is as recorded there and, unless it is ve
   const m = sync.readManifest(ROOT);
   assert.ok(m.files.length > 0);
   assert.deepStrictEqual(sync.checkCopies(ROOT), []);
-  /* A vendored file is another project's, as it released it, and names nothing. */
+  /* Vendored files are third-party files kept as released, so they carry no source line. */
   const unnamed = m.files.filter((f) => !f.vendor && !sync.namesSource(fs.readFileSync(path.join(ROOT, f.path), 'utf8'), f.from)).map((f) => f.path);
   assert.deepStrictEqual(unnamed, []);
 });

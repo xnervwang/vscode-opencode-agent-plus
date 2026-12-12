@@ -95,7 +95,7 @@ test('a change of token mode rewrites config.json at once', async () => {
   plan.dispose();
 });
 
-test('agentPlus.skillSearch goes into config.json as it is, off in Interface features, and a change of it rewrites the file at once', async () => {
+test('config.json\'s skillSearch follows agentPlus.skillSearch as soon as it changes, and is off in Interface features', async () => {
   const { control, plan, read } = make({ config: { 'agentPlus.skillSearch': 'on' } });
   await plan.start();
   assert.equal(read().skillSearch, 'on');
@@ -107,9 +107,9 @@ test('agentPlus.skillSearch goes into config.json as it is, off in Interface fea
   control.setConfig('agentPlus.tokenMode', 'interface');
   assert.equal(read().skillSearch, 'off', 'Interface features turns it off');
   control.setConfig('agentPlus.tokenMode', 'essential');
-  assert.equal(read().skillSearch, 'on', 'and every other mode leaves it to the setting');
+  assert.equal(read().skillSearch, 'on', 'Essential features keeps the setting\'s value');
   control.setConfig('agentPlus.skillSearch', 'sometimes');
-  assert.equal(read().skillSearch, 'auto', 'a value the setting does not have counts as auto');
+  assert.equal(read().skillSearch, 'auto', 'an unknown value counts as auto');
   plan.dispose();
 });
 

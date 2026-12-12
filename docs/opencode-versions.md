@@ -14,6 +14,7 @@ You can chat with either version of OpenCode.
 | [Notices while OpenCode retries a request](chat-page.md#context-compaction-and-retries) after a provider error | OpenCode 2 |
 | [Questions from the model as forms](permissions-and-questions.md#answering-a-question-from-the-model) | OpenCode 2.4.1 or later. In earlier versions, the tool the model uses to ask a question as a form is off. |
 | [Messages between conversations](messages.md) and [acting as a supervisor](opencode-supervisor.md) | OpenCode 2 |
+| [Skill search](token-costs.md#skill-search) | OpenCode 2 |
 
 The chat page shows controls for slash commands, image paste, mode and effort only when the running version of OpenCode offers them.
 
