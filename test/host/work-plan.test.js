@@ -47,7 +47,8 @@ test('the token mode decides the switches; in Custom our own settings do', () =>
   assert.equal(KEYS.timeZone, 'opencodeAgentPlus.tellOpenCodeYourTimeZone');
   for (const [config, want] of cases) {
     const { plan } = make({ config });
-    assert.deepEqual(plan.values(), { ...want, replyImages: config['agentPlus.tokenMode'] !== 'interface' }, JSON.stringify(config));
+    const unloaded = config['agentPlus.tokenMode'] === 'interface';
+    assert.deepEqual(plan.values(), { ...want, replyImages: !unloaded, unloaded }, JSON.stringify(config));
     assert.equal(plan.brief(), want.enabled && want.brief);
     plan.dispose();
   }
@@ -63,7 +64,7 @@ test('start copies the plugin and scripts, writes config.json with this storage 
   for (const n of ['plan_common.py', 'plan_agent.py', 'inject-work-plan.py', 'nudge-work-plan.py', 'plan-row.py', 'resume-work-plan.py']) {
     assert.ok(fs.existsSync(path.join(dir, 'hooks', n)), n);
   }
-  assert.deepEqual(read(), { enabled: true, brief: true, tellTimeZone: true, replyImages: true, extensionMarkers: [storage] });
+  assert.deepEqual(read(), { enabled: true, brief: true, tellTimeZone: true, replyImages: true, unloaded: false, extensionMarkers: [storage] });
   assert.ok(fs.existsSync(storage), 'the marker folder exists');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'hooks', 'launcher.json'), 'utf8')), { row: ['C:/Py/python.exe'] });
   assert.equal(plan.planNotice(), null);
@@ -76,9 +77,9 @@ test('a change of token mode rewrites config.json at once', async () => {
   const { control, plan, read } = make();
   await plan.start();
   control.setConfig('agentPlus.tokenMode', 'interface');
-  assert.deepEqual({ enabled: read().enabled, brief: read().brief }, { enabled: false, brief: false });
+  assert.deepEqual({ enabled: read().enabled, brief: read().brief, unloaded: read().unloaded }, { enabled: false, brief: false, unloaded: true });
   control.setConfig('agentPlus.tokenMode', 'essential');
-  assert.deepEqual({ enabled: read().enabled, brief: read().brief }, { enabled: true, brief: false });
+  assert.deepEqual({ enabled: read().enabled, brief: read().brief, unloaded: read().unloaded }, { enabled: true, brief: false, unloaded: false });
   control.setConfig('agentPlus.tokenMode', 'custom');
   control.setConfig(KEYS.conversationBrief, false);
   assert.equal(read().brief, false);

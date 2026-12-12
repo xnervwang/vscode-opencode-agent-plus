@@ -408,6 +408,23 @@ test('plans switched off in config.json: nothing injected, the plan tools withdr
   await stop();
 });
 
+test('the brief switched off in config.json withdraws set_summary and set_status and keeps the other plan tools; on again brings them back', async () => {
+  const env = makeEnv();
+  env.config({ enabled: true, brief: false });
+  const f = fakeCtx();
+  const stop = await plugin.setup(f.ctx);
+  const names = () => f.liveTools().flatMap((r) => r.added).map((t) => t.name);
+  assert.deepEqual(names(), ['set_row', 'add_row', 'set_title']);
+  env.config({ enabled: true, brief: true });
+  await f.hooks.prompt(prompt(SID, 'msg_1', 'x'));
+  assert.deepEqual(names(), ['set_row', 'add_row', 'set_summary', 'set_status', 'set_title']);
+  env.config({ enabled: true });
+  await f.hooks.prompt(prompt(SID, 'msg_2', 'x'));
+  assert.equal(f.liveTools().length, 1, 'a config.json without brief keeps it on, as plan_common.py does');
+  assert.equal(f.toolRegs.length, 2);
+  await stop();
+});
+
 test('after session.compaction.ended, resume-work-plan.py runs and the next prompt carries its text before the plan', async () => {
   const env = makeEnv();
   const f = fakeCtx();
@@ -1085,4 +1102,41 @@ test('set_title writes a retitle request for its own session, answers with what 
     delete process.env.OPENCODE_AGENT_PLUS_RETITLE_WAIT_MS;
     await stop();
   }
+});
+
+test('unloaded in config.json (Interface features): no tool at all, nothing added to a message, no script run, and the full set back when it goes', async (t) => {
+  const env = makeEnv();
+  for (const [name, text] of Object.entries(NOTE_SCRIPTS)) fs.writeFileSync(path.join(env.hooks, name), text);
+  /* Every addition that does not hang on the plan: the message tools, a supervisor's tools and skill, and the notes. */
+  fs.mkdirSync(path.join(process.env.AGENT_WORK_PLAN_HOME, 'messages'), { recursive: true });
+  fs.writeFileSync(path.join(env.hooks, 'message-tool.py'), `${RECORDER}\nfunction main() { console.log('sent'); }`);
+  const claude = path.join(env.root, 'claude');
+  const saved = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = claude;
+  t.after(() => { if (saved === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = saved; });
+  const table = path.join(claude, 'plugins', 'data', 'agent-work-plan-claude-code-extras', 'stewards.json');
+  fs.mkdirSync(path.dirname(table), { recursive: true });
+  fs.writeFileSync(table, JSON.stringify({ version: 5, stewards: { [`opencode-plus:${SID}`]: { manages: ['claude-code:3f2b6c1e-0000-4000-8000-0000000000cc'], at: 1 } } }));
+  const interfaceMode = { enabled: false, brief: false, tellTimeZone: false, replyImages: false, unloaded: true };
+  env.config(interfaceMode);
+  const f = fakeCtx();
+  const stop = await plugin.setup(f.ctx);
+  assert.deepEqual(f.liveTools(), []);
+  const ev = prompt(SID, 'msg_1', 'hello');
+  await f.hooks.prompt(ev);
+  assert.deepEqual(ev.metadata, { source: 'x' });
+  assert.deepEqual(f.liveTools(), [], 'a session that supervises gets no tools either');
+  f.events.push({ type: 'session.compaction.ended', data: { sessionID: SID } });
+  await new Promise((r) => setTimeout(r, 150));
+  assert.deepEqual(env.runs(), [], 'no script runs, after a compaction neither');
+  env.config({ ...interfaceMode, unloaded: false });
+  const back = prompt(SID, 'msg_2', 'again');
+  await f.hooks.prompt(back);
+  assert.deepEqual(f.liveTools().flatMap((r) => r.added).map((x) => x.name),
+    ['set_title', 'list_conversations', 'message_conversation', 'supervise_list', 'supervise_peek', 'supervise_relay', 'supervise_manage', 'supervise_take_lead', 'supervise_hand_over']);
+  assert.match(back.metadata.agentWorkPlan, /You are a supervisor: follow the supervisor skill below/);
+  env.config(interfaceMode);
+  await f.hooks.prompt(prompt(SID, 'msg_3', 'quiet again'));
+  assert.deepEqual(f.liveTools(), [], 'the tools are withdrawn once it is set again');
+  await stop();
 });

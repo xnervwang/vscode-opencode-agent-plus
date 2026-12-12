@@ -19,9 +19,12 @@
  *   context      the text kept with each user message is added back to every request, so the request prefix never
  *                changes
  *   compaction   the same, plus the plan file, in the summary request
- *   tools        set_row, add_row, set_summary, set_status, each one run of plan-row.py; steward_handoff too while a session
- *                this instance has seen has a steward; set_title, plans on or off, which writes a retitle request for the
- *                extension (Agent Plus docs/protocol.md "Retitle requests") and waits for its answer
+ *   tools        set_row, add_row, and set_summary and set_status while the brief is on, each one run of plan-row.py;
+ *                steward_handoff too while a session this instance has seen has a steward; set_title, plans on or off,
+ *                which writes a retitle request for the extension (Agent Plus docs/protocol.md "Retitle requests") and
+ *                waits for its answer
+ *   unloaded     while config.json says so (the token mode's Interface features), none of the above or below: no tool,
+ *                and nothing added to a user message; the text kept with earlier messages still goes back with them
  *   steward      while <plans>/<session id>.steward.json exists (the extension writes it with the conversation's lead
  *                supervisor in Claude Code Plus, or with none while supervisors only observe it), each turn's text also
  *                names the lead, or says no supervisor watches it, and stewards-told/<session id>.json records the lead
@@ -99,11 +102,18 @@ function enabled() {
 }
 
 /* Everything a user message needs from the shared files, read once: config.json's settings, whether the extension is
-   installed, whether plans are on (as enabled() decides), and Claude Code Plus's table of supervisors. */
+   installed, whether plans are on (as enabled() decides), whether the brief is (as plan_common.settings reads `brief`),
+   whether the token mode unloads the plugin, and Claude Code Plus's table of supervisors. */
 function snapshotNow() {
-  const { given, installed } = settingsNow();
-  return { given, installed, on: installed && (typeof given.enabled === 'boolean' ? given.enabled : true), table: stewardTable() };
+  const snap = settingsNow();
+  const { given, installed } = snap;
+  return { given, installed, on: installed && (typeof given.enabled === 'boolean' ? given.enabled : true),
+    brief: typeof given.brief === 'boolean' ? given.brief : true, quiet: unloaded(snap), table: stewardTable() };
 }
+
+/* Whether the token mode is Interface features (config.json `unloaded`): the plugin then registers no tool and adds
+   nothing to any request, which is what unloading it would do without restarting OpenCode. */
+const unloaded = ({ given, installed } = settingsNow()) => installed && given.unloaded === true;
 
 /* config.json's settings, {} when it is missing, and whether the extension is still installed somewhere (as
    plan_common.settings decides by its markers). */
@@ -275,6 +285,8 @@ const TOOLS = [
   },
 ];
 const TOOL_NAMES = TOOLS.map((t) => t.name);
+/* The tools that write the brief, registered only while the brief is on. */
+const BRIEF_TOOLS = ['set_summary', 'set_status'];
 
 /* The same limit as the extension's src/host/steward.js. */
 const MAX_TITLE = 200;
@@ -897,22 +909,26 @@ async function setup(ctx) {
   const windows = new Map();
   const nudgeMode = () => (['note', 'resume', 'off'].includes(process.env.OPENCODE_AGENT_PLUS_PLAN_NUDGE) ? process.env.OPENCODE_AGENT_PLUS_PLAN_NUDGE : 'note');
 
-  /* The plan tools are there only while plans are on; set_title always is. steward_handoff is in the set only
-     while some session seen here has a steward file, so that its description is sent only while a session can use it,
-     the two message tools only while Agent Plus takes messages on this machine (messagesOn), and the supervise_* tools
-     only while some session seen here supervises, plans on or off. A change applies to the requests made after it and
-     registers the whole set again. */
+  /* The plan tools are there only while plans are on, set_summary and set_status only while the brief is on too;
+     set_title always is. steward_handoff is in the set only while some session seen here has a steward file, so that
+     its description is sent only while a session can use it, the two message tools only while Agent Plus takes
+     messages on this machine (messagesOn), and the supervise_* tools only while some session seen here supervises,
+     plans on or off. While the token mode unloads the plugin there is no tool at all. A change applies to the requests
+     made after it and registers the whole set again. */
   let tools = null;
   let toolsSet = '';
   let toolsBusy = Promise.resolve();
   const syncTools = (snap = null) => {
     toolsBusy = toolsBusy.then(async () => {
       const now = snap || snapshotNow();
-      const on = now.on;
+      const quiet = now.quiet;
+      const on = now.on && !quiet;
+      const brief = on && now.brief;
       const watched = on && state.ids().some(hasSteward);
-      const messages = messagesOn();
-      const supervising = now.installed && supervisorsAmong(state.ids(), now.table).size > 0;
-      const want = (on ? (watched ? 'plan+steward+title' : 'plan+title') : 'title') + (messages ? '+messages' : '') + (supervising ? '+supervise' : '');
+      const messages = !quiet && messagesOn();
+      const supervising = !quiet && now.installed && supervisorsAmong(state.ids(), now.table).size > 0;
+      const want = quiet ? '' : [on && 'plan', brief && 'brief', watched && 'steward', 'title', messages && 'messages', supervising && 'supervise']
+        .filter(Boolean).join('+');
       const canAdd = !!ctx.tool && typeof ctx.tool.transform === 'function';
       if (want === toolsSet || (want && !canAdd && !tools)) return;
       if (tools) {
@@ -923,7 +939,7 @@ async function setup(ctx) {
       }
       if (want && canAdd) {
         tools = await ctx.tool.transform((editor) => {
-          for (const t of on ? TOOLS : []) {
+          for (const t of on ? TOOLS.filter((x) => brief || !BRIEF_TOOLS.includes(x.name)) : []) {
             editor.add({ name: t.name, description: t.description, input: t.input, options: { codemode: false },
               execute: async (input, context) => ({ content: await runTool(t, context && context.sessionID, input) }) });
           }
@@ -946,7 +962,8 @@ async function setup(ctx) {
         });
         toolsSet = want;
       }
-      log('tools', { registered: !!tools, plan: !!tools && on, steward: !!tools && watched, messages: !!tools && messages, supervise: !!tools && supervising });
+      log('tools', { registered: !!tools, plan: !!tools && on, brief: !!tools && brief, steward: !!tools && watched, messages: !!tools && messages,
+        supervise: !!tools && supervising, quiet });
     }).catch((e) => log('tools-error', { error: String(e && e.message || e) }));
     return toolsBusy;
   };
@@ -965,6 +982,10 @@ async function setup(ctx) {
     const notesAfter = s.resumeNotes;
     s.resume = '';
     s.resumeNotes = '';
+    if (snap.quiet) {
+      log('prompt', { sessionID, turnId: s.turnId, chars: 0, quiet: true });
+      return;
+    }
     const on = snap.on;
     const supervisor = snap.installed && supervisorsAmong([sessionID], snap.table).has(sessionID);
     const scripts = [...(on ? ['inject-work-plan.py'] : []), ...notesOn(snap), ...(supervisor ? [STEWARD_SCRIPT] : [])];
@@ -1029,6 +1050,7 @@ async function setup(ctx) {
   }
 
   async function onCompacted(sessionID) {
+    if (unloaded()) return;
     const s = state.get(sessionID);
     const scripts = ['resume-work-plan.py', ...notesOn()];
     const texts = await withRecord(usageLines(s), (file) => hookTexts(scripts, { hook_event_name: 'SessionStart', source: 'compact',

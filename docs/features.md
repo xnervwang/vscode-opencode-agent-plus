@@ -299,7 +299,7 @@ With OpenCode 2, hover over a conversation's row and click Rename, or right-clic
 
 ### Renaming by the model
 
-The model can rename its conversation with `set_title` when you ask it to or when the title no longer fits the work. Only a VS Code window where the conversation is open can change its title, and only after seeing a `set_title` call from that same conversation. OpenCode Agent Plus adds an envelope after the title of a conversation with an unread reply and an hourglass before the title of a [temporary conversation](#temporary-conversations). The window removes these marks and extra spaces from the proposed title. It does not shorten the title.
+Unless the [token mode](#token-mode) is Interface features, the model can rename its conversation with `set_title` when you ask it to or when the title no longer fits the work. Only a VS Code window where the conversation is open can change its title, and only after seeing a `set_title` call from that same conversation. OpenCode Agent Plus adds an envelope after the title of a conversation with an unread reply and an hourglass before the title of a [temporary conversation](#temporary-conversations). The window removes these marks and extra spaces from the proposed title. It does not shorten the title.
 
 The window rejects a title change in any of these cases if the model acts on its own:
 
@@ -409,7 +409,7 @@ In Agent Plus 1.19.0 or later, a label at the right end of the plan bar starts w
 
 Hover over the label to see all supervisors, with the lead first. Click the lead's name to open its conversation. Like the [badge on a supervisor's message](#how-the-chat-shows-a-supervisors-message), the label uses VS Code's display language unless `opencodeAgentPlus.supervisorBadgeLanguage` is set to `chinese` or `english`.
 
-When the [Token Mode](#token-mode) enables work plans, each message includes the open rows, and the model gets tools to update the plan (`add_row`, `set_row`, `set_status`, `set_summary`). Reminders to update the plan arrive with the next message. During compaction, the work plan plugin asks the model to include the plan's location and open rows in the summary. If any rows remain open after compaction, the next message instructs the model to read the plan before continuing.
+When the [Token Mode](#token-mode) enables work plans, each message includes the open rows, and the model gets tools to update the plan (`add_row`, `set_row`, and `set_status` and `set_summary` while the [conversation brief](#conversation-brief) is on). Reminders to update the plan arrive with the next message. During compaction, the work plan plugin asks the model to include the plan's location and open rows in the summary. If any rows remain open after compaction, the next message instructs the model to read the plan before continuing.
 
 OpenCode Agent Plus stores plans in `~/.opencode-agent-plus/plans/` on the machine where OpenCode runs. Deleting a conversation also removes its plan (see [The Conversations List](#the-conversations-list)).
 
@@ -532,7 +532,7 @@ You can pick your OpenCode Agent Plus conversation as the supervisor in Claude C
 
 You need OpenCode 2 with the work plan plugin (which requires Python), Agent Plus 1.17.0 or later, and Claude Code Plus, all on the machine where OpenCode Agent Plus runs. Claude Code Plus tracks which supervisor looks after each conversation.
 
-Each message to the supervisor's model includes a list of the conversations it looks after, with each one's current state. If nothing has changed since the previous message, one sentence says so. The supervisor guide, which tells the model how to act as a supervisor, comes with the first message your conversation receives as a supervisor, after each compaction and whenever the guide changes. The model receives the list and the guide whether work plans are on or off.
+Each message to the supervisor's model includes a list of the conversations it looks after, with each one's current state. If nothing has changed since the previous message, one sentence says so. The supervisor guide, which tells the model how to act as a supervisor, comes with the first message your conversation receives as a supervisor, after each compaction and whenever the guide changes. The model receives the list and the guide whether work plans are on or off. With Interface features as the [token mode](#token-mode), it receives neither, and the plugin offers none of the tools below.
 
 One OpenCode process serves all OpenCode Agent Plus conversations in a VS Code window, so while one of them supervises, the plugin offers the six tools below to all of them. `key` and `to` take the key that `supervise_list` shows for the conversation to act on. If a conversation that isn't a supervisor calls one, the tool refuses and says why.
 
@@ -567,7 +567,7 @@ Agent Plus is a separate VS Code extension, which VS Code installs along with Op
 
 ### Sending a Message
 
-On OpenCode 2, the [work plan plugin](#work-plan-and-plan-bar) gives the model two tools, `list_conversations` and `message_conversation`, while Agent Plus accepts messages between conversations on your machine. Both tools need [Python](setup.md#python-for-the-work-plan). OpenCode 1 has neither tool. To send a message, ask the model to tell another conversation something. The model also sends a message on its own when the work needs another conversation to know or do something.
+On OpenCode 2, the [work plan plugin](#work-plan-and-plan-bar) gives the model two tools, `list_conversations` and `message_conversation`, while Agent Plus accepts messages between conversations on your machine and the [token mode](#token-mode) is not Interface features. Both tools need [Python](setup.md#python-for-the-work-plan). OpenCode 1 has neither tool. To send a message, ask the model to tell another conversation something. The model also sends a message on its own when the work needs another conversation to know or do something.
 
 `list_conversations` takes no arguments. It lists up to 100 other conversations that are running or shown in a VS Code window. Conversations shown in a window come first. For each conversation, the list gives its title, its agent, its key (`<source id>:<session id>`, where the source id is `claude-code`, `codex` or `opencode-plus`; for example `codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a61`), and whether a VS Code window shows it. It also tells the model how to send a message to that conversation or why it cannot send one.
 
@@ -585,7 +585,7 @@ The tool tells the model whether the message was sent or is waiting unsent in th
 
 If your conversation is waiting for your permission or answer, it declines the message and tells the sender why, even when [tools run without asking](#when-tools-run-without-asking). When tools ask first, an incoming message starts a turn if your conversation is idle. During a turn, it waits in the queue and goes to the model when the turn ends. The [queued row](#images-sending-and-queuing) shows the sender's title, which also precedes the message in the [outline](#outline) on the right.
 
-The model sees the first line: `Message from "<title>" (<source id>:<session id>), not from the user:`. On OpenCode 2, the plugin reminds the model that you did not write the message, so it cannot count as a request or approval from you or satisfy a rule that requires your own words.
+The model sees the first line: `Message from "<title>" (<source id>:<session id>), not from the user:`. On OpenCode 2, unless the [token mode](#token-mode) is Interface features, the plugin reminds the model that you did not write the message, so it cannot count as a request or approval from you or satisfy a rule that requires your own words.
 
 Agent Plus checks the time of your last message. Incoming messages do not change that time. Agent Plus does not notify you of the replies in turns that incoming messages start, and those turns end without a chime, though permissions and questions still chime. For [Renaming by the model](#renaming-by-the-model), only messages you typed in the last 30 minutes count as your request.
 
