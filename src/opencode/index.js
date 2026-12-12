@@ -1619,8 +1619,7 @@ function createOpenCode(opts = {}) {
 
     /*
      * Keeps the model and effort a supervisor chose for conversation `id` while no window showed it; opening the
-     * conversation sets them (see opencode-choices.json above). An empty model or effort keeps the one kept before.
-     * False for an id that is not a session id.
+     * conversation sets them (see opencode-choices.json above). False for an id that is not a session id.
      */
     keepSupervisorChoice(id, { model = '', effort = '' } = {}) {
       if (!SESSION_ID.test(String(id || ''))) return false;

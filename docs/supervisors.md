@@ -42,15 +42,15 @@ You can ask your lead supervisor to change your conversation's model, effort or 
 
 The new model and effort take effect with your next message. A turn already in progress finishes with its original settings. If the new model doesn't offer the current effort, it uses its default effort (see [What each conversation remembers](models.md#what-each-conversation-remembers)).
 
-If no window shows your conversation, OpenCode Agent Plus saves the choice in `~/.opencode-agent-plus/opencode-choices.json`. When you next open the conversation, OpenCode Agent Plus applies the choice and shows you a notice about the change. This works on both OpenCode 1 and OpenCode 2.
+On both OpenCode 1 and OpenCode 2, if no window shows your conversation, OpenCode Agent Plus saves the choice in `~/.opencode-agent-plus/opencode-choices.json`. When you next open the conversation, it applies the choice and shows you a notice about the change.
 
 ### The notice and the model file
 
 The window showing your conversation displays this notice: `Supervisor "<supervisor's title>" changed the model of "<conversation's title>" to <model>, effort <effort>, as you asked.` If the model has no efforts, the notice omits the effort part.
 
-The notice uses the language set by `opencodeAgentPlus.supervisorBadgeLanguage`. In Chinese it reads `主管「<supervisor's title>」按你的要求把「<conversation's title>」的模型改成了 <model>，档位 <effort>。` OpenCode Agent Plus writes one line about the change to its output channel. It doesn't tell your conversation's model about the change.
+The notice uses the language set by `opencodeAgentPlus.supervisorBadgeLanguage`. In Chinese it reads `主管「<supervisor's title>」按你的要求把「<conversation's title>」的模型改成了 <model>，档位 <effort>。` OpenCode Agent Plus writes one line about the change to its output channel without notifying your conversation's model.
 
-OpenCode Agent Plus stores each conversation's model, effort and the models it can switch to in `<session id>.model.json`, beside its work plan in `~/.opencode-agent-plus/plans/`. Supervisors read this file. It keeps a record of the supervisor's change until you choose another model or effort yourself. Deleting the conversation deletes the file.
+OpenCode Agent Plus stores each conversation's model, effort and the models it can switch to in `<session id>.model.json`, beside its work plan in `~/.opencode-agent-plus/plans/`. Supervisors read this file, which keeps a record of the supervisor's change until you choose another model or effort yourself. When you delete the conversation, OpenCode Agent Plus deletes the file.
 
 ## The model and its lead
 

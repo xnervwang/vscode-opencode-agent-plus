@@ -15,8 +15,8 @@
  * file has no `choices`: a supervisor's request is checked against them, and one cut from the list would be refused,
  * so this extension judges the model instead (src/host/set-model.js).
  * `change` is the latest change a supervisor asked for. It stays while the model and effort are the ones it set and
- * goes once the user picks others. A change made while no window showed the conversation also has `told: false`, until
- * a window shows the conversation and has told the user.
+ * goes once the user picks others. A change made while no window showed the conversation also has `told: false` until
+ * the window that next shows the conversation has told the user.
  *
  * Written when a conversation opens here, when its model or effort changes and when a turn ends, through a temporary
  * file, and only when something other than writtenAt differs. Deleting the conversation deletes it (src/workplan
@@ -109,7 +109,6 @@ function createModelFiles(deps) {
     } catch (e) { log(`writing the model file of ${id} failed: ${e.message}`); return false; }
   }
 
-  /* The record for `cur` ({ model, effort, efforts }). */
   function recordOf(id, cur, change) {
     const list = models(cur.model);
     const rec = { format: FORMAT, agent: AGENT, writtenAt: now(), model: text(cur.model), label: labelOf(list, cur.model), effort: text(cur.effort) };
@@ -123,7 +122,7 @@ function createModelFiles(deps) {
   }
 
   /* Writes the file of conversation `id`, open here as `conv`. With `change` (an object, or null for none) the file
-     records that change; without it, the earlier one stays while it still holds. */
+     records that change. */
   function write(id, conv, change) {
     const rec = recordOf(id, currentOf(conv), change);
     if (rec.change && rec.change.told === false) {

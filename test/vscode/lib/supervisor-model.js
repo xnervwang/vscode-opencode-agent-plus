@@ -5,10 +5,8 @@
 'use strict';
 /*
  * Calls Agent Plus's setModel() the way a Claude Code Plus window does for a supervisor (Agent Plus docs/protocol.md,
- * "Changing a conversation's model"), on a conversation of this extension open in this window.
- * The chat tab's model picker and effort show the new ones, a notice names the supervisor and the new model, and the
- * model file beside the conversation's plan records the change. A model OpenCode does not offer is refused and leaves
- * the page and the file as they were.
+ * "Changing a conversation's model"). The chat tab's model picker and effort show the new ones, a notice names the
+ * supervisor and the new model, and the model file beside the conversation's plan records the change.
  */
 const fs = require('fs');
 
@@ -62,7 +60,7 @@ async function run(t) {
   check(!!set && set.outcome === 'set' && set.model === TO.id && set.effort === 'high' && set.label === TO.name && !!set.from && set.from.model === FROM.id
     && set.from.effort === before.effort, 'setModel() returns set with the new model', set);
   const after = await until(async () => { const p = await picker(); return p.id === TO.id && p.name === TO.name && p.effort === 'high' ? p : null; }, 10000);
-  check(!!after, `the chat tab's picker shows ${TO.name} with effort high, as if the user had picked them`, await picker());
+  check(!!after, `the chat tab's picker shows ${TO.name} with effort high`, await picker());
   const toast = await until(() => page.evaluate((text) => [...document.querySelectorAll('.notification-toast')].map((e) => e.textContent).find((x) => x.includes(text)) || null, NOTICE), 10000);
   check(!!toast, 'a notice names the supervisor, the conversation and the new model and effort', toast);
   const changed = await until(() => { const r = readJson(file); return r && r.model === TO.id && r.effort === 'high' && r.change ? r : null; }, 10000);

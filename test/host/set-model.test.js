@@ -69,7 +69,7 @@ test('open here: the model and the effort change as when the user picks them', a
   assert.match(s.lines[0], /^the supervisor Codex lead changed the model of ses_0000000000SETMODEL001 to amazon-bedrock\/model-b, effort max, from amazon-bedrock\/model-a low$/);
 });
 
-test('open here: a model named without its provider, an effort on its own, and a request for what it uses already', async (t) => {
+test('open here: a model named without its provider, and an effort on its own', async (t) => {
   const conv = conversation(A.id, 'low');
   const s = setup(t, { open: conv });
   assert.equal((await s.s.setModel(ID, { model: 'model-b', by: BY })).model, B.id, 'a model given without its provider');

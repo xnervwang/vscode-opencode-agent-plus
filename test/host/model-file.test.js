@@ -5,7 +5,7 @@
 'use strict';
 /*
  * The model file beside a conversation's plan (src/host/model-file.js): what it holds, when it is written, how long a
- * supervisor's change stays in it, and the shared plan_common.read_model() reading it back.
+ * supervisor's change stays in it, and reading it back from Python.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -53,7 +53,7 @@ test('the file holds the model, its label and effort, and the picker\'s models, 
   assert.deepEqual(fs.readdirSync(s.dir), [`${ID}.model.json`], 'no temporary file is left');
 });
 
-test('a file that would differ only in writtenAt is not rewritten; a new model or effort is written', (t) => {
+test('a file that would differ only in writtenAt is not rewritten', (t) => {
   const s = setup(t);
   const conv = conversation(A.id, 'low', ['low', 'high']);
   s.files.write(ID, conv);
@@ -86,7 +86,7 @@ test('at most 200 choices; past 200 models, no choices', (t) => {
   assert.equal(new Set(r.choices.map((c) => c.model)).size, MAX_CHOICES);
   const over = setup(t, many);
   over.files.write(ID, conversation('p/m0', '', []));
-  assert.equal('choices' in over.read(), false, 'a supervisor\'s request for a model cut from the list would be refused');
+  assert.equal('choices' in over.read(), false);
 });
 
 test('a supervisor\'s change stays while the model and effort are the ones it set, and goes once the user picks another', (t) => {
@@ -126,7 +126,7 @@ test('track() writes on opening, and again after a model, an option or the end o
   assert.equal(s.read().effort, 'high', 'nothing after the returned function was called');
 });
 
-test('the user is told once about a change kept while no window showed the conversation, when it opens on that model', (t) => {
+test('the user is told once about a change kept while no window showed the conversation', (t) => {
   const s = setup(t);
   const change = { by: 'codex:sup1', byTitle: 'Codex lead', at: 1765555100000, from: { model: A.id, effort: 'low' }, told: false };
   s.files.writeKept(ID, { model: B.id, effort: 'high' }, change);

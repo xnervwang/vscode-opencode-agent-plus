@@ -46,7 +46,7 @@ With `supervise_peek`, your supervisor can also see the conversation's model ID,
 
 ### Asking for a change
 
-The supervisor guide tells your supervisor to call `supervise_model` only when you ask for a particular model or effort. If you ask for "a cheaper one", your supervisor names the model and effort it would pick and waits for you to agree. If your supervisor thinks another model would work better, it suggests that model in its reply and leaves the conversation as it is.
+If you ask for "a cheaper one", your supervisor proposes a model and effort and waits for you to agree. Your supervisor can also suggest a model it thinks would work better, without changing the conversation.
 
 Claude Code Plus refuses the request unless you wrote a message in your supervisor's conversation in the 30 minutes before the request.
 

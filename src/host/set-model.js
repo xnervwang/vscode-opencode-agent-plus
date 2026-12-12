@@ -8,16 +8,14 @@
  * at the user's request, a supervisor changes the model or effort a conversation uses from its next message.
  *
  *   shown      the conversation is open here: it changes as if the user picked in its chat tab, the model through
- *              setModel() and the effort through setOption(); a turn already running finishes on the old ones. A
- *              model chosen during a turn reaches OpenCode before the next message
+ *              setModel() and the effort through setOption(); a turn already running finishes on the old ones
  *   not shown  the backend keeps the choice in opencode-choices.json (keepSupervisorChoice) and sets it when the
  *              conversation next opens; the model file says what it will use, with `told: false` so that the window that
  *              opens it tells the user
  *
  * A model is named as the picker shows it, <provider>/<model> or the model part alone; one the picker does not list is
- * refused with the list. An effort the current model does not offer is refused; with a new model, the effort is set if
- * that model offers it. Each change writes the model file with `change` (src/host/model-file.js), tells the user in
- * the window that shows the conversation, and writes a line to the output channel.
+ * refused with the list. Each change writes the model file with `change` (src/host/model-file.js), tells the user in the
+ * window that shows the conversation, and writes a line to the output channel.
  *
  * No editor API here.
  */
@@ -37,7 +35,7 @@ function noticeText(lang, { supervisor, conversation, label, effort }) {
   return `Supervisor "${supervisor || 'supervisor'}" changed the model of "${conversation}" to ${label}${effort ? `, effort ${effort}` : ''}, as you asked.`;
 }
 
-/* 'zh' or 'en', as the badge on a supervisor's message picks it: `mode` is opencodeAgentPlus.supervisorBadgeLanguage,
+/* 'zh' or 'en', chosen as for the badge on a supervisor's message: `mode` is opencodeAgentPlus.supervisorBadgeLanguage,
    `ui` VS Code's display language. */
 function languageOf(mode, ui) {
   if (mode === 'chinese') return 'zh';
