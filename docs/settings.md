@@ -1,4 +1,4 @@
-# Settings and Commands
+# Settings and commands
 
 In VS Code, the settings are under OpenCode Agent Plus in the Settings editor; type `OpenCode Agent Plus:` in the Command Palette to see the commands.
 

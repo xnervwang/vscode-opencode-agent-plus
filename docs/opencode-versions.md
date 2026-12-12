@@ -2,7 +2,7 @@
 
 You can chat with either version of OpenCode.
 
-## What Needs OpenCode 2
+## What needs OpenCode 2
 
 | Feature | Needs |
 | --- | --- |
@@ -21,10 +21,10 @@ With OpenCode 1, the Work plan view shows `Work plans need OpenCode 2` above the
 
 The chat tab's menu on OpenCode 1 has Fork Conversation, which copies the whole conversation, and no Rename Conversation. In conversation lists, subagent sessions appear as ordinary conversations.
 
-## Configuration Files
+## Configuration files
 
 The format you use for `~/.config/opencode/opencode.json` depends on your OpenCode version. See [Through OpenCode's own configuration](providers.md#through-opencodes-own-configuration) for both formats. The extension [turns off OpenCode's automatic updates](install-opencode.md#updating-opencode), so OpenCode 1 won't update itself to version 2 in the background.
 
-## See Also
+## See also
 
 - [Installing and updating OpenCode](install-opencode.md)

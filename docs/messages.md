@@ -1,8 +1,8 @@
-# Messages Between Conversations
+# Messages between conversations
 
 With Agent Plus, your conversation can list other conversations on the same machine and send them messages. They can be Claude Code Plus, Codex Plus or OpenCode Agent Plus conversations in any VS Code window. [Agent Plus: Messages between conversations](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/messages.md) explains the shared messaging rules.
 
-## Sending a Message
+## Sending a message
 
 On OpenCode 2, the [work plan plugin](work-plan.md#the-work-plan-plugin) gives the model two tools, `list_conversations` and `message_conversation`. They are available only when Agent Plus accepts messages between conversations on your machine and the [token mode](token-costs.md) is not Interface features. Both tools need [Python](work-plan.md#python-for-the-work-plan). OpenCode 1 has neither tool. To send a message, tell the model which conversation to contact and what to say. The model can also send a message on its own to share information or ask another conversation to do part of the work.
 
@@ -12,7 +12,7 @@ On OpenCode 2, the [work plan plugin](work-plan.md#the-work-plan-plugin) gives t
 
 The tool tells the model whether the message was sent or is waiting in the other conversation's message box (see [When tools run without asking](#when-tools-run-without-asking)). It gives the reason for an unsent message, or reports that it cannot confirm delivery. If you stop your conversation's turn, the tool stops waiting for Agent Plus's answer, but Agent Plus may still deliver a message it already accepted.
 
-## Receiving a Message
+## Receiving a message
 
 If your conversation is waiting for your permission or answer, it declines the message and tells the sender why, even when [tools run without asking](permissions-and-questions.md#when-tools-run-without-asking). When tools ask first, an incoming message starts a turn in an idle conversation. During a turn, it waits in the queue and goes to the model when the turn ends. The [queued row](message-box.md#sending-queuing-and-stopping) shows the sender's title, which also precedes the message in the [outline](long-conversations.md#outline) on the right.
 
@@ -20,7 +20,7 @@ The model sees the first line: `Message from "<title>" (<source id>:<session id>
 
 When a message arrives from another conversation, the time of your last message stays the same. If an incoming message starts a turn, you hear chimes for permission requests and questions, but no chime when the turn ends.
 
-## How the Chat Shows a Message
+## How the chat shows a message
 
 The chat hides the first line and shows the message in its own grey row. In high contrast themes, the row has no background. A 3-pixel bar on the left matches the colour of the sender's title in the Conversations list. The bar is grey if the sender's title has no colour or if `opencodeAgentPlus.conversationLinks` is off.
 
@@ -28,7 +28,7 @@ Above the message, you see the time it went to the model and a label that reads 
 
 When the sender is one of your conversation's supervisors, the bar is purple instead (see [How the chat shows a supervisor's message](supervisors.md#how-the-chat-shows-a-supervisors-message)). The label becomes `Message from supervisor <title> · not from you` or `主管 <title> 发来的消息 · 不是你的话`. The labels for both kinds of sender follow VS Code's display language unless `opencodeAgentPlus.supervisorBadgeLanguage` is `chinese` or `english`.
 
-## When Tools Run Without Asking
+## When tools run without asking
 
 When tools [run without asking](permissions-and-questions.md#when-tools-run-without-asking) and your chat tab's message box is empty, a message from another conversation waits there without raising the tab or taking focus. You can send it to the model the same way you send your own message, or delete it.
 
@@ -40,7 +40,7 @@ If the box already contains text, the chat declines the incoming message and tel
 
 - You need OpenCode 2 and Python to send messages.
 
-## See Also
+## See also
 
 - [Agent Plus: Messages between conversations](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/messages.md): which conversations can be messaged, the checks before sending, and `agentPlus.messages.maxInARow`
 - [Token costs](token-costs.md) for what the two tools add to the model's context

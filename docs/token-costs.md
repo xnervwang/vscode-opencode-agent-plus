@@ -1,14 +1,14 @@
-# Token Costs
+# Token costs
 
 Some OpenCode Agent Plus features add text to the requests sent to the model, and that text costs tokens. Your Agent Plus token mode controls which additions are on; [Agent Plus: Token costs](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/token-costs.md) explains the modes and how to switch between them.
 
-## How Additions Stay in the Context
+## How additions stay in the context
 
 A tool's description goes with each request to the model, including each step of a turn that calls tools. Text added to a message stays with it: OpenCode sends the text again with each later request until compaction replaces the message with a summary. The [end-of-turn reminder](work-plan.md#how-the-model-keeps-the-plan) stays in the context the same way.
 
 For example, if the conversation brief is on and each of your 100 messages got the one-line plan text, the 100th message carries about 8.6k tokens of plan text in its context. On OpenCode 1, the plugin adds nothing.
 
-## What Each Token Mode Turns On
+## What each token mode turns on
 
 All features is Essential features plus the brief.
 
@@ -31,7 +31,7 @@ Without Python, the plugin's scripts add nothing. Requests still carry the tool 
 
 If you change `opencodeAgentPlus.workPlan`, `opencodeAgentPlus.conversationBrief` or `opencodeAgentPlus.tellOpenCodeYourTimeZone` outside Custom, a notification says the change has no effect and offers a Switch to Custom button.
 
-## Sizes of the Additions
+## Sizes of the additions
 
 With work plans, the brief and messages on, tool descriptions (`set_title`, the plan, brief and message tools, and `todowrite`) add about 3,900 tokens to each request; the supervisor guide is the largest single addition at about 11,100 tokens. Sizes are estimates: characters divided by four.
 
@@ -57,7 +57,7 @@ With work plans, the brief and messages on, tool descriptions (`set_title`, the 
 | Reminder to read the plan after a compaction | The first message after a compaction | 210 tokens |
 | End-of-turn plan reminder | After a turn, when something in the plan is due | 150 to 500 tokens |
 
-## Turning Additions Off
+## Turning additions off
 
 | What | How |
 | --- | --- |
@@ -72,7 +72,7 @@ With work plans, the brief and messages on, tool descriptions (`set_title`, the 
 
 The chat page, plan bar, conversation links and chimes send nothing to the model, so you can use them in every mode.
 
-## See Also
+## See also
 
 - [Agent Plus: Token costs](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/token-costs.md)
 - [Work plan and plan bar](work-plan.md)

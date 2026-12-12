@@ -1,12 +1,12 @@
-# Conversation Titles
+# Conversation titles
 
 On OpenCode 2, you can choose a title for your conversation or ask the model or a [supervisor](supervisors.md) to rename it. The model can also rename it on its own during a reply.
 
-## Renaming a Conversation
+## Renaming a conversation
 
 In Agent Plus's Conversations list, hover over the conversation's row to see the Rename button, or choose Rename from the row's right-click menu. The chat tab's context menu and the `...` menu in the editor title bar both include `OpenCode Agent Plus: Rename Conversation`. Titles you set in the list or the chat tab have no width limit. OpenCode Agent Plus sends the first 200 characters to OpenCode.
 
-## Renaming by the Model
+## Renaming by the model
 
 Unless the [token mode](token-costs.md) is Interface features, the model can rename its conversation with `set_title` when you ask it to or when the title no longer fits the work. The VS Code window with the conversation open makes the change. It first checks that the model called `set_title` with the proposed title.
 
@@ -20,23 +20,23 @@ When the model acts on its own, the window rejects a title change in any of thes
 - The current title [counts as yours](#when-a-title-counts-as-yours).
 - Less than a day has passed since the model or [its supervisor](#renaming-by-a-supervisor) last renamed the conversation.
 
-### When a Title Counts as Yours
+### When a title counts as yours
 
 OpenCode Agent Plus treats a title as yours if you set it in the Conversations list, the chat tab's menu or OpenCode's terminal interface. Changes made outside OpenCode Agent Plus also count as yours.
 
 If OpenCode Agent Plus saw the default title, `New session - <time>`, the title OpenCode supplies to replace it does not count as yours. This applies when you start or fork a conversation in VS Code or when the Conversations list first reads one that still has the default title. A title from OpenCode's terminal interface counts as yours if the conversation already has that title when the list first shows the conversation.
 
-### Suggested and Requested Titles
+### Suggested and requested titles
 
 The model can call `set_title` with `suggest` set to `true` and then propose the title in its reply without changing yours. If the model repeats a suggestion in the same conversation, the window refuses it and tells the model not to suggest that title again.
 
 If you ask the model to rename the conversation, it sets `asked` to `true` in its `set_title` call. The window accepts the request only if the latest message you typed in that conversation is at most 30 minutes old. Messages a supervisor sent for you do not count. Only the width limit applies to the requested title, and OpenCode Agent Plus records it as yours.
 
-## Renaming by a Supervisor
+## Renaming by a supervisor
 
 A supervisor can rename the conversation from Claude Code Plus. Agent Plus forwards the request to OpenCode Agent Plus, which refuses titles wider than 32 units. It also refuses to replace a title that counts as yours or to rename a conversation less than a day after the model or a supervisor last renamed it. The supervisor receives the reason for the refusal. If you ask a supervisor to rename the conversation, none of these rules apply, and OpenCode Agent Plus records the new title as one you set.
 
-## Where Titles Are Recorded
+## Where titles are recorded
 
 `<session id>.title.json` records who set the current title. `<session id>.titling.json` holds the titles the model suggested. Both files are in `~/.opencode-agent-plus/plans/` on the machine where OpenCode runs. Deleting the conversation removes both files. To find the session ID, click the "i" button under the input box to open [Session information](chat-page.md#session-information).
 
@@ -44,7 +44,7 @@ A supervisor can rename the conversation from Claude Code Plus. Agent Plus forwa
 
 - Renaming needs [OpenCode 2](opencode-versions.md).
 
-## See Also
+## See also
 
 - [When a supervisor leads your conversation](supervisors.md)
 - [Token costs](token-costs.md) for what the `set_title` tool adds to the model's context

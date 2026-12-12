@@ -1,10 +1,10 @@
-# OpenCode in the Conversations List
+# OpenCode in the conversations list
 
 You can see your OpenCode conversations and their account and usage details in the companion extension's Conversations list. For help using the list itself, see [Agent Plus's Conversations list](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/conversations.md).
 
 ![Agent Plus's Conversations list, with its filter buttons and two OpenCode conversations](../images/shots/conversations-list.png)
 
-## Which Conversations Are Listed
+## Which conversations are listed
 
 The list includes OpenCode conversations you started in any of this window's workspace folders or their subfolders. Conversations in linked Git worktrees of a workspace folder's repository are listed too, wherever they are on disk, including worktrees OpenCode creates under its own data folder. For a conversation in a linked worktree, the worktree's name appears after the title.
 
@@ -12,7 +12,7 @@ Search the list by conversation title or by the Git branch of the folder the con
 
 By default, Agent Plus hides background conversations: subagent sessions, sessions started from the command line with `opencode run`, and conversations with no messages yet. Turn off `agentPlus.sessions.hideBackground` to see them. Each subagent session appears indented under the conversation that started it.
 
-## What a Row Shows
+## What a row shows
 
 In the Conversations list, a conversation appears as working while a turn runs in this or another VS Code window, in OpenCode's terminal interface or in OpenCode's background service, and while an `opencode run` process runs it. The background service runs turns for OpenCode's terminal, web and desktop clients.
 
@@ -32,7 +32,7 @@ The terminal interface counts as having a conversation open when it runs in that
 
 An envelope after the title marks an unread reply. It disappears once OpenCode's terminal interface shows the reply. If you see the reply in VS Code, the envelope disappears from the row at once, and the extension marks the reply as read in OpenCode so the terminal interface shows the same status.
 
-## How Often the List Reads OpenCode
+## How often the list reads OpenCode
 
 When OpenCode's background service is not running, OpenCode Agent Plus starts a short-lived OpenCode process each time it reads the records for the Conversations list. Each read costs most of a second of CPU time. The extension groups changes from OpenCode's terminal interface, `opencode run` or another program and reads them together. Each read of the records starts a new 30-second wait before the extension reads changes from those programs. With OpenCode's background service running, OpenCode Agent Plus reads changes made by other programs without the 30-second wait.
 
@@ -42,17 +42,17 @@ The extension reads the records as soon as you start or [fork](rewind-and-fork.m
 
 [Account & usage](#account--usage), at the top of the Conversations list, shows the conversation's cost and token counts. These figures and other details kept only in OpenCode's records update the next time the extension reads them.
 
-## Opening a Conversation
+## Opening a conversation
 
 Click a row to run `OpenCode Agent Plus: Open Conversation`, which opens the conversation in an editor tab. This command is not in the Command Palette. If it's already open in another VS Code window, clicking brings it to the front there.
 
 If the conversation is open in the terminal interface, close its terminal tab before opening it in VS Code. If `opencode run` is using the conversation, wait for it to finish. For a turn running in OpenCode's background service, for example from the web or desktop app, wait until the turn ends. Hover over the row to see where to close it.
 
-## Starting, Renaming and Forking
+## Starting, renaming and forking
 
 To start a conversation, click the agent logo on the left of the New bar at the top of the list, choose OpenCode Agent Plus from the menu, then click New in tab. With OpenCode 2, use the conversation's row to rename it. See [Conversation titles](titles.md). To copy a whole conversation into a new tab, right-click its row and choose `Fork Conversation`, the last entry in the menu; see [Forking](rewind-and-fork.md#forking).
 
-## Archiving and Deleting
+## Archiving and deleting
 
 Agent Plus keeps its own record of which conversations are archived. When it first lists a project's OpenCode conversations, it carries over the ones OpenCode had already archived.
 
@@ -60,7 +60,7 @@ You can delete an archived OpenCode conversation from Agent Plus's Conversations
 
 A conversation can be deleted only when nothing in it is running and no window or other process has it open. Before you confirm, the prompt explains that deletion removes the conversation and its subagents' sessions from OpenCode's database. The work plan and the folder OpenCode Agent Plus keeps for the conversation (not the folder the conversation works in) go with it.
 
-## Temporary Conversations
+## Temporary conversations
 
 A temporary conversation's editor tab shows "⏳ " before the title. The rename box you open from the tab's menu shows the title without it, and an hourglass you type there is removed before OpenCode stores the title. Temporary conversations need Agent Plus 1.13.0 or later.
 
@@ -74,7 +74,7 @@ Deleting a temporary conversation also removes files for the conversation and ea
 
 Deletion does not touch files in your repository or working folder, worktrees, or any detached commands the conversation started.
 
-## Account & Usage
+## Account & usage
 
 Account & usage, at the top of the list, has an OpenCode part. For the OpenCode conversation in front, it shows the provider, model, cost, and token count. Its `Today, all conversations` row gives the total cost of all your OpenCode conversations since midnight in your time zone.
 
@@ -93,7 +93,7 @@ When there is nothing to show, the part keeps one row that says why:
 | `Nothing recorded today` | OpenCode responded but has nothing recorded for today. |
 | `Reading` | OpenCode Agent Plus has not read the usage figures yet. |
 
-## When OpenCode Is Unavailable
+## When OpenCode is unavailable
 
 If OpenCode Agent Plus cannot find OpenCode, a note above the list offers a `Show Logs` button, and a `Download OpenCode` button too when OpenCode 2.4.1, the version this extension downloads, is available for your platform.
 
@@ -104,7 +104,7 @@ In Restricted Mode, OpenCode Agent Plus does not start, so the list has no OpenC
 - On Windows, the terminal interface is recognized only when you gave it the folder on the command line.
 - The green ring shows detached commands and `opencode run` processes only on Linux.
 
-## See Also
+## See also
 
 - [Agent Plus's Conversations list](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/conversations.md): the New bar, Recently closed, archiving, deleting, temporary conversations and Account & usage for every agent
 - [Conversation titles](titles.md)

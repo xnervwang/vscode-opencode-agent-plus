@@ -1,16 +1,16 @@
-# Writing a Message
+# Writing a message
 
 You write to the model in the message box at the bottom of the chat tab, where you can also attach files, selected lines and images.
 
 ![The message box with the selected lines of an open file attached as a pill](../images/shots/message-box.png)
 
-## Commands and Files in the Message
+## Commands and files in the message
 
 Type `/` at the start of the input box to list OpenCode's commands, such as `/compact`, which summarizes older turns. Use the arrow keys to highlight a command, then press Enter or Tab to complete its name.
 
 You can search for a workspace file by typing `@` at the start of your message or after a space. The list shows up to 50 matches and skips `node_modules`, `.git` and files hidden by `files.exclude` or `search.exclude`. Choose a file to insert `@<relative path>`, its path within the workspace, into your message.
 
-## Files and Selections from the Editor
+## Files and selections from the editor
 
 By default, your message includes the lines you select in the editor or, if you select nothing, the file in the editor you used last. A pill in the row below the input box shows the file name or the file and line range, such as `extension.js:12-20`. It is highlighted while that file or selection goes with your message; click its × to leave it out of this message only. To keep the current selection with the message even after you select other lines, click the pill.
 
@@ -18,13 +18,13 @@ In an editor, press Alt+K to insert a reference to the current file into the inp
 
 When the editor reports an error or warning, you can choose Fix with OpenCode Agent Plus from its quick fixes. It appends the file, line and problem to any text in the frontmost chat tab's input box so you can review the draft before sending it.
 
-## Moving Between the Editor and the Chat Tab
+## Moving between the editor and the chat tab
 
 When a text editor has focus, press Cmd+Esc on macOS, Win+Esc on Windows, or Super+Esc on Linux to focus the frontmost chat tab's input box. You can also run the same command, `OpenCode Agent Plus: Focus the Message Box`, from the Command Palette. If no chat tab is open, the shortcut opens a new conversation.
 
 In a chat tab, the same shortcut runs `OpenCode Agent Plus: Back to the Editor`. This command is not in the Command Palette. If you used the Claude Code extension's panel more recently than the OpenCode Agent Plus chat tab, that extension handles Cmd+Esc and Alt+K.
 
-## Dragging Files onto a Chat Tab
+## Dragging files onto a chat tab
 
 Hold Shift as you drag files from the Explorer or an editor tab and drop them anywhere on the chat tab's page; without Shift, VS Code handles the drop itself. If the tab accepts the file, the whole tab shows a tint, a dashed border and the label "Drop to attach as context" while you drag. The input box gets an `@` reference to each file. The chat tab skips folders, and if you drop only folders, a note says "A folder cannot be added to a conversation; add the files in it."
 
@@ -34,7 +34,7 @@ Shift-drag also works anywhere on the chat tab for image files from outside VS C
 
 Paste images into the input box, use its + button to choose files, or [drag image files onto the chat tab](#dragging-files-onto-a-chat-tab). A message can carry up to 8 images, each up to 5 MB, and needs no text. Each image appears as a thumbnail in the input box until you send the message, then as an "Image" label in the sent message.
 
-## Sending, Queuing and Stopping
+## Sending, queuing and stopping
 
 By default, Enter sends and Shift+Enter starts a new line. Turn on `opencodeAgentPlus.useCtrlEnterToSend` to send with Ctrl+Enter (Cmd+Enter on macOS) and use Enter for new lines.
 
@@ -54,7 +54,7 @@ Any message you send in this conversation before the restart stays on hold. Whil
 | `opencodeAgentPlus.showFixActions` | On | Shows Fix with OpenCode Agent Plus among the quick fixes where the editor reports an error or a warning. |
 | `opencodeAgentPlus.autosave` | On | Saves edited files before a message is sent or a permission request is allowed, so that OpenCode works with the text you see in the editor. |
 
-## See Also
+## See also
 
 - [Permission requests and questions](permissions-and-questions.md)
 - [Chat tabs and windows](tabs.md#queued-messages-when-the-window-closes) for what happens to queued messages when the window closes

@@ -2,7 +2,7 @@
 
 You can uninstall OpenCode Agent Plus and keep using your conversations in OpenCode.
 
-## Before You Uninstall
+## Before you uninstall
 
 If you stored a Bedrock API key, run `OpenCode Agent Plus: Clear Amazon Bedrock API Key` before you uninstall. The key is in VS Code's secret storage on your computer. Uninstalling removes the command, and a later installation will use any key that's still there.
 
@@ -18,7 +18,7 @@ Reload each window that still runs the extension: until then, it keeps the exten
 
 The companion extension Agent Plus stays installed; Claude Code Plus and Codex Plus also use it. Uninstall it separately if you no longer need it.
 
-## What Stays Where the Extension Ran
+## What stays where the extension ran
 
 On your computer, or on the remote machine for a Remote-SSH window:
 
@@ -36,7 +36,7 @@ Once no window runs the extension, you can delete everything in `~/.opencode-age
 
 Agent Plus finds these plans only through OpenCode Agent Plus, so the Agent Plus Work plan view stops showing them once you uninstall OpenCode Agent Plus. Leave `~/.agent-work-plan/python/` in place while Agent Plus, Claude Code Plus or Codex Plus uses it.
 
-## What Stays in OpenCode
+## What stays in OpenCode
 
 The extension does not write to your OpenCode configuration files or plugin folders. Its plugin, permission rules and environment apply only to the OpenCode processes it starts.
 
@@ -44,7 +44,7 @@ Your conversations stay in OpenCode's database. You can use them in OpenCode's t
 
 If you used Connect a provider… in a chat tab, you stay signed in to that provider in OpenCode. Run `opencode auth logout` to sign out.
 
-## What Stays on Your Computer
+## What stays on your computer
 
 Uninstalling leaves your settings in `settings.json`. In your user settings, Choose Model for New Conversations saves your choice in `opencodeAgentPlus.model`, and Toggle Focus View updates `opencodeAgentPlus.focusView`. When you click Switch to Custom, the change is saved in `agentPlus.tokenMode`. Other extensions that use Agent Plus share this setting.
 
@@ -52,7 +52,7 @@ Uninstalling leaves your settings in `settings.json`. In your user settings, Cho
 
 VS Code also remembers your time zone, whether chimes play and which conversations you set to Edit automatically.
 
-## What Comes Back on Its Own
+## What comes back on its own
 
 If another VS Code installation uses the same home folder and has the extension installed, it recreates `~/.opencode-agent-plus/`. The extension's OpenCode plugin continues to work. Such an installation can be VS Code Insiders or another client connected to the same remote machine. A window you have not reloaded also keeps running the old installation and writing its data.
 

@@ -1,4 +1,4 @@
-# Installing and Updating OpenCode
+# Installing and updating OpenCode
 
 Install or update OpenCode yourself, or let OpenCode Agent Plus download it. If OpenCode doesn't start, check [where the extension looks for it](#how-opencode-agent-plus-finds-opencode) and [open the logs](#logs).
 
@@ -12,7 +12,7 @@ If the extension cannot find OpenCode, it offers to [download version 2.4.1](#do
 
 OpenCode Agent Plus was tested only with OpenCode 1.19.6 and 2.4.1.
 
-## OpenCode Older Than 1.19.6
+## OpenCode older than 1.19.6
 
 OpenCode Agent Plus uses the `api` subcommand to get your conversation list and usage figures. Older versions lack that subcommand, but you can still chat with them.
 
@@ -28,7 +28,7 @@ The download is 110 to 126 MB, depending on your platform. It's available for ma
 
 A progress notification shows the percentage and has a Cancel button. Before unpacking the archive, the extension checks its size and SHA-256 against the values recorded in the extension. If either differs, it deletes the download. It unpacks a verified archive into `~/.opencode-agent-plus/opencode/2.4.1/` on the machine where the extension runs. When the download finishes, you'll see `OpenCode 2.4.1 is ready for new conversations.` If another copy comes first in the [search order](#how-opencode-agent-plus-finds-opencode), the notification tells you why the downloaded copy isn't used. You don't need to reload the window.
 
-## How OpenCode Agent Plus Finds OpenCode
+## How OpenCode Agent Plus finds OpenCode
 
 If you set `opencodeAgentPlus.opencode.path` in your User or Remote settings, OpenCode Agent Plus uses that path. Let any running turn finish before you change the setting, because changing it [restarts OpenCode](#settings-that-restart-opencode).
 
@@ -45,7 +45,7 @@ If the path in the setting isn't an executable file, the extension reports an er
 
 If OpenCode Agent Plus can't find OpenCode and shows installation instructions, reload the VS Code window after you follow them.
 
-## When OpenCode Starts and Stops
+## When OpenCode starts and stops
 
 A VS Code window starts `opencode acp` the first time you open, start, fork or delete a conversation in it. This is OpenCode's editor mode, which communicates with the extension over the Agent Client Protocol. All conversations in that window share the process.
 
@@ -57,11 +57,11 @@ The shared process stops 10 minutes after you close the window's last conversati
 
 OpenCode Agent Plus turns off automatic updates for the OpenCode process it starts. Otherwise version 1 could update itself in the background to version 2, which uses a different configuration format. To update OpenCode 2, run `npm install -g @opencode/cli@latest`; for OpenCode 1, run `npm install -g opencode-ai@latest`. Then reload the VS Code window. The downloaded copy stays at 2.4.1, so you'll need to install OpenCode yourself to use a later version.
 
-## Settings That Restart OpenCode
+## Settings that restart OpenCode
 
 **Let a running turn finish before you change the OpenCode path, permission rules, environment variables, `opencodeAgentPlus.todoList`, Bedrock profile, Region or stored Bedrock API key, or switch `opencodeAgentPlus.openCodeModels` to or from `hide`.** Changing any of them restarts OpenCode, which ends a running turn with an error. The other settings take effect without a restart.
 
-## MCP Servers
+## MCP servers
 
 To see OpenCode's MCP (Model Context Protocol) servers, run `OpenCode Agent Plus: Show MCP Servers`. It shows the output of `opencode mcp list` in a VS Code output channel. You add a server with `opencode mcp add` or by editing OpenCode's configuration file, `~/.config/opencode/opencode.json`.
 
@@ -82,7 +82,7 @@ OpenCode keeps its own log file. Unless you set `OPENCODE_LOG_LEVEL` yourself, t
 - The extension can download only OpenCode 2.4.1, and only for macOS, Linux and Windows on x64 or arm64.
 - A chat tab that showed "OpenCode was not found" stays that way after the download; close it and open the conversation again.
 
-## See Also
+## See also
 
 - [OpenCode 1 and OpenCode 2](opencode-versions.md)
 - [Connecting a model provider](providers.md)

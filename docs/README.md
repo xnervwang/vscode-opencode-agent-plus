@@ -1,4 +1,4 @@
-# OpenCode Agent Plus Handbook
+# OpenCode Agent Plus handbook
 
 With OpenCode Agent Plus, you can run OpenCode conversations in VS Code editor tabs. This page lists every chapter of the extension's handbook and links to chapters on shared features in the Agent Plus and Claude Code Plus handbooks.
 

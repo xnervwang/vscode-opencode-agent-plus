@@ -1,10 +1,10 @@
-# Getting Started
+# Getting started
 
 To start your first OpenCode conversation in VS Code, install OpenCode Agent Plus and connect a model provider.
 
 ![The New bar at the top of Agent Plus's Conversations list](../images/shots/new-bar.png)
 
-## What You Need
+## What you need
 
 - VS Code 1.96 or later on macOS, Linux or Windows.
 - OpenCode on the machine where the extension runs: version 2.4.1 or later for every feature, or version 1 for chatting.
@@ -21,7 +21,7 @@ VS Code installs the companion extension Agent Plus (`xnervwang.agent-plus`) wit
 
 Then [install OpenCode](install-opencode.md) or let OpenCode Agent Plus download it.
 
-## Connect a Model Provider
+## Connect a model provider
 
 OpenCode Agent Plus uses the model providers you set up in OpenCode. Until you connect a provider, the model list in a chat tab shows [OpenCode's free models](models.md#opencodes-free-models), which run on opencode.ai and need no sign-in.
 
@@ -29,7 +29,7 @@ For [Amazon Bedrock](providers.md#amazon-bedrock), set your AWS profile and Regi
 
 Run `OpenCode Agent Plus: Test OpenCode Connection` from the Command Palette to [check your setup](providers.md#checking-the-connection).
 
-## Your First Conversation
+## Your first conversation
 
 Click Agent Plus's Conversations icon in the activity bar. In the New bar at the top of the Conversations list, click the agent logo on the left, choose OpenCode Agent Plus from the menu, then click New in tab. You can also use the OpenCode Agent Plus icon in any editor's title bar, or `OpenCode Agent Plus: New Conversation` in the Command Palette. Your conversation opens in an editor tab and starts in the window's first workspace folder, or in your home folder if no folder is open.
 
@@ -45,7 +45,7 @@ In Restricted Mode, OpenCode Agent Plus does not start OpenCode, open conversati
 
 If you run one of OpenCode Agent Plus's commands or open a chat tab, you see "OpenCode Agent Plus does nothing in Restricted Mode. It starts when you trust this workspace." Click Manage Workspace Trust, then trust the workspace. The extension starts without a reload.
 
-## See Also
+## See also
 
 - [Installing and updating OpenCode](install-opencode.md)
 - [Connecting a model provider](providers.md)

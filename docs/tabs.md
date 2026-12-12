@@ -1,16 +1,16 @@
-# Chat Tabs and Windows
+# Chat tabs and windows
 
 Each conversation opens in its own chat tab. A dot on the tab's icon shows whether the conversation is working or waiting for you.
 
 ![A chat tab's context menu with Rename Conversation and Fork Conversation](../images/shots/tab-menu.png)
 
-## Tab Icons and Marks
+## Tab icons and marks
 
 The OpenCode mark on each tab has a green dot while the conversation is working, a red dot while it waits for your permission or an answer, and no dot when it is idle. Between turns, a red dot can also mean that a message from another conversation is waiting in the tab's message box, or that the [work plan](work-plan.md) has asked you a question since your last message.
 
 After a turn ends, the tab icon shows a green ring if the conversation still has a subagent running or a command it moved to the background. On Linux, the ring can also mean that a [detached command or an `opencode run`](background-work.md#detached-commands) started by the conversation is still running. If a background tab has an unread reply, an envelope appears after its title and disappears when you view the tab.
 
-## The Tab's Menu
+## The tab's menu
 
 On OpenCode 2, you can choose `OpenCode Agent Plus: Rename Conversation` from the tab's context menu or the `...` menu in the editor title bar. For `OpenCode Agent Plus: Fork Conversation`, see [Forking](rewind-and-fork.md#forking).
 
@@ -18,7 +18,7 @@ When a conversation gets its first title or you rename it, a tab with the new ti
 
 With a chat tab in front, press `Cmd+Shift+Esc` on macOS to start a new conversation. On Windows or Linux, hold the Windows or Super key and press `Shift+Esc`.
 
-## Closing, Reloading and Other Windows
+## Closing, reloading and other windows
 
 When you close a conversation's last tab, its running turn stops; closing or reloading the VS Code window stops every turn running in that window. Tabs you leave open return when you reload the window. If you open the conversation again within the next 10 minutes, a notice explains why the turn stopped.
 
@@ -26,7 +26,7 @@ A conversation can be open in only one VS Code window at a time. If you open it 
 
 When OpenCode Agent Plus updates, each VS Code window running the earlier version shows a notification with the newly installed version and a Reload Window button. You see the notification once per update.
 
-## Queued Messages When the Window Closes
+## Queued messages when the window closes
 
 Messages waiting behind the running turn in the "Queued" row are dropped when you close the conversation's last tab, but kept when you close or reload the window. These can be messages from you, [a supervisor](supervisors.md#messages-from-a-supervisor) or [another conversation](messages.md#receiving-a-message), or [hand-offs](opencode-supervisor.md#notices-and-handoffs). The conversation has 10 minutes after the window closes or reloads to reopen and send each queued message as a separate turn in queue order. Reopening later drops the queued messages.
 
@@ -34,7 +34,7 @@ When the conversation reopens, it skips the message that started the turn the wi
 
 If a tab behind another tab has queued messages, it comes to the front for a moment a few seconds after the window starts. This builds its page so it can send its queued messages without you clicking the tab, even with [`opencodeAgentPlus.loadRestoredTabs`](#settings) off. The tab that was in front then comes back.
 
-## Blank Chat Tabs
+## Blank chat tabs
 
 A chat tab can stay blank or partly drawn if one of its scripts doesn't arrive. One cause is VS Code reinstalling the service worker that serves webview pages, which can happen with windows open on different remotes.
 
@@ -48,7 +48,7 @@ If the second rebuild doesn't fix the problem, the extension leaves the page as 
 | --- | --- | --- |
 | `opencodeAgentPlus.loadRestoredTabs` | Off | After a reload, or when the window opens, loads the conversations in background tabs too, instead of each one when you first click its tab. Each tab comes to the front for a moment, then the tab you had in front comes back. Off, a background tab still loads when its conversation has messages queued from before the reload. |
 
-## See Also
+## See also
 
 - [OpenCode in the Conversations list](conversations-list.md)
 - [Agent Plus notifications](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/notifications.md) for the status bar counts and notices

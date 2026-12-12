@@ -1,4 +1,4 @@
-# Rewind and Fork
+# Rewind and fork
 
 Rewind lets you revise an earlier message by taking the conversation back to just before you sent it. If you want to keep the original conversation, you can fork it instead, which copies it into a new tab, and continue there.
 
@@ -22,6 +22,6 @@ Fork Conversation is in the right-click menu of the conversation row in Agent Pl
 - Rewind relies on an interface that OpenCode marks as experimental and may stop working after an OpenCode update.
 - Rewind and Fork from here need [OpenCode 2](opencode-versions.md).
 
-## See Also
+## See also
 
 - [Chat tabs and windows](tabs.md)
