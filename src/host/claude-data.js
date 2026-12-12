@@ -10,7 +10,7 @@
  * read from that copy, so they are written only there. `names()` caches the names after the first read that finds all
  * three because the file is in the extension's own folder and does not change while the extension runs. The folder in
  * use is found again at every call of folder() and folderIn(), since Claude Code Plus can move it while this window
- * runs. The plugin's index.js follows the same rule on its own, as it runs inside OpenCode as a single file.
+ * runs. The plugin's index.js runs inside OpenCode as a single file and so does the same with code of its own.
  */
 const fs = require('fs');
 const os = require('os');

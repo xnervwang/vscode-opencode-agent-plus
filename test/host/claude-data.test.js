@@ -4,7 +4,7 @@
 
 'use strict';
 /* Tests for src/host/claude-data.js: the two folder names and the mark's file name it reads from the plugin's
-   claude_data.py, and the folder in use in each state of Claude Code Plus's data folder. */
+   claude_data.py, and which folder it picks in each state. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const cp = require('child_process');
