@@ -1,5 +1,5 @@
 {
-  "core": "32bc6be534935889709867034c680c35eff5f98c",
+  "core": "f607b87d60b7533692fc199e5640d8591e978eeb",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -156,7 +156,7 @@
       "path": "opencode-plugin/skills/messages/SKILL.md",
       "from": "shared/plugin/skills/messages/SKILL.md",
       "fill": "shared/plugin/opencode/messages-skill.txt",
-      "sha256": "5a29bc50449d1fc03c7d1bf2e2fe650b383ed896ca18142b0e9a6a5d72f7abbc"
+      "sha256": "bfe960de7fe3c7caaf51622de256397f44fcf3f3ad52824bf399981287c23ae9"
     },
     {
       "path": "src/shared/supervisor-line.js",

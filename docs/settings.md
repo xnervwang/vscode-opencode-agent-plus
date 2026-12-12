@@ -1,6 +1,6 @@
-# Settings and Commands
+# Settings and commands
 
-For each OpenCode Agent Plus setting and command, you can find the chapter that explains it. To find the settings, open the VS Code Settings editor and look under OpenCode Agent Plus. To find the commands, type `OpenCode Agent Plus:` in the Command Palette.
+In VS Code, the settings are under OpenCode Agent Plus in the Settings editor; type `OpenCode Agent Plus:` in the Command Palette to see the commands.
 
 ## Settings
 
@@ -31,7 +31,7 @@ For each OpenCode Agent Plus setting and command, you can find the chapter that 
 | `opencodeAgentPlus.tellOpenCodeYourTimeZone` | On | [Remote-SSH](remote-ssh.md#your-time-zone), [Token costs](token-costs.md) |
 | `agentPlus.skillSearch` (an Agent Plus setting) | `auto` | [Token costs](token-costs.md#skill-search), [Agent Plus: Skill search](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/skill-search.md) |
 
-Some of these settings restart OpenCode when you change them; [Installing and updating OpenCode](install-opencode.md#settings-that-restart-opencode) lists them.
+[Some of these settings](install-opencode.md#settings-that-restart-opencode) restart OpenCode when you change them.
 
 ## Commands
 
@@ -39,7 +39,7 @@ Some of these settings restart OpenCode when you change them; [Installing and up
 | --- | --- | --- |
 | `OpenCode Agent Plus: New Conversation` | Command Palette; Cmd+Shift+Esc (Windows or Super key with Shift+Esc) in a chat tab; the OpenCode Agent Plus icon in an editor's title bar | [Getting started](getting-started.md#your-first-conversation) |
 | `OpenCode Agent Plus: Open Conversation` | Not in the Command Palette; Agent Plus runs it when you click a conversation | [OpenCode in the Conversations list](conversations-list.md#opening-a-conversation) |
-| `OpenCode Agent Plus: Rename Conversation` | The chat tab's context menu and the editor title's `...` menu (OpenCode 2) | [Conversation titles](titles.md#renaming-a-conversation) |
+| `OpenCode Agent Plus: Rename Conversation` | On OpenCode 2, the chat tab's context menu and the editor title's `...` menu | [Conversation titles](titles.md#renaming-a-conversation) |
 | `OpenCode Agent Plus: Fork Conversation` | Command Palette with a chat tab active; the chat tab's context menu, the editor title's `...` menu and the chat page's context menu | [Rewind and fork](rewind-and-fork.md#forking) |
 | `OpenCode Agent Plus: Choose Model for New Conversations` | Command Palette | [Models, modes and effort](models.md#the-model-for-new-conversations) |
 | `OpenCode Agent Plus: Test OpenCode Connection` | Command Palette | [Connecting a model provider](providers.md#checking-the-connection) |

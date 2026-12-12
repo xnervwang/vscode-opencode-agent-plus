@@ -1,10 +1,8 @@
 # OpenCode 1 and OpenCode 2
 
-You can use OpenCode 1 or OpenCode 2 to chat. Check which features need OpenCode 2 and what to expect when you use OpenCode 1.
+You can chat with either version of OpenCode.
 
-## What Needs OpenCode 2
-
-You can chat with OpenCode 1, but these features require OpenCode 2:
+## What needs OpenCode 2
 
 | Feature | Needs |
 | --- | --- |
@@ -19,14 +17,14 @@ You can chat with OpenCode 1, but these features require OpenCode 2:
 
 The chat page shows controls for slash commands, image paste, mode and effort only when the running version of OpenCode offers them.
 
-With OpenCode 1, the Work plan view shows `Work plans need OpenCode 2` above the plan. Click it to open the OpenCode path setting. The extension notifies you once per workspace for each OpenCode 1 version it finds.
+With OpenCode 1, the Work plan view shows `Work plans need OpenCode 2` above the plan. Click that message to open the OpenCode path setting. The extension also tells you once per workspace, for each OpenCode 1 version it finds, that the work plan needs OpenCode 2.
 
-The chat tab's menu offers Fork Conversation but omits Rename Conversation. Forking copies the whole conversation. Subagent conversations appear as ordinary conversations.
+The chat tab's menu on OpenCode 1 has Fork Conversation, which copies the whole conversation, and no Rename Conversation. In conversation lists, subagent sessions appear as ordinary conversations.
 
-## Configuration Files
+## Configuration files
 
-The format you use for `~/.config/opencode/opencode.json` depends on whether you run OpenCode 1 or OpenCode 2. See [Through OpenCode's own configuration](providers.md#through-opencodes-own-configuration) for both formats. OpenCode Agent Plus turns off OpenCode's automatic updates so OpenCode 1 does not update itself to OpenCode 2 in the background. See [Updating OpenCode](install-opencode.md#updating-opencode).
+The format you use for `~/.config/opencode/opencode.json` depends on your OpenCode version. See [Through OpenCode's own configuration](providers.md#through-opencodes-own-configuration) for both formats. The extension [turns off OpenCode's automatic updates](install-opencode.md#updating-opencode), so OpenCode 1 won't update itself to version 2 in the background.
 
-## See Also
+## See also
 
 - [Installing and updating OpenCode](install-opencode.md)
