@@ -156,9 +156,9 @@ DEFAULTS = {
     # Whether the Stop hook asks the agent for the brief (see BRIEF_WIDTH below) and the injected block shows it. The
     # two commands that write it work either way.
     "brief": True,
-    # Whether the model is told it can search the skills here (tell-skill-search.py): "on" in every conversation, "off"
-    # in none, "auto" only in one whose skill list (SKILLS_SUFFIX below) says the agent's own list of skills does not
-    # fit. A value that is none of SKILL_SEARCH_VALUES is ignored.
+    # In which conversations the model is told it can search the skills here (tell-skill-search.py): "on" in all of
+    # them, "off" in none, "auto" only where the skill list (SKILLS_SUFFIX below) says the agent's own listing leaves
+    # skills out or cuts their descriptions.
     "skillSearch": "auto",
 }
 SKILL_SEARCH_VALUES = ("auto", "on", "off")
@@ -455,14 +455,15 @@ def side_file(plan, suffix):
   {"format": 1, "agent": "claude-code" | "codex" | "opencode", "writtenAt": TIME, "fits": true | false, "why": TEXT,
    "skills": [{"name": NAME, "path": ABSOLUTE PATH OF ITS SKILL.md, "invoke": NAME THE MODEL CALLS IT BY}]}
 
-`skills` holds the skills the model can load in that conversation, in the shape skillfind reads as a catalog; `invoke`
-is left out where it is the name. `fits` says whether the list of skills the agent itself puts in front of the model
-names every one of them with its whole description. No file means the extension could not tell, which reads as fitting.
+`skills` names everything the model can load in that conversation, in the format skillfind reads as a catalog; `invoke`
+is left out where it is the name. `fits` is false when the agent's own listing, the one it shows the model, leaves some
+of these skills out or cuts their descriptions short. No file means the extension could not tell; the hooks then treat
+the list as fitting.
 """
 
 
 def read_skills(plan):
-    """The skill list kept beside `plan`, or None when there is none that can be read."""
+    """The skill list kept beside `plan`, or None when the file is missing, unreadable or not a JSON object."""
     try:
         with open(side_file(plan, SKILLS_SUFFIX), encoding="utf-8") as fh:
             value = json.load(fh)

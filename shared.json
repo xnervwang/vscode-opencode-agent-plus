@@ -1,10 +1,10 @@
 {
-  "core": "f607b87d60b7533692fc199e5640d8591e978eeb",
+  "core": "40eda0b7980ffed1184c478962394b990b09b624",
   "files": [
     {
       "path": "build/sync-shared.js",
       "from": "shared/build/sync-shared.js",
-      "sha256": "44ddd69b3ec93a4c8960629183e29d0d40553c2beeb5860d674f8e879c0bf66b"
+      "sha256": "e964c8668ee2978917205a1449a8063628146fb3404ad124773f92a23e27c984"
     },
     {
       "path": "test/vscode/LOOK.md",
@@ -39,7 +39,7 @@
     {
       "path": "src/shared/token-mode.js",
       "from": "src/token-mode.js",
-      "sha256": "ad1dd518f65f50e8795be965db7a9d1a675a414e203b2dfc68bae3fe95e1986d"
+      "sha256": "fcc77fab27451e07c180267dcbda5e9f5462cdabaa2ecd590c00fb90c3cfd729"
     },
     {
       "path": "src/shared/notice-time.js",
@@ -54,7 +54,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_common.py",
       "from": "shared/plugin/hooks/plan_common.py",
-      "sha256": "fc4470f59a1b215919e36a5274bddbf68d5cd3a0ebb4adc8d8967659c28343d0"
+      "sha256": "aff4aa9a4daf98494d218991798204ba6398cdd146a68ffb57f629e3d3ae7c9d"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan-row.py",
@@ -156,7 +156,7 @@
       "path": "opencode-plugin/skills/messages/SKILL.md",
       "from": "shared/plugin/skills/messages/SKILL.md",
       "fill": "shared/plugin/opencode/messages-skill.txt",
-      "sha256": "bfe960de7fe3c7caaf51622de256397f44fcf3f3ad52824bf399981287c23ae9"
+      "sha256": "22b8308f64b463e9605640afd8f0abf2848fc4eaffb67ae833a3bac55aaa836b"
     },
     {
       "path": "src/shared/supervisor-line.js",
@@ -207,18 +207,18 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/skill-search.py",
       "from": "shared/plugin/hooks/skill-search.py",
-      "sha256": "cd0d97cfc1895f97315880c2c34b78fcb85d11f1dd5cd453f172d2c930a8a022"
+      "sha256": "6f64f848f4d911b1ef9dc60232b84ab7e8e1e6b8cc69d8040b79350a5a8edfcc"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/tell-skill-search.py",
       "from": "shared/plugin/hooks/tell-skill-search.py",
-      "sha256": "39049d6910d991a1c8f9e5a45d731f9eb3521079afd68b9a80f2938275c206be"
+      "sha256": "3807025a29625c337cb0de515a0e881bafc11efb3c222c789a95e849a62c7cbf"
     },
     {
       "path": "opencode-plugin/skills/skill-search/SKILL.md",
       "from": "shared/plugin/skills/skill-search/SKILL.md",
       "fill": "shared/plugin/opencode/skill-search-skill.txt",
-      "sha256": "e2cbed2bd826ed27124fe7a825f2492cb132c7bcc0bffa4fbda24719f3555e72"
+      "sha256": "a2bc72345eb5363fa7c476d38be8046ab0603deb2b0bdfd1a9c19850fc33e172"
     },
     {
       "path": "opencode-plugin/agent-work-plan/vendor/skillfind/LICENSE.txt",

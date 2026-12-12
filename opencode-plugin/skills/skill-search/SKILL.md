@@ -8,42 +8,40 @@ tags: [skills, search, agent-plus]
 
 # Skill search
 
-When many skills are installed, the list you see may omit skills or cut their descriptions short. Use `skill-search` to decide when to run the command from the note in this conversation, which keywords to use and which skill to load from the results.
+When many skills are installed, the list of skills shown to you may omit skills or cut their descriptions short. When skill search is on, a note in this conversation gives you a command that searches every skill this conversation can use.
 
 ## When to search
 
-Search when you get a new task, when the user raises a new topic, or before you use an unfamiliar procedure or tool, such as a deploy, a release or a command you do not know well.
+Search when you get a new task, when the user raises a new topic, or before you use an unfamiliar procedure or tool, such as a deploy or a release.
 
-Skip the search if a skill you already loaded covers the task. Do not search on every message or repeat a search for the same task unless the first search found nothing that fits.
+Skip the search if a skill you already loaded covers the task. Do not search on every message.
 
 ## Pick keywords
 
-Choose three to five words or terms from the user's own words. Look for nouns, technical terms, tool and product names, filenames, commands and error messages. Put the keywords in one command, separated by spaces.
+Start with three to five keywords taken from what the user said. Look for technical terms, tool and product names, filenames, commands and error messages. Put the keywords in one command, separated by spaces. A phrase with spaces counts as separate keywords.
 
-You can use Chinese, English or both. A Chinese keyword matches anywhere in the text. An English keyword matches whole words, and a plural matches its singular.
+The command matches your keywords against each skill's name, its description, and the headings and text of its `SKILL.md`. You can use Chinese, English or both. A Chinese keyword matches anywhere in the skill's name, description or `SKILL.md`. An English keyword matches whole words, and a plural matches its singular. A skill needs to match only one of your keywords to appear in the results.
 
 ## Run the search
 
-When skill search is on, a note in this conversation gives you the exact command in the form `<Python> <path>/skill-search.py <session id> <keywords>`. Use the command exactly as the note gives it, with your keywords at the end. Only that note has the right Python, path and session ID. If no note in this conversation gives the command, skill search is off here. Do not look for the script.
+The note gives the exact command in the form `<Python> <path>/skill-search.py <session id> <keywords>`. Run it as given, with your keywords added at the end. If no note in this conversation gives the command, skill search is off here. Do not look for the script.
 
 Run the command with the shell tool. In PowerShell, prefix the command with `&` and a space when the note calls for it.
 
-## Read the results
+## Read the results and load a skill
 
-The command searches every skill this conversation can use. It matches your keywords against each skill's name, description, `SKILL.md` headings and the rest of its text. It returns up to five skills, best match first. `skill-search` itself never appears in the results.
+The command returns up to five skills, best match first. `skill-search` itself never appears in the results.
 
-Each result has three lines:
+Each result has up to three lines:
 
 1. The result number and the name to load the skill by, followed by `(named <name>)` if the skill's own name differs.
-2. The description, cut at 300 characters.
+2. The description, cut at 300 characters, when the skill has one.
 3. The path to the skill's `SKILL.md`.
 
 Read the descriptions and pick the skill that fits the task. It may be further down the list.
 
-If the command says no skill matched or none of the results fits, you may search once more with different words. For example, try the English term for a Chinese keyword or the Chinese term for an English one. If you have no fit, continue without a skill.
+Load it with the skill tool, using the name that follows the result number.
 
-If the command says this conversation has no skill list yet, continue without a skill.
+If the command says no skill matched or none of the results fits, you may search once more with different words. For example, try a Chinese keyword in English, or the other way round.
 
-## Load the skill
-
-Use the skill tool to load the skill you picked by the name on the result's first line.
+If nothing fits after that, or the command says this conversation has no skill list yet, continue without a skill.

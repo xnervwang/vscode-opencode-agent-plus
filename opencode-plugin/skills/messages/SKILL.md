@@ -40,7 +40,7 @@ Keep exchanges within `agentPlus.messages.maxInARow`, the maximum number of mess
 
 "Sent" means the other conversation has the message. If the answer is "Not sent yet", the message is waiting in the other conversation's input box for its user. Do not send it again.
 
-If "Not sent" gives another way to reach the conversation, send the message that way. If you reached the limit, the answer gives the count and names the setting. Stop messaging that conversation. Do not retry or reword the message to get it through. If the work needs the message, put its text in your reply, so that the user, or a supervisor watching for them, can pass it on.
+If "Not sent" gives another way to reach the conversation, send the message that way. If you reached the limit, the answer gives the count and names the setting. Stop messaging that conversation. Do not retry or reword the message to get it through. If you cannot continue the task until the other conversation gets the message, include its text in your reply so that the user, or a supervisor conversation if one looks after this one, can pass it on.
 
 If "Not sent" says the message is empty or too long, fix the text. If the key is wrong, list the conversations again and use the correct key. In either case, retry once. If the other conversation is waiting for its user to approve a tool or answer a question, it does not receive the message and the answer says why. For this or any other refusal, tell the user the reason.
 

@@ -4,17 +4,16 @@
 # All rights reserved.
 # Source: vscode-agent-plus shared/plugin/hooks/skill-search.py; sync-shared.js copies it, so edit it there.
 
-"""Search the skills a conversation can use for the ones that match a few keywords.
+"""List the skills a conversation can use that best match a few keywords.
 
     skill-search.py <session id> <keyword> ...
 
-The model runs it, as the note from tell-skill-search.py gives it. It reads the conversation's skill list (the
-SKILLS_SUFFIX file beside its plan, which the extension writes) and ranks those skills with skillfind, kept as released
-in ../vendor/skillfind (Agent Plus's shared/vendor/skillfind.json names the release). It prints the best matches for
-the model to read: the name to load each by, the name it has when that differs, its description and its SKILL.md.
-Each search goes into skillfind's own search log, unless SKILLFIND_NO_LOG says not to.
+The model runs the command line that tell-skill-search.py puts in its note. The script reads the skill list that the
+extension writes beside the conversation's plan and ranks those skills with skillfind, kept as released in
+../vendor/skillfind (Agent Plus's shared/vendor/skillfind.json names the release). Each search goes into skillfind's
+own search log, unless SKILLFIND_NO_LOG says not to.
 
-The skill-search skill itself is left out of the results: the model is already using it.
+Results leave out the skill-search skill, which the model is already using.
 """
 import json
 import os
@@ -73,7 +72,7 @@ def report(keywords, results, total, skills):
 
 
 def search(session, keywords, directory=None):
-    """(exit status, text for standard output) for one search."""
+    """(exit status, text to print) for one search."""
     plan = plan_file({"session_id": session}, directory)
     if not plan:
         return 2, "%s\n%r is not a session id." % (USAGE, session)

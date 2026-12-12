@@ -4,25 +4,18 @@
 # All rights reserved.
 # Source: vscode-agent-plus shared/plugin/hooks/tell-skill-search.py; sync-shared.js copies it, so edit it there.
 
-"""Tell the model it can search the skills here, and the command that does it, while skill search is on.
+"""While skill search is on, tell the model how to run skill-search.py.
 
-An agent puts a list of its skills in front of the model, and that list can leave skills out or cut their descriptions
-short. skill-search.py searches every skill the conversation can use; this note gives the model the whole command for
-it - the Python running this hook, the script's absolute path and the conversation's session id - since a model cannot
-work any of them out.
+An agent shows the model its skills in a list that can leave some out or cut their descriptions short. skill-search.py
+covers all of them. A model cannot find out the Python running this hook, the script's absolute path or the
+conversation's session id, so the note gives it the whole command line.
 
-Skill search is on for a conversation when config.json's `skillSearch` is "on", or when it is "auto" and the
-conversation's skill list (plan_common.read_skills) says the agent's own list does not fit. No skill list reads as
-fitting, so "auto" stays off until the extension has written one.
+config.json's `skillSearch` sets where skill search is on: "on" in every conversation, "auto" only where the
+conversation's skill list (plan_common.read_skills) says the agent's own listing does not fit. With no skill list,
+"auto" stays off until the extension has written one.
 
-While it is on, the note is said once in a conversation: at a session start, which includes the one after a compaction,
-since the summary drops it; otherwise on the first message that finds it on and the model not told. That covers the
-first message of a conversation, a setting turned on, and an "auto" list that has just stopped fitting. Once told, the
-model is not told again until the next session start, so turning it off and on again adds nothing, and nothing is said
-when it goes off: the earlier note stays where it was in the conversation. A new command, after the plugin moved or
-Python changed, is said again.
-
-What was said is kept per conversation beside its plan (SKILL_SEARCH_TOLD_SUFFIX), swept with it.
+While it is on, the note is given on a message where the model has not yet been told this command, and at every
+session start, including the one after a compaction, since the summary drops it.
 """
 import json
 import os
@@ -205,7 +198,7 @@ def selftest():
         check("on: a session start that finds it on tells it", ask(c, "SessionStart", source="startup") != "")
         check("  and the first message after it is not told again", ask(c) == "")
         setting("sometimes")
-        check("a value that is none of auto, on and off counts as auto", ask(example_id(3)) == "")
+        check("a value other than auto, on and off counts as auto", ask(example_id(3)) == "")
         setting("on", extensionMarkers=[os.path.join(tmp, "gone")])
         check("with the extension uninstalled from every editor nothing is said", ask(example_id(4)) == "")
         setting("on")

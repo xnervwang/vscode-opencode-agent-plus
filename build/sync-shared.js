@@ -5,14 +5,14 @@
 
 'use strict';
 /*
- * Code shared by Claude Code Plus and Codex Plus lives in Agent Plus's shared/ folder, and each extension ships a copy
+ * Code shared by Claude Code Plus, Codex Plus and OpenCode Agent Plus lives in Agent Plus's shared/ folder, and each ships a copy
  * at the path it requires it from. shared.json at the repository root lists each copy (path, source path, sha256) and
  * the Agent Plus commit of the last sync. An entry with a `fill` is generated instead of copied: the file at `from` is a
  * template, and every line that is exactly {{name}} is replaced by the block of that name in the fill, another file in
- * Agent Plus. A block runs from its "=== name" line to the blank line before the next one. An entry with a `vendor` is
- * a file of another project, copied as that project released it: it carries no line naming its source, and `vendor`
- * names the record in Agent Plus (shared/vendor/<project>.json) of the release and of each file's sha256, which the
- * source has to match before it is copied.
+ * Agent Plus. A block runs from its "=== name" line to the blank line before the next one. A `vendor` entry copies a
+ * file of another project as that project released it, with no line naming its source. `vendor` is the path of a
+ * record in Agent Plus, shared/vendor/<project>.json, that names the release and each file's sha256; the sync stops
+ * if a source does not match its hash.
  *
  *   node build/sync-shared.js           copy every listed file from Agent Plus and rewrite shared.json
  *   node build/sync-shared.js --check   compare only; exit 1 if a copy is not what shared.json records
@@ -48,8 +48,8 @@ function writeAtomic(file, data, mode) {
   }
 }
 
-/** For a vendored entry, the sha256 its record in the Agent Plus checkout at `core` gives `f.from`, keyed by the path
-    under the folder named like the record; null when the record lists no such file. */
+/** The sha256 that a vendored entry's record, in the Agent Plus checkout at `core`, gives for `f.from`, or null when
+    the record does not list it. The record names each file by its path under the folder named like the record. */
 function pinned(core, f) {
   const record = JSON.parse(fs.readFileSync(path.join(core, f.vendor), 'utf8'));
   const key = path.posix.relative(f.vendor.replace(/\.json$/, ''), f.from);

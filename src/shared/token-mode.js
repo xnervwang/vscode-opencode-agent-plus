@@ -100,21 +100,18 @@ function effective(vscode, key) {
 /* In Interface features the work plan plugin is taken out of the agent, not only silenced. */
 const unloadsPlugin = (mode) => modeOf(mode) === 'interface';
 
-/* Skill search, agentPlus.skillSearch: one setting in Agent Plus for the three extensions, each of which writes the value
-   its plugin goes by into the plugin's config.json as skillSearch. It is not a feature of the table above: Interface
-   features turns it off, and every other mode leaves it to the setting. */
+/* Each extension writes the value its plugin uses into the plugin's config.json as skillSearch. It is not one of
+   FEATURES: every mode but Interface features leaves it to the setting. */
 const SKILL_SEARCH = `${SECTION}.skillSearch`;
 const SKILL_SEARCH_VALUES = Object.freeze(['auto', 'on', 'off']);
 const SKILL_SEARCH_DEFAULT = 'auto';
 
-/* The value for config.json's skillSearch now. A value the setting does not have counts as its default. */
 function skillSearchValue(vscode) {
   if (unloadsPlugin(modeNow(vscode))) return 'off';
   const v = read(vscode, SKILL_SEARCH, SKILL_SEARCH_DEFAULT);
   return SKILL_SEARCH_VALUES.includes(v) ? v : SKILL_SEARCH_DEFAULT;
 }
 
-/* Whether configuration change `e` can change skillSearchValue(), for an extension to write config.json again. */
 const affectsSkillSearch = (e) => !!e && (e.affectsConfiguration(SETTING) || e.affectsConfiguration(SKILL_SEARCH));
 
 /* Says, once per setting and window, that a change to one of `keys` has no effect in the current mode, with a Switch to
