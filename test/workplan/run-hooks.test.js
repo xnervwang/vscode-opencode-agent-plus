@@ -134,7 +134,8 @@ test('with skillSearch on, the note gives the command, and the command searches 
   const r = py(path.join(HOOKS, 'skill-search.py'), [SID, 'pdf', 'tables'], { encoding: 'utf8',
     env: { ...process.env, OPENCODE_AGENT_PLUS_HOME: home, SKILLFIND_CACHE_DIR: cache, SKILLFIND_NO_LOG: '1', PYTHONDONTWRITEBYTECODE: '' } });
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(r.stdout.split('\n').slice(0, 4), ['Best matches for pdf tables among the 2 skills this conversation can use:', '1. pdf-tools',
+  /* Python writes \r\n for each line on Windows. */
+  assert.deepEqual(r.stdout.split(/\r?\n/).slice(0, 4), ['Best matches for pdf tables among the 2 skills this conversation can use:', '1. pdf-tools',
     '   Extract text and tables from PDF files.', `   ${path.join(skills, 'pdf-tools', 'SKILL.md')}`]);
   const vendored = path.join(HOOKS, '..', 'vendor', 'skillfind');
   assert.ok(fs.existsSync(path.join(vendored, 'skillfind', 'cli.py')) && !fs.existsSync(path.join(vendored, 'skillfind', '__pycache__')),
