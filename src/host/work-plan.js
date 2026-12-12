@@ -7,13 +7,15 @@
  * The work plan in this window. The plugin and the shared scripts are copied to where OpenCode finds them
  * (src/workplan).
  *
- *   config.json   { enabled, brief, tellTimeZone, replyImages, unloaded } from Agent Plus's token mode
+ *   config.json   { enabled, brief, tellTimeZone, replyImages, skillSearch, unloaded } from Agent Plus's token mode
  *                 (src/shared/token-mode.js): Interface turns them off and sets unloaded, which the plugin treats as
- *                 being unloaded (opencode-plugin/agent-work-plan/index.js).
+ *                 being unloaded (opencode-plugin/agent-work-plan/index.js). skillSearch is Agent Plus's
+ *                 agentPlus.skillSearch, off in Interface (skillSearchValue).
  *                 Essential keeps the plan and the time-zone note without the brief, All keeps all three, and in Custom
  *                 opencodeAgentPlus.workPlan, opencodeAgentPlus.conversationBrief and
  *                 opencodeAgentPlus.tellOpenCodeYourTimeZone decide. replyImages is on outside Interface: the chat page
- *                 draws the local images a reply links. Written at activation and on every change of those settings;
+ *                 draws the local images a reply links. Written at activation and on every change of those settings
+ *                 and of agentPlus.skillSearch;
  *                 the plugin reads it at each user message, so a change applies from the next one.
  *   launcher.json the Python found (src/shared/python-runtime.js). With none, the plugin adds nothing, and a row above
  *                 the plan says so; on Windows python.org's build is offered once per machine and Python version
@@ -73,7 +75,8 @@ function createWorkPlan({ vscode, extensionPath, storage, memo = null, tell = ()
 
   const values = () => {
     const unloaded = tokenMode.unloadsPlugin(tokenMode.modeNow(vscode));
-    return { enabled: runs('workPlan'), brief: runs('conversationBrief'), tellTimeZone: runs('timeZone'), replyImages: !unloaded, unloaded };
+    return { enabled: runs('workPlan'), brief: runs('conversationBrief'), tellTimeZone: runs('timeZone'), replyImages: !unloaded,
+      skillSearch: tokenMode.skillSearchValue(vscode), unloaded };
   };
 
   function writeSettings() {
@@ -93,8 +96,9 @@ function createWorkPlan({ vscode, extensionPath, storage, memo = null, tell = ()
       const p = workplan.installPlugin();
       const s = workplan.installScripts({ source: path.join(extensionPath, 'opencode-plugin', workplan.PLUGIN_ID, 'hooks') });
       const k = workplan.installSkills({ source: path.join(extensionPath, 'opencode-plugin', 'skills') });
-      if (p.changed || s.changed.length || k.changed.length) {
-        log(`work plan plugin copied to ${p.dir}${s.changed.length ? ` with ${s.changed.length} scripts` : ''}${k.changed.length ? `, skills ${k.changed.join(', ')}` : ''}`);
+      const v = workplan.installVendor({ source: path.join(extensionPath, 'opencode-plugin', workplan.PLUGIN_ID, 'vendor') });
+      if (p.changed || s.changed.length || k.changed.length || v.changed.length) {
+        log(`work plan plugin copied to ${p.dir}${s.changed.length ? ` with ${s.changed.length} scripts` : ''}${k.changed.length ? `, skills ${k.changed.join(', ')}` : ''}${v.changed.length ? `, ${v.changed.length} vendored files` : ''}`);
       }
       installProblem = null;
     } catch (e) {
@@ -147,7 +151,7 @@ function createWorkPlan({ vscode, extensionPath, storage, memo = null, tell = ()
 
   subs.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration(tokenMode.SETTING) || Object.values(KEYS).some((k) => e.affectsConfiguration(k))) writeSettings();
+      if (tokenMode.affectsSkillSearch(e) || Object.values(KEYS).some((k) => e.affectsConfiguration(k))) writeSettings();
     }),
     tokenMode.warnOutsideCustom(vscode, Object.values(KEYS), { who: brand.displayName, log }),
     vscode.commands.registerCommand(DOWNLOAD, async () => {

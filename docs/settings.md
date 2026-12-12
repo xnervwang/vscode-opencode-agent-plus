@@ -29,6 +29,7 @@ For each OpenCode Agent Plus setting and command, you can find the chapter that 
 | `opencodeAgentPlus.pinPrompt` | On | [Getting around a long conversation](long-conversations.md#pinned-message) |
 | `opencodeAgentPlus.conversationBrief` | On | [Work plan and plan bar](work-plan.md#conversation-brief), [Token costs](token-costs.md) |
 | `opencodeAgentPlus.tellOpenCodeYourTimeZone` | On | [Remote-SSH](remote-ssh.md#your-time-zone), [Token costs](token-costs.md) |
+| `agentPlus.skillSearch` (an Agent Plus setting) | `auto` | [Token costs](token-costs.md#skill-search), [Agent Plus: Skill search](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/skill-search.md) |
 
 Some of these settings restart OpenCode when you change them; [Installing and updating OpenCode](install-opencode.md#settings-that-restart-opencode) lists them.
 

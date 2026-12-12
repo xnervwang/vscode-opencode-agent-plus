@@ -9,7 +9,10 @@
  * at the path it requires it from. shared.json at the repository root lists each copy (path, source path, sha256) and
  * the Agent Plus commit of the last sync. An entry with a `fill` is generated instead of copied: the file at `from` is a
  * template, and every line that is exactly {{name}} is replaced by the block of that name in the fill, another file in
- * Agent Plus. A block runs from its "=== name" line to the blank line before the next one.
+ * Agent Plus. A block runs from its "=== name" line to the blank line before the next one. An entry with a `vendor` is
+ * a file of another project, copied as that project released it: it carries no line naming its source, and `vendor`
+ * names the record in Agent Plus (shared/vendor/<project>.json) of the release and of each file's sha256, which the
+ * source has to match before it is copied.
  *
  *   node build/sync-shared.js           copy every listed file from Agent Plus and rewrite shared.json
  *   node build/sync-shared.js --check   compare only; exit 1 if a copy is not what shared.json records
@@ -43,6 +46,15 @@ function writeAtomic(file, data, mode) {
     try { fs.unlinkSync(tmp); } catch (_) { /* never written */ }
     throw e;
   }
+}
+
+/** For a vendored entry, the sha256 its record in the Agent Plus checkout at `core` gives `f.from`, keyed by the path
+    under the folder named like the record; null when the record lists no such file. */
+function pinned(core, f) {
+  const record = JSON.parse(fs.readFileSync(path.join(core, f.vendor), 'utf8'));
+  const key = path.posix.relative(f.vendor.replace(/\.json$/, ''), f.from);
+  const files = record && typeof record.files === 'object' ? record.files : {};
+  return typeof files[key] === 'string' ? files[key] : null;
 }
 
 /** The text of a made file: `template` with each {{name}} line replaced by the lines of that block of `fill`. */
@@ -89,7 +101,7 @@ function checkCopies(root) {
 function checkCore(root, core) {
   const ahead = [];
   for (const f of readManifest(root).files) {
-    const gone = [f.from, f.fill].filter((x) => x && !fs.existsSync(path.join(core, x)));
+    const gone = [f.from, f.fill, f.vendor].filter((x) => x && !fs.existsSync(path.join(core, x)));
     if (gone.length) ahead.push(`${gone.join(' and ')} ${gone.length > 1 ? 'are' : 'is'} gone from Agent Plus`);
     else if (hash(made(core, f)) !== f.sha256) ahead.push(`${f.fill ? `${f.from} with ${f.fill}` : f.from} has changed in Agent Plus`);
   }
@@ -111,9 +123,11 @@ function sync(root, core) {
   const changed = [];
   for (const f of m.files) {
     const from = path.join(core, f.from);
-    for (const x of [f.from, f.fill]) if (x && !fs.existsSync(path.join(core, x))) throw new Error(`${x} is not in ${core}`);
-    if (!namesSource(fs.readFileSync(from, 'utf8'), f.from)) throw new Error(`${f.from} does not carry the line naming its source`);
+    for (const x of [f.from, f.fill, f.vendor]) if (x && !fs.existsSync(path.join(core, x))) throw new Error(`${x} is not in ${core}`);
+    if (f.vendor && f.fill) throw new Error(`${f.path} is vendored, so it is copied as it is and takes no fill`);
+    if (!f.vendor && !namesSource(fs.readFileSync(from, 'utf8'), f.from)) throw new Error(`${f.from} does not carry the line naming its source`);
     const data = made(core, f);
+    if (f.vendor && pinned(core, f) !== hash(data)) throw new Error(`${f.from} is not the file ${f.vendor} records`);
     const to = path.join(root, f.path);
     const sum = hash(data);
     if (!fs.existsSync(to) || sha256(to) !== sum) {
@@ -128,7 +142,8 @@ function sync(root, core) {
   return changed;
 }
 
-module.exports = { MANIFEST, sha256, coreDir, readManifest, sourceLine, namesSource, render, checkCopies, checkCore, coreCommit, sync };
+module.exports = { MANIFEST, sha256, coreDir, readManifest, sourceLine, namesSource, pinned, render, checkCopies, checkCore, coreCommit,
+  sync };
 
 if (require.main === module) {
   const root = path.join(__dirname, '..');

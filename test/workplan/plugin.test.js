@@ -98,8 +98,10 @@ function channel() {
   };
 }
 
-function fakeCtx({ context = [] } = {}) {
+/* `skills`, when given, is what ctx.skill.list() returns; without it the context has no ctx.skill, as OpenCode 1's. */
+function fakeCtx({ context = [], skills = null } = {}) {
   const hooks = {};
+  const skillRegs = [];
   const disposedHooks = [];
   const toolRegs = [];
   const synthetics = [];
@@ -123,6 +125,16 @@ function fakeCtx({ context = [] } = {}) {
       },
     },
     model: { async list() { return [{ providerID: 'amazon-bedrock', id: 'us.xai.grok-4.7', modelID: 'us.xai.grok-4.7', limit: { context: 256000, output: 8192 } }]; } },
+    ...(skills ? { skill: {
+      async list() { ctx.skillsListed = (ctx.skillsListed || 0) + 1; return typeof skills === 'function' ? skills() : skills; },
+      async transform(cb) {
+        const added = [];
+        cb({ add: (sk) => added.push(sk) });
+        const reg = { added, disposed: false, dispose: async () => { reg.disposed = true; } };
+        skillRegs.push(reg);
+        return reg;
+      },
+    } } : {}),
     event: {
       subscribe({ types, signal }) {
         subscriptions.push(types);
@@ -133,7 +145,8 @@ function fakeCtx({ context = [] } = {}) {
   };
   const liveTools = () => toolRegs.filter((r) => !r.disposed);
   const tool = (name) => liveTools().flatMap((r) => r.added).find((t) => t.name === name);
-  return { ctx, hooks, disposedHooks, toolRegs, liveTools, tool, synthetics, events, subscriptions };
+  const liveSkills = () => skillRegs.filter((r) => !r.disposed).flatMap((r) => r.added);
+  return { ctx, hooks, disposedHooks, toolRegs, liveTools, tool, synthetics, events, subscriptions, skillRegs, liveSkills };
 }
 
 async function until(check, ms = 5000) {
@@ -1139,4 +1152,93 @@ test('unloaded in config.json (Interface features) removes every tool, addition 
   await f.hooks.prompt(prompt(SID, 'msg_3', 'quiet again'));
   assert.deepEqual(f.liveTools(), [], 'the tools are withdrawn once it is set again');
   await stop();
+});
+
+/* ---------- skill search ---------- */
+
+/* A SKILL.md under `dir`, and the entry ctx.skill.list() gives for it. */
+function madeSkill(dir, name, more = {}) {
+  const file = path.join(dir, name, 'SKILL.md');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `---\nname: ${name}\ndescription: About ${name}.\n---\n# ${name}\n`);
+  return { id: name, name, description: `About ${name}.`, path: file, content: `# ${name}`, ...more };
+}
+
+test('each user message writes the skill list from OpenCode\'s: the skills it lists to the model whose SKILL.md is on disk, rewritten only when it changes', async () => {
+  const env = makeEnv();
+  const dir = path.join(env.root, 'skills');
+  const pdf = madeSkill(dir, 'pdf-tools');
+  const docs = madeSkill(dir, 'docs', { id: 'team-docs' });
+  const listed = [docs, pdf,
+    madeSkill(dir, 'manual', { autoinvoke: false }), madeSkill(dir, 'blank', { description: '' }),
+    { id: 'remote', name: 'remote', description: 'About remote.', path: 'skill://remote/SKILL.md', content: 'x' },
+    { id: 'gone', name: 'gone', description: 'About gone.', path: path.join(dir, 'gone', 'SKILL.md'), content: 'x' },
+    { ...madeSkill(dir, 'readme'), path: path.join(dir, 'readme', 'README.md') },
+    madeSkill(dir, 'skill-search')];
+  fs.writeFileSync(path.join(dir, 'readme', 'README.md'), '# readme\n');
+  let skills = listed;
+  const f = fakeCtx({ skills: () => skills });
+  const stop = await plugin.setup(f.ctx);
+  const file = path.join(env.plans, `${SID}.skills`);
+  await f.hooks.prompt(prompt(SID, 'msg_1', 'hello'));
+  const got = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual(Object.keys(got), ['format', 'agent', 'writtenAt', 'fits', 'why', 'skills']);
+  assert.deepEqual({ ...got, writtenAt: '' }, { format: 1, agent: 'opencode', writtenAt: '', fits: true,
+    why: 'OpenCode lists every skill with its whole description',
+    skills: [{ name: 'docs', path: docs.path, invoke: 'team-docs' }, { name: 'pdf-tools', path: pdf.path }] });
+  assert.match(got.writtenAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+  fs.writeFileSync(file, JSON.stringify({ ...got, writtenAt: '2000-01-01T00:00:00Z' }));
+  await f.hooks.prompt(prompt(SID, 'msg_2', 'again'));
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).writtenAt, '2000-01-01T00:00:00Z', 'the same list is not written again');
+  skills = [pdf];
+  await f.hooks.prompt(prompt(SID, 'msg_3', 'fewer'));
+  const after = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual([after.writtenAt === '2000-01-01T00:00:00Z', after.skills], [false, [{ name: 'pdf-tools', path: pdf.path }]], 'a changed list is');
+  assert.deepEqual(fs.readdirSync(env.plans).filter((n) => n.includes('.tmp')), [], 'through a temporary file, gone afterwards');
+  await stop();
+
+  const old = fakeCtx();
+  const stopOld = await plugin.setup(old.ctx);
+  await old.hooks.prompt(prompt(OTHER, 'msg_1', 'hello'));
+  assert.equal(fs.existsSync(path.join(env.plans, `${OTHER}.skills`)), false, 'a context with no skill list, as OpenCode 1\'s, writes none');
+  await stopOld();
+});
+
+test('the skill-search skill is among OpenCode\'s skills only while skillSearch is on, and its note goes with a message only then', async () => {
+  const env = makeEnv();
+  fs.writeFileSync(path.join(env.hooks, 'tell-skill-search.py'), `${RECORDER}
+function main(p) { console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: p.hook_event_name, additionalContext: 'SKILLS ' + p.hook_event_name } })); }`);
+  env.config({ enabled: false, tellTimeZone: false, skillSearch: 'on' });
+  const f = fakeCtx({ skills: [] });
+  const stop = await plugin.setup(f.ctx);
+  const [skill] = f.liveSkills();
+  const file = require.resolve('../../opencode-plugin/skills/skill-search/SKILL.md');
+  const text = fs.readFileSync(file, 'utf8');
+  assert.deepEqual([skill.id, skill.name, skill.path, f.liveSkills().length], ['skill-search', 'skill-search', file, 1], 'added at setup while it is on');
+  assert.equal(skill.description, /^description: (.+)$/m.exec(text)[1]);
+  assert.ok(!skill.content.includes('---') && !skill.content.includes('Source: vscode-agent-plus') && text.includes(skill.content),
+    'its text is the file without the frontmatter and the source line');
+  const on = prompt(SID, 'msg_1', 'hello');
+  await f.hooks.prompt(on);
+  assert.equal(on.metadata.agentWorkPlan, '<system-update>\nSKILLS UserPromptSubmit\n</system-update>', 'the note goes with the message');
+  for (const [value, registered] of [['auto', 0], ['on', 1], ['off', 0], ['sometimes', 0]]) {
+    env.config({ enabled: false, tellTimeZone: false, skillSearch: value });
+    const runs = env.runs().length;
+    const ev = prompt(SID, `msg_${value}`, value);
+    await f.hooks.prompt(ev);
+    assert.equal(f.liveSkills().length, registered, `${value}: ${registered ? 'added' : 'taken out'}`);
+    assert.equal(env.runs().length - runs, registered, `${value}: the note script ${registered ? 'runs' : 'does not run: the list fits'}`);
+  }
+  f.events.push({ type: 'session.compaction.ended', data: { sessionID: SID } });
+  /* After a compaction the note script runs while skill search is off too, to forget the note the summary dropped. */
+  await until(() => env.runs().some((r) => r.name === 'tell-skill-search.py' && r.payload && r.payload.hook_event_name === 'SessionStart'));
+  env.config({ enabled: false, brief: false, tellTimeZone: false, replyImages: false, skillSearch: 'on', unloaded: true });
+  await f.hooks.prompt(prompt(OTHER, 'msg_9', 'interface'));
+  assert.deepEqual([f.liveSkills().length, fs.existsSync(path.join(env.plans, `${OTHER}.skills`))], [0, false],
+    'unloaded (Interface features): no skill added and no skill list written, whatever skillSearch says');
+  env.config({ enabled: false, tellTimeZone: false, skillSearch: 'on' });
+  await f.hooks.prompt(prompt(SID, 'msg_10', 'back'));
+  assert.equal(f.liveSkills().length, 1);
+  await stop();
+  assert.equal(f.liveSkills().length, 0, 'and the cleanup setup returns takes it out');
 });

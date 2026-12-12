@@ -288,3 +288,11 @@ def fixture_scratch_suffix(session_id):
 
 def fixture_session_meta(originator, cwd="/work/repo"):
     return ""
+
+
+"""Skill search (tell-skill-search.py): how the model runs the search command, and what it does with the skill it
+picks."""
+SKILL_SEARCH_RUN = "with the shell tool"
+SKILL_SEARCH_LOAD = "load it with the skill tool"
+# The skill-search skill, as the note names it; the plugin registers it under this id while skill search is on.
+SKILL_SEARCH_SKILL = "skill-search"

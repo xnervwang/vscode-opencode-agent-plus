@@ -22,6 +22,7 @@ For example, if the brief is on and each of your 100 messages got the one-line p
 | Note on a message from another conversation | off | on | on | on |
 | Supervisor tools, list and guide, while a conversation supervises | off | on | on | on |
 | OpenCode's todo list tool | `opencodeAgentPlus.todoList` | `opencodeAgentPlus.todoList` | `opencodeAgentPlus.todoList` | `opencodeAgentPlus.todoList` |
+| [Skill search](#skill-search): the note and the `skill-search` skill | off | `agentPlus.skillSearch` is `on` | `agentPlus.skillSearch` is `on` | `agentPlus.skillSearch` is `on` |
 
 When you select Interface features, the change takes effect with your next message. You do not need to restart OpenCode. The plugin stays loaded in OpenCode, but the model gets no tools from it: no `set_title`, plan tools, message tools or supervisor tools. The plugin adds nothing to any message: no plan text, brief, time-zone note, image note, note on a message from another conversation, supervisor list or supervisor guide. Earlier messages still include any text the plugin already added. You can turn OpenCode's own todo list tool on or off with `opencodeAgentPlus.todoList` in any token mode.
 
@@ -54,6 +55,19 @@ Sizes are estimates: characters divided by four.
 | Plan in the compaction request | The request that writes the summary | Up to 1,600 tokens |
 | Reminder to read the plan after a compaction | The first message after a compaction | 210 tokens |
 | End-of-turn plan reminder | After a turn, when something in the plan is due | 150 to 500 tokens |
+| `skill-search` skill, while `agentPlus.skillSearch` is `on` | Every request | 80 tokens |
+| Skill search note, while `agentPlus.skillSearch` is `on` | The first message, the first after each compaction, and the next message after you turn it on | 100 tokens |
+| Skill search results | Each search the model runs | 250 to 500 tokens |
+
+## Skill Search
+
+OpenCode sends every skill's name and full description with each request. The default `agentPlus.skillSearch` value, `auto`, enables search only when an agent omits skills or cuts descriptions short, so it never enables search in OpenCode. To use skill search with OpenCode, set `agentPlus.skillSearch` to `on`. Claude Code Plus, Codex Plus and OpenCode Agent Plus share this setting. See [Agent Plus: Skill search](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/skill-search.md) for how the model uses the search command to find and load a skill.
+
+With `on`, the plugin adds a `skill-search` skill that tells the model when to search and how to choose keywords. Its name and description add about 80 tokens to each request. With `auto` or `off`, the plugin does not add that skill. The Interface features token mode turns skill search off regardless of the setting.
+
+On each message you send, the plugin reads the OpenCode instance's skill list. It searches skills that OpenCode offers the model: each must have a description and a `SKILL.md` file on disk. OpenCode does not filter this list by your conversation's permissions, so a search can name a skill that OpenCode then refuses to load.
+
+OpenCode 1 has no skill list for the plugin to read, so skill search does nothing there. Like the work plan, skill search runs the plugin's Python scripts and requires Python 3.
 
 ## Turning Additions Off
 
@@ -63,6 +77,7 @@ Sizes are estimates: characters divided by four.
 | Work plan | Choose Custom and turn off `opencodeAgentPlus.workPlan`. |
 | Conversation brief | Choose Custom and turn off `opencodeAgentPlus.conversationBrief`. |
 | Time-zone note | Choose Custom and turn off `opencodeAgentPlus.tellOpenCodeYourTimeZone`. |
+| Skill search | Leave `agentPlus.skillSearch` at `auto`, or set it to `off`. |
 | Note about images in replies | Choose Interface features. This note has no separate switch. |
 | OpenCode's todo list tool | Turn off `opencodeAgentPlus.todoList`. |
 | Sending the open file and selected lines | Turn off `opencodeAgentPlus.attachOpenFile` and `opencodeAgentPlus.attachSelection`. |
@@ -73,3 +88,4 @@ You can use the chat page, plan bar, conversation links and chimes in every mode
 
 - [Agent Plus: Token costs](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/token-costs.md): the token mode itself and how to switch it
 - [Work plan and plan bar](work-plan.md)
+- [Agent Plus: Skill search](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/skill-search.md): the feature and its setting

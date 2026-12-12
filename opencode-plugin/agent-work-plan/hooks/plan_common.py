@@ -156,7 +156,12 @@ DEFAULTS = {
     # Whether the Stop hook asks the agent for the brief (see BRIEF_WIDTH below) and the injected block shows it. The
     # two commands that write it work either way.
     "brief": True,
+    # Whether the model is told it can search the skills here (tell-skill-search.py): "on" in every conversation, "off"
+    # in none, "auto" only in one whose skill list (SKILLS_SUFFIX below) says the agent's own list of skills does not
+    # fit. A value that is none of SKILL_SEARCH_VALUES is ignored.
+    "skillSearch": "auto",
 }
+SKILL_SEARCH_VALUES = ("auto", "on", "off")
 # Settings only one agent's hooks read, with their defaults.
 DEFAULTS.update(A.EXTRA_DEFAULTS)
 
@@ -188,6 +193,7 @@ def settings(directory=None):
     if extension_gone(given):
         for key in ("enabled", "tellTimeZone", "replyImages"):
             out[key] = False
+        out["skillSearch"] = "off"
         return out
     for key, fallback in DEFAULTS.items():
         value = given.get(key) if isinstance(given, dict) else None
@@ -198,7 +204,7 @@ def settings(directory=None):
                 out[key] = value
             continue
         if isinstance(fallback, str):
-            if isinstance(value, str):
+            if isinstance(value, str) and (key != "skillSearch" or value in SKILL_SEARCH_VALUES):
                 out[key] = value
             continue
         if isinstance(fallback, list):
@@ -421,6 +427,9 @@ IMAGES_TOLD_SUFFIX = ".images-told"  # whether the model was last told the panel
 COMPACTED_SUFFIX = ".compacted"  # when the context was last compacted (resume-work-plan.py)
 BRIEFED_SUFFIX = ".briefed"      # what the end of a turn last asked about the brief (nudge-work-plan.py)
 INJECTED_SUFFIX = ".injected"    # what the plan looked like when it was last injected (inject-work-plan.py)
+SKILLS_SUFFIX = ".skills"        # the skills the agent can use in the conversation, which the extension writes (below)
+SKILLS_SEEN_SUFFIX = ".skills-seen"  # how far the extension has read the agent's record to write SKILLS_SUFFIX
+SKILL_SEARCH_TOLD_SUFFIX = ".skill-search-told"  # whether the model was told about skill search (tell-skill-search.py)
 LOCK_SUFFIX = ".lock"            # appended to the plan's own name, not put in place of .json (see plan_lock)
 
 
@@ -439,6 +448,27 @@ def plan_file(payload, directory=None):
 def side_file(plan, suffix):
     """A file the hooks keep beside `plan`, swept with it when the conversation is gone."""
     return os.path.splitext(plan)[0] + suffix
+
+
+"""The conversation's skill list, <session id>.skills beside its plan, written by the extension that hosts the agent:
+
+  {"format": 1, "agent": "claude-code" | "codex" | "opencode", "writtenAt": TIME, "fits": true | false, "why": TEXT,
+   "skills": [{"name": NAME, "path": ABSOLUTE PATH OF ITS SKILL.md, "invoke": NAME THE MODEL CALLS IT BY}]}
+
+`skills` holds the skills the model can load in that conversation, in the shape skillfind reads as a catalog; `invoke`
+is left out where it is the name. `fits` says whether the list of skills the agent itself puts in front of the model
+names every one of them with its whole description. No file means the extension could not tell, which reads as fitting.
+"""
+
+
+def read_skills(plan):
+    """The skill list kept beside `plan`, or None when there is none that can be read."""
+    try:
+        with open(side_file(plan, SKILLS_SUFFIX), encoding="utf-8") as fh:
+            value = json.load(fh)
+    except Exception:
+        return None
+    return value if isinstance(value, dict) else None
 
 
 """Closed rows moved out of a plan, kept where agents and hooks do not read them.

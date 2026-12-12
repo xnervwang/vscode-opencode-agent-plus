@@ -48,7 +48,7 @@ test('the token mode decides the switches; in Custom our own settings do', () =>
   for (const [config, want] of cases) {
     const { plan } = make({ config });
     const unloaded = config['agentPlus.tokenMode'] === 'interface';
-    assert.deepEqual(plan.values(), { ...want, replyImages: !unloaded, unloaded }, JSON.stringify(config));
+    assert.deepEqual(plan.values(), { ...want, replyImages: !unloaded, skillSearch: unloaded ? 'off' : 'auto', unloaded }, JSON.stringify(config));
     assert.equal(plan.brief(), want.enabled && want.brief);
     plan.dispose();
   }
@@ -61,10 +61,17 @@ test('start copies the plugin and scripts, writes config.json with this storage 
   await plan.start();
   const dir = path.join(home, 'opencode-plugin', 'agent-work-plan');
   assert.ok(fs.existsSync(path.join(dir, 'index.js')));
-  for (const n of ['plan_common.py', 'plan_agent.py', 'inject-work-plan.py', 'nudge-work-plan.py', 'plan-row.py', 'resume-work-plan.py']) {
+  for (const n of ['plan_common.py', 'plan_agent.py', 'inject-work-plan.py', 'nudge-work-plan.py', 'plan-row.py', 'resume-work-plan.py',
+    'skill-search.py', 'tell-skill-search.py']) {
     assert.ok(fs.existsSync(path.join(dir, 'hooks', n)), n);
   }
-  assert.deepEqual(read(), { enabled: true, brief: true, tellTimeZone: true, replyImages: true, unloaded: false, extensionMarkers: [storage] });
+  const vendored = path.join(ROOT, 'opencode-plugin', 'agent-work-plan', 'vendor', 'skillfind');
+  for (const n of ['LICENSE.txt', 'skillfind/__init__.py', 'skillfind/__main__.py', 'skillfind/cli.py', 'skillfind/core.py', 'skillfind/frontmatter.py',
+    'skillfind/reader.py', 'skillfind/store.py']) {
+    assert.deepEqual(fs.readFileSync(path.join(dir, 'vendor', 'skillfind', n)), fs.readFileSync(path.join(vendored, n)), `skillfind's ${n} beside the scripts`);
+  }
+  assert.ok(fs.existsSync(path.join(home, 'opencode-plugin', 'skills', 'skill-search', 'SKILL.md')), 'and the skill-search skill beside the others');
+  assert.deepEqual(read(), { enabled: true, brief: true, tellTimeZone: true, replyImages: true, skillSearch: 'auto', unloaded: false, extensionMarkers: [storage] });
   assert.ok(fs.existsSync(storage), 'the marker folder exists');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'hooks', 'launcher.json'), 'utf8')), { row: ['C:/Py/python.exe'] });
   assert.equal(plan.planNotice(), null);
@@ -85,6 +92,24 @@ test('a change of token mode rewrites config.json at once', async () => {
   assert.equal(read().brief, false);
   control.setConfig(KEYS.conversationBrief, true);
   assert.equal(read().brief, true);
+  plan.dispose();
+});
+
+test('agentPlus.skillSearch goes into config.json as it is, off in Interface features, and a change of it rewrites the file at once', async () => {
+  const { control, plan, read } = make({ config: { 'agentPlus.skillSearch': 'on' } });
+  await plan.start();
+  assert.equal(read().skillSearch, 'on');
+  control.setConfig('agentPlus.skillSearch', 'off');
+  assert.equal(read().skillSearch, 'off');
+  control.setConfig('agentPlus.skillSearch', 'auto');
+  assert.equal(read().skillSearch, 'auto');
+  control.setConfig('agentPlus.skillSearch', 'on');
+  control.setConfig('agentPlus.tokenMode', 'interface');
+  assert.equal(read().skillSearch, 'off', 'Interface features turns it off');
+  control.setConfig('agentPlus.tokenMode', 'essential');
+  assert.equal(read().skillSearch, 'on', 'and every other mode leaves it to the setting');
+  control.setConfig('agentPlus.skillSearch', 'sometimes');
+  assert.equal(read().skillSearch, 'auto', 'a value the setting does not have counts as auto');
   plan.dispose();
 });
 

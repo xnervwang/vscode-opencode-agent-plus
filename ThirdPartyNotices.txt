@@ -36,6 +36,12 @@ icons are licensed under the Creative Commons Attribution 4.0 International lice
 (https://creativecommons.org/licenses/by/4.0/) and the style sheet under the MIT license; both texts are packed with
 them, as node_modules/@vscode/codicons/LICENSE and LICENSE-CODE.
 
+skillfind
+
+opencode-plugin/agent-work-plan/vendor/skillfind/ is skillfind 0.1.0 by xnervwang (https://github.com/xnervwang/skillfind).
+The work plan plugin uses it to search the skills a conversation can use. It is licensed under the MIT license, whose
+text is packed with it as opencode-plugin/agent-work-plan/vendor/skillfind/LICENSE.txt.
+
 highlight.js
 
 node_modules/@highlightjs/cdn-assets/highlight.min.js is highlight.js 11.12.0 with its common languages, by Ivan

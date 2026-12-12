@@ -109,3 +109,33 @@ test('the plan offer on OpenCode names no skill and points to add_row', { skip: 
   const named = [...said.matchAll(/\bskill ([\w:-]+)/g)].map((m) => m[1]);
   assert.deepEqual(named.filter((n) => !shipped.includes(n.replace(/^agent-work-plan:/, ''))), [], said);
 });
+
+test('with skillSearch on, the note gives the command, and the command searches the skills listed beside the plan', { skip: !python && 'no Python 3' }, (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-skills-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const plans = path.join(home, 'plans');
+  const skills = path.join(home, 'skills');
+  for (const [name, description] of [['pdf-tools', 'Extract text and tables from PDF files.'], ['log-rotate', 'Rotate log files and compress old ones.']]) {
+    fs.mkdirSync(path.join(skills, name), { recursive: true });
+    fs.writeFileSync(path.join(skills, name, 'SKILL.md'), `---\nname: ${name}\ndescription: ${description}\n---\n# ${name}\n`);
+  }
+  fs.mkdirSync(plans, { recursive: true });
+  fs.writeFileSync(path.join(plans, 'config.json'), JSON.stringify({ skillSearch: 'on' }));
+  fs.writeFileSync(path.join(plans, `${SID}.skills`), JSON.stringify({ format: 1, agent: 'opencode', writtenAt: '2026-01-01T00:00:00Z', fits: true,
+    why: 'OpenCode lists every skill with its whole description',
+    skills: ['pdf-tools', 'log-rotate'].map((name) => ({ name, path: path.join(skills, name, 'SKILL.md') })) }));
+  const payload = { hook_event_name: 'UserPromptSubmit', session_id: SID, turn_id: 'msg_1', prompt: 'hi', cwd: '/w', in_panel: true };
+  const note = run(plans, ['tell-skill-search.py'], payload, { OPENCODE_AGENT_PLUS_HOME: home })['tell-skill-search.py'];
+  assert.ok(note.includes(path.join(HOOKS, 'skill-search.py')) && note.includes(SID), note);
+  assert.match(note, /with the shell tool: .* load it with the skill tool\. The skill-search skill says how to pick keywords\.$/);
+  assert.equal(run(plans, ['tell-skill-search.py'], payload, { OPENCODE_AGENT_PLUS_HOME: home })['tell-skill-search.py'], '', 'once');
+  const cache = path.join(home, 'cache');
+  const r = py(path.join(HOOKS, 'skill-search.py'), [SID, 'pdf', 'tables'], { encoding: 'utf8',
+    env: { ...process.env, OPENCODE_AGENT_PLUS_HOME: home, SKILLFIND_CACHE_DIR: cache, SKILLFIND_NO_LOG: '1', PYTHONDONTWRITEBYTECODE: '' } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.stdout.split('\n').slice(0, 4), ['Best matches for pdf tables among the 2 skills this conversation can use:', '1. pdf-tools',
+    '   Extract text and tables from PDF files.', `   ${path.join(skills, 'pdf-tools', 'SKILL.md')}`]);
+  const vendored = path.join(HOOKS, '..', 'vendor', 'skillfind');
+  assert.ok(fs.existsSync(path.join(vendored, 'skillfind', 'cli.py')) && !fs.existsSync(path.join(vendored, 'skillfind', '__pycache__')),
+    'skillfind is beside the scripts, and searching writes no bytecode there');
+});

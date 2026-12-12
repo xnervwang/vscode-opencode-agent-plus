@@ -43,6 +43,10 @@
  *                changed (stewards-told/<session id>.supervisor.json records the version it was given)
  *   events       session.compaction.ended runs resume-work-plan.py and the two notes again; session.usage.updated is recorded;
  *                session.execution.succeeded runs nudge-work-plan.py and keeps what it says as a synthetic message
+ *   skills       each user message writes the conversation's skill list, <plans>/<session id>.skills, from OpenCode's own
+ *                (ctx.skill.list()), and the note from tell-skill-search.py goes with the others; the skill-search skill
+ *                (../skills/skill-search/SKILL.md) is added to OpenCode's skills while config.json's skillSearch is on
+ *                (Agent Plus docs/skill-search.md)
  *
  * Environment: OPENCODE_AGENT_PLUS_HOOKS_DIR (the scripts), OPENCODE_AGENT_PLUS_HOME (plans are in its plans/, ~/.opencode-agent-plus by default),
  * OPENCODE_AGENT_PLUS_PLAN_NUDGE ("note", the default, keeps the reminder for the next turn; "resume" also runs a turn for it;
@@ -73,8 +77,11 @@ const EVENTS = ['session.compaction.ended', 'session.usage.updated', 'session.ex
 /* Runs several scripts on one event in one Python process; without it each runs in its own. */
 const RUNNER = 'run-hooks.py';
 /* Notes that run on a user message and after a compaction, besides the plan. The first two have their own settings;
-   tell-message-from.py has none, since it says nothing unless the message came from another conversation. */
-const NOTES = ['tell-time-zone.py', 'tell-reply-images.py', 'tell-message-from.py'];
+   tell-message-from.py has none, since it says nothing unless the message came from another conversation.
+   tell-skill-search.py runs on a user message only while skill search can be on for the conversation (skillSearchOn),
+   and after every compaction, where it forgets a note the summary dropped even while skill search is off. */
+const SKILL_NOTE = 'tell-skill-search.py';
+const NOTES = ['tell-time-zone.py', 'tell-reply-images.py', 'tell-message-from.py', SKILL_NOTE];
 
 const home = () => process.env.OPENCODE_AGENT_PLUS_HOME || path.join(os.homedir(), '.opencode-agent-plus');
 const plansDir = () => path.join(home(), 'plans');
@@ -126,10 +133,12 @@ function settingsNow() {
   return { given, installed };
 }
 
-function notesOn(snap = settingsNow()) {
+/* `sessionID` is the conversation of a user message; `compacted` is for the notes after a compaction. */
+function notesOn(snap = settingsNow(), { sessionID = '', compacted = false } = {}) {
   const { given, installed } = snap;
   if (!installed) return [];
-  return NOTES.filter((n) => (n === NOTES[0] ? given.tellTimeZone !== false : n === NOTES[1] ? given.replyImages === true : true));
+  return NOTES.filter((n) => (n === NOTES[0] ? given.tellTimeZone !== false : n === NOTES[1] ? given.replyImages === true
+    : n === SKILL_NOTE ? compacted || skillSearchOn(given, sessionID) : true));
 }
 
 /* How Python is started: launcher.json beside the scripts (the full path of the Python the extension found), else
@@ -634,6 +643,91 @@ function supervisorSkill() {
 }
 const skillToldPath = (sessionID) => path.join(plansDir(), 'stewards-told', `${sessionID}.supervisor.json`);
 
+/*
+ * Skill search. The conversation's skill list (plan_common.read_skills) is OpenCode's own list of skills, from
+ * ctx.skill.list(): each one OpenCode puts in front of the model, that is with a description and autoinvoke not false,
+ * whose SKILL.md is on disk; one at a skill:// address has no file and is left out, and so is the skill-search skill
+ * this plugin adds. OpenCode lists each of them with its whole description, so the list always fits, and with auto the
+ * note never comes. The list is the instance's: OpenCode drops the skills a session's permissions refuse only from what
+ * it sends that session, which a plugin cannot see.
+ */
+const SKILLS_SUFFIX = '.skills';
+const SKILL_SEARCH = 'skill-search';
+const SKILLS_WHY = 'OpenCode lists every skill with its whole description';
+const SKILL_SEARCH_VALUES = ['auto', 'on', 'off'];
+const skillsPath = (sessionID) => path.join(plansDir(), `${sessionID}${SKILLS_SUFFIX}`);
+
+/* The entries of the skill list for `all`, as ctx.skill.list() gives them, ordered by path. */
+function skillEntries(all) {
+  const out = [];
+  for (const s of Array.isArray(all) ? all : []) {
+    if (!s || typeof s !== 'object' || s.autoinvoke === false) continue;
+    const name = typeof s.name === 'string' ? s.name.trim() : '';
+    const id = typeof s.id === 'string' && s.id ? s.id : name;
+    const file = typeof s.path === 'string' ? s.path : '';
+    if (!name || id === SKILL_SEARCH || typeof s.description !== 'string' || !s.description.trim()) continue;
+    if (!path.isAbsolute(file) || path.basename(file) !== 'SKILL.md') continue;
+    try { if (!fs.statSync(file).isFile()) continue; } catch (_) { continue; }
+    out.push(id === name ? { name, path: file } : { name, path: file, invoke: id });
+  }
+  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}
+
+function readSkills(sessionID) {
+  try {
+    const v = JSON.parse(fs.readFileSync(skillsPath(sessionID), 'utf8'));
+    return v && typeof v === 'object' ? v : null;
+  } catch (_) { return null; }
+}
+
+/* Writes the skill list of `sessionID` unless it already says the same; true when it wrote. */
+function writeSkills(sessionID, skills) {
+  const body = { format: 1, agent: 'opencode', fits: true, why: SKILLS_WHY, skills };
+  const was = readSkills(sessionID);
+  if (was && JSON.stringify({ format: was.format, agent: was.agent, fits: was.fits, why: was.why, skills: was.skills }) === JSON.stringify(body)) return false;
+  const file = skillsPath(sessionID);
+  const tmp = `${file}.${process.pid}.tmp`;
+  const record = { format: 1, agent: 'opencode', writtenAt: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), fits: true, why: SKILLS_WHY, skills };
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(tmp, JSON.stringify(record, null, 2) + '\n', { mode: 0o600 });
+    fs.renameSync(tmp, file);
+    return true;
+  } catch (e) {
+    try { fs.unlinkSync(tmp); } catch (_) { /* never written */ }
+    log('skills', { sessionID, error: String((e && e.message) || e) });
+    return false;
+  }
+}
+
+/* Whether skill search can be on for `sessionID`, as tell-skill-search.py decides: config.json's skillSearch is on, or
+   auto (also any value it does not have) with a skill list that does not fit. */
+function skillSearchOn(given, sessionID) {
+  const value = SKILL_SEARCH_VALUES.includes(given.skillSearch) ? given.skillSearch : 'auto';
+  if (value !== 'auto') return value === 'on';
+  const listed = sessionID ? readSkills(sessionID) : null;
+  return !!listed && listed.fits === false;
+}
+
+/* The skill-search skill as OpenCode takes a skill: ../skills/skill-search/SKILL.md beside the plugin, its description
+   from the frontmatter and its text without the frontmatter and the source line. Read again only when the file changed. */
+let searchKept = null;
+function searchSkill() {
+  const file = path.join(__dirname, '..', 'skills', SKILL_SEARCH, 'SKILL.md');
+  let st;
+  try { st = fs.statSync(file); } catch (_) { return null; }
+  const key = `${st.size}:${st.mtimeMs}`;
+  if (searchKept && searchKept.key === key) return searchKept.skill;
+  let text = '';
+  try { text = fs.readFileSync(file, 'utf8'); } catch (_) { return null; }
+  const front = /^---\n([\s\S]*?)\n---\n/.exec(text);
+  const described = front && /^description:[ \t]*(.+)$/m.exec(front[1]);
+  const content = text.slice(front ? front[0].length : 0).replace(/^<!--[^\n]*-->\n/m, '').trim();
+  const skill = described && content ? { id: SKILL_SEARCH, name: SKILL_SEARCH, description: described[1].trim(), content, path: file } : null;
+  searchKept = { key, skill };
+  return skill;
+}
+
 /* The supervisor skill for this turn of supervisor `sessionID`, or '' when it has had this version since its last
    compaction. */
 function skillNote(sessionID) {
@@ -968,12 +1062,48 @@ async function setup(ctx) {
   };
   await syncTools();
 
+  /* The skill-search skill is among OpenCode's skills only while config.json's skillSearch is on, and never while the
+     plugin is unloaded. A change applies to the requests made after it. */
+  let searchReg = null;
+  let searchBusy = Promise.resolve();
+  const syncSearch = (snap = null) => {
+    searchBusy = searchBusy.then(async () => {
+      const now = snap || snapshotNow();
+      const want = !now.quiet && now.installed && now.given.skillSearch === 'on';
+      const canAdd = !!ctx.skill && typeof ctx.skill.transform === 'function';
+      if (want === !!searchReg || (want && !canAdd)) return;
+      if (searchReg) {
+        const r = searchReg;
+        searchReg = null;
+        await r.dispose();
+        log('skill-search', { registered: false });
+        return;
+      }
+      const skill = searchSkill();
+      if (!skill) { log('skill-search', { registered: false, missing: true }); return; }
+      searchReg = await ctx.skill.transform((editor) => { editor.add({ ...skill }); });
+      log('skill-search', { registered: !!searchReg });
+    }).catch((e) => log('skill-search-error', { error: String(e && e.message || e) }));
+    return searchBusy;
+  };
+  await syncSearch();
+
+  /* Writes the skill list of `sessionID` from OpenCode's; OpenCode 1's context has no ctx.skill, and nothing is written. */
+  async function recordSkills(sessionID) {
+    if (!ctx.skill || typeof ctx.skill.list !== 'function') return;
+    let all;
+    try { all = await ctx.skill.list(); } catch (e) { log('skills', { sessionID, error: String(e && e.message || e) }); return; }
+    const skills = skillEntries(all);
+    if (writeSkills(sessionID, skills)) log('skills', { sessionID, count: skills.length });
+  }
+
   registrations.push(await ctx.session.hook('prompt', async (ev) => {
     const sessionID = ev && ev.sessionID;
     if (!SESSION.test(String(sessionID || ''))) return;
     const s = state.get(sessionID);
     const snap = snapshotNow();
     await syncTools(snap);
+    await syncSearch(snap);
     const said = ev.prompt && typeof ev.prompt.text === 'string' ? ev.prompt.text : '';
     s.turnId = String(ev.messageID || `${sessionID}-${Date.now()}`);
     if (!s.turnOpen) { s.turnOpen = true; s.turnFirst = s.turnId; s.turnAt = Date.now(); }
@@ -986,8 +1116,9 @@ async function setup(ctx) {
       return;
     }
     const on = snap.on;
+    if (snap.installed) await recordSkills(sessionID);
     const supervisor = snap.installed && supervisorsAmong([sessionID], snap.table).has(sessionID);
-    const scripts = [...(on ? ['inject-work-plan.py'] : []), ...notesOn(snap), ...(supervisor ? [STEWARD_SCRIPT] : [])];
+    const scripts = [...(on ? ['inject-work-plan.py'] : []), ...notesOn(snap, { sessionID }), ...(supervisor ? [STEWARD_SCRIPT] : [])];
     /* Nothing on: no Python at all. */
     if (!scripts.length) {
       if (notesAfter) ev.metadata = { ...(ev.metadata || {}), [META_KEY]: wrap(notesAfter) };
@@ -1051,7 +1182,7 @@ async function setup(ctx) {
   async function onCompacted(sessionID) {
     if (unloaded()) return;
     const s = state.get(sessionID);
-    const scripts = ['resume-work-plan.py', ...notesOn()];
+    const scripts = ['resume-work-plan.py', ...notesOn(undefined, { compacted: true })];
     const texts = await withRecord(usageLines(s), (file) => hookTexts(scripts, { hook_event_name: 'SessionStart', source: 'compact',
       session_id: sessionID, transcript_path: file, in_panel: true }));
     s.resume = texts['resume-work-plan.py'] || '';
@@ -1112,6 +1243,7 @@ async function setup(ctx) {
     controller.abort();
     for (const r of registrations.splice(0)) { try { await r.dispose(); } catch (_) { /* already gone */ } }
     if (tools) { const t = tools; tools = null; try { await t.dispose(); } catch (_) { /* already gone */ } }
+    if (searchReg) { const r = searchReg; searchReg = null; try { await r.dispose(); } catch (_) { /* already gone */ } }
   };
 }
 

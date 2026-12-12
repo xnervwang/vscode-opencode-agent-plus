@@ -41,4 +41,5 @@
 - [Notifications](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/notifications.md): Agent Plus: status bar counts and notices
 - [Messages](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/messages.md): Agent Plus: messages between conversations
 - [Token mode](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/token-costs.md): Agent Plus: the token mode
+- [Skill search](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/skill-search.md): Agent Plus: the command that searches every skill, and `agentPlus.skillSearch`
 - [Supervisor](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor.md): Claude Code Plus: the Supervisor panel, leads and observers

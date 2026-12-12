@@ -8,10 +8,9 @@
     run-hooks.py <plans folder> [--key <key>] <script>... < event.json
 
 The OpenCode Agent Plus plugin calls this on a user message and after a compaction, for the work plan, the time-zone note,
-the reply-image note and the note on a message from another conversation together, instead of starting Python once for
-each. Each script's main() runs as if the script
-had been started on its own: it gets the plans folder as its first argument and the event on standard input, and what
-it prints is taken as its answer.
+the reply-image note, the note on a message from another conversation and the skill search note together, instead of
+starting Python once for each. Each script's main() runs as if the script had been started on its own: it gets the plans
+folder as its first argument and the event on standard input, and what it prints is taken as its answer.
 steward.py is the exception: for a conversation the user picked as a supervisor it runs as `steward.py --key <key>
 <plans folder>` and prints plain text, not a hook answer.
 Prints {"texts": {"<script>": "<its additionalContext, or empty>"}}; a script that is missing, fails or says nothing
@@ -29,7 +28,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 # Only these may be named: each reads one event and prints one hook answer.
-ALLOWED = ("inject-work-plan.py", "resume-work-plan.py", "tell-time-zone.py", "tell-reply-images.py", "tell-message-from.py")
+ALLOWED = ("inject-work-plan.py", "resume-work-plan.py", "tell-time-zone.py", "tell-reply-images.py", "tell-message-from.py",
+           "tell-skill-search.py")
 STEWARD = "steward.py"
 
 

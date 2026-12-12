@@ -13,11 +13,12 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const sync = require(path.join(ROOT, 'build', 'sync-shared.js'));
 
-test('every copy listed in shared.json is as recorded there and names its Agent Plus source', () => {
+test('every copy listed in shared.json is as recorded there and, unless it is vendored, names its Agent Plus source', () => {
   const m = sync.readManifest(ROOT);
   assert.ok(m.files.length > 0);
   assert.deepStrictEqual(sync.checkCopies(ROOT), []);
-  const unnamed = m.files.filter((f) => !sync.namesSource(fs.readFileSync(path.join(ROOT, f.path), 'utf8'), f.from)).map((f) => f.path);
+  /* A vendored file is another project's, as it released it, and names nothing. */
+  const unnamed = m.files.filter((f) => !f.vendor && !sync.namesSource(fs.readFileSync(path.join(ROOT, f.path), 'utf8'), f.from)).map((f) => f.path);
   assert.deepStrictEqual(unnamed, []);
 });
 

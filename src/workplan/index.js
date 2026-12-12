@@ -25,7 +25,7 @@ const NEEDS_V2 = 'The work plan needs OpenCode 2';
 /* What the shared hooks keep for one conversation in the plans folder, <session id><suffix>: the plan and the *_SUFFIX
    files of plan_common.py. */
 const SIDE_SUFFIXES = Object.freeze(['.json', '.turn', '.nudged', '.settled', '.offered', '.watermark', '.tz', '.images-told',
-  '.compacted', '.briefed', '.injected']);
+  '.compacted', '.briefed', '.injected', '.skills', '.skills-seen', '.skill-search-told']);
 /* Beside a plan this extension also keeps the latest reply (src/host/reply-file.js), the conversation's lead
    supervisor (src/host/steward.js), and its title records (src/host/title-record.js). */
 const OWN_SUFFIXES = Object.freeze(['.reply.json', '.steward.json', '.title.json', '.titling.json']);
@@ -55,6 +55,11 @@ function skillsDir(root = paths.root()) {
 /* The shared scripts' folder beside the plugin: what OPENCODE_AGENT_PLUS_HOOKS_DIR names. */
 function scriptsDir(root = paths.root()) {
   return path.join(pluginDir(root), 'hooks');
+}
+
+/* Other projects' code kept as released, beside the scripts: skill-search.py imports skillfind from vendor/skillfind. */
+function vendorDir(root = paths.root()) {
+  return path.join(pluginDir(root), 'vendor');
 }
 
 /* Writes `data` to `file` unless it already holds exactly that; true when it wrote. */
@@ -95,6 +100,24 @@ function installScripts({ root = paths.root(), source }) {
     if (!name.endsWith('.py') || !fs.statSync(from).isFile()) continue;
     if (writeIfDifferent(path.join(dir, name), fs.readFileSync(from))) changed.push(name);
   }
+  return { dir, changed };
+}
+
+/*
+ * Copies every file under `source` (the plugin's vendor/ folder) into vendorDir(root), keeping the folders; Python's
+ * __pycache__ folders are left out. Files only there are left. Returns { dir, changed: [paths written, relative] }.
+ */
+function installVendor({ root = paths.root(), source }) {
+  const dir = vendorDir(root);
+  const changed = [];
+  const walk = (rel) => {
+    for (const e of fs.readdirSync(path.join(source, rel), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const sub = path.join(rel, e.name);
+      if (e.isDirectory()) { if (e.name !== '__pycache__') walk(sub); continue; }
+      if (e.isFile() && writeIfDifferent(path.join(dir, sub), fs.readFileSync(path.join(source, sub)))) changed.push(sub.split(path.sep).join('/'));
+    }
+  };
+  walk('');
   return { dir, changed };
 }
 
@@ -230,9 +253,11 @@ module.exports = {
   sourceFile,
   pluginDir,
   scriptsDir,
+  vendorDir,
   skillsDir,
   installPlugin,
   installScripts,
+  installVendor,
   installSkills,
   configFor,
   pluginEnv,
