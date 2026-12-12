@@ -2297,7 +2297,7 @@ body.vscode-high-contrast .ring:not(.high) .fill {
 }
 
 /* The agent map: a pill with a dot under the message box that opens a dialog over the whole page, with the sizes,
-   frames and colours Codex Plus gives its Agent map (src/page/codex-extras-page.js there). */
+   frames and colours Codex Plus gives its Agent map (src/page/codex-plus-page.js there). */
 #background {
   overflow: visible;
   position: static;
