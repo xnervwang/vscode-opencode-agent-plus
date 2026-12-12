@@ -97,6 +97,10 @@ def search(session, keywords, directory=None):
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     keywords = [w for a in args[1:] for w in a.split()]
+    # Python on Windows encodes a pipe in the console's code page; descriptions need UTF-8.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     if not args or not keywords:
         sys.stderr.write(USAGE + "\n")
         return 2

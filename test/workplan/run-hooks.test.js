@@ -127,7 +127,8 @@ test('with skillSearch on, the note gives the command, and the command searches 
   const payload = { hook_event_name: 'UserPromptSubmit', session_id: SID, turn_id: 'msg_1', prompt: 'hi', cwd: '/w', in_panel: true };
   const note = run(plans, ['tell-skill-search.py'], payload, { OPENCODE_AGENT_PLUS_HOME: home })['tell-skill-search.py'];
   assert.ok(note.includes(path.join(HOOKS, 'skill-search.py')) && note.includes(SID), note);
-  assert.match(note, /with the shell tool: .* load it with the skill tool\. The skill-search skill says how to pick keywords\.$/);
+  /* Where the Python's path needs quoting, as on Windows, the note also says how to run it in PowerShell. */
+  assert.match(note, /with the shell tool: .* load it with the skill tool\.( In PowerShell, put & and a space in front of the command\.)? The skill-search skill says how to pick keywords\.$/);
   assert.equal(run(plans, ['tell-skill-search.py'], payload, { OPENCODE_AGENT_PLUS_HOME: home })['tell-skill-search.py'], '', 'once');
   const cache = path.join(home, 'cache');
   const r = py(path.join(HOOKS, 'skill-search.py'), [SID, 'pdf', 'tables'], { encoding: 'utf8',

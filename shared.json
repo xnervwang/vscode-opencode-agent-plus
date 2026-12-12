@@ -1,5 +1,5 @@
 {
-  "core": "0cb4a4828d92dac50303f2ccd8d35fdb64d4022e",
+  "core": "32bc6be534935889709867034c680c35eff5f98c",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -207,7 +207,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/skill-search.py",
       "from": "shared/plugin/hooks/skill-search.py",
-      "sha256": "67a1fe103ca5e41fc44c73afc4c5d810a533c1087c98a96d6a64059a74055ae1"
+      "sha256": "cd0d97cfc1895f97315880c2c34b78fcb85d11f1dd5cd453f172d2c930a8a022"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/tell-skill-search.py",
