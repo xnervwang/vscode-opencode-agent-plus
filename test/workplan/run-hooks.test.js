@@ -91,7 +91,7 @@ test('only a prompt that holds a message from another conversation gets the note
   assert.equal(run(plans, ['tell-message-from.py'], { hook_event_name: 'SessionStart', source: 'compact', session_id: SID })['tell-message-from.py'], '', 'nothing after a compaction');
 });
 
-test('the one offer of a plan names no skill this plugin does not ship, and points to add_row', { skip: !python && 'no Python 3' }, (t) => {
+test('the plan offer on OpenCode names no skill and points to add_row', { skip: !python && 'no Python 3' }, (t) => {
   const plans = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-runhooks-'));
   t.after(() => fs.rmSync(plans, { recursive: true, force: true }));
   fs.writeFileSync(path.join(plans, 'config.json'), JSON.stringify({ offerMinToolCalls: 1, offerMinTurns: 1 }));

@@ -1,5 +1,5 @@
 {
-  "core": "629f76750dddd590f30d35efc064f1995629049d",
+  "core": "18bdd78d22d2c8188aea4ea6f010d65941b1f49d",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -99,7 +99,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_agent.py",
       "from": "shared/plugin/opencode/plan_agent.py",
-      "sha256": "7c9389eb7cbd541f374d135e20050cb7677c9a9a139a6fff2b071017eaa1f242"
+      "sha256": "563d087801a84971ba78edbebb440875b8acfd41fba04a2ebc3ffce711ea48d6"
     },
     {
       "path": "src/shared/title-marks.js",

@@ -219,9 +219,9 @@ function errorText(error) {
   return label ? (msg ? `${label}: ${msg}` : label) : msg || 'The turn failed.';
 }
 
-/* A stopped turn that OpenCode did not end in time, ended here (opencode/index.js watchStop). Its message says what
-   happens next and has no label, being no fault of the model; the messages queued behind it are dropped as for any
-   stop. */
+/* A turn that OpenCode had not stopped within the wait after Stop, so the extension ended it (opencode/index.js
+   watchStop). Its message says what happens next and has no label, since the model is not at fault; the messages
+   queued behind it are dropped as for any stop. */
 const stuckEnd = (ev) => ev.reason === 'error' && !!ev.error && ev.error.kind === 'stuck';
 
 const END_NOTICES = {
