@@ -212,10 +212,8 @@ var agentPlusPlanBar = (function () {
     + 'background:var(--vscode-editorHoverWidget-background, var(--vscode-editorWidget-background, #252526));'
     + 'border:1px solid var(--vscode-editorHoverWidget-border, var(--vscode-widget-border, #454545));border-radius:6px}'
     + '.apb-now{white-space:normal;overflow-wrap:anywhere;margin:0 0 4px}'
-    + '.apb-li{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}'
-    + '.apb-li .apb-text{flex:1;min-width:0}'
-    + '.apb-li{flex-wrap:wrap;row-gap:0}'
-    + '.apb-wait{flex:0 0 100%;box-sizing:border-box;min-width:0;padding-left:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:' + MUTED + '}'
+    + '.apb-li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:5px;align-items:center;white-space:nowrap;overflow:hidden}'
+    + '.apb-wait{grid-column:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:' + MUTED + '}'
     + '.apb-wait[role=link]{cursor:pointer;color:var(--vscode-textLink-foreground, #3794ff)}'
     + '.apb-wait[role=link]:hover{text-decoration:underline;color:var(--vscode-textLink-activeForeground, var(--vscode-textLink-foreground, #3794ff))}'
     + '.apb-head,.apb-more{color:' + MUTED + '}';
