@@ -1682,7 +1682,7 @@ async function main() {
               /* The plugin still sees the message, and adds nothing to it. */
               const added = promptsAfter.slice(promptsBefore.length).filter((l) => l.chars > 0);
               check(promptsBefore.length > 0 && promptsAfter.length > promptsBefore.length && !added.length && injectedBefore > 0 && mtime(injected) === injectedBefore && withdrawn && /three/i.test(reply),
-                'in Interface the next message gets nothing from the plugin: no injection in the plugin log, .injected unchanged, no tool registered, and the reply still comes',
+                'in Interface the plugin adds nothing to the next message and registers no tool, and the reply still comes',
                 { promptsBefore: promptsBefore.length, promptsAfter: promptsAfter.length, added, injectedBefore, injectedAfter: mtime(injected), withdrawn });
               await shot('08-interface-mode', { features: ['token mode Interface'],
                 expect: 'The chat shows "Reply with only the word three." and the reply "three", with no plan tool row in that turn.',

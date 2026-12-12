@@ -167,8 +167,8 @@ def fixture_compacted():
 MAYBE_CALL = ('"tool_call"',)
 MAYBE_USER = ('"user_message"',)
 AFTER_OFFER = ""
-# No skill for the one offer of a plan to name: the plugin ships no maintain skill, and what a row holds and what the
-# states mean reach the model through the row tools' descriptions and the plan injected once it has rows.
+# The plugin ships no maintain skill, so the one offer of a plan names none. What a row holds and what the states mean
+# reach the model through the row tools' descriptions and the plan injected once it has rows.
 MAINTAIN_SKILL = ""
 # Context the Stop hook adds waits for the next turn: the model does not answer it before this turn ends, so no
 # second Stop comes back to the hook.

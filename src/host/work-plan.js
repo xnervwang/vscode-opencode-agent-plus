@@ -8,8 +8,8 @@
  * (src/workplan).
  *
  *   config.json   { enabled, brief, tellTimeZone, replyImages, unloaded } from Agent Plus's token mode
- *                 (src/shared/token-mode.js): Interface turns them off and sets unloaded, with which the plugin stays
- *                 loaded in OpenCode but registers no tool and adds nothing to any request, as if it were unloaded.
+ *                 (src/shared/token-mode.js): Interface turns them off and sets unloaded, which the plugin treats as
+ *                 being unloaded (opencode-plugin/agent-work-plan/index.js).
  *                 Essential keeps the plan and the time-zone note without the brief, All keeps all three, and in Custom
  *                 opencodeAgentPlus.workPlan, opencodeAgentPlus.conversationBrief and
  *                 opencodeAgentPlus.tellOpenCodeYourTimeZone decide. replyImages is on outside Interface: the chat page

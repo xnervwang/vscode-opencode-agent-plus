@@ -102,8 +102,8 @@ function enabled() {
 }
 
 /* Everything a user message needs from the shared files, read once: config.json's settings, whether the extension is
-   installed, whether plans are on (as enabled() decides), whether the brief is (as plan_common.settings reads `brief`),
-   whether the token mode unloads the plugin, and Claude Code Plus's table of supervisors. */
+   installed, which of plans, the brief and unloading are on (plans as enabled() decides, the brief as
+   plan_common.settings reads it), and Claude Code Plus's table of supervisors. */
 function snapshotNow() {
   const snap = settingsNow();
   const { given, installed } = snap;
@@ -913,8 +913,7 @@ async function setup(ctx) {
      set_title always is. steward_handoff is in the set only while some session seen here has a steward file, so that
      its description is sent only while a session can use it, the two message tools only while Agent Plus takes
      messages on this machine (messagesOn), and the supervise_* tools only while some session seen here supervises,
-     plans on or off. While the token mode unloads the plugin there is no tool at all. A change applies to the requests
-     made after it and registers the whole set again. */
+     plans on or off. A change applies to the requests made after it and registers the whole set again. */
   let tools = null;
   let toolsSet = '';
   let toolsBusy = Promise.resolve();

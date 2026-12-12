@@ -408,7 +408,7 @@ test('plans switched off in config.json: nothing injected, the plan tools withdr
   await stop();
 });
 
-test('the brief switched off in config.json withdraws set_summary and set_status and keeps the other plan tools; on again brings them back', async () => {
+test('turning the brief off in config.json removes only set_summary and set_status, and turning it on restores them', async () => {
   const env = makeEnv();
   env.config({ enabled: true, brief: false });
   const f = fakeCtx();
@@ -1104,7 +1104,7 @@ test('set_title writes a retitle request for its own session, answers with what 
   }
 });
 
-test('unloaded in config.json (Interface features): no tool at all, nothing added to a message, no script run, and the full set back when it goes', async (t) => {
+test('unloaded in config.json (Interface features) removes every tool, addition and script run until it is cleared', async (t) => {
   const env = makeEnv();
   for (const [name, text] of Object.entries(NOTE_SCRIPTS)) fs.writeFileSync(path.join(env.hooks, name), text);
   /* Every addition that does not hang on the plan: the message tools, a supervisor's tools and skill, and the notes. */
