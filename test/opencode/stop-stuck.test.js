@@ -18,6 +18,7 @@ const path = require('path');
 const { EventEmitter } = require('events');
 const { PassThrough } = require('stream');
 const { createOpenCode } = require('../../src/opencode');
+const vm = require('../../src/ui/view-model');
 
 const V2 = { major: 2, minor: 4, patch: 1, text: '2.4.1' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -155,6 +156,27 @@ test('a message that waits for the restart ends at once when stopped', async (t)
   assert.ok(end, 'it ends before the stop wait');
   assert.equal(end.reason, 'aborted');
   assert.equal(agents.length, 1);
+});
+
+test('a message queued behind a turn OpenCode does not stop is dropped, and the page drops its row with it', async (t) => {
+  const { oc, agents } = setup(t);
+  const s = await oc.createSession('/w');
+  let state = vm.initialState();
+  s.on((ev) => { state = vm.reduce(state, ev, Date.now()); });
+  const turn = s.send('Go on.');
+  await until(() => agents[0].prompted(s.id) === 1, 'the prompt');
+  const queued = s.send('And then this.');
+  state = vm.reduce(state, { type: 'ui.queued', text: 'And then this.' }, Date.now());
+  assert.equal(state.queued.length, 1);
+  s.abort();
+  assert.equal(await queued, null, 'the queued message is not sent');
+  const end = await turn;
+  assert.equal(end.reason, 'error');
+  assert.equal(end.error.kind, 'stuck');
+  assert.deepEqual(state.queued, []);
+  const notice = state.items.filter((i) => i.kind === 'notice').pop();
+  assert.equal(notice.level, 'error');
+  assert.match(notice.text, /^OpenCode did not stop the turn within \d+ seconds, so it was ended here\./);
 });
 
 test('a stopped turn that OpenCode ends leaves the process alone', async (t) => {

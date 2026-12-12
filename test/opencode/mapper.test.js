@@ -143,6 +143,7 @@ test('error messages map to ProviderError kinds; default titles are blank', () =
   assert.equal(toProviderError('prompt is too long: 300000 tokens').kind, 'contextTooLong');
   assert.equal(toProviderError('AWS default credential chain failed: Could not load credentials').kind, 'auth');
   assert.equal(toProviderError('socket hang up').kind, 'unavailable');
+  assert.equal(toProviderError('OpenCode did not stop the turn within 10 seconds, so it was ended here.', 'stuck').kind, 'stuck');
   assert.equal(normalizeTitle('New session - 2026-11-24T06:23:04.066Z'), '');
   assert.equal(normalizeTitle(' Counting files '), 'Counting files');
 });

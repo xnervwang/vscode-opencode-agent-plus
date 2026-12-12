@@ -435,6 +435,23 @@ test('stopping a turn drops the queued messages from the view', () => {
   assert.equal(s.queued.length, 1, 'a turn that ended by itself leaves the queue to its next turn');
 });
 
+test('a stopped turn OpenCode did not end, ended here, drops the queue and shows its message with no label; other errors keep the queue', () => {
+  const stuck = 'OpenCode did not stop the turn within 10 seconds, so it was ended here.';
+  let s = vm.initialState();
+  s = vm.reduce(s, { type: 'turnStart', turnId: 't1', at: 1000 }, 1000);
+  s = vm.reduce(s, { type: 'ui.queued', text: 'next one' }, 1100);
+  s = vm.reduce(s, { type: 'turnEnd', turnId: 't1', reason: 'error', error: { kind: 'stuck', message: stuck }, at: 1200 }, 1200);
+  assert.deepEqual(s.queued, []);
+  const notice = s.items.filter((i) => i.kind === 'notice').pop();
+  assert.equal(notice.text, stuck);
+  assert.equal(notice.level, 'error');
+  s = vm.reduce(s, { type: 'turnStart', turnId: 't2', at: 1300 }, 1300);
+  s = vm.reduce(s, { type: 'ui.queued', text: 'kept' }, 1400);
+  s = vm.reduce(s, { type: 'turnEnd', turnId: 't2', reason: 'error', error: { kind: 'unavailable', message: 'Service down.' }, at: 1500 }, 1500);
+  assert.equal(s.queued.length, 1, 'a turn that failed leaves the queue to its next turn');
+  assert.equal(s.items.filter((i) => i.kind === 'notice').pop().text, 'Model unavailable: Service down.');
+});
+
 test('a replayed turn with no time and no usage shows neither 0s nor ctx 0%', () => {
   let s = vm.initialState();
   s = vm.reduce(s, { type: 'ui.model', model: { id: 'p/m', name: 'M', contextWindow: 1000 } }, 5000);
