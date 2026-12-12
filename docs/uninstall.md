@@ -1,0 +1,61 @@
+# Uninstall
+
+Prepare your conversations and credentials, uninstall OpenCode Agent Plus and check what stays on disk and in OpenCode.
+
+## Before You Uninstall
+
+If you stored a Bedrock API key, run `OpenCode Agent Plus: Clear Amazon Bedrock API Key` before you uninstall. The key is in VS Code's secret storage on your computer. Uninstalling removes the command, and a later installation will use any key that's still there.
+
+On Linux, use Stop in the Agent map to stop detached commands and `opencode run` processes your conversations started. They keep running after OpenCode and the extension stop. See [Stopping background work](background-work.md#stopping-background-work).
+
+Let running turns finish before you uninstall. Reloading the window after you uninstall stops them.
+
+## Uninstalling
+
+In the Extensions view, find OpenCode Agent Plus and click Uninstall, or run `code --uninstall-extension xnervwang.opencode-agent-plus`. If you use Remote-SSH, the extension is installed on the remote machine. Uninstall it from a window connected to that machine.
+
+Reload each window that still runs the extension. Until you reload, that window keeps the extension and its `opencode acp` process running and continues writing to the data folder. The extension runs no commands on uninstall and deletes no files itself.
+
+Agent Plus stays installed. Claude Code Plus and Codex Plus also use it. If you no longer want Agent Plus, uninstall it separately.
+
+## What Stays on the Machine Where the Extension Ran
+
+On your computer, or on the remote machine for a Remote-SSH window:
+
+| Location | What is in it |
+| --- | --- |
+| `~/.opencode-agent-plus/plans/` | Each conversation's work plan and the files beside it: who set the title, the latest reply, the supervisor and hand-off files, closed plan rows |
+| `~/.opencode-agent-plus/scratch/` | Images and other files the model saved for each conversation |
+| `~/.opencode-agent-plus/opencode/2.4.1/` | The OpenCode you downloaded with `OpenCode Agent Plus: Download OpenCode 2.4.1` |
+| `~/.opencode-agent-plus/opencode-plugin/` | The extension's copy of its OpenCode plugin and its Python scripts |
+| `~/.opencode-agent-plus/locks/`, `windows/` and the `opencode-*.json` files | Which window holds which conversation, and caches of OpenCode's model list and conversation list, including conversation titles and project folders |
+| `globalStorage/xnervwang.opencode-agent-plus/` in VS Code's user data folder (`~/.vscode-server/data/` on a remote) | Tab icons, messages a closing window kept for a conversation, and records of stopped turns |
+| `~/.agent-work-plan/python/` (Windows only) | The Python that was downloaded for work plans. Agent Plus, Claude Code Plus and Codex Plus use it too |
+
+Once no window runs the extension, you can delete everything in `~/.opencode-agent-plus/`. If you set `OPENCODE_AGENT_PLUS_HOME`, use that folder instead. Deleting the folder removes your work plans, the images the model saved and the downloaded OpenCode.
+
+If Agent Plus is still installed, its Work plan view reads the plans folder and can show your plans until you delete them. Leave `~/.agent-work-plan/python/` in place while Agent Plus, Claude Code Plus or Codex Plus uses it.
+
+## What Stays in OpenCode
+
+Your OpenCode configuration files and plugin folders stay as you set them. The extension does not write to them. Its plugin, permission rules and environment apply only to the OpenCode processes it starts.
+
+Your conversations stay in OpenCode's database. You can use them in OpenCode's terminal interface with the titles, read marks, forks and rewinds you made through the extension. To remove conversations, delete them in OpenCode. Their plan and scratch files stay in the extension's data folder until you delete it.
+
+Providers you signed in to with Connect a provider… stay signed in. Run `opencode auth logout` to sign out.
+
+## What Stays on Your Computer
+
+Your settings stay in `settings.json`. Choose Model for New Conversations writes `opencodeAgentPlus.model` to your user settings, and Toggle Focus View writes `opencodeAgentPlus.focusView` there. Clicking Switch to Custom writes `agentPlus.tokenMode` to your user settings. This setting belongs to Agent Plus and applies to its other extensions too.
+
+Machine settings (`opencodeAgentPlus.opencode.*` and `opencodeAgentPlus.bedrock.*`) can be in the remote machine's settings.
+
+VS Code also remembers your time zone, whether chimes play and which conversations you set to Edit automatically.
+
+## What Comes Back on Its Own
+
+If another VS Code installation uses the same home folder and still has the extension, it writes `~/.opencode-agent-plus/` again and keeps its plugin working. This includes VS Code Insiders and another client connected to the same remote machine. A window you have not reloaded also keeps running the old installation and writing its data.
+
+Once no installation remains, an OpenCode process that still has the plugin loaded stops adding the plan and notes at its next message.
+
+If you delete the data folder while the extension is still installed, it copies its plugin and scripts back the next time it starts. Your plans, images and downloaded OpenCode do not come back.

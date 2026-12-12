@@ -87,7 +87,7 @@ test('not found, or a configured path that is not there, says how to install', (
   assert.throws(() => findOpenCode({ ...opts, configured: '/nope/opencode' }), (e) => e.code === 'configuredNotFound' && e.message.includes('/nope/opencode'));
 });
 
-test('the install hint gives OpenCode 2 first, then OpenCode 1 for chatting, as docs/setup.md does', () => {
+test('the install hint gives OpenCode 2 first, then OpenCode 1 for chatting, as docs/install-opencode.md does', () => {
   const { INSTALL_HINT: hint } = require('../../src/opencode/server');
   const two = hint.indexOf('`npm install -g @opencode/cli`');
   const one = hint.indexOf('OpenCode 1 also works for chatting');
