@@ -12,7 +12,7 @@ If the conversation is busy (a turn in progress, background work running, or wai
 
 The lead reopens your conversation in a VS Code window whose Conversations list includes it, then sends the message there.
 
-A supervisor can also [rename your conversation](titles.md#renaming-by-a-supervisor). At your request, your lead can [change its model](#when-a-supervisor-changes-your-conversations-model).
+A supervisor can also [rename your conversation](titles.md#renaming-by-a-supervisor). At your request, your lead can [change your conversation's model](#when-a-supervisor-changes-your-conversations-model).
 
 ## Messages from a supervisor
 
@@ -38,7 +38,7 @@ In high contrast themes, the purple bar stays. Neither the message nor the super
 
 ## When a supervisor changes your conversation's model
 
-You can ask your lead supervisor to change your conversation's model, effort or both. In a VS Code window that shows your conversation, this works the same way as choosing the model and effort yourself under the message box (see [Models, modes and effort](models.md#choosing-a-model)). The model pill under the message box shows the new model right away.
+You can ask your lead supervisor to change your conversation's model, effort or both. In a VS Code window that shows your conversation, this works the same way as choosing the model and effort yourself under the message box (see [Models, modes and effort](models.md#choosing-a-model)). The model shown under the message box changes right away.
 
 The new model and effort take effect with your next message. A turn already in progress finishes with its original settings. If the new model doesn't offer the current effort, it uses its default effort (see [What each conversation remembers](models.md#what-each-conversation-remembers)).
 
@@ -50,7 +50,7 @@ The window showing your conversation displays this notice: `Supervisor "<supervi
 
 The notice uses the language set by `opencodeAgentPlus.supervisorBadgeLanguage`. In Chinese it reads `主管「<supervisor's title>」按你的要求把「<conversation's title>」的模型改成了 <model>，档位 <effort>。` OpenCode Agent Plus writes one line about the change to its output channel without notifying your conversation's model.
 
-OpenCode Agent Plus stores each conversation's model, effort and the models it can switch to in `~/.opencode-agent-plus/plans/<session id>.model.json`. Supervisors read this file, which keeps a record of the supervisor's change until you choose another model or effort yourself. When you delete the conversation, OpenCode Agent Plus deletes the file.
+OpenCode Agent Plus stores each conversation's model, effort and the models it can switch to in `~/.opencode-agent-plus/plans/<session id>.model.json`, where `<session id>` is your conversation's. Supervisors read this file, which keeps a record of the supervisor's change until you choose another model or effort yourself. When you delete the conversation, OpenCode Agent Plus deletes the file.
 
 ## The model and its lead
 
