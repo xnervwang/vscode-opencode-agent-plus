@@ -57,7 +57,7 @@ file is from a build that kept none, the turn also gives SKILL_CHANGED, which te
 import os
 import sys
 
-# The script's folder on the import path, for the one module the check below needs.
+# The check below needs claude_data, so this script's folder goes on the import path first.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import claude_data  # noqa: E402
 

@@ -53,7 +53,8 @@
  * "off"), OPENCODE_AGENT_PLUS_PLAN_LOG (a file to append a JSON line to for each thing done, for tests),
  * OPENCODE_AGENT_PLUS_HANDOFF_WAIT_MS (for tests: a wait for steward_handoff shorter than its usual 45000 ms),
  * OPENCODE_AGENT_PLUS_RETITLE_WAIT_MS (for tests: each of set_title's two waits, shorter than its usual 15000 and 10000 ms),
- * CLAUDE_CONFIG_DIR (~/.claude by default; Claude Code Plus's data folder is in its plugins/data, see claudeDataDir()).
+ * CLAUDE_CONFIG_DIR (~/.claude by default; Claude Code Plus's data folder is in <CLAUDE_CONFIG_DIR>/plugins/data, see
+ * claudeDataDir()).
  */
 const childProcess = require('child_process');
 const crypto = require('crypto');

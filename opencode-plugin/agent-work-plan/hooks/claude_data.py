@@ -3,23 +3,32 @@
 # All rights reserved.
 # Source: vscode-agent-plus shared/plugin/hooks/claude_data.py; sync-shared.js copies it, so edit it there.
 
-"""Which folder is Claude Code Plus's plugin data folder, the one that holds Claude Code's plans, the supervisors'
-table and the relay folder.
+"""Which folder is Claude Code Plus's plugin data folder, the one that holds Claude Code's plans, the supervisors' table
+and the relay folder.
 
-Claude Code names a plugin's data folder <plugin>-<marketplace> in <config>/plugins/data. The plugin's marketplace was
-renamed, so the folder has a second name, and Claude Code Plus moves the folder to it, everything in it included, when
-it starts. It leaves a link of the earlier name to the moved folder (a junction on Windows), so that what still uses
-the earlier name reaches the same files: a conversation that started before the move, which Claude Code goes on
-handing the earlier folder, and a release of an extension that reads the folder from before this rule. Claude Code
-Plus removes the link only once nothing can be using the earlier name any more.
+Claude Code names a plugin's data folder <plugin>-<marketplace> in <config>/plugins/data (<config> being
+CLAUDE_CONFIG_DIR, else ~/.claude). The plugin's marketplace was renamed, so the folder has a second name, and Claude
+Code Plus moves the folder to the new name when it starts. It leaves a link of the earlier name to the moved folder (a
+junction on Windows), so that what still uses the earlier name reaches the same files: a conversation that started
+before the move, and an earlier release of an extension that reads the folder. Claude Code Plus removes the link only
+when nothing can still be using the earlier name.
 
-The rule: the folder of the new name is the one in use when it holds MARK; otherwise the earlier one is, whichever of
-the two exists. Claude Code Plus writes MARK into the earlier folder and then renames that folder, so the mark appears
-with the move itself and no reader finds the new folder in use but empty. Where the move cannot be made, nothing moves,
-and every reader goes on using the earlier folder.
+Readers use the path named NAME only if that folder holds the file MARK. Otherwise they use the path named EARLIER_NAME,
+regardless of which folders exist.
 
-Judged again on every call: the move can happen while a script runs, and some scripts run as long as a conversation.
-Only os is imported, so that a hook can ask this before it decides whether it has anything to do.
+If no folder named NAME holds files yet, Claude Code Plus writes MARK into the folder named EARLIER_NAME and then
+renames that folder to NAME. If a conversation runs under the new marketplace name before the move, Claude Code creates
+the folder named NAME and hooks write to it. Claude Code Plus copies the files from EARLIER_NAME into NAME if NAME
+already holds files or if the rename fails. It copies any intervening writes to EARLIER_NAME into NAME before replacing
+EARLIER_NAME with the link. With either method, MARK appears in NAME only after the files are there, so no reader
+selects NAME while it is empty.
+
+Before moving anything, Claude Code Plus checks whether it can create a link named EARLIER_NAME in
+<config>/plugins/data. If it cannot, nothing moves and the plugin stays registered under the earlier marketplace name.
+
+Which folder is in use is worked out again on every call: the move can happen while a script runs, and some scripts run
+as long as a conversation. Only os is imported, so that a hook can ask this before it decides whether it has anything to
+do.
 """
 import os
 
@@ -42,12 +51,13 @@ def config_dir(env=None):
 
 
 def folder(env=None):
-    """The folder in use under Claude Code's configuration folder."""
+    """folder_in() for <config>/plugins/data, <config> being config_dir(env)."""
     return folder_in(os.path.join(config_dir(env), "plugins", "data"))
 
 
 def followed(path):
-    """`path` with the data folder in it, under either name, replaced by the folder in use; any other path as it is.
+    """`path` with a folder of either name in it replaced by the folder in use in the same parent folder; any other path
+    as it is.
 
     A conversation that began before the move is handed the earlier folder, and a command written then still names it.
     """

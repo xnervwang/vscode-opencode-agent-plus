@@ -10,7 +10,8 @@
  * read from that copy, so they are written only there. `names()` caches the names after the first read that finds all
  * three because the file is in the extension's own folder and does not change while the extension runs. The folder in
  * use is found again at every call of folder() and folderIn(), since Claude Code Plus can move it while this window
- * runs. The plugin's index.js runs inside OpenCode as a single file and so does the same with code of its own.
+ * runs. The work plan plugin's index.js runs inside OpenCode as a single file and so picks the folder with code of its
+ * own.
  */
 const fs = require('fs');
 const os = require('os');
@@ -41,7 +42,7 @@ function names() {
 /** Claude Code's configuration folder: CLAUDE_CONFIG_DIR, else ~/.claude. */
 const configDir = (env = process.env) => env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 
-/** The folder in use in `parent`, a <config>/plugins/data folder; null without the names. */
+/** The folder in use in `parent` (plugins/data in Claude Code's configuration folder); null without the names. */
 function folderIn(parent, given = names()) {
   if (!given) return null;
   const moved = path.join(parent, given.name);

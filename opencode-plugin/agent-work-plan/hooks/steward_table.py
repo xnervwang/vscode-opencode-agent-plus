@@ -68,8 +68,8 @@ TICKET_SECONDS = 30 * 60
 
 
 def claude_data_dir():
-    """Claude Code Plus's plugin data directory, where stewards.json and the relay folder are, as claude_data.folder()
-    finds it from any agent's scripts: judged on every call, since the folder can move while a script runs."""
+    """Claude Code Plus's plugin data directory, where stewards.json and the relay folder are. Every agent's scripts
+    find it with claude_data.folder() on every call, since the folder can move while a script runs."""
     return claude_data.folder()
 
 

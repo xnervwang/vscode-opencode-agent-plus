@@ -98,8 +98,7 @@ def questions_in(text):
 
 def data_dir():
     """The plugin's data directory: the hook's first argument, else the first environment variable the agent sets for
-    it, else the agent's directory spelled out (plan_agent.FALLBACK). Claude Code Plus's folder under either of its
-    names is the one in use (claude_data.followed)."""
+    it, else the agent's directory spelled out (plan_agent.FALLBACK)."""
     given = sys.argv[1] if len(sys.argv) > 1 else ""
     for value in (given,) + tuple(os.environ.get(name, "") for name in A.DATA_ENV):
         # An unexpanded placeholder arrives as its own literal text, which would otherwise become a directory of that
