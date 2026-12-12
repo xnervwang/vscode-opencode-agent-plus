@@ -1654,8 +1654,8 @@ async function main() {
               expect: 'The side bar shows Agent Plus\'s Work plan view for this conversation, with the row "list the files" (doing, or done if the model has already closed it), while the chat tab stays in the editor.',
               part: '#workbench\\.parts\\.sidebar' });
 
-            // 3d. Token mode Interface: the plugin stops adding the plan from the next message. Behind the fake backend no
-            // plugin runs, so only the switch is checked there.
+            // 3d. Token mode Interface: the plugin adds nothing and registers no tool from the next message. Behind the fake
+            // backend no plugin runs, so only the switch is checked there.
             const plugin = () => {
               try { return fs.readFileSync(planLog, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (_) { return {}; } }); } catch (_) { return []; }
             };
@@ -1668,20 +1668,21 @@ async function main() {
               check(!!shown && shown.chars > 0 && mtime(injected) > 0, 'with the plan open, the next message gets the plan injected', { last: shown, injected: mtime(injected) });
             }
             await call('await vscode.workspace.getConfiguration("agentPlus").update("tokenMode", "interface", vscode.ConfigurationTarget.Global); return true;');
-            const off = await until(() => { try { return JSON.parse(fs.readFileSync(path.join(plansDir, 'config.json'), 'utf8')).enabled === false; } catch (_) { return false; } }, 10000);
-            check(off, 'switching the token mode to Interface writes enabled: false for the plugin at once');
+            const off = await until(() => { try { const c = JSON.parse(fs.readFileSync(path.join(plansDir, 'config.json'), 'utf8')); return c.enabled === false && c.unloaded === true; } catch (_) { return false; } }, 10000);
+            check(off, 'switching the token mode to Interface writes enabled: false and unloaded: true for the plugin at once');
             if (real) {
               const promptsBefore = plugin().filter((l) => l.kind === 'prompt' && l.sessionID === sessionId);
               const injectedBefore = mtime(injected);
               await turn('Reply with only the word three.', '08');
               await sleep(1500);
               const promptsAfter = plugin().filter((l) => l.kind === 'prompt' && l.sessionID === sessionId);
-              const withdrawn = plugin().some((l) => l.kind === 'tools' && l.registered === false);
+              const lastTools = plugin().filter((l) => l.kind === 'tools').pop();
+              const withdrawn = !!lastTools && lastTools.registered === false && lastTools.quiet === true;
               const reply = await chat.evaluate(() => document.getElementById('log').textContent);
               /* The plugin still sees the message, and adds nothing to it. */
               const added = promptsAfter.slice(promptsBefore.length).filter((l) => l.chars > 0);
               check(promptsBefore.length > 0 && promptsAfter.length > promptsBefore.length && !added.length && injectedBefore > 0 && mtime(injected) === injectedBefore && withdrawn && /three/i.test(reply),
-                'in Interface the next message gets no work plan: no injection in the plugin log, .injected unchanged, the plan tools withdrawn, and the reply still comes',
+                'in Interface the next message gets nothing from the plugin: no injection in the plugin log, .injected unchanged, no tool registered, and the reply still comes',
                 { promptsBefore: promptsBefore.length, promptsAfter: promptsAfter.length, added, injectedBefore, injectedAfter: mtime(injected), withdrawn });
               await shot('08-interface-mode', { features: ['token mode Interface'],
                 expect: 'The chat shows "Reply with only the word three." and the reply "three", with no plan tool row in that turn.',
