@@ -46,7 +46,7 @@ With Claude Code Plus 1.10.0 or earlier, which has no leads, the supervisor you 
 
 With Agent Plus 1.6.0 or later, if your conversation has a lead and your token mode turns on the work plan, each message your conversation sends to the model includes a note that names the lead. The model gets the full note the first time, after a lead change and after the conversation is compacted, and a one-line version the rest of the time. Only the first note after a switch says who took over and from whom.
 
-If no VS Code window has the lead's conversation open, the note says so and tells the model to put questions for you in your conversation's work plan. No handoff is sent. For a conversation with observers but no lead, the note reads `No supervisor watches this conversation now; put questions for the user in your plan.` If another conversation open in the same VS Code window has a lead, the model may have `steward_handoff`, but the tool refuses calls from a conversation without a lead.
+If no VS Code window has the lead's conversation open, the note says so and tells the model to put questions for you in your conversation's work plan. No handoff is sent. For a conversation with observers but no lead, the note reads `No supervisor watches this conversation now; put questions for the user in your plan.` If another conversation open in the same VS Code window has a lead, this conversation's model may still have `steward_handoff`, but the tool refuses calls from a conversation without a lead.
 
 ## Notices About Waiting Rows
 

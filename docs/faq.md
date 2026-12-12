@@ -2,7 +2,7 @@
 
 ### Do I need OpenCode 2?
 
-You can chat with OpenCode 1. To rename or rewind a conversation or send messages between conversations, you need [OpenCode 2](opencode-versions.md). The work plan, subagent progress and the todo list also need OpenCode 2. Question forms need OpenCode 2.4.1 or later.
+You can chat with OpenCode 1. To rename or rewind a conversation or send messages between conversations, you need [OpenCode 2](opencode-versions.md). The work plan, subagent progress and the todo list also need OpenCode 2. Forms for the model's questions need OpenCode 2.4.1 or later.
 
 ### Do I need Agent Plus?
 
@@ -42,12 +42,12 @@ You need OpenCode 2, Python 3.7 or later on the machine where OpenCode runs, and
 
 ### Why are the Stop buttons in the Agent map greyed out?
 
-A subagent's `Stop` button is always greyed out because OpenCode cannot stop one subagent on its own. To stop the subagent, stop the turn. [Stopping detached commands and `opencode run`](background-work.md#stopping-background-work) requires `/proc`, so on macOS and Windows all `Stop` buttons in the Agent map are greyed out.
+A subagent's `Stop` button is always greyed out because OpenCode cannot stop one subagent on its own. To stop the subagent, stop the conversation's turn. [Stopping detached commands and `opencode run`](background-work.md#stopping-background-work) requires `/proc`, so on macOS and Windows all `Stop` buttons in the Agent map are greyed out.
 
 ### Where are my conversations stored?
 
-OpenCode stores your conversations in its own database, so you can also use them in OpenCode's terminal interface. OpenCode Agent Plus keeps the work plans, images the model saved and its own records in `~/.opencode-agent-plus/`, which [stays when you uninstall](uninstall.md).
+OpenCode stores your conversations in its own database, so you can also use them in OpenCode's terminal interface. OpenCode Agent Plus keeps the work plans, images the model saved and its own records in `~/.opencode-agent-plus/`, which [stays when you uninstall OpenCode Agent Plus](uninstall.md).
 
-### Why doesn't a reopened conversation show the effort or the permission requests I answered?
+### Why doesn't a reopened conversation show the effort setting or the permission requests I answered?
 
 When you reopen a conversation, you see only [the history OpenCode replays](known-limits.md#what-a-reopened-conversation-does-not-show).

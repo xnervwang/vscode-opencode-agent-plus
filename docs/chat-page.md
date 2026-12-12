@@ -6,7 +6,7 @@ Each OpenCode conversation opens in a chat tab. You can read your messages and t
 
 ## Replies, Thinking and Tool Rows
 
-As the model replies, you see its text stream in. The model's thinking appears as one grey row labelled "Thinking". Click it to read the reasoning, then click it again to fold it. A thin line on the left connects the first and last row dots in each reply.
+As the model replies, you see its text stream in. The model's thinking appears as one grey row labelled "Thinking". Click it to read the reasoning, then click it again to fold it. Each row of a reply has a dot on the left, and a thin line connects the first and last dots.
 
 A tool call's row shows the tool's name in bold and a one-line summary of its input, such as the command, file path or search pattern. Click the row to open a box with the tool's input (IN) and output (OUT). If the call fails, the box opens automatically.
 
@@ -26,15 +26,15 @@ A date between two wavy lines, such as `Sat, Dec 5`, marks your first message of
 
 ## The Bottom Bar and Status Line
 
-The bottom bar holds the status line, queued messages, the plan bar and the message box. Like the message box in the Claude Code panel, the bar floats over the bottom of the conversation, which fades out under the bar's top edge. You can click the conversation through the space beside the message box.
+The bottom bar holds the status line, queued messages, the [plan bar](work-plan.md#the-plan-bar) and the message box. Like the message box in the Claude Code panel, the bar floats over the bottom of the conversation, which fades out under the bar's top edge. You can click the conversation through the space beside the message box.
 
-During a turn, the status line above the box shows elapsed time, such as `Working · 1m05s`. If you stop the turn, it ends with a grey `Stopped.` line.
+During a turn, the status line above the box shows elapsed time, such as `Working · 1m05s`. If you stop the turn, the conversation shows a grey `Stopped.` line at its end.
 
 ## Edits in the Conversation
 
 Edit and patch rows show how many lines were added and removed, such as "+3 -1"; a write row shows the total number of lines written. Expand an edit, patch or write row to see the change in place of the tool's input. Removed lines have a red background and a `-` mark; added lines have a green background and a `+` mark.
 
-When OpenCode asks permission for an edit, the row compares the whole file before and after the edit. You see line numbers and a few unchanged lines around each change. Each longer stretch folds into a single line with a count. For a long change, only the first 160 rows show, with the number of lines left out; you can still click "View diff" on a permission request to open the change in VS Code's diff view.
+When OpenCode asks permission for an edit, the edit's row compares the whole file before and after the edit. You see line numbers and a few unchanged lines around each change. Each longer stretch folds into a single line with the number of unchanged lines it hides. For a long change, only the first 160 rows show, with the number of lines left out; you can still click "View diff" on a permission request to open the change in VS Code's diff view.
 
 ## Todo List
 
@@ -58,7 +58,7 @@ If OpenCode 2 is waiting to retry a request after a provider error, the status l
 
 ## Session Information
 
-Click the "i" button under the input box to see the conversation's session ID and the folder it works in. The box also shows the OpenCode version, the process ID of `opencode acp`, the location of OpenCode's session database and Agent Plus's [token mode](token-costs.md). Click a row to copy it, or choose Copy all.
+Click the "i" button under the input box to see the conversation's session ID and the folder it works in. The box that opens also shows the OpenCode version, the process ID of [`opencode acp`](install-opencode.md#when-opencode-starts-and-stops), the location of OpenCode's session database and Agent Plus's [token mode](token-costs.md). Click a row to copy it, or choose Copy all.
 
 ## Chimes
 

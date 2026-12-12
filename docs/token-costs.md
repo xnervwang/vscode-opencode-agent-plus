@@ -4,9 +4,9 @@ Some OpenCode Agent Plus features add text to the requests sent to the model, an
 
 ## How Additions Stay in the Context
 
-A tool's description goes with each request to the model, including each step of a turn that calls tools. Text added to a message stays with it: OpenCode sends the text again with each later request until compaction replaces the message with a summary. The end-of-turn reminder stays in the context the same way.
+A tool's description goes with each request to the model, including each step of a turn that calls tools. Text added to a message stays with it: OpenCode sends the text again with each later request until compaction replaces the message with a summary. The [end-of-turn reminder](work-plan.md#how-the-model-keeps-the-plan) stays in the context the same way.
 
-For example, if the brief is on and each of your 100 messages got the one-line plan text, the 100th message carries about 8.6k tokens of plan text in its context. On OpenCode 1, nothing is added.
+For example, if the conversation brief is on and each of your 100 messages got the one-line plan text, the 100th message carries about 8.6k tokens of plan text in its context. On OpenCode 1, the plugin adds nothing.
 
 ## What Each Token Mode Turns On
 
@@ -22,7 +22,7 @@ All features is Essential features plus the brief.
 | `set_title` tool | off | on | on | on |
 | Message tools, while Agent Plus takes messages on this machine | off | on | on | on |
 | Note on a message from another conversation | off | on | on | on |
-| Supervisor tools, list and guide, while a conversation supervises | off | on | on | on |
+| Supervisor tools, conversation list and guide, while a conversation supervises | off | on | on | on |
 | OpenCode's todo list tool | `opencodeAgentPlus.todoList` | `opencodeAgentPlus.todoList` | `opencodeAgentPlus.todoList` | `opencodeAgentPlus.todoList` |
 
 When you select Interface features, the change takes effect with your next message. The plugin stays loaded in OpenCode, but it offers the model no tools and adds nothing to messages. Earlier messages still include any text the plugin already added. You can turn OpenCode's own todo list tool on or off with `opencodeAgentPlus.todoList` in any token mode.
@@ -33,7 +33,7 @@ If you change `opencodeAgentPlus.workPlan`, `opencodeAgentPlus.conversationBrief
 
 ## Sizes of the Additions
 
-With work plans, the brief and messages on, tool descriptions add about 3,900 tokens to each request; the supervisor guide is the largest single addition at about 11,100 tokens. Sizes are estimates: characters divided by four.
+With work plans, the brief and messages on, tool descriptions (`set_title`, the plan, brief and message tools, and `todowrite`) add about 3,900 tokens to each request; the supervisor guide is the largest single addition at about 11,100 tokens. Sizes are estimates: characters divided by four.
 
 | Addition | Sent | About |
 | --- | --- | --- |
@@ -47,11 +47,11 @@ With work plans, the brief and messages on, tool descriptions add about 3,900 to
 | Work plan, in full | The first message and the first after each compaction | 500 to 1,500 tokens, depending on the rows |
 | Work plan, rows that changed | A message after the rows changed | 350 to 1,000 tokens |
 | Work plan, unchanged | Other messages | 70 to 90 tokens |
-| Time-zone note | When your zone differs: the first message, after a compaction, a date or offset change, or 100,000 more tokens of context | 80 tokens |
+| Time-zone note | When your zone differs from that of OpenCode's machine: the first message, after a compaction, a date or offset change, or 100,000 more tokens of context | 80 tokens |
 | Note that replies can show images | The first message and the first after each compaction | 110 tokens |
 | Note on a message from another conversation | Each such message | 110 tokens |
 | Note naming the lead | In full on the first message, after a lead change and after a compaction; one line on other messages | 280 to 360 tokens in full, 80 to 100 as a line |
-| Supervisor's list of conversations | Each message to a supervisor | 170 tokens plus 45 per conversation; 90 when nothing changed |
+| Supervisor's list of conversations | Each message to a supervisor | 170 tokens plus 45 per conversation; 90 when the list has not changed |
 | Supervisor guide | A supervisor's first message, the first after each compaction, and after the guide changes | 11,100 tokens |
 | Plan in the compaction request | The request that writes the summary | Up to 1,600 tokens |
 | Reminder to read the plan after a compaction | The first message after a compaction | 210 tokens |

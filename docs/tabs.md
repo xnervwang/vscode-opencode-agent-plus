@@ -8,13 +8,13 @@ Each conversation opens in its own chat tab. A dot on the tab's icon shows wheth
 
 The OpenCode mark on each tab has a green dot while the conversation is working, a red dot while it waits for your permission or an answer, and no dot when it is idle. Between turns, a red dot can also mean that a message from another conversation is waiting in the tab's message box, or that the [work plan](work-plan.md) has asked you a question since your last message.
 
-After a turn ends, the tab icon shows a green ring if the conversation still has a subagent running or a command it moved to the background. On Linux, the ring can also mean that a detached command or an `opencode run` started by the conversation is still running. If a background tab has an unread reply, an envelope appears after its title and disappears when you view the tab.
+After a turn ends, the tab icon shows a green ring if the conversation still has a subagent running or a command it moved to the background. On Linux, the ring can also mean that a [detached command or an `opencode run`](background-work.md#detached-commands) started by the conversation is still running. If a background tab has an unread reply, an envelope appears after its title and disappears when you view the tab.
 
 ## The Tab's Menu
 
 On OpenCode 2, you can choose `OpenCode Agent Plus: Rename Conversation` from the tab's context menu or the `...` menu in the editor title bar. For `OpenCode Agent Plus: Fork Conversation`, see [Forking](rewind-and-fork.md#forking).
 
-When a conversation gets its first title or you rename it, a tab with the new title opens beside the old tab. Your message draft goes with it, and the old tab closes. This happens only when the tab is in front and the conversation is neither working nor waiting for you.
+When a conversation gets its first title or you rename it, a tab with the new title opens beside the old tab. Your message draft moves to the new tab, and the old tab closes. This happens only when the old tab is in front and the conversation is neither working nor waiting for you.
 
 With a chat tab in front, press `Cmd+Shift+Esc` on macOS to start a new conversation. On Windows or Linux, hold the Windows or Super key and press `Shift+Esc`.
 
@@ -22,7 +22,7 @@ With a chat tab in front, press `Cmd+Shift+Esc` on macOS to start a new conversa
 
 When you close a conversation's last tab, its running turn stops; closing or reloading the VS Code window stops every turn running in that window. Tabs you leave open return when you reload the window. If you open the conversation again within the next 10 minutes, a notice explains why the turn stopped.
 
-A conversation can be open in only one VS Code window at a time. If you open it in a second window, choose "Take over here" in the notification. The first window stops any running turn and closes the conversation. If it hasn't released the conversation within 10 seconds, you can choose "Take over anyway". A window you reload takes back its own conversations without asking, even while its extension host from before the reload still holds them.
+A conversation can be open in only one VS Code window at a time. If you open it in a second window, choose "Take over here" in the notification. The first window stops any running turn and closes the conversation. If it hasn't released the conversation within 10 seconds, you can choose "Take over anyway". A window you reload takes back its own conversations without asking, even while its extension host from before the reload (the process that runs extensions for the window) still holds them.
 
 When OpenCode Agent Plus updates, each VS Code window running the earlier version shows a notification with the newly installed version and a Reload Window button. You see the notification once per update.
 
@@ -38,7 +38,7 @@ If a tab behind another tab has queued messages, it comes to the front for a mom
 
 A chat tab can stay blank or partly drawn if one of its scripts doesn't arrive. One cause is VS Code reinstalling the service worker that serves webview pages, which can happen with windows open on different remotes.
 
-Two seconds after the page reports a missing script, OpenCode Agent Plus rebuilds the page as `Developer: Reload Webviews` would, without reloading the window. If the new page is still missing a script, it tries once more 10 seconds later. A script that arrives but fails while running doesn't trigger a rebuild.
+Two seconds after the page reports a missing script, OpenCode Agent Plus rebuilds the page as `Developer: Reload Webviews` would, without reloading the window. If the new page is still missing a script, OpenCode Agent Plus rebuilds it once more 10 seconds later. A script that arrives but fails while running doesn't trigger a rebuild.
 
 If the second rebuild doesn't fix the problem, the extension leaves the page as it is and writes a line in its output channel. You can then run `Developer: Reload Webviews` or reopen the tab.
 

@@ -16,7 +16,7 @@ In the Extensions view, find OpenCode Agent Plus and click Uninstall, or run `co
 
 Reload each window that still runs the extension: until then, it keeps the extension and its [`opencode acp` process](install-opencode.md#when-opencode-starts-and-stops) running and goes on writing to the extension's data folder (see [What Stays Where the Extension Ran](#what-stays-where-the-extension-ran)). The extension runs no commands on uninstall and deletes no files itself.
 
-Agent Plus stays installed; Claude Code Plus and Codex Plus also use it. Uninstall it separately if you no longer need it.
+The companion extension Agent Plus stays installed; Claude Code Plus and Codex Plus also use it. Uninstall it separately if you no longer need it.
 
 ## What Stays Where the Extension Ran
 

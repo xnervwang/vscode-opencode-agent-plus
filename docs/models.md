@@ -1,6 +1,6 @@
 # Models, Modes and Effort
 
-You choose the starting model for new conversations. In each conversation, you can change the model and mode and set the effort level if the model offers one.
+You choose the starting model for new conversations. In each conversation, you can change the model and [mode](#modes) and set how much the model reasons (its effort), if the model offers that.
 
 ![The model list with OpenCode's free models and the selected one ticked](../images/shots/model-list.png)
 
@@ -35,7 +35,7 @@ A model that does not support your chosen effort uses its default effort, and Op
 
 ## The Model for New Conversations
 
-Run `OpenCode Agent Plus: Choose Model for New Conversations` and pick from the models OpenCode offers, grouped by provider. Your choice is saved in `opencodeAgentPlus.model` in your user settings and applies only to new conversations.
+Run `OpenCode Agent Plus: Choose Model for New Conversations` from the Command Palette and pick from the models OpenCode offers, grouped by provider. Your choice is saved in `opencodeAgentPlus.model` in your user settings and applies only to new conversations.
 
 If `opencodeAgentPlus.model` is empty when you send your first message in a new conversation, OpenCode Agent Plus asks you to pick a model. It saves your choice in the setting for later conversations.
 

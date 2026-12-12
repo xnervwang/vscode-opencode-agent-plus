@@ -1,6 +1,6 @@
 # Getting Around a Long Conversation
 
-A long conversation opens at the newest reply. You can use the outline, your message list or the pinned message to jump to an earlier part of the conversation.
+A long conversation opens at the newest reply. You can use the [outline](#outline), your message list or the [pinned message](#pinned-message) to jump to an earlier part of the conversation.
 
 ![The outline buttons on the right edge and the list of your messages with its filter box](../images/shots/outline.png)
 
@@ -26,7 +26,7 @@ Use the Subagents button under the input box to hide subagent activity, includin
 
 ## Focus View
 
-In Focus view, you see your messages, the last reply of each turn and any permission requests or questions that need your answer. Focus view hides the earlier replies of each turn, along with tool calls, thinking and subagent boxes. You still see compaction lines, error notices and each turn's reply figures. The status line above the input box names the tool that is running.
+In Focus view, you see your messages, the last reply of each turn and any permission requests or questions that need your answer. Focus view hides the earlier replies of each turn, along with tool calls, thinking and subagent boxes. You still see compaction lines, error notices and each turn's [reply figures](chat-page.md#reply-figures). The status line above the input box names the tool that is running.
 
 To turn Focus view on or off, click the Focus view button under the input box, press Ctrl+Alt+F in a chat tab, or run "OpenCode Agent Plus: Toggle Focus View". The `opencodeAgentPlus.focusView` setting keeps your choice for all chat tabs and is off by default.
 

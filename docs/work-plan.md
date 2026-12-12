@@ -8,7 +8,7 @@ On OpenCode 2, the model keeps a work plan for what's still open in your convers
 
 OpenCode Agent Plus copies the work plan plugin into `~/.opencode-agent-plus/opencode-plugin/` and loads it into each OpenCode 2 process it starts. Your OpenCode configuration files stay unchanged. In [Restricted Mode](getting-started.md#restricted-mode), OpenCode Agent Plus waits until you trust the workspace before it copies or runs the plugin. In Agent Plus's Work plan view, notices appear in a row above the plan. If the copy fails, click `The work plan plugin is not in place` to reload the window.
 
-You need Python on the machine where OpenCode runs. Without it, the row reads `Work plans need Python 3` and the plugin adds nothing to messages. The tools are still available, but a call returns `The work plan needs Python 3, which was not found on this machine, so nothing was written.`
+You need Python on the machine where OpenCode runs. Without it, the row reads `Work plans need Python 3` and the plugin adds nothing to messages. The plan tools are still available, but a call returns `The work plan needs Python 3, which was not found on this machine, so nothing was written.`
 
 The notice `Work plans need OpenCode 2` appears on OpenCode 1. Agent Plus also notifies you once per workspace and OpenCode version. See [OpenCode 1 and OpenCode 2](opencode-versions.md).
 
@@ -36,7 +36,7 @@ Click the pen at the end of a row in the Work plan view to bring the plan's conv
 
 ## How the Model Keeps the Plan
 
-With work plans on, the model can change your plan with `add_row` and `set_row`. It can also use `set_summary` and `set_status` while the conversation brief is on. Both `add_row` and `set_row` accept `awaits`. For a waiting row, this field names the conversation or other plan row it depends on. You can see that name in the plan bar.
+With work plans on, the model can change your plan with `add_row` and `set_row`. It can also use `set_summary` and `set_status` while the [conversation brief](#conversation-brief) is on. Both `add_row` and `set_row` accept `awaits`. For a waiting row, this field names the conversation or other plan row it depends on. You can see that name in the plan bar.
 
 The first message in your conversation and the first message after each compaction carry the open rows with an explanation of the row states and how to change a row. After the rows change, the next message lists the open rows under a short heading without the explanation. Other messages include one line with the counts and the plan file's path. During compaction, the request for a summary includes the plan. If rows are open, the first message after compaction asks the model to read the plan before continuing.
 
@@ -48,7 +48,7 @@ OpenCode Agent Plus stores plans in `~/.opencode-agent-plus/plans/` on the machi
 
 On OpenCode 2, the model keeps a brief in your plan: a short summary of the conversation and its current status. To read the brief, click the conversation's title in the Conversations view of [Agent Plus's Conversations panel](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/conversations-panel.md#see-where-a-conversation-stands). The brief opens in the Answer view.
 
-The brief is on in All features, the default token mode. In Custom, turn on both `opencodeAgentPlus.workPlan` and `opencodeAgentPlus.conversationBrief`. After a turn in which a plan row changed state, the end-of-turn reminder asks the model to update the brief if it's out of date.
+The brief is on in All features, the default [token mode](token-costs.md). In Custom, turn on both `opencodeAgentPlus.workPlan` and `opencodeAgentPlus.conversationBrief`. After a turn in which a plan row changed state, the reminder that follows the turn asks the model to update the brief if it's out of date.
 
 ## Settings
 

@@ -22,7 +22,7 @@ Click the pill to open the `Agent map`, a dialog in the middle of the chat page 
 
 For work that has just started, the age reads `just now`. The second line refreshes every 15 seconds while the map is open.
 
-Click a subagent or background command card to scroll to its row in the conversation. To close the map, press `Esc`, click `×` in the dialog's top right corner, or click the darkened area around the dialog.
+Click a subagent or background command card to scroll to the tool call that started it in the conversation. To close the map, press `Esc`, click `×` in the dialog's top right corner, or click the darkened area around the dialog.
 
 OpenCode Agent Plus looks for detached commands and `opencode run` processes when a turn starts or ends and when you open the map. While any of them are running, it checks again every 30 seconds so the map and pill update when they end.
 
@@ -60,7 +60,7 @@ If the run names a session with `-s`, the card uses that session. Otherwise, it 
 
 ## Limits
 
-- Detached commands, `opencode run` processes and the `Stop` buttons need `/proc`, so they work only on Linux.
+- Detached commands, `opencode run` processes and the map's `Stop` buttons need `/proc`, so they work only on Linux.
 - When you reopen a conversation, the status line and steps below a subagent call are missing; see [What a reopened conversation does not show](known-limits.md#what-a-reopened-conversation-does-not-show).
 
 ## See Also

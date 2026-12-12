@@ -86,7 +86,7 @@ Permission rules that you set in `OPENCODE_CONFIG_CONTENT` here replace the exte
 
 Run `OpenCode Agent Plus: Test OpenCode Connection` from the Command Palette. It reports counts from OpenCode's model list, for example: "OpenCode 2.4.1 is connected: 120 models, 40 of them on Amazon Bedrock." For the model names, open the [model list](models.md#choosing-a-model) under the message box in any conversation.
 
-The test reads the model list that OpenCode Agent Plus saves on the machine when you open a conversation in any VS Code window. Until then, the test reports `OpenCode <version> is installed. Its models show up once you open a conversation.` If the list has no Bedrock models, you see `OpenCode <version> lists N models, none on Amazon Bedrock.`
+The test reads the model list that OpenCode Agent Plus saves on the machine when you open a conversation in any VS Code window. Until then, the test reports `OpenCode <version> is installed. Its models show up once you open a conversation.` If the list has no Bedrock models, you see the warning `OpenCode <version> lists N models, none on Amazon Bedrock.`
 
 Unlike OpenCode 1, which lists only providers it can sign in to, OpenCode 2 lists Bedrock models even if your credentials do not work. If Bedrock refuses your credentials, the error appears when you send your first message to a Bedrock model. Run the test again to see `Amazon Bedrock refused the credentials: <error>`. Both the warning and the error have a How to fix button that lists the two ways to set up [Amazon Bedrock](#amazon-bedrock) credentials.
 
@@ -96,7 +96,7 @@ Unlike OpenCode 1, which lists only providers it can sign in to, OpenCode 2 list
 | --- | --- | --- |
 | `opencodeAgentPlus.bedrock.profile` | Empty | The AWS profile for Amazon Bedrock, passed to OpenCode as `AWS_PROFILE`. Set it in User or Remote settings. A change restarts OpenCode. |
 | `opencodeAgentPlus.bedrock.region` | Empty | The AWS Region for Amazon Bedrock, passed to OpenCode as `AWS_REGION`. Set it in User or Remote settings. A change restarts OpenCode. |
-| `opencodeAgentPlus.opencode.environment` | Empty | Environment variables for the OpenCode process the extension starts, such as `{ "OPENAI_BASE_URL": "https://…" }`. The Bedrock settings and the stored key take precedence over the same names. Set it in User or Remote settings. A change restarts OpenCode. |
+| `opencodeAgentPlus.opencode.environment` | Empty | Environment variables for the OpenCode process the extension starts, such as `{ "OPENAI_BASE_URL": "https://…" }`. The Bedrock settings and the stored key take precedence over `AWS_PROFILE`, `AWS_REGION` and `AWS_BEARER_TOKEN_BEDROCK` set here. Set it in User or Remote settings. A change restarts OpenCode. |
 
 ## See Also
 

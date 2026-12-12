@@ -8,7 +8,7 @@ You write to the model in the message box at the bottom of the chat tab, where y
 
 Type `/` at the start of the input box to list OpenCode's commands, such as `/compact`, which summarizes older turns. Use the arrow keys to highlight a command, then press Enter or Tab to complete its name.
 
-You can search for a workspace file by typing `@` at the start of your message or after a space. The list shows up to 50 matches and skips `node_modules`, `.git` and files hidden by `files.exclude` or `search.exclude`. Choose a file to insert `@<relative path>` into your message.
+You can search for a workspace file by typing `@` at the start of your message or after a space. The list shows up to 50 matches and skips `node_modules`, `.git` and files hidden by `files.exclude` or `search.exclude`. Choose a file to insert `@<relative path>`, its path within the workspace, into your message.
 
 ## Files and Selections from the Editor
 
@@ -38,9 +38,9 @@ Paste images into the input box, use its + button to choose files, or [drag imag
 
 By default, Enter sends and Shift+Enter starts a new line. Turn on `opencodeAgentPlus.useCtrlEnterToSend` to send with Ctrl+Enter (Cmd+Enter on macOS) and use Enter for new lines.
 
-If you send a message while a turn is running, it waits in a "Queued" row until the turn ends, then sends. To end the turn and discard all messages queued behind it, click Stop or press Esc while the chat page has focus. If a list or box is open, Esc closes it first.
+If you send a message while a turn is running, it waits in a "Queued" row until the turn ends, then sends. To end the turn and discard all messages queued behind it, click Stop or press Esc while the chat page has focus. If a pop-up list or box is open, Esc closes it first.
 
-If the turn is still running 10 seconds later, OpenCode Agent Plus ends it. An error notice at the end of the turn explains the timeout and says OpenCode will restart. The restart happens immediately unless other conversations in this window have turns running, in which case it waits until those turns end.
+If the turn is still running 10 seconds after you stop it, OpenCode Agent Plus ends it. An error notice at the end of the turn explains the timeout and says OpenCode will restart. The restart happens immediately unless other conversations in this window have turns running, in which case it waits until those turns end.
 
 Any message you send in this conversation before the restart stays on hold. While it waits, you can click Stop to end that message's turn at once without sending it to OpenCode. Otherwise, it is sent automatically after the restart.
 
