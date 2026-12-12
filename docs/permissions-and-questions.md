@@ -6,7 +6,7 @@ When a tool call needs your permission, you can allow or deny the request in the
 
 ## Answering a Permission Request
 
-When OpenCode asks for permission, a framed box just above the input box shows the time the request arrived. The question, such as "Allow edit_file?", appears in bold on the next line. When OpenCode asks to run a shell command, the prompt shows the command as typed in a monospace font below the question. If the command has a description, it appears on a grey line below the command. For other requests, you see a short summary such as "Edit sum.js".
+When OpenCode asks for permission, a framed box just above the input box shows the time the request arrived. The question, such as "Allow edit_file?", appears in bold on the next line. When OpenCode asks to run a shell command, the prompt shows the command as typed in a monospace font below the question. If the command has a description, it appears on a grey line below the command. For other requests, you see a short summary such as "Edit sum.js". A permission request from a [subagent](background-work.md#subagent-rows) includes the subagent's name.
 
 Choose from the three options below:
 
@@ -22,7 +22,7 @@ If you choose Allow in this project, OpenCode saves the pattern the request name
 
 ## Reviewing an Edit in the Diff View
 
-A permission request from a [subagent](background-work.md#subagent-rows) includes the subagent's name. For a file edit, choose View diff to review the proposed changes in VS Code's diff view. While the request is open, you can choose Allow Once, Allow in This Project or Deny in the diff's title bar. Answering there also closes the diff tab.
+For a file edit, choose View diff to review the proposed changes in VS Code's diff view. While the request is open, you can choose Allow Once, Allow in This Project or Deny in the diff's title bar. Answering there also closes the diff tab.
 
 ## The Default Permission Rules
 

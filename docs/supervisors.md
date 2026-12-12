@@ -6,7 +6,7 @@ In Claude Code Plus's Supervisor panel, you can give your OpenCode Agent Plus co
 
 Your conversation can have at most one lead supervisor. If you tick it for other supervisors, they only observe it. Only the lead can send messages to your OpenCode Agent Plus conversation.
 
-Only when you ask, the lead can close an OpenCode Agent Plus conversation's tab, reopen the conversation with a message, or archive it (see [Claude Code Plus: What you can ask a supervisor to do](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor-requests.md#rename-close-and-open-conversations)). These actions require Agent Plus 1.22.0 or later and a version of Claude Code Plus that passes them on to Agent Plus.
+Only when you ask, a Claude Code supervisor that leads the conversation can close an OpenCode Agent Plus conversation's tab, reopen the conversation with a message, or archive it (see [Claude Code Plus: What you can ask a supervisor to do](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor-requests.md#rename-close-and-open-conversations)). These actions require Agent Plus 1.22.0 or later and a version of Claude Code Plus that passes them on to Agent Plus.
 
 If the conversation has a turn in progress, has background work running, or is waiting for your answer, the lead asks for confirmation and closes the tab only if you agree. The lead closes the tab in the VS Code window that shows it, as if you clicked the tab's close button: a running turn stops and queued messages are dropped (see [Closing, reloading and other windows](tabs.md#closing-reloading-and-other-windows)), but the conversation stays in the Conversations list for you to open again.
 
@@ -26,17 +26,23 @@ The message starts with an English line: `Sent by the supervisor "<title>" (<key
 
 The chat page hides the line and shows the message with a purple bar and a faint purple background. The time the message went to the model appears in the same column as on your own messages. Next you see a badge that starts with a compass, then a link. By default, they use VS Code's display language. In Chinese, the badge reads `主管「<supervisor's conversation title>」的指示` and the link reads `打开主管 ↗`. In English, they read `Instruction from supervisor <title>` and `Open the supervisor ↗`.
 
-Click the link to open the supervisor's conversation through Agent Plus, whichever extension the conversation belongs to. If the supervisor's conversation is in OpenCode Agent Plus, it opens in this window unless another VS Code window already has it open. In that case, Agent Plus brings the other window forward. When the chat is narrow, the badge shows only the compass and the supervisor's conversation title. Click the badge to open the conversation.
-
-The supervisor marks its own sentences with text such as `（主管的安排）`, `（主管查到的）`, `(the supervisor's arrangement)` or `(what the supervisor found)` to distinguish them from the words it passes on for you. In dark themes, those sentences have a background one shade lighter than the rest of the message. In light themes, they have a stronger purple background. In the light theme, the bar, the badge and the link are a deeper purple. In high contrast themes, the purple bar stays. Neither the message nor the supervisor's own sentences have a background, and those sentences have a dashed purple underline.
-
 You can set `opencodeAgentPlus.supervisorBadgeLanguage` to `chinese` or `english` to fix the badge and link to one language. The default is `auto`, and the supervisor's title appears as written in any language.
+
+Click the link to open the supervisor's conversation through Agent Plus, whichever extension the conversation belongs to. If the supervisor's conversation is in OpenCode Agent Plus, it opens in this window unless another VS Code window already has it open. In that case, Agent Plus brings the other window forward. When the chat is narrow, the badge shows only the compass and the supervisor's conversation title. Click the badge to open the conversation.
 
 In the message outline on the right, a compass appears before each message from the supervisor.
 
+### The Supervisor's Own Sentences and Theme Colours
+
+The supervisor marks its own sentences with text such as `（主管的安排）`, `（主管查到的）`, `(the supervisor's arrangement)` or `(what the supervisor found)` to distinguish them from the words it passes on for you. In dark themes, those sentences have a background one shade lighter than the rest of the message. In light themes, they have a stronger purple background. In the light theme, the bar, the badge and the link are a deeper purple.
+
+In high contrast themes, the purple bar stays. Neither the message nor the supervisor's own sentences have a background, and those sentences have a dashed purple underline.
+
 ## The Model and Its Lead
 
-If your OpenCode Agent Plus conversation has a lead and you have work plans on in [token mode](token-costs.md), Agent Plus 1.6.0 or later lets the model use `steward_handoff` to send the lead a request that belongs in another conversation (see [Claude Code Plus: Hand off a message that belongs elsewhere](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor-messages.md#hand-off-a-message-that-belongs-elsewhere)). "Steward" is the old name for a supervisor. When a plan row is waiting on something only you can do, the model can also call `steward_handoff` once to tell the lead instead of asking you again in every reply. The lead then tells you what you need to do and where.
+If your OpenCode Agent Plus conversation has a lead and you have work plans on in [token mode](token-costs.md), Agent Plus 1.6.0 or later lets the model use `steward_handoff` to send the lead a request that belongs in another conversation (see [Claude Code Plus: Hand off a message that belongs elsewhere](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor-messages.md#hand-off-a-message-that-belongs-elsewhere)). "Steward" is the old name for a supervisor.
+
+When a plan row is waiting on something only you can do, the model can also call `steward_handoff` once to tell the lead instead of asking you again in every reply. The lead then tells you what you need to do and where.
 
 With Claude Code Plus 1.10.0 or earlier, which has no leads, the supervisor you last talked to counts as the lead.
 
@@ -46,9 +52,11 @@ If no VS Code window has the lead's conversation open, the note says so and tell
 
 ## Notices About Waiting Rows
 
-A work plan row marked `waiting` shows what it is waiting on in the `waitingOn` field. If the row is waiting on a build (`build`), another person (`someone`) or something else outside your conversation (`other`), OpenCode Agent Plus sends the lead a message through Agent Plus when your conversation has stopped and none of your conversation's background work is running. The next paragraph lists the background work it can check on your system. Your conversation has stopped when no turn is running and its last message or reply was at least 30 minutes ago.
+A work plan row marked `waiting` shows what it is waiting on in the `waitingOn` field. If the row is waiting on a build (`build`), another person (`someone`) or something else outside your conversation (`other`), OpenCode Agent Plus sends the lead a message through Agent Plus when your conversation has stopped and none of your conversation's background work is running. Your conversation has stopped when no turn is running and its last message or reply was at least 30 minutes ago.
 
 OpenCode Agent Plus checks that your conversation has no background command or subagent running. On Linux, it also checks that no detached command or `opencode run` started by your conversation is still running. On macOS and Windows, it checks for background commands and subagents but cannot see detached commands or `opencode run`. The first notice about the row says it cannot see them on that system.
+
+### What the Notice Asks the Lead to Do
 
 The message starts with "Supervisor notice from OpenCode Agent Plus", says it is not from you, and names your conversation, the row number and title, and what the row is waiting for. If a command can tell when the wait is over, the message asks the lead to have your conversation run, in the background, one such command that exits when the wait ends. A background command or subagent can start a new turn when it finishes, so the command can wake your conversation without a separate timer or a check by the lead.
 
@@ -66,7 +74,7 @@ The row's reminder schedule ends without another notice if OpenCode Agent Plus f
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `opencodeAgentPlus.supervisorBadgeLanguage` | `auto` | The language of the badge on a supervisor's message and of the plan bar's supervisor label: `auto` (VS Code's display language), `chinese` or `english`. The supervisor's title is never translated. |
+| `opencodeAgentPlus.supervisorBadgeLanguage` | `auto` | The language of the badge and link on a supervisor's message, of the label on a message from another conversation, and of the plan bar's supervisor label and `to decide` count: `auto` (VS Code's display language), `chinese` or `english`. The supervisor's title is never translated. |
 
 ## See Also
 

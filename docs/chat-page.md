@@ -6,15 +6,23 @@ Each OpenCode conversation opens in a chat tab. You can read your messages and t
 
 ## Replies, Thinking and Tool Rows
 
-As the model replies, you see its text and reasoning stream in. Each tool call has its own row. After the tool's name in bold, you see a one-line summary of its input, such as the command, file path or search pattern. Click the row to open a box with the tool's input (IN) and output (OUT). If the call fails, the box opens automatically.
+As the model replies, you see its text stream in. The model's thinking appears as one grey row labelled "Thinking". Click it to read the reasoning, then click it again to fold it.
 
-Code blocks in replies use the colours of your current VS Code theme, light or dark, when the opening fence names a language, as in `` ```js `` or `` ```python ``. A block without a language stays plain text because language guessing can misidentify logs and command output. The model's thinking appears as one grey row labelled "Thinking". Click it to read the reasoning, then click it again to fold it.
+Each tool call has its own row. After the tool's name in bold, you see a one-line summary of its input, such as the command, file path or search pattern. Click the row to open a box with the tool's input (IN) and output (OUT). If the call fails, the box opens automatically.
 
-As in the Claude Code panel, the message box floats over the end of the conversation. The conversation runs behind the bottom bar, which contains the status line, queued messages, plan bar and message box. It fades under the bar's top edge. You can click the conversation through the space beside the message box. During a turn, the status line above the box shows elapsed time, such as `Working · 1m05s`. When the model needs a response, you see `Waiting for you to allow or deny a request` or `Waiting for your answer`. If you stop the turn, it ends with a grey `Stopped.` line.
+A running tool call shows a pulsing dot and `Running…`. A call waiting for permission shows a still grey dot with no state word. If you stop the turn and cut off the call, its row reads `Stopped`. A failed call shows a red dot with no word after it. Other finished calls show their output line count, such as `12 lines`.
+
+Code blocks in replies use the colours of your current VS Code theme, light or dark, when the opening fence names a language, as in `` ```js `` or `` ```python ``. A block without a language stays plain text because language guessing can misidentify logs and command output. To copy a code block, hover over it and click `Copy code`. The button briefly reads `Copied`.
+
+## Dates and Times
 
 A date between two wavy lines, such as `Sat, Dec 5`, marks your first message of the day. Each row starts with its time and how long after your message it appeared, such as `14:02:11 12s`. A finished tool call shows its start and end times, as in `14:02:11→14:02:15`. Today's times show hours, minutes and seconds. Times from another day start with `MM/DD`, or `YYYY/MM/DD` for another year. A thin line on the left connects the first and last row dots in each reply. A single-row reply has no line.
 
-A running tool call shows a pulsing dot and `Running…`. A call waiting for permission shows a still grey dot with no state word. If you stop the turn and cut off the call, its row reads `Stopped`. A failed call shows a red dot with no word after it. Other finished calls show their output line count, such as `12 lines`. To copy a code block, hover over it and click `Copy code`. The button briefly reads `Copied`.
+## The Bottom Bar and Status Line
+
+As in the Claude Code panel, the message box floats over the end of the conversation. The conversation runs behind the bottom bar, which contains the status line, queued messages, plan bar and message box. It fades under the bar's top edge. You can click the conversation through the space beside the message box.
+
+During a turn, the status line above the box shows elapsed time, such as `Working · 1m05s`. When the model needs a response, you see `Waiting for you to allow or deny a request` or `Waiting for your answer`. If you stop the turn, it ends with a grey `Stopped.` line.
 
 ## Edits in the Conversation
 

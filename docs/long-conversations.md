@@ -6,7 +6,7 @@ A long conversation opens at the newest reply. You can use the outline, your mes
 
 ## Opening a Long Conversation
 
-When you open a long conversation, you see the end first. Earlier rows appear above it a slice at a time, and your view stays at the end. If you scroll to the very top before all the rows have appeared, the remaining rows appear at once and your view stays at your first message.
+Earlier rows appear above the newest reply a slice at a time, and your view stays at the end. If you scroll to the very top before all the rows have appeared, the remaining rows appear at once and your view stays at your first message.
 
 You can use the outline's top button or `Previous`, or jump from the list of your messages or the pinned message. Each brings in the rows you need without waiting for the whole conversation.
 
@@ -22,7 +22,9 @@ Use the Subagents button under the input box to hide subagent activity, includin
 
 ## Focus View
 
-In Focus view, you see your messages, the last reply of each turn and any permission requests or questions that need your answer. Compaction lines, error notices and each turn's reply figures also stay visible. It hides tool calls, thinking, subagent boxes and earlier replies in each turn. You can still see which tool is running in the status line above the input box. To turn Focus view on or off, click the Focus view button under the input box, press Ctrl+Alt+F while a chat tab is in front, or run "OpenCode Agent Plus: Toggle Focus View". The `opencodeAgentPlus.focusView` setting keeps your choice for all chat tabs and is off by default.
+In Focus view, you see your messages, the last reply of each turn and any permission requests or questions that need your answer. Compaction lines, error notices and each turn's reply figures also stay visible. It hides tool calls, thinking, subagent boxes and earlier replies in each turn. You can still see which tool is running in the status line above the input box.
+
+To turn Focus view on or off, click the Focus view button under the input box, press Ctrl+Alt+F while a chat tab is in front, or run "OpenCode Agent Plus: Toggle Focus View". The `opencodeAgentPlus.focusView` setting keeps your choice for all chat tabs and is off by default.
 
 ## Pinned Message
 
@@ -38,9 +40,9 @@ Hover over a folded message to see the Show more button at its bottom right. Cli
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `opencodeAgentPlus.focusView` | Off | Shows only your messages, the last reply of each turn and the requests and questions waiting for your answer, in all chat tabs. |
+| `opencodeAgentPlus.focusView` | Off | Hides tool calls, thinking, subagent boxes and earlier replies in each turn, in all chat tabs. |
 | `opencodeAgentPlus.pinPrompt` | On | Keeps your message pinned at the top of the conversation while you scroll through its reply. |
-| `opencodeAgentPlus.foldedMessageLines` | 8 | How many lines of a message you or a supervisor sent show before the rest folds behind Show more (2 to 50). The pinned copy uses the same limit. |
+| `opencodeAgentPlus.foldedMessageLines` | 8 | How many lines of your messages, a supervisor's messages and messages from other conversations show before the rest folds behind Show more (2 to 50). The pinned copy uses the same limit. |
 
 ## See Also
 

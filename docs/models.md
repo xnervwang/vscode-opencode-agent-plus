@@ -44,7 +44,7 @@ If `opencodeAgentPlus.model` is empty, you are asked to pick a model before your
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `opencodeAgentPlus.model` | Empty | The starting model for new conversations, as `provider/model`, such as `amazon-bedrock/us.xai.grok-4.7`. Empty: OpenCode Agent Plus asks you to choose a model when you send your first message. Existing conversations keep their own models. |
-| `opencodeAgentPlus.openCodeModels` | `auto` | Whether the chat tabs' model lists and Choose Model for New Conversations include OpenCode's free models: `auto` while no other provider is connected, `show` always, `hide` never (it also turns off OpenCode's own provider). |
+| `opencodeAgentPlus.openCodeModels` | `auto` | Whether the chat tabs' model lists and Choose Model for New Conversations include OpenCode's free models: `auto` while no other provider is connected, `show` always, `hide` never (it also turns off OpenCode's own provider). With `auto` or `hide`, a free model a conversation already uses stays in its list. |
 
 ## Limits
 

@@ -1,5 +1,7 @@
 # OpenCode Agent Plus Handbook
 
+You can find every chapter on using OpenCode Agent Plus, the VS Code extension that runs OpenCode conversations in editor tabs, under Start here, Features and Reference, followed by links to chapters in the Agent Plus and Claude Code Plus handbooks.
+
 ## Start here
 
 - [Getting started](getting-started.md): what you need, installing, connecting a provider and your first conversation
@@ -37,7 +39,8 @@
 ## Shared with Agent Plus and Claude Code Plus
 
 - [Work plan](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/work-plan.md): Agent Plus: the Work plan view, rows, questions and the plan bar
-- [Conversations](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/conversations.md): Agent Plus: the Conversations list, New bar, Account & usage, temporary conversations, briefs, archiving
+- [Conversations](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/conversations.md): Agent Plus: the Conversations list, New bar, Account & usage, temporary conversations, archiving
+- [Conversations panel](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/conversations-panel.md): Agent Plus: the questions plans ask you, the Answer view and conversation briefs
 - [Notifications](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/notifications.md): Agent Plus: status bar counts and notices
 - [Messages](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/messages.md): Agent Plus: messages between conversations
 - [Token mode](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/token-costs.md): Agent Plus: the token mode

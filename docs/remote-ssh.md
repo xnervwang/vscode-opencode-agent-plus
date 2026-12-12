@@ -4,7 +4,7 @@ In a Remote-SSH window, OpenCode Agent Plus and OpenCode run on the remote machi
 
 ## What Runs Where
 
-OpenCode Agent Plus is a workspace extension: in a Remote-SSH window, VS Code installs and runs it on the remote machine. OpenCode runs there too, so **install OpenCode and Python there.**
+OpenCode Agent Plus is a workspace extension: in a Remote-SSH window, VS Code installs and runs it on the remote machine. OpenCode runs there too, so **install OpenCode there, and Python for the work plan.**
 
 Keep your OpenCode configuration and your AWS profile or provider credentials on the remote machine. If you store a Bedrock API key with `OpenCode Agent Plus: Set Amazon Bedrock API Key`, it stays in VS Code's secret storage on your own computer ([Through OpenCode Agent Plus settings](providers.md#through-opencode-agent-plus-settings)). The files you see in the `@` list and the image files shown in replies come from the remote machine.
 
@@ -24,12 +24,12 @@ If you lose the connection, the old window's extension host (the process that ru
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `opencodeAgentPlus.tellOpenCodeYourTimeZone` | On | In Custom [token mode](token-costs.md), tells the model your time zone when it differs from that of the machine OpenCode runs on. |
+| `opencodeAgentPlus.tellOpenCodeYourTimeZone` | On | In Custom [token mode](token-costs.md), tells the model your time zone when its UTC offset differs from that of the machine OpenCode runs on. |
 
 ## Limits
 
-- The Bedrock API key stays in VS Code's secret storage on your computer. OpenCode's configuration, AWS profiles and provider credentials must be on the remote machine.
-- If a window loses its connection, it can hold its conversations until you take them over. See [When the connection drops](#when-the-connection-drops).
+- A Bedrock API key you store with `OpenCode Agent Plus: Set Amazon Bedrock API Key` stays in VS Code's secret storage on your computer. OpenCode's configuration, AWS profiles and provider credentials must be on the remote machine.
+- If a window loses its connection, it can hold its conversations until you take them over or VS Code stops its extension host. See [When the connection drops](#when-the-connection-drops).
 - If the remote machine runs Windows, the extension does not send the time-zone note. See [Operating systems](known-limits.md#operating-systems).
 
 ## See Also

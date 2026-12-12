@@ -4,7 +4,7 @@ You can use OpenCode 1 or OpenCode 2 to chat. Check which features need OpenCode
 
 ## What Needs OpenCode 2
 
-You can chat with OpenCode 1, but these features require OpenCode 2:
+These features require OpenCode 2:
 
 | Feature | Needs |
 | --- | --- |

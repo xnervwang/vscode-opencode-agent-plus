@@ -4,7 +4,7 @@ You can install or update OpenCode yourself, or let OpenCode Agent Plus download
 
 ## Installing OpenCode
 
-Use OpenCode 2.4.1 or later. To install OpenCode 2, run `npm install -g @opencode/cli`. npm comes with [Node.js](https://nodejs.org/).
+Use OpenCode 2.4.1 or later to get every feature. To install OpenCode 2, run `npm install -g @opencode/cli`. npm comes with [Node.js](https://nodejs.org/).
 
 OpenCode 1 is enough for chatting. The work plan and several other features need OpenCode 2; see [OpenCode 1 and OpenCode 2](opencode-versions.md). To install OpenCode 1, run `npm install -g opencode-ai` or use `curl -fsSL https://opencode.ai/install | bash`. The installer installs only OpenCode 1. Both npm packages provide the `opencode` command.
 
@@ -41,7 +41,7 @@ You can start `opencodeAgentPlus.opencode.path` with `~`; if you leave it empty,
    - Windows: `%APPDATA%\npm`, `%LOCALAPPDATA%\opencode\bin`.
 4. The OpenCode it downloaded, in `~/.opencode-agent-plus/opencode/2.4.1/`.
 
-A path in the setting that doesn't point to an executable file causes the extension to report an error without falling back to the downloaded copy.
+A path in the setting that doesn't point to an executable file causes the extension to report an error without falling back to the downloaded copy. Correct the path or clear the setting.
 
 When OpenCode Agent Plus shows installation instructions because it can't find OpenCode, follow them and reload the VS Code window as prompted. After a download from the notification or the command, you don't need to reload.
 
@@ -63,7 +63,7 @@ OpenCode Agent Plus turns off automatic updates for the OpenCode process it star
 
 ## MCP Servers
 
-`OpenCode Agent Plus: Show MCP Servers` runs `opencode mcp list` and shows OpenCode's MCP (Model Context Protocol) servers in a VS Code output channel. To add an MCP server, run `opencode mcp add` or edit OpenCode's configuration file.
+`OpenCode Agent Plus: Show MCP Servers` runs `opencode mcp list` and shows OpenCode's MCP (Model Context Protocol) servers in a VS Code output channel. To add an MCP server, run `opencode mcp add` or edit OpenCode's configuration file, `~/.config/opencode/opencode.json`.
 
 ## Logs
 

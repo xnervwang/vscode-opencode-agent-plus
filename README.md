@@ -10,7 +10,8 @@ Install OpenCode Agent Plus from the [Visual Studio Marketplace](https://marketp
 
 - You need VS Code 1.96 or later and OpenCode on the machine where the extension runs. To use all features, you need OpenCode 2.4.1 or later. If the extension cannot find OpenCode, it offers to download OpenCode 2.4.1.
 - For the work plan, you also need Python 3.7 or later on the machine where OpenCode runs.
-- First connect a model provider. Then open Agent Plus's Conversations list from the activity bar and start an OpenCode Agent Plus conversation from its New bar. See [Getting started](docs/getting-started.md).
+
+First connect a model provider. Then open Agent Plus's Conversations list from the activity bar and start an OpenCode Agent Plus conversation from its New bar. See [Getting started](docs/getting-started.md).
 
 ## Handbook
 

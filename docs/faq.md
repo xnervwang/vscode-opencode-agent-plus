@@ -12,7 +12,7 @@ Yes. VS Code installs Agent Plus with OpenCode Agent Plus. Agent Plus provides t
 
 ### Why does the chat tab say OpenCode was not found?
 
-Install OpenCode with npm or click Download OpenCode. If you set `opencodeAgentPlus.opencode.path`, check that it points to an executable file. After installing OpenCode yourself, reload the window; after using Download OpenCode, close the chat tab that showed the message and reopen the conversation. See [Installing and updating OpenCode](install-opencode.md).
+Install OpenCode with `npm install -g @opencode/cli` or click Download OpenCode. If you set `opencodeAgentPlus.opencode.path`, check that it points to an executable file. After installing OpenCode yourself, reload the window; after using Download OpenCode, close the chat tab that showed the message and reopen the conversation. See [Installing and updating OpenCode](install-opencode.md).
 
 ### Why does the model list show Bedrock models I cannot use?
 
@@ -36,7 +36,7 @@ Rename the conversation from its tab or the Conversations list. Once you set the
 
 ### Does Interface features keep everything out of the model's context?
 
-Yes. When you select Interface features, OpenCode Agent Plus offers no tools to the model and adds nothing to messages, starting with your next message. Earlier messages still include any text the plugin already added. See [Token costs](token-costs.md).
+From your next message on, yes. When you select Interface features, OpenCode Agent Plus offers no tools to the model and adds nothing to messages, starting with your next message. Earlier messages still include any text the plugin already added. See [Token costs](token-costs.md).
 
 ### Why is there no work plan?
 

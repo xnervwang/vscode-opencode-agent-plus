@@ -7,11 +7,11 @@ Install OpenCode Agent Plus, connect a model provider and start your first conve
 ## What You Need
 
 - VS Code 1.96 or later on macOS, Linux or Windows.
-- OpenCode 2.4.1 or later on the machine where the extension runs. OpenCode 1 works for chatting. If OpenCode Agent Plus cannot find OpenCode, it offers to download OpenCode 2.4.1. See [Installing and updating OpenCode](install-opencode.md).
+- OpenCode on the machine where the extension runs: OpenCode 2.4.1 or later for every feature, or OpenCode 1 for chatting. If OpenCode Agent Plus cannot find OpenCode, it offers to download OpenCode 2.4.1. See [Installing and updating OpenCode](install-opencode.md).
 - Python 3.7 or later for the work plan. On Windows, the extension offers to download Python. See [Python for the work plan](work-plan.md#python-for-the-work-plan).
 - An account with a model provider OpenCode can use, such as Amazon Bedrock.
 
-If you use a [Remote-SSH](remote-ssh.md) window, install OpenCode and Python on the remote machine.
+If you use a [Remote-SSH](remote-ssh.md) window, install OpenCode, and Python for the work plan, on the remote machine.
 
 ## Install
 
@@ -23,11 +23,11 @@ Then install OpenCode or let OpenCode Agent Plus download it. See [Installing an
 
 ## Connect a Model Provider
 
-OpenCode Agent Plus uses the model providers you set up in OpenCode. Until you connect a provider, the model list shows [OpenCode's free models](models.md#opencodes-free-models), which run on opencode.ai.
+OpenCode Agent Plus uses the model providers you set up in OpenCode. Until you connect a provider, the model list shows [OpenCode's free models](models.md#opencodes-free-models), which run on opencode.ai and need no sign-in.
 
 For [Amazon Bedrock](providers.md#amazon-bedrock), set your AWS profile and Region in the extension's settings or store a Bedrock API key with `OpenCode Agent Plus: Set Amazon Bedrock API Key`. For any provider, you can choose Connect a provider… in a chat tab's model list to run OpenCode's sign-in. See [Connect a provider from the chat tab](providers.md#connect-a-provider-from-the-chat-tab).
 
-Run `OpenCode Agent Plus: Test OpenCode Connection` to check your setup. See [Checking the connection](providers.md#checking-the-connection).
+Run `OpenCode Agent Plus: Test OpenCode Connection` from the Command Palette to check your setup. See [Checking the connection](providers.md#checking-the-connection).
 
 ## Your First Conversation
 

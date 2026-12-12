@@ -12,7 +12,7 @@ On OpenCode 2, you can rewind an idle conversation to just before one of your me
 
 ## Forking
 
-Forking in OpenCode 1 and 2 creates a copy of the whole conversation and opens it in a new tab. On OpenCode 2, hover over one of your messages and choose Fork from here to copy only the conversation before that message into a new tab, with the message's text in its input box.
+In OpenCode 1 and 2, Fork Conversation creates a copy of the whole conversation and opens it in a new tab. On OpenCode 2, hover over one of your messages and choose Fork from here to copy only the conversation before that message into a new tab, with the message's text in its input box.
 
 To copy the whole conversation, right-click the conversation row in Agent Plus's [Conversations list](conversations-list.md), the chat tab or the chat page, then choose Fork Conversation. You can also use the editor title's `...` menu or run `OpenCode Agent Plus: Fork Conversation` from the Command Palette with the chat tab active.
 

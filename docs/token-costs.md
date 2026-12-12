@@ -10,6 +10,8 @@ For example, if the brief is on and each of your 100 messages got the one-line p
 
 ## What Each Token Mode Turns On
 
+All features adds only the brief to Essential features.
+
 | Addition | Interface features | Essential features | All features (default) | Custom |
 | --- | --- | --- | --- | --- |
 | Work plan: the plan tools and the plan text | off | on | on | `opencodeAgentPlus.workPlan` |
@@ -25,13 +27,13 @@ For example, if the brief is on and each of your 100 messages got the one-line p
 
 When you select Interface features, the change takes effect with your next message. You do not need to restart OpenCode. The plugin stays loaded in OpenCode, but the model gets no tools from it: no `set_title`, plan tools, message tools or supervisor tools. The plugin adds nothing to any message: no plan text, brief, time-zone note, image note, note on a message from another conversation, supervisor list or supervisor guide. Earlier messages still include any text the plugin already added. You can turn OpenCode's own todo list tool on or off with `opencodeAgentPlus.todoList` in any token mode.
 
-All features adds only the brief to Essential features. Turning off the brief also removes `set_summary` and `set_status`. Without Python, the plugin's scripts add nothing, but requests still include the tool descriptions, the note naming the lead and the supervisor guide when they apply.
+Turning off the brief also removes `set_summary` and `set_status`. Without Python, the plugin's scripts add nothing, but requests still include the tool descriptions, the note naming the lead and the supervisor guide when they apply.
 
 If you change `opencodeAgentPlus.workPlan`, `opencodeAgentPlus.conversationBrief` or `opencodeAgentPlus.tellOpenCodeYourTimeZone` outside Custom, a notification tells you the setting has no effect until you switch to Custom. Click Switch to Custom to use the setting.
 
 ## What Each Addition Costs
 
-Sizes are estimates: characters divided by four.
+With work plans, the brief and messages on, tool descriptions add about 3,900 tokens to each request, including each tool-calling step; the supervisor guide is the largest single addition at about 11,100 tokens, but a supervising conversation gets it only on its first message as a supervisor, on the first message after each compaction and after the guide changes. Sizes are estimates: characters divided by four.
 
 | Addition | Sent | About |
 | --- | --- | --- |

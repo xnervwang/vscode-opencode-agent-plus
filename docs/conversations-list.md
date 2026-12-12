@@ -20,7 +20,7 @@ A dot or ring on the OpenCode mark shows the conversation's state:
 
 - A green dot means a turn is running.
 - A green ring means the turn has ended, but work it started is still running. This can be a command moved to the background, a subagent or, on Linux, a detached command or an `opencode run`.
-- A red dot means a permission request or question is waiting for you, or the conversation's work plan has a question for you. See [Work plan and plan bar](work-plan.md).
+- A red dot means a permission request or question is waiting for you, or the conversation's work plan has asked you a question since your last message. See [Work plan and plan bar](work-plan.md).
 - You also see a red dot when no turn is running and a message from another conversation is waiting in your chat tab's message box. See [Messages between conversations](messages.md#when-tools-run-without-asking).
 - A red ring means there's a plan question and a turn is still running.
 
@@ -42,7 +42,11 @@ When you see a reply in VS Code, the envelope that marks an unread reply disappe
 
 ## Opening a Conversation
 
-Click a row to run `OpenCode Agent Plus: Open Conversation`, which opens the conversation in an editor tab. This command is not in the Command Palette. If it's already open in another VS Code window, clicking brings it to the front there. If the conversation is open in the terminal interface, close its terminal tab before opening it in VS Code. If `opencode run` is running it or a turn is running in OpenCode's background service, for example from the web or desktop app, wait for the run or turn to finish first. Hover over the row to see where to close it.
+Click a row to run `OpenCode Agent Plus: Open Conversation`, which opens the conversation in an editor tab. This command is not in the Command Palette. If it's already open in another VS Code window, clicking brings it to the front there.
+
+If the conversation is open in the terminal interface, close its terminal tab before opening it in VS Code. If `opencode run` is running it or a turn is running in OpenCode's background service, for example from the web or desktop app, wait for the run or turn to finish first. Hover over the row to see where to close it.
+
+## Starting, Renaming and Forking
 
 To start a conversation, click the agent logo on the left of the New bar at the top of the list, choose OpenCode Agent Plus from the menu, then click New in tab. With OpenCode 2, use the conversation's row to rename it. See [Conversation titles](titles.md). To copy a whole conversation into a new tab, right-click its row and choose `Fork Conversation`, the last entry in the menu; see [Forking](rewind-and-fork.md#forking).
 
@@ -50,7 +54,9 @@ To start a conversation, click the agent logo on the left of the New bar at the 
 
 Agent Plus records which conversations are archived in the list. The first time the list shows a project's OpenCode conversations, Agent Plus marks any that OpenCode had already archived.
 
-Only you can delete a conversation; models and supervisors cannot, by design. You can delete a conversation only when nothing in it is running and no window or other process has it open. Before you confirm, the prompt explains that deletion removes the conversation and its subagents' sessions from OpenCode's database. OpenCode Agent Plus also deletes the work plan and the folder it keeps for the conversation.
+You can delete an archived OpenCode conversation from Agent Plus's Conversations list; models and supervisors cannot delete conversations. By default, the list archives OpenCode conversations after 14 days without a message and deletes them 90 days after archiving (see [Agent Plus: Archive and delete conversations](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/archive-and-delete.md#what-the-list-archives-and-deletes-on-its-own) for `agentPlus.sessions.archiveAfterDays`, `agentPlus.sessions.deleteArchived` and `agentPlus.sessions.deleteAfterDays`). OpenCode Agent Plus automatically deletes [temporary conversations](#temporary-conversations).
+
+You can delete a conversation only when nothing in it is running and no window or other process has it open. Before you confirm, the prompt explains that deletion removes the conversation and its subagents' sessions from OpenCode's database. OpenCode Agent Plus also deletes the work plan and the folder it keeps for the conversation.
 
 ## Temporary Conversations
 
@@ -85,7 +91,7 @@ In Restricted Mode, OpenCode Agent Plus does not start, so the list has no OpenC
 ## Limits
 
 - On Windows, the terminal interface is recognized only when you gave it the folder on the command line.
-- Detached commands and `opencode run` processes show as running only on Linux.
+- The green ring for detached commands and `opencode run` processes a conversation started appears only on Linux.
 
 ## See Also
 
