@@ -58,10 +58,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from changes import changes
 from changes import shell_command  # noqa: F401  (kept beside changes so both read a call the same way)
 from plan_path import (AFTER_OFFER, BRIEF_AFTER_MOVES, BRIEF_WIDTH, BRIEFED_SUFFIX, CLOSED_STATES, COMPACTED_SUFFIX,
-                       MAYBE_CALL, MAYBE_USER, NOTE_WORD, NUDGED_SUFFIX, OFFERED_SUFFIX, QUESTION_WORD, SETTLED_SUFFIX,
-                       STOP_REENTERS, WAITING_ON_WORD, ask_how, brief_how, brief_of, children, epoch, listed, notice_turn,
-                       offer_how, open_tail, peer_turn, plan_file, read_payload, read_turn, settings, settle_how, side_file,
-                       spoke, stop_output, tool_calls, turn_began, write_quietly)
+                       MAINTAIN_SKILL, MAYBE_CALL, MAYBE_USER, NOTE_WORD, NUDGED_SUFFIX, OFFERED_SUFFIX, QUESTION_WORD,
+                       SETTLED_SUFFIX, STOP_REENTERS, WAITING_ON_WORD, ask_how, brief_how, brief_of, children, epoch,
+                       listed, notice_turn, offer_how, open_tail, peer_turn, plan_file, read_payload, read_turn,
+                       settings, settle_how, side_file, spoke, stop_output, tool_calls, turn_began, write_quietly)
 
 # Every threshold this uses is in plan_path.DEFAULTS, where the editor's settings can override it.
 
@@ -157,11 +157,12 @@ def offer_once(payload, path, tools, turns, limits):
         return 0
     if not write_quietly(marker, ""):
         return 0
+    skill = (" - the skill %s says what a row holds and what the states mean." % MAINTAIN_SKILL) if MAINTAIN_SKILL else "."
     return speak(payload, (
         "This conversation is keeping no work plan. You have spoken at least %d times and this turn used %d tools, which is "
         "long enough for the thread it started on to be out of sight. If the work has more than one strand to come "
-        "back to, %s - the skill agent-work-plan:maintain says what a row holds and what the states mean.%s This is "
-        "said once per conversation and will not be raised again." % (turns, tools, offer_how(path), AFTER_OFFER)))
+        "back to, %s%s%s This is said once per conversation and will not be raised again."
+        % (turns, tools, offer_how(path), skill, AFTER_OFFER)))
 
 
 def said_already(path, touched):

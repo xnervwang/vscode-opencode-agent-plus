@@ -1,5 +1,5 @@
 {
-  "core": "052e7767a20711cb306efdc232b7924ff472f1e4",
+  "core": "629f76750dddd590f30d35efc064f1995629049d",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -89,7 +89,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/nudge-work-plan.py",
       "from": "shared/plugin/hooks/nudge-work-plan.py",
-      "sha256": "b1206e7a34218733a4e45ade2fbf151ff3558f4ccd3350dde4f9fa6a22b2c450"
+      "sha256": "0f84cda735bd5f9ed90e2c7353367aa22d44a337ff6d5baa8d68f4f337195272"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/remind-work-plan.py",
@@ -99,7 +99,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_agent.py",
       "from": "shared/plugin/opencode/plan_agent.py",
-      "sha256": "151fd6d0182bf7778cfd15c66234a2d0efa6e34e0f79a8a3c0156bf1777aa682"
+      "sha256": "7c9389eb7cbd541f374d135e20050cb7677c9a9a139a6fff2b071017eaa1f242"
     },
     {
       "path": "src/shared/title-marks.js",

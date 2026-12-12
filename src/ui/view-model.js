@@ -219,6 +219,11 @@ function errorText(error) {
   return label ? (msg ? `${label}: ${msg}` : label) : msg || 'The turn failed.';
 }
 
+/* A stopped turn that OpenCode did not end in time, ended here (opencode/index.js watchStop). Its message says what
+   happens next and has no label, being no fault of the model; the messages queued behind it are dropped as for any
+   stop. */
+const stuckEnd = (ev) => ev.reason === 'error' && !!ev.error && ev.error.kind === 'stuck';
+
 const END_NOTICES = {
   aborted: ['info', 'Stopped.'],
   maxTokens: ['info', "The reply reached the model's output limit and was cut off."],
@@ -936,7 +941,7 @@ function reduce(s, ev, now) {
       };
 
     case 'turnEnd':
-      if (ev.reason === 'aborted' && s.queued.length) s = { ...s, queued: [] };
+      if ((ev.reason === 'aborted' || stuckEnd(ev)) && s.queued.length) s = { ...s, queued: [] };
       if (!s.turn) {
         if (ev.reason !== 'error') return s;
         return append(s, { kind: 'notice', turn: null, at, level: 'error', text: errorText(ev.error) }).s;

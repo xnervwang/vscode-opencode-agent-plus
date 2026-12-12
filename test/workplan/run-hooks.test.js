@@ -90,3 +90,22 @@ test('only a prompt that holds a message from another conversation gets the note
   assert.equal(run(plans, ['tell-message-from.py'], { ...payload, prompt: 'Message from me: please rebase.' })['tell-message-from.py'], '');
   assert.equal(run(plans, ['tell-message-from.py'], { hook_event_name: 'SessionStart', source: 'compact', session_id: SID })['tell-message-from.py'], '', 'nothing after a compaction');
 });
+
+test('the one offer of a plan names no skill this plugin does not ship, and points to add_row', { skip: !python && 'no Python 3' }, (t) => {
+  const plans = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-runhooks-'));
+  t.after(() => fs.rmSync(plans, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(plans, 'config.json'), JSON.stringify({ offerMinToolCalls: 1, offerMinTurns: 1 }));
+  const turn = path.join(plans, 'turn.jsonl');
+  fs.writeFileSync(turn, [{ type: 'user_message', timestamp: '2026-01-01T00:00:00Z', text: 'go on' },
+    { type: 'tool_call', timestamp: '2026-01-01T00:00:01Z', name: 'bash', input: { command: 'ls' } }].map((l) => JSON.stringify(l)).join('\n') + '\n');
+  const r = py(path.join(HOOKS, 'nudge-work-plan.py'), [plans], {
+    input: JSON.stringify({ hook_event_name: 'Stop', session_id: SID, turn_id: 't1', transcript_path: turn, last_assistant_message: 'Done.' }),
+    encoding: 'utf8', env: { ...process.env, OPENCODE_AGENT_PLUS_PLAN_TOOLS: 'tools', PYTHONDONTWRITEBYTECODE: '1' },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  const said = JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
+  assert.match(said, /keeping no work plan.* start one now with the add_row tool\. This is said once/);
+  const shipped = fs.readdirSync(path.join(HOOKS, '..', '..', 'skills'));
+  const named = [...said.matchAll(/\bskill ([\w:-]+)/g)].map((m) => m[1]);
+  assert.deepEqual(named.filter((n) => !shipped.includes(n.replace(/^agent-work-plan:/, ''))), [], said);
+});
