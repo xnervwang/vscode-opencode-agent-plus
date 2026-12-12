@@ -48,6 +48,7 @@ sys.dont_write_bytecode = not getattr(sys, "pycache_prefix", None)
 # The script's folder on the import path: see inject-work-plan.py.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import claude_data
 from plan_path import (ARCHIVE_AFTER, ARCHIVED_TITLE_CHARS, AWAITS_ON, AWAITS_TITLE_WORD, AWAITS_WORD, BRIEF_WIDTH,
                        CLOSED_STATES, HELD_STATES, MAX_AWAITS_TITLE, MAX_DETAIL_CHARS, MAX_DETAIL_LINES,
                        MAX_QUESTION_CHARS, PLAN_NAME, ROW_NUMBER, SESSION_HINT, SETTING_PREFIX, STATES, STATUS_PARTS,
@@ -374,7 +375,7 @@ def move_out(nodes, prefix, before, moved):
 
 
 def run(args):
-    path = os.path.abspath(args.plan)
+    path = claude_data.followed(os.path.abspath(args.plan))
     if not PLAN_NAME.match(os.path.basename(path)):
         raise Refused("%s is not a work plan: a plan is named by its conversation's session id." % path)
     if not settings(os.path.dirname(path))["enabled"]:

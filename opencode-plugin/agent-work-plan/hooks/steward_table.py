@@ -42,6 +42,7 @@ import os
 import re
 import time
 
+import claude_data
 from plan_path import LOCK_SUFFIX, listed
 from proc_alive import alive
 import supervisor_line
@@ -60,7 +61,6 @@ LABELS = {"opencode-plus": "OpenCode Agent Plus", "codex": "Codex Plus"}
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 # A Claude Code session id as Claude Code's plan_agent.SESSION_ID matches it.
 CLAUDE_ID = re.compile(r"^[0-9A-Fa-f][0-9A-Fa-f-]{7,}$")
-DATA_NAME = "agent-work-plan-claude-code-extras"
 WHY = ("first", "opened", "new", "migrated", "takeover", "panel", "dead", "dropped", "archived", "none", "handover")
 TELL_KINDS = ("handover", "intro", "farewell")
 MAX_TELL = 4000
@@ -68,10 +68,9 @@ TICKET_SECONDS = 30 * 60
 
 
 def claude_data_dir():
-    """Claude Code Plus's plugin data directory, where stewards.json and the relay folder are: the same directory as
-    plan_agent.FALLBACK in Claude Code's plugin, worked out the same way from any agent's."""
-    base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
-    return os.path.join(base, "plugins", "data", DATA_NAME)
+    """Claude Code Plus's plugin data directory, where stewards.json and the relay folder are, as claude_data.folder()
+    finds it from any agent's scripts: judged on every call, since the folder can move while a script runs."""
+    return claude_data.folder()
 
 
 def parse(key):

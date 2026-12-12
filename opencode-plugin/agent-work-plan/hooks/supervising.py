@@ -35,6 +35,7 @@ import os
 import time
 import uuid
 
+import claude_data
 from plan_common import (check_title, listed, model_choice, model_name, note_renamed, read_model, read_title,
                          recent_titling, title_fault, title_rule, write_atomic)
 import steward_table
@@ -334,7 +335,7 @@ def _start(kind, caller, via, data):
     me = steward_table.managed_id(caller) if isinstance(caller, str) else ""
     local = {"kind": kind, "via": via if via in ("command", "tool") else "tool", "caller": me, "key": "", "name": "",
              "notes": []}
-    return me, local, data or steward_table.claude_data_dir()
+    return me, local, claude_data.followed(data) if data else steward_table.claude_data_dir()
 
 
 def _request(action, key, text, me, via, call, **more):

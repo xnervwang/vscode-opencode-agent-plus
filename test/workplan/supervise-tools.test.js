@@ -20,6 +20,7 @@ const os = require('os');
 const path = require('path');
 const { PYTHONS } = require('../../src/shared/python-runtime');
 const { createSuperviseChecks } = require('../../src/host/supervise');
+const { claudeFolder } = require('../claude-folder');
 
 const plugin = require('../../opencode-plugin/agent-work-plan/index.js');
 
@@ -56,8 +57,7 @@ function makeEnv(t) {
   const plans = path.join(home, 'plans');
   fs.mkdirSync(plans, { recursive: true });
   const claude = path.join(root, 'claude');
-  const data = path.join(claude, 'plugins', 'data', 'agent-work-plan-claude-code-extras');
-  fs.mkdirSync(data, { recursive: true });
+  const data = claudeFolder(claude);
   const codexPlans = path.join(root, 'codex-plans');
   fs.mkdirSync(codexPlans);
   const log = path.join(root, 'plugin.jsonl');

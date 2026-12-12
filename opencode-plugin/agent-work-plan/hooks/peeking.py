@@ -33,6 +33,7 @@ import time
 
 from plan_common import (OPEN_STATES, STEWARD_NOTICES, TITLE_EVERY, children, listed, model_choice, model_name, open_tail,
                          read_model, read_title, utc_minute)
+import claude_data
 from messaging import is_message
 from proc_alive import alive
 import agent_states
@@ -322,7 +323,7 @@ def peek(caller, key, said=False, data=None):
     if not k:
         return 'Not done: %s is neither a Claude Code session id nor a key "<source id>:<session id>".' % (
             key if isinstance(key, str) and key else repr(key))
-    directory = data or steward_table.claude_data_dir()
+    directory = claude_data.followed(data) if data else steward_table.claude_data_dir()
     if steward_table.is_other(k):
         return "\n".join(other_lines(k, directory, said))
     records = records_of(k)

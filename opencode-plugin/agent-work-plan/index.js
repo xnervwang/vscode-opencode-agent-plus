@@ -53,7 +53,7 @@
  * "off"), OPENCODE_AGENT_PLUS_PLAN_LOG (a file to append a JSON line to for each thing done, for tests),
  * OPENCODE_AGENT_PLUS_HANDOFF_WAIT_MS (for tests: a wait for steward_handoff shorter than its usual 45000 ms),
  * OPENCODE_AGENT_PLUS_RETITLE_WAIT_MS (for tests: each of set_title's two waits, shorter than its usual 15000 and 10000 ms),
- * CLAUDE_CONFIG_DIR (where Claude Code Plus's data folder is, ~/.claude by default).
+ * CLAUDE_CONFIG_DIR (where Claude Code Plus's data folder is, ~/.claude by default; claudeDataDir() finds which one).
  */
 const childProcess = require('child_process');
 const crypto = require('crypto');
@@ -514,12 +514,32 @@ async function messageTool(kind, sessionID, input, context) {
  * comes with the supervisor's turns instead (skillNote()).
  */
 const SOURCE_ID = 'opencode-plus';
-const CLAUDE_DATA = 'agent-work-plan-claude-code-extras';
-const claudeDataDir = () => path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'plugins', 'data', CLAUDE_DATA);
 const supervisorKey = (sessionID) => `${SOURCE_ID}:${sessionID}`;
 
+/*
+ * Claude Code Plus's data folder, by the rule of hooks/claude_data.py, the copy the extension installs beside this file
+ * for the shared scripts: the folder named NAME is the one in use when it holds the file MARK; otherwise the one named
+ * EARLIER_NAME is. The names are read from that file, so they are written only there, and read on every call, as each
+ * script run imports it again. The folder is judged on every call too: Claude Code Plus can move it while OpenCode runs.
+ * Null when the file cannot be read; there is then no supervisors' table either.
+ */
+const CLAUDE_RULE = path.join(__dirname, 'hooks', 'claude_data.py');
+function claudeDataDir() {
+  let text;
+  try { text = fs.readFileSync(CLAUDE_RULE, 'utf8'); } catch (_) { return null; }
+  const named = (constant) => { const m = new RegExp(`^${constant} = "([^"/\\\\]+)"\r?$`, 'm').exec(text); return m ? m[1] : ''; };
+  const [name, earlier, mark] = ['NAME', 'EARLIER_NAME', 'MARK'].map(named);
+  if (!name || !earlier || !mark) return null;
+  const data = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'plugins', 'data');
+  let moved = false;
+  try { moved = fs.statSync(path.join(data, name, mark)).isFile(); } catch (_) { /* not moved */ }
+  return path.join(data, moved ? name : earlier);
+}
+
 function stewardTable() {
-  try { return JSON.parse(fs.readFileSync(path.join(claudeDataDir(), 'stewards.json'), 'utf8')); } catch (_) { return null; }
+  const dir = claudeDataDir();
+  if (!dir) return null;
+  try { return JSON.parse(fs.readFileSync(path.join(dir, 'stewards.json'), 'utf8')); } catch (_) { return null; }
 }
 
 /* The sessions among `ids` that the table names as supervisors (steward_table.is_steward). steward.py reads the

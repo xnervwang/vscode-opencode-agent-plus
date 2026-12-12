@@ -12,24 +12,25 @@
  * or "New conversations" on, as steward_table.is_steward decides in the work plan plugin. Tables older than version 5
  * cannot name another agent's conversation as a supervisor.
  *
- * Nothing here watches the file. check() reads it again only when its size, modification time or inode changed; a file
+ * Nothing here watches the file. check() finds the table's folder again (src/host/claude-data.js), since Claude Code
+ * Plus can move it, and reads the table again only when its path, size, modification time or inode changed; a file
  * that does not parse, such as one caught while it is being replaced, leaves the supervisors as they were and is read
  * again at the next check. The extension checks at the session list's poll, when Agent Plus says the supervisors may
  * have changed, and every half minute when it rewrites its window entry.
  */
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
+const claudeData = require('./claude-data');
 
-const DATA_NAME = 'agent-work-plan-claude-code-extras';
 const FILE = 'stewards.json';
 const PREFIX = 'opencode-plus:';
 const FIRST_VERSION = 5;
 
-/* Where Claude Code Plus keeps the table, by the same rule as steward_table.claude_data_dir. */
+/* Where Claude Code Plus keeps the table now: in the folder in use, as steward_table.claude_data_dir finds it. Null
+   when the rule's names cannot be read. */
 function tablePath(env = process.env) {
-  const base = env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
-  return path.join(base, 'plugins', 'data', DATA_NAME, FILE);
+  const dir = claudeData.folder(env);
+  return dir ? path.join(dir, FILE) : null;
 }
 
 /** The session ids of this extension's supervisors in a parsed table. */
@@ -47,10 +48,10 @@ function supervisorsIn(data) {
 
 /*
  * deps, all optional:
- *   file       the table's path, tablePath() unless given
+ *   file       the table's path; unless given, tablePath() at every check
  *   log(line)
  */
-function createSupervisorMarks({ file = tablePath(), log = () => {} } = {}) {
+function createSupervisorMarks({ file = null, log = () => {} } = {}) {
   let stamp = null;
   let ids = new Set();
   let gone = false;
@@ -59,16 +60,17 @@ function createSupervisorMarks({ file = tablePath(), log = () => {} } = {}) {
 
   function check() {
     if (gone) return false;
+    const at = file || tablePath();
     let now = '';
     try {
-      const st = fs.statSync(file);
-      now = `${st.size}:${st.mtimeMs}:${st.ino}`;
+      const st = fs.statSync(at);
+      now = `${at}:${st.size}:${st.mtimeMs}:${st.ino}`;
     } catch (_) { now = ''; }
     if (now === stamp) return false;
     let next = new Set();
     if (now) {
       try {
-        next = supervisorsIn(JSON.parse(fs.readFileSync(file, 'utf8')));
+        next = supervisorsIn(JSON.parse(fs.readFileSync(at, 'utf8')));
       } catch (_) {
         stamp = null;
         return false;

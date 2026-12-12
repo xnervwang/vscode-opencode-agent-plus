@@ -57,15 +57,20 @@ file is from a build that kept none, the turn also gives SKILL_CHANGED, which te
 import os
 import sys
 
+# The script's folder on the import path, for the one module the check below needs.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import claude_data  # noqa: E402
+
 
 def nothing_to_say(argv):
     """True for the hook form (no --key) when it is given an absolute data directory with no supervisors' table: then no
     conversation is managed and the turn gets nothing, so nothing else is imported. A table being written for the first
-    time is read on the next turn; looking for its lock would mean listing a directory that holds every plan."""
+    time is read on the next turn; looking for its lock would mean listing a directory that holds every plan. The
+    directory given may be Claude Code Plus's folder under its earlier name, which claude_data.followed() puts right."""
     given = argv[1] if len(argv) > 1 else ""
     if "--key" in argv or not given or "$" in given or not os.path.isabs(given):
         return False
-    return not os.path.exists(os.path.join(given, "stewards.json"))
+    return not os.path.exists(os.path.join(claude_data.followed(given), "stewards.json"))
 
 
 if __name__ == "__main__" and nothing_to_say(sys.argv):
@@ -575,8 +580,8 @@ def own_dir(args):
     plan_agent.FALLBACK."""
     for value in [a for a in args if os.path.isabs(a)][:1] + [os.environ.get(name, "") for name in A.DATA_ENV]:
         if value and "$" not in value and os.path.isabs(value):
-            return value
-    return A.FALLBACK
+            return claude_data.followed(value)
+    return claude_data.followed(A.FALLBACK)
 
 
 def main(argv=None):

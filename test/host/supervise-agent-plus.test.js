@@ -26,6 +26,7 @@ const os = require('os');
 const path = require('path');
 const fake = require('./fake-vscode');
 const { PYTHONS } = require('../../src/shared/python-runtime');
+const { claudeFolder } = require('../claude-folder');
 
 const { vscode } = fake.create();
 fake.install(vscode);
@@ -118,10 +119,10 @@ async function machine(t) {
   const home = path.join(root, 'agent-plus');
   const plans = path.join(root, 'plans');
   const config = path.join(root, 'claude');
-  const data = path.join(config, 'plugins', 'data', 'agent-work-plan-claude-code-extras');
+  const data = claudeFolder(config);
   const relayDir = path.join(data, 'relay');
   const codexPlans = path.join(root, 'codex-plans');
-  for (const d of [home, plans, data, codexPlans]) fs.mkdirSync(d, { recursive: true });
+  for (const d of [home, plans, codexPlans]) fs.mkdirSync(d, { recursive: true });
   const env = { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8', CLAUDE_CONFIG_DIR: config, AGENT_WORK_PLAN_HOME: home, OPENCODE_AGENT_PLUS_HOME: root };
   const planOf = (key) => (split(key)[0] === 'codex' ? path.join(codexPlans, `${split(key)[1]}.json`) : path.join(plans, `${split(key)[1]}.json`));
 

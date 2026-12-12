@@ -25,6 +25,7 @@ const path = require('path');
 const crypto = require('crypto');
 const supervisorLine = require('../../../src/shared/supervisor-line');
 const sessionList = require('./session-list');
+const claudeData = require('../../../src/host/claude-data');
 
 const SCHEME = 'opencodeagentplus-session:';
 const EDITOR = '#workbench\\.parts\\.editor';
@@ -58,7 +59,10 @@ async function run(t) {
   const where = await call('const p = require("path"), os = require("os"); return { claude: process.env.CLAUDE_CONFIG_DIR || p.join(os.homedir(), ".claude"), home: os.homedir() };');
   check(!!where && where.claude.startsWith(where.home), "Claude Code Plus's data folder is under the window's own home", where);
   if (!where || !where.claude.startsWith(where.home)) return;
-  const data = path.join(where.claude, 'plugins', 'data', 'agent-work-plan-claude-code-extras');
+  /* Claude Code Plus's data folder, made the one in use by the rule of claude_data.py: the folder of the new name, with
+     the mark in it. */
+  const named = claudeData.names();
+  const data = path.join(where.claude, 'plugins', 'data', named.name);
   const relayDir = path.join(data, 'relay');
   const plans = path.join(t.home, 'plans');
 
@@ -90,6 +94,7 @@ async function run(t) {
 
   // V2. Claude Code Plus's table, and Agent Plus's list with `supervises`.
   fs.mkdirSync(data, { recursive: true });
+  fs.writeFileSync(path.join(data, named.mark), '{}\n');
   fs.writeFileSync(path.join(data, 'stewards.json'), JSON.stringify({ version: 5,
     stewards: { [leadKey]: { manages: [docsKey], at: Date.now(), title: 'OpenCode lead', names: { [docsKey]: 'Docs pass' }, paths: { [docsKey]: path.join(plans, `${Y}.json`) } } },
     leads: { [docsKey]: { lead: leadKey, term: 1, at: Date.now(), why: 'first' } }, tickets: {} }));

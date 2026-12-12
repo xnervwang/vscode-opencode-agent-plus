@@ -15,6 +15,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const fake = require('./fake-vscode');
+const { claudeFolder } = require('../claude-folder');
 
 const ROOT = path.join(__dirname, '..', '..');
 const { vscode, control } = fake.create();
@@ -29,7 +30,7 @@ const extension = require('../../extension');
 
 const CROWN = '\u{1F451}';
 const CLAUDE_ID = '3f2b6c1e-0000-4000-8000-00000000000a';
-const TABLE = path.join(CLAUDE_HOME, 'plugins', 'data', 'agent-work-plan-claude-code-extras', 'stewards.json');
+const TABLE = path.join(claudeFolder(CLAUDE_HOME), 'stewards.json');
 const memento = (m) => ({ get: (k, d) => (m.has(k) ? m.get(k) : d), update: async (k, v) => { m.set(k, v); }, keys: () => [...m.keys()] });
 
 /* A fake Agent Plus with the supervisor members. No source here names a supervisor of these conversations; tell() fires

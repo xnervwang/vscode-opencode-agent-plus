@@ -18,6 +18,7 @@ import sys
 import time
 import unicodedata
 
+import claude_data
 import plan_agent as A
 
 # The states a row can be in, in the order a row usually passes through them. The extension's view keeps the same list
@@ -97,14 +98,15 @@ def questions_in(text):
 
 def data_dir():
     """The plugin's data directory: the hook's first argument, else the first environment variable the agent sets for
-    it, else the agent's directory spelled out (plan_agent.FALLBACK)."""
+    it, else the agent's directory spelled out (plan_agent.FALLBACK). Claude Code Plus's folder under either of its
+    names is the one in use (claude_data.followed)."""
     given = sys.argv[1] if len(sys.argv) > 1 else ""
     for value in (given,) + tuple(os.environ.get(name, "") for name in A.DATA_ENV):
         # An unexpanded placeholder arrives as its own literal text, which would otherwise become a directory of that
         # name.
         if value and "$" not in value and os.path.isabs(value):
-            return value
-    return A.FALLBACK
+            return claude_data.followed(value)
+    return claude_data.followed(A.FALLBACK)
 
 
 """What the VS Code extension writes here for the hooks to read, and what it means when it is absent.
@@ -1010,8 +1012,7 @@ def conversation_title(key, plan, home=None, now_ms=None):
     if source == A.SOURCE_ID and plan:
         places.append(os.path.join(os.path.dirname(plan), session + ".json"))
     if source == CLAUDE_SOURCE:
-        base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
-        places.append(os.path.join(base, "plugins", "data", "agent-work-plan-claude-code-extras", session + ".json"))
+        places.append(os.path.join(claude_data.folder(), session + ".json"))
     for place in places:
         record = read_title(place)
         title = " ".join(record["title"].split()) if record else ""

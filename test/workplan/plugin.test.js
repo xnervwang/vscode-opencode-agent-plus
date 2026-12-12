@@ -18,6 +18,8 @@ const path = require('path');
 
 const plugin = require('../../opencode-plugin/agent-work-plan/index.js');
 const { PYTHONS } = require('../../src/shared/python-runtime');
+const claudeData = require('../../src/host/claude-data');
+const { claudeFolder } = require('../claude-folder');
 
 const REAL_HOOKS = path.join(__dirname, '..', '..', 'opencode-plugin', 'agent-work-plan', 'hooks');
 const PYTHON = PYTHONS.find(([cmd, ...pre]) => {
@@ -728,8 +730,7 @@ test('a user message reads config.json and the supervisors\' table once each, an
   const saved = process.env.CLAUDE_CONFIG_DIR;
   process.env.CLAUDE_CONFIG_DIR = claude;
   t.after(() => { if (saved === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = saved; });
-  const table = path.join(claude, 'plugins', 'data', 'agent-work-plan-claude-code-extras', 'stewards.json');
-  fs.mkdirSync(path.dirname(table), { recursive: true });
+  const table = path.join(claudeFolder(claude), 'stewards.json');
   fs.writeFileSync(table, JSON.stringify({ version: 5, stewards: { [`opencode-plus:${SID}`]: { manages: ['claude-code:3f2b6c1e-0000-4000-8000-0000000000cc'], at: 1 } } }));
   const skill = require.resolve('../../opencode-plugin/skills/supervisor/SKILL.md');
   const f = fakeCtx();
@@ -746,6 +747,55 @@ test('a user message reads config.json and the supervisors\' table once each, an
   assert.equal(count(path.join(env.plans, 'config.json')), 3, 'once a message');
   assert.equal(count(table), 3);
   assert.equal(count(skill), 1, 'the skill file is read once, and not again while it is unchanged');
+  await stop();
+});
+
+test("Claude Code Plus's data folder is the earlier one until the folder of the new name holds the mark, found again at every message", async (t) => {
+  const env = makeEnv();
+  env.config({ enabled: true, tellTimeZone: false, replyImages: false });
+  const claude = path.join(env.root, 'claude');
+  const logFile = path.join(env.root, 'plugin.jsonl');
+  const saved = { CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR, OPENCODE_AGENT_PLUS_PLAN_LOG: process.env.OPENCODE_AGENT_PLUS_PLAN_LOG };
+  Object.assign(process.env, { CLAUDE_CONFIG_DIR: claude, OPENCODE_AGENT_PLUS_PLAN_LOG: logFile });
+  t.after(() => { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } });
+  const { name, earlier, mark } = claudeData.names();
+  const data = path.join(claude, 'plugins', 'data');
+  /* A table in `folder` that makes `id` a supervisor. */
+  const table = (folder, id) => {
+    fs.mkdirSync(path.join(data, folder), { recursive: true });
+    fs.writeFileSync(path.join(data, folder, 'stewards.json'), JSON.stringify({ version: 5,
+      stewards: { [`opencode-plus:${id}`]: { manages: ['claude-code:3f2b6c1e-0000-4000-8000-0000000000cc'], at: 1 } } }));
+  };
+  const f = fakeCtx();
+  const stop = await plugin.setup(f.ctx);
+  let n = 0;
+  /* Which of SID and OTHER the plugin takes for supervisors at a message of each, as it logs it. */
+  const supervisors = async () => {
+    const out = [];
+    for (const id of [SID, OTHER]) {
+      await f.hooks.prompt(prompt(id, `msg_${++n}`, 'go'));
+      const seen = fs.readFileSync(logFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l))
+        .filter((e) => e.kind === 'prompt' && e.sessionID === id).pop();
+      if (seen && seen.supervisor) out.push(id);
+    }
+    return out;
+  };
+
+  table(earlier, SID);
+  assert.deepEqual(await supervisors(), [SID], 'only the earlier folder: its table');
+  table(name, OTHER);
+  assert.deepEqual(await supervisors(), [SID], 'both, and no mark in the new one: still the earlier folder');
+  fs.writeFileSync(path.join(data, name, mark), '{}\n');
+  assert.deepEqual(await supervisors(), [OTHER], 'the mark written between two messages: the new folder at the next one');
+
+  /* The move as Claude Code Plus makes it: the mark into the earlier folder and the folder renamed. Claude Code makes a
+     folder of the earlier name again, empty, for a conversation that began before the move. */
+  fs.rmSync(path.join(data, name), { recursive: true });
+  assert.deepEqual(await supervisors(), [SID], 'the new folder gone: the earlier one again');
+  fs.writeFileSync(path.join(data, earlier, mark), '{}\n');
+  fs.renameSync(path.join(data, earlier), path.join(data, name));
+  fs.mkdirSync(path.join(data, earlier));
+  assert.deepEqual(await supervisors(), [SID], 'moved: the table is read in the folder of the new name, not in the empty one of the earlier name');
   await stop();
 });
 
@@ -1127,8 +1177,7 @@ test('unloaded in config.json (Interface features) removes every tool, addition 
   const saved = process.env.CLAUDE_CONFIG_DIR;
   process.env.CLAUDE_CONFIG_DIR = claude;
   t.after(() => { if (saved === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = saved; });
-  const table = path.join(claude, 'plugins', 'data', 'agent-work-plan-claude-code-extras', 'stewards.json');
-  fs.mkdirSync(path.dirname(table), { recursive: true });
+  const table = path.join(claudeFolder(claude), 'stewards.json');
   fs.writeFileSync(table, JSON.stringify({ version: 5, stewards: { [`opencode-plus:${SID}`]: { manages: ['claude-code:3f2b6c1e-0000-4000-8000-0000000000cc'], at: 1 } } }));
   const interfaceMode = { enabled: false, brief: false, tellTimeZone: false, replyImages: false, unloaded: true };
   env.config(interfaceMode);

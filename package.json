@@ -24,6 +24,7 @@
   "agentPlus": {
     "protocol": 1
   },
+  "agentWorkPlanDataFolder": 2,
   "activationEvents": [
     "onStartupFinished",
     "onCustomEditor:opencodeAgentPlus.chat"
