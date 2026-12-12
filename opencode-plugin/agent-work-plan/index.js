@@ -518,10 +518,9 @@ const supervisorKey = (sessionID) => `${SOURCE_ID}:${sessionID}`;
 
 /*
  * The extension installs hooks/claude_data.py beside this file for the shared Python scripts. claudeDataDir() follows
- * its rule for choosing Claude Code Plus's plugin data folder: use the folder named NAME if it contains the file MARK;
- * otherwise use the folder named EARLIER_NAME. That file defines all three names in one place. Each call reads them
- * from the file, just as each Python script run imports it again. Each call also checks which folder is in use because
- * Claude Code Plus can move it while OpenCode runs. Null when the file cannot be read; there is then no supervisors' table either.
+ * its rule for choosing Claude Code Plus's plugin data folder. Each call reads the three names from the file, just as
+ * each Python script run imports it again. Each call also checks which folder is in use because Claude Code Plus can
+ * move it while OpenCode runs. Null when the file cannot be read, and then no supervisors' table is read either.
  */
 const CLAUDE_RULE = path.join(__dirname, 'hooks', 'claude_data.py');
 function claudeDataDir() {

@@ -750,7 +750,7 @@ test('a user message reads config.json and the supervisors\' table once each, an
   await stop();
 });
 
-test("Claude Code Plus's data folder is the earlier one until the new folder has the mark, and the plugin looks again at every message", async (t) => {
+test("Claude Code Plus's data folder is the earlier one until the new folder has the mark", async (t) => {
   const env = makeEnv();
   env.config({ enabled: true, tellTimeZone: false, replyImages: false });
   const claude = path.join(env.root, 'claude');

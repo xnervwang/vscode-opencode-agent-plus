@@ -33,7 +33,7 @@ test('namesIn() takes only quoted names on lines of their own, and returns null 
   assert.equal(claudeData.namesIn(''), null);
 });
 
-test('the earlier folder is in use until the new folder has the mark, and each call looks again', (t) => {
+test('the earlier folder is in use until the new folder has the mark', (t) => {
   const { name, earlier, mark } = claudeData.names();
   const config = fs.mkdtempSync(path.join(os.tmpdir(), 'oap-claude-data-'));
   t.after(() => fs.rmSync(config, { recursive: true, force: true }));
@@ -46,7 +46,7 @@ test('the earlier folder is in use until the new folder has the mark, and each c
   fs.mkdirSync(now);
   assert.equal(claudeData.folder(env), old, 'both, and no mark in the new one');
   fs.mkdirSync(path.join(now, mark));
-  assert.equal(claudeData.folder(env), old, 'a folder named like the mark is not the mark');
+  assert.equal(claudeData.folder(env), old, 'a folder named like the mark does not count');
   fs.rmdirSync(path.join(now, mark));
   fs.writeFileSync(path.join(now, mark), '{}\n');
   assert.equal(claudeData.folder(env), now, 'the mark written since the last call: the new one');

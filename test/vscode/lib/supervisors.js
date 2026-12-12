@@ -59,8 +59,7 @@ async function run(t) {
   const where = await call('const p = require("path"), os = require("os"); return { claude: process.env.CLAUDE_CONFIG_DIR || p.join(os.homedir(), ".claude"), home: os.homedir() };');
   check(!!where && where.claude.startsWith(where.home), "Claude Code Plus's data folder is under the window's own home", where);
   if (!where || !where.claude.startsWith(where.home)) return;
-  /* Claude Code Plus's data folder under its new name; the mark written with the table (V2) makes it the folder in use
-     by the rule of claude_data.py. */
+  /* Claude Code Plus's data folder under its new name. */
   const named = claudeData.names();
   const data = path.join(where.claude, 'plugins', 'data', named.name);
   const relayDir = path.join(data, 'relay');
