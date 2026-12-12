@@ -71,6 +71,8 @@ const OWN_AFTER_TEXT_MS = 4000;
  */
 const STOP_WAIT_MS = 10000;
 const KINDS_KEPT = 5000;
+/* How long a choice OpenCode 1 has not recorded is kept (opencode-choices.json). */
+const CHOICES_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 const LOOKUP_ROWS = 200;
 const MAX_TITLE = 200;
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/;
@@ -308,6 +310,37 @@ function createOpenCode(opts = {}) {
     } catch (e) { log(`saving the list of subagent sessions failed: ${e.message}`); }
   }
   const isChild = (id) => !!parents.get(id);
+
+  /* The major version of `p`'s OpenCode, or of the last one seen when no process is up. */
+  const lineOf = (p) => (p && p.found && p.found.version && p.found.version.major) || cache.major || 1;
+
+  /* OpenCode 1 saves a session's model, mode and effort only when a message is sent with them, so a model picked
+     and not yet used in a message would be lost on a window reload. opencode-choices.json holds such choices until the
+     next message, and opening the conversation on OpenCode 1 applies them again. The file is read again before each
+     write, which keeps the entries other windows wrote. */
+  const choicesFile = path.join(root, 'opencode-choices.json');
+  function readChoices() {
+    try {
+      const v = JSON.parse(fs.readFileSync(choicesFile, 'utf8'));
+      if (v && typeof v === 'object' && v.format === 1 && v.sessions && typeof v.sessions === 'object') return v.sessions;
+    } catch (_) { /* none yet */ }
+    return {};
+  }
+  /* Keeps `choice` ({ model, options }) for `id`, or with null drops what is kept for it. */
+  function keepChoice(id, choice) {
+    const all = readChoices();
+    const cut = now() - CHOICES_KEPT_MS;
+    let dirty = false;
+    for (const k of Object.keys(all)) if (!all[k] || !(all[k].at > cut)) { delete all[k]; dirty = true; }
+    if (choice) { all[id] = { ...choice, at: now() }; dirty = true; } else if (all[id]) { delete all[id]; dirty = true; }
+    if (!dirty) return;
+    try {
+      fs.mkdirSync(root, { recursive: true, mode: 0o700 });
+      const tmp = `${choicesFile}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify({ format: 1, sessions: all }), { mode: 0o600 });
+      fs.renameSync(tmp, choicesFile);
+    } catch (e) { log(`saving the choices made in ${id} failed: ${e.message}`); }
+  }
 
   /* Parents of `ids` from the rows of OpenCode 2's /api session.list; an id it does not list is taken as a root, so
      each is looked up once. */
@@ -587,6 +620,10 @@ function createOpenCode(opts = {}) {
          puts a session back on 'default' each time its model is set, so after a model change this effort is chosen
          again if the new model offers it. */
       effortChoice: '',
+      /* The mode and effort chosen here, and whether opencode-choices.json keeps a choice of this conversation. */
+      chosen: new Map(),
+      choiceKept: false,
+      choiceSeq: 0,
       disposed: false,
     };
     let optionsKey = '[]';
@@ -825,6 +862,36 @@ function createOpenCode(opts = {}) {
       h.modelGen = p.gen;
       await keepEffort(p);
     }
+    function rememberChoice() {
+      if (lineOf(proc) >= 2) return;
+      keepChoice(id, { model: h.model, options: Object.fromEntries(h.chosen) });
+      h.choiceKept = true;
+      h.choiceSeq += 1;
+    }
+    function forgetChoice() {
+      if (!h.choiceKept) return;
+      h.choiceKept = false;
+      keepChoice(id, null);
+    }
+    async function takeChoice(kept, p) {
+      try {
+        const options = kept.options && typeof kept.options === 'object' ? Object.entries(kept.options).filter(([k, v]) => SHOWN_OPTIONS.includes(k) && typeof v === 'string') : [];
+        for (const [k, v] of options) h.chosen.set(k, v);
+        const effort = options.find(([k]) => k === 'effort');
+        if (effort) h.effortChoice = effort[1];
+        const model = typeof kept.model === 'string' ? modelValue(kept.model) : '';
+        if (model && model !== h.model) { h.model = model; await applyModel(p); }
+        for (const [k, v] of options) {
+          const o = h.config.find((x) => x.id === k);
+          if (o && o.currentValue !== v && o.options.some((x) => x && x.value === v)) h.pendingOptions.set(k, v);
+        }
+        if (h.pendingOptions.size) await applyOptions(p);
+        h.choiceKept = true;
+      } catch (e) {
+        log(`choosing again what was chosen in ${id} failed: ${e.message}`);
+        keepChoice(id, null);
+      }
+    }
     async function keepEffort(p) {
       const want = h.effortChoice;
       const o = h.config.find((x) => x.id === 'effort');
@@ -891,7 +958,10 @@ function createOpenCode(opts = {}) {
         if (item.aborted) result = { stopReason: 'cancelled' };
         else {
           item.sent = true;
+          /* Skipped when something was picked while this turn ran: that choice is not in this message. */
+          const choiceAt = h.choiceSeq;
           result = await Promise.race([p.conn.request('session/prompt', { sessionId: id, prompt: item.prompt }, { timeoutMs: 0 }), item.givenUp]);
+          if (h.choiceSeq === choiceAt) forgetChoice();
         }
       } catch (e) {
         error = e;
@@ -973,6 +1043,7 @@ function createOpenCode(opts = {}) {
         /* A model chosen during a turn is applied before the next one: modelGen 0 marks it as not yet set. */
         if (v !== h.model) h.modelGen = 0;
         h.model = v;
+        rememberChoice();
         const p = proc;
         if (p && !p.conn.closed && h.loadedGen === p.gen && !h.running) await applyModel(p);
       },
@@ -986,6 +1057,8 @@ function createOpenCode(opts = {}) {
         const v = String(value);
         if (!o.options.some((x) => x && x.value === v)) throw new server.OpenCodeError('badRequest', `${v} is not one of the ${optionId} values OpenCode offers.`);
         if (optionId === 'effort') h.effortChoice = v;
+        h.chosen.set(optionId, v);
+        rememberChoice();
         h.pendingOptions.delete(optionId);
         h.pendingOptions.set(optionId, v);
         noteConfig(h.config);
@@ -1096,6 +1169,7 @@ function createOpenCode(opts = {}) {
         }
       },
       takeConfig(configOptions) { noteConfig(configOptions); },
+      takeChoice(kept, p) { return takeChoice(kept, p); },
       /* Loads the conversation into the running OpenCode if it is not loaded yet; loading it records the models OpenCode
        offers. */
       async refreshConfig() {
@@ -1249,6 +1323,9 @@ function createOpenCode(opts = {}) {
       h.model = current;
       h.modelGen = p.gen;
       h.loadedGen = p.gen;
+      const kept = readChoices()[id];
+      if (kept && lineOf(p) < 2) await h.takeChoice(kept, p);
+      else if (kept) keepChoice(id, null);
     } catch (e) {
       handles.delete(id);
       armIdle();
@@ -1515,6 +1592,7 @@ function createOpenCode(opts = {}) {
     async deleteSession(id) {
       const h = handles.get(id);
       if (h) h.dispose();
+      keepChoice(id, null);
       const p = await ensure();
       if (sessionCaps(p).delete) {
         await p.conn.request('session/delete', { sessionId: id });
