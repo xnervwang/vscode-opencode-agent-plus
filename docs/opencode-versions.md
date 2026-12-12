@@ -23,8 +23,6 @@ With OpenCode 1, the Work plan view shows `Work plans need OpenCode 2` above the
 
 The chat tab's menu offers Fork Conversation but omits Rename Conversation. Forking copies the whole conversation. Subagent conversations appear as ordinary conversations.
 
-OpenCode 1 records a conversation's model only when you send a message with that model. See [What each conversation remembers](models.md#what-each-conversation-remembers).
-
 ## Configuration Files
 
 The format you use for `~/.config/opencode/opencode.json` depends on whether you run OpenCode 1 or OpenCode 2. See [Through OpenCode's own configuration](providers.md#through-opencodes-own-configuration) for both formats. OpenCode Agent Plus turns off OpenCode's automatic updates so OpenCode 1 does not update itself to OpenCode 2 in the background. See [Updating OpenCode](install-opencode.md#updating-opencode).

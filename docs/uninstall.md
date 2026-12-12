@@ -28,7 +28,7 @@ On your computer, or on the remote machine for a Remote-SSH window:
 | `~/.opencode-agent-plus/scratch/` | Images and other files the model saved for each conversation |
 | `~/.opencode-agent-plus/opencode/2.4.1/` | The OpenCode you downloaded with `OpenCode Agent Plus: Download OpenCode 2.4.1` |
 | `~/.opencode-agent-plus/opencode-plugin/` | The extension's copy of its OpenCode plugin and its Python scripts |
-| `~/.opencode-agent-plus/locks/`, `windows/` and the `opencode-*.json` files | Which window holds which conversation, and caches of OpenCode's model list and conversation list, including conversation titles and project folders |
+| `~/.opencode-agent-plus/locks/`, `windows/` and the `opencode-*.json` files | Which window holds which conversation, and caches of OpenCode's model list and conversation list, including conversation titles and project folders, and the model, mode and effort chosen on OpenCode 1 and not yet sent |
 | `globalStorage/xnervwang.opencode-agent-plus/` in VS Code's user data folder (`~/.vscode-server/data/` on a remote) | Tab icons, messages a closing window kept for a conversation, and records of stopped turns |
 | `~/.agent-work-plan/python/` (Windows only) | The Python that was downloaded for work plans. Agent Plus, Claude Code Plus and Codex Plus use it too |
 

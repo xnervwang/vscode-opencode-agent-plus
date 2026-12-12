@@ -29,7 +29,7 @@ Use the mode pill near the right end of the row below the input box to choose As
 
 ## What Each Conversation Remembers
 
-Each conversation keeps your model, mode and effort when you close and reopen its tab or reload the window. The `opencodeAgentPlus.model` setting sets only the starting model for new conversations. On OpenCode 1, your model choice is saved to the conversation when you send a message with that model. If you close or reload the window before sending, the model and effort you chose return to their defaults. OpenCode 2 keeps those choices even before you send a message.
+Each conversation keeps the model, mode and effort you choose in its chat tab when you close and reopen the tab or reload the window. The `opencodeAgentPlus.model` setting sets only the starting model for new conversations. To change it, run `OpenCode Agent Plus: Choose Model for New Conversations`. OpenCode 1 records your choices only when you send a message with them. Until then, OpenCode Agent Plus keeps your choices in `~/.opencode-agent-plus/opencode-choices.json` and restores them when you reopen the conversation. It removes the choices from that file when you send a message or after 30 days, whichever comes first.
 
 If you switch to a model that does not support your chosen effort, it uses its default effort. When you switch back to a model that supports your choice, OpenCode Agent Plus restores it. Changes to the model, effort or Plan mode take effect with your next message, even if you make them during a turn. Switching between Ask before edits and Edit automatically takes effect at once, including for the next request in a running turn.
 
@@ -48,7 +48,6 @@ If `opencodeAgentPlus.model` is empty, you are asked to pick a model before your
 
 ## Limits
 
-- On OpenCode 1, if you pick a model or effort and close or reload the window before sending a message with it, you lose that choice. See [What each conversation remembers](#what-each-conversation-remembers).
 - You see the effort list only for models for which OpenCode offers effort levels.
 - On OpenCode 2, once OpenCode shows Bedrock as connected, the model list includes OpenCode's whole Bedrock catalog. You may see models your account or Region cannot call. See [Amazon Bedrock](providers.md#amazon-bedrock).
 

@@ -26,10 +26,6 @@ Your OpenCode configuration, AWS profiles and provider sign-ins are on the remot
 
 If you click Stop, press Esc or close the conversation's last tab, you drop the messages queued behind the current turn. If you close or reload the window, the messages stay queued and are sent if the conversation reopens within 10 minutes. See [Writing a message](message-box.md#sending-queuing-and-stopping).
 
-### Why did the conversation go back to another model after I reloaded the window?
-
-OpenCode 1 records your model choice only when you send a message with it, so reloading the window discards a choice you haven't used yet. OpenCode 2 keeps your choice even if you haven't sent a message. See [Models, modes and effort](models.md#what-each-conversation-remembers).
-
 ### Can I use OpenCode's terminal interface on the same conversation?
 
 Yes, but close the conversation in the terminal interface before opening it in VS Code. While it's open in the terminal interface, the Conversations list shows it as open elsewhere. You can lose turns if two programs write to the same conversation. See [OpenCode in the Conversations list](conversations-list.md#what-a-row-shows).
