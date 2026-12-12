@@ -5,7 +5,7 @@
 'use strict';
 /*
  * Calls Agent Plus's setModel() the way a Claude Code Plus window does for a supervisor (Agent Plus docs/protocol.md,
- * "Changing a conversation's model"), on a conversation of this extension open in this window, with the fake backend.
+ * "Changing a conversation's model"), on a conversation of this extension open in this window.
  * The chat tab's model picker and effort show the new ones, a notice names the supervisor and the new model, and the
  * model file beside the conversation's plan records the change. A model OpenCode does not offer is refused and leaves
  * the page and the file as they were.
@@ -60,7 +60,7 @@ async function run(t) {
   await call('return vscode.commands.executeCommand("notifications.clearAll");');
   const set = await api('setModel', { sourceId: SOURCE, sessionId: id, model: TO.id, effort: 'high', by: BY });
   check(!!set && set.outcome === 'set' && set.model === TO.id && set.effort === 'high' && set.label === TO.name && !!set.from && set.from.model === FROM.id
-    && set.from.effort === before.effort, 'setModel() returns set with the new model, effort and label, and the model and effort the conversation used before', set);
+    && set.from.effort === before.effort, 'setModel() returns set with the new model', set);
   const after = await until(async () => { const p = await picker(); return p.id === TO.id && p.name === TO.name && p.effort === 'high' ? p : null; }, 10000);
   check(!!after, `the chat tab's picker shows ${TO.name} with effort high, as if the user had picked them`, await picker());
   const toast = await until(() => page.evaluate((text) => [...document.querySelectorAll('.notification-toast')].map((e) => e.textContent).find((x) => x.includes(text)) || null, NOTICE), 10000);
@@ -77,7 +77,7 @@ async function run(t) {
       + 'As every VS Code notification does, it lies over the right end of the message box. The conversation shows "Reply with only the word ready." '
       + 'and its reply, marked with the model it ran on. No error notice. Tabs left from earlier steps may be beside it.' });
 
-  // M3. A model OpenCode does not offer.
+  // M3. An unknown model.
   const refused = await api('setModel', { sourceId: SOURCE, sessionId: id, model: 'nowhere/model-z', by: BY });
   check(!!refused && refused.outcome === 'refused' && /^OpenCode does not offer nowhere\/model-z; it can switch to: /.test(refused.reason),
     'a model OpenCode does not offer is refused, and the reason lists the models the conversation can switch to', refused);

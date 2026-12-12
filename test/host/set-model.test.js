@@ -4,9 +4,7 @@
 
 'use strict';
 /*
- * setModel() of this extension's Agent Plus source (src/host/set-model.js): a conversation open here changes as when the
- * user picks in its chat tab, and for a conversation no window shows the choice is kept until it opens; the unchanged,
- * refused and failed answers; and what a change writes and shows.
+ * setModel() of this extension's Agent Plus source (src/host/set-model.js).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -60,7 +58,7 @@ function setup(t, { open = null, state = 'stopped', keep } = {}) {
   return { s, dir, files, notices, lines, kept, read: () => JSON.parse(fs.readFileSync(path.join(dir, `${ID}.model.json`), 'utf8')) };
 }
 
-test('open here: the model and the effort change as when the user picks them, and the change goes into the model file, a notice and a log line', async (t) => {
+test('open here: the model and the effort change as when the user picks them', async (t) => {
   const conv = conversation(A.id, 'low');
   const s = setup(t, { open: conv });
   const r = await s.s.setModel(ID, { model: B.id, effort: 'max', by: BY, shown: true });
@@ -71,10 +69,10 @@ test('open here: the model and the effort change as when the user picks them, an
   assert.match(s.lines[0], /^the supervisor Codex lead changed the model of ses_0000000000SETMODEL001 to amazon-bedrock\/model-b, effort max, from amazon-bedrock\/model-a low$/);
 });
 
-test('open here: a model given by its model part, an effort alone, and what it uses already', async (t) => {
+test('open here: a model named without its provider, an effort on its own, and a request for what it uses already', async (t) => {
   const conv = conversation(A.id, 'low');
   const s = setup(t, { open: conv });
-  assert.equal((await s.s.setModel(ID, { model: 'model-b', by: BY })).model, B.id, 'the model part alone names it');
+  assert.equal((await s.s.setModel(ID, { model: 'model-b', by: BY })).model, B.id, 'a model given without its provider');
   const effortOnly = await s.s.setModel(ID, { effort: 'medium', by: BY });
   assert.deepEqual([effortOnly.outcome, effortOnly.model, effortOnly.effort], ['set', B.id, 'medium']);
   const same = await s.s.setModel(ID, { model: B.id, effort: 'medium', by: BY });
@@ -109,7 +107,7 @@ test('during a turn the model waits for the next message, and its effort is chos
   assert.deepEqual([r.outcome, r.reason], ['set', 'the effort is set with the model before the next message, if amazon-bedrock/model-b offers it']);
 });
 
-test('a backend error gives failed and leaves the file alone', async (t) => {
+test('a backend error is answered with failed, and the file is not written', async (t) => {
   const conv = conversation(A.id, 'low');
   conv.setModel = async () => { throw new Error('OpenCode went away'); };
   const s = setup(t, { open: conv });
@@ -117,7 +115,7 @@ test('a backend error gives failed and leaves the file alone', async (t) => {
   assert.equal(fs.existsSync(path.join(s.dir, `${ID}.model.json`)), false);
 });
 
-test('shown nowhere: the choice is kept until the conversation opens, and the model file has what it will use, with told: false', async (t) => {
+test('shown nowhere: the choice is kept until the conversation opens, and the model file has what it will use', async (t) => {
   const s = setup(t);
   s.files.writeKept(ID, { model: A.id, effort: 'low' });
   const r = await s.s.setModel(ID, { model: B.id, effort: 'max', by: BY, shown: false });

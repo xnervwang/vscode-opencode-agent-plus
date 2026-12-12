@@ -1336,7 +1336,6 @@ function createOpenCode(opts = {}) {
       const kept = readChoices()[id];
       if (kept && (lineOf(p) < 2 || kept.asked === true)) {
         await h.takeChoice(kept, p);
-        /* OpenCode 2 records the model and effort once they are set, so the file need not keep a supervisor's choice. */
         if (lineOf(p) >= 2) keepChoice(id, null);
       } else if (kept) keepChoice(id, null);
     } catch (e) {
@@ -1619,8 +1618,9 @@ function createOpenCode(opts = {}) {
     },
 
     /*
-     * Keeps the model and effort a supervisor chose for conversation `id` while no window showed it, for opening it to
-     * set (see opencode-choices.json above); '' leaves that one as kept before. False for an id of another shape.
+     * Keeps the model and effort a supervisor chose for conversation `id` while no window showed it; opening the
+     * conversation sets them (see opencode-choices.json above). An empty model or effort keeps the one kept before.
+     * False for an id that is not a session id.
      */
     keepSupervisorChoice(id, { model = '', effort = '' } = {}) {
       if (!SESSION_ID.test(String(id || ''))) return false;

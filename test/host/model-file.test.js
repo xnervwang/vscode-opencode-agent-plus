@@ -4,9 +4,8 @@
 
 'use strict';
 /*
- * The model file beside a conversation's plan (src/host/model-file.js): what it holds, that an unchanged file is not
- * written again, that a supervisor's change stays until the user picks another model or effort, and the shared
- * plan_common.read_model() reading it back.
+ * The model file beside a conversation's plan (src/host/model-file.js): what it holds, when it is written, how long a
+ * supervisor's change stays in it, and the shared plan_common.read_model() reading it back.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -77,7 +76,7 @@ test('a conversation on the agent\'s default model and without an effort option 
   assert.equal('choices' in empty.read(), false, 'with no list the file has no choices');
 });
 
-test('at most 200 choices, strings cut to 200 characters and a duplicate model kept once; past 200 models, no choices', (t) => {
+test('at most 200 choices; past 200 models, no choices', (t) => {
   const many = [...Array(250)].map((_, i) => ({ id: `p/m${i}`, name: `M ${i}`.padEnd(300, 'x') }));
   const s = setup(t, [many[0], ...many.slice(0, MAX_CHOICES)]);
   s.files.write(ID, conversation('p/m0', '', []));
@@ -87,7 +86,7 @@ test('at most 200 choices, strings cut to 200 characters and a duplicate model k
   assert.equal(new Set(r.choices.map((c) => c.model)).size, MAX_CHOICES);
   const over = setup(t, many);
   over.files.write(ID, conversation('p/m0', '', []));
-  assert.equal('choices' in over.read(), false, 'a cut list would have a supervisor refused a model OpenCode offers');
+  assert.equal('choices' in over.read(), false, 'a supervisor\'s request for a model cut from the list would be refused');
 });
 
 test('a supervisor\'s change stays while the model and effort are the ones it set, and goes once the user picks another', (t) => {
@@ -127,7 +126,7 @@ test('track() writes on opening, and again after a model, an option or the end o
   assert.equal(s.read().effort, 'high', 'nothing after the returned function was called');
 });
 
-test('a change kept while no window showed the conversation is told once, when it opens on that model', (t) => {
+test('the user is told once about a change kept while no window showed the conversation, when it opens on that model', (t) => {
   const s = setup(t);
   const change = { by: 'codex:sup1', byTitle: 'Codex lead', at: 1765555100000, from: { model: A.id, effort: 'low' }, told: false };
   s.files.writeKept(ID, { model: B.id, effort: 'high' }, change);
@@ -141,7 +140,7 @@ test('a change kept while no window showed the conversation is told once, when i
   assert.equal(s.told.length, 1);
 });
 
-test('read_model() of the shared plan_common.py reads the file back', { skip: !PYTHONS.length && 'no Python' }, (t) => {
+test('the shared plan_common.read_model() reads the file back', { skip: !PYTHONS.length && 'no Python' }, (t) => {
   const python = PYTHONS.find(([cmd, ...pre]) => cp.spawnSync(cmd, [...pre, '-c', 'import sys; assert sys.version_info >= (3, 7)']).status === 0);
   if (!python) { t.skip('no Python 3.7 or later here'); return; }
   const s = setup(t);

@@ -40,13 +40,13 @@ In high contrast themes, the purple bar stays. Neither the message nor the super
 
 You can ask your lead supervisor to change your conversation's model, effort or both. In a VS Code window that shows your conversation, this works the same way as choosing the model and effort yourself under the message box (see [Models, modes and effort](models.md#choosing-a-model)). The pill under the message box shows the new model right away.
 
-The new model and effort apply from your next message. A turn already in progress finishes with the old model and effort. As when you choose a model yourself, if the new model doesn't offer the current effort, it uses its default effort (see [What each conversation remembers](models.md#what-each-conversation-remembers)).
+The new model and effort take effect with your next message. A turn already in progress finishes with its original settings. If the new model doesn't offer the current effort, it uses its default effort (see [What each conversation remembers](models.md#what-each-conversation-remembers)).
 
-If no window shows your conversation, OpenCode Agent Plus saves the choice in `~/.opencode-agent-plus/opencode-choices.json` and applies it when you next open the conversation. This works on both OpenCode 1 and OpenCode 2.
+If no window shows your conversation, OpenCode Agent Plus saves the choice in `~/.opencode-agent-plus/opencode-choices.json`. When you next open the conversation, OpenCode Agent Plus applies the choice and shows you a notice about the change. This works on both OpenCode 1 and OpenCode 2.
 
 ### The notice and the model file
 
-The window showing your conversation displays this notice: `Supervisor "<supervisor's title>" changed the model of "<conversation's title>" to <model>, effort <effort>, as you asked.` If the model has no efforts, the notice omits the effort part. If no window showed your conversation when the supervisor made the change, you'll see the notice when you next open it.
+The window showing your conversation displays this notice: `Supervisor "<supervisor's title>" changed the model of "<conversation's title>" to <model>, effort <effort>, as you asked.` If the model has no efforts, the notice omits the effort part.
 
 The notice uses the language set by `opencodeAgentPlus.supervisorBadgeLanguage`. In Chinese it reads `主管「<supervisor's title>」按你的要求把「<conversation's title>」的模型改成了 <model>，档位 <effort>。` OpenCode Agent Plus writes one line about the change to its output channel. It doesn't tell your conversation's model about the change.
 

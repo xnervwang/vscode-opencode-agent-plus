@@ -66,14 +66,14 @@ const labelOf = (models, model) => {
   return text((m && (m.name || m.id)) || model);
 };
 
-/* The file's content but writtenAt, for telling whether anything changed. */
+/* The file's content with writtenAt left out, to compare with what is on disk. */
 const body = (rec) => JSON.stringify(Object.assign({}, rec, { writtenAt: 0 }));
 
 /*
  * deps:
  *   dir()               the plans folder
  *   models(current)     the models the picker shows now, `current` kept among them (src/host/models.js shown)
- *   told(id, change, record)  optional: a window shows the conversation, whose `change` the user has not been told of
+ *   told(id, change, record)  optional: called when a window shows the conversation and its `change` has `told: false`
  *   now(), log(line)
  */
 function createModelFiles(deps) {
@@ -95,7 +95,6 @@ function createModelFiles(deps) {
     } catch (_) { return null; }
   }
 
-  /* True when it wrote `rec`; false when the file held it already (see body) or the write failed. */
   function put(id, rec) {
     const f = fileOf(id);
     if (!f) return false;
@@ -110,8 +109,7 @@ function createModelFiles(deps) {
     } catch (e) { log(`writing the model file of ${id} failed: ${e.message}`); return false; }
   }
 
-  /* The record for `cur` ({ model, effort, efforts }). `change` replaces the earlier file's change; without it, that
-     change is kept as long as the header above says. */
+  /* The record for `cur` ({ model, effort, efforts }). */
   function recordOf(id, cur, change) {
     const list = models(cur.model);
     const rec = { format: FORMAT, agent: AGENT, writtenAt: now(), model: text(cur.model), label: labelOf(list, cur.model), effort: text(cur.effort) };

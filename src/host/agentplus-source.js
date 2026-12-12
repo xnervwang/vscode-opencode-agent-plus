@@ -29,9 +29,7 @@
  *                   src/host/supervisor-marks.js), which Agent Plus draws as a crown; for a conversation another
  *                   window reported, this window's reading of the table decides
  *   models          listed with 'setModel' when `deps.setModel` is given: at the user's request, a supervisor changes
- *                   the model or effort a conversation uses from its next message (src/host/set-model.js). Agent Plus
- *                   calls it in the window that shows the conversation; when no window shows it, Agent Plus calls it in
- *                   this window with `shown: false`
+ *                   the model or effort a conversation uses from its next message (src/host/set-model.js)
  *   plans           the plugin's files (src/workplan); 'brief' is listed while the token mode lets the plugin keep one
  *   time zone       the one the chat pages report, the reader's even when this runs on a remote machine
  *   temporary       listed with the session list's features (src/host/session-source.js) while the Agent Plus attached
