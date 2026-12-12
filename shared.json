@@ -1,5 +1,5 @@
 {
-  "core": "03826ca2c50e0c926e760a1c16c75494289e70c9",
+  "core": "456f6d19aafd9ae3356dd2209a3a29392533c04b",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -54,7 +54,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/claude_data.py",
       "from": "shared/plugin/hooks/claude_data.py",
-      "sha256": "cfb96e28d87312bf5daf776c6ee6c93cb015a0d1454859dffa489ead9d9c08f7"
+      "sha256": "99a913af4701848b5bf700ae69bb37356af8b5f0a4e0e8561d1508f893bc6f90"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_common.py",

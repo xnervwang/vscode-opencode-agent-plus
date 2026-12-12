@@ -24,6 +24,8 @@ Only os is imported, so that a hook can ask this before it decides whether it ha
 import os
 
 NAME = "agent-work-plan-claude-code-plus"
+# The folder's name before the move, still recognised for a machine where the move has not happened yet and for what
+# still uses the link of this name.
 EARLIER_NAME = "agent-work-plan-claude-code-extras"
 NAMES = (NAME, EARLIER_NAME)
 MARK = "data-folder.json"
