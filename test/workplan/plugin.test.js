@@ -1214,7 +1214,7 @@ function main(p) { console.log(JSON.stringify({ hookSpecificOutput: { hookEventN
   const [skill] = f.liveSkills();
   const file = require.resolve('../../opencode-plugin/skills/skill-search/SKILL.md');
   const text = fs.readFileSync(file, 'utf8');
-  assert.deepEqual([skill.id, skill.name, skill.path, f.liveSkills().length], ['skill-search', 'skill-search', file, 1], 'added at setup while it is on');
+  assert.deepEqual([skill.id, skill.name, skill.path, f.liveSkills().length], ['skill-search', 'skill-search', file, 1], 'added at setup');
   assert.equal(skill.description, /^description: (.+)$/m.exec(text)[1]);
   assert.ok(!skill.content.includes('---') && !skill.content.includes('Source: vscode-agent-plus') && text.includes(skill.content),
     'its text is the file without the frontmatter and the source line');
@@ -1230,12 +1230,12 @@ function main(p) { console.log(JSON.stringify({ hookSpecificOutput: { hookEventN
     assert.equal(env.runs().length - runs, registered, `${value}: the note script ${registered ? 'runs' : 'does not run: the list fits'}`);
   }
   f.events.push({ type: 'session.compaction.ended', data: { sessionID: SID } });
-  /* After a compaction the note script runs while skill search is off too, to forget the note the summary dropped. */
+  /* After a compaction the note script runs even while skill search is off, and records that the note is gone. */
   await until(() => env.runs().some((r) => r.name === 'tell-skill-search.py' && r.payload && r.payload.hook_event_name === 'SessionStart'));
   env.config({ enabled: false, brief: false, tellTimeZone: false, replyImages: false, skillSearch: 'on', unloaded: true });
   await f.hooks.prompt(prompt(OTHER, 'msg_9', 'interface'));
   assert.deepEqual([f.liveSkills().length, fs.existsSync(path.join(env.plans, `${OTHER}.skills`))], [0, false],
-    'unloaded (Interface features): no skill added and no skill list written, whatever skillSearch says');
+    'unloaded (Interface features): no skill added and no skill list written');
   env.config({ enabled: false, tellTimeZone: false, skillSearch: 'on' });
   await f.hooks.prompt(prompt(SID, 'msg_10', 'back'));
   assert.equal(f.liveSkills().length, 1);

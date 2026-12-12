@@ -104,8 +104,8 @@ function installScripts({ root = paths.root(), source }) {
 }
 
 /*
- * Copies every file under `source` (the plugin's vendor/ folder) into vendorDir(root), folder by folder, skipping
- * Python's __pycache__ folders, and deletes nothing. Returns { dir, changed: [paths written, relative] }.
+ * Copies every file under `source` (the plugin's vendor/ folder) into vendorDir(root), skipping Python's __pycache__
+ * folders. Returns { dir, changed: [paths written, relative] }.
  */
 function installVendor({ root = paths.root(), source }) {
   const dir = vendorDir(root);

@@ -57,17 +57,17 @@ With work plans, the brief and messages on, tool descriptions (`set_title`, the 
 | Plan in the compaction request | The request that writes the summary | Up to 1,600 tokens |
 | Reminder to read the plan after a compaction | The first message after a compaction | 210 tokens |
 | End-of-turn plan reminder | After a turn, when something in the plan is due | 150 to 500 tokens |
-| `skill-search` skill, while skill search is on | Every request | 85 tokens |
-| Skill search note, while skill search is on | The first message, the first after each compaction, and the next message after you turn it on | 100 tokens |
+| Name and description of the `skill-search` skill, while skill search is on | Every request | 85 tokens |
+| Note giving the skill search command, while skill search is on | The first message, the first after each compaction, and the next message after you turn it on | 100 tokens |
 | Skill search results | Each search the model runs | 250 to 500 tokens |
 
 ## Skill search
 
-OpenCode sends every skill's name and full description with each request. The default `agentPlus.skillSearch` value, `auto`, enables search only when an agent omits skills or cuts descriptions short, so it never enables search in OpenCode. Set it to `on` to enable search. Claude Code Plus, Codex Plus and OpenCode Agent Plus share this setting. See [Agent Plus: Skill search](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/skill-search.md) for how the model uses the search command to find and load a skill.
+OpenCode sends every skill's name and full description with each request. With OpenCode's full skill list, the `agentPlus.skillSearch` setting leaves search off at its default value of `auto`. Set it to `on` to enable search. Claude Code Plus, Codex Plus and OpenCode Agent Plus share this setting. See [Agent Plus: Skill search](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/skill-search.md) for how the model uses the search command to find and load a skill.
 
-With `on`, the plugin adds a `skill-search` skill that tells the model when to search and how to choose keywords. The Interface features token mode turns skill search off regardless of the setting.
+The Interface features token mode turns skill search off regardless of the setting.
 
-In OpenCode 2, the plugin reads the instance's skill list each time you send a message. It searches skills that OpenCode offers the model: each must have a description and a `SKILL.md` file on disk. OpenCode does not filter this list by your conversation's permissions, so a search can name a skill that OpenCode then refuses to load.
+In OpenCode 2, the plugin reads OpenCode's skill list each time you send a message. It searches skills that OpenCode offers the model: each must have a description and a `SKILL.md` file on disk. OpenCode does not filter this list by your conversation's permissions, so a search can name a skill that OpenCode then refuses to load.
 
 Skill search does nothing in OpenCode 1 because the plugin gets no skill list. Like the work plan, skill search runs the plugin's Python scripts and requires Python 3.
 

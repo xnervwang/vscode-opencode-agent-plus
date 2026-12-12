@@ -78,8 +78,8 @@ const EVENTS = ['session.compaction.ended', 'session.usage.updated', 'session.ex
 const RUNNER = 'run-hooks.py';
 /* Notes that run on a user message and after a compaction, besides the plan. The first two have their own settings;
    tell-message-from.py has none, since it says nothing unless the message came from another conversation.
-   tell-skill-search.py runs on a user message only when skillSearchOn() holds for the conversation, and after every
-   compaction even while skill search is off, to forget the note the summary dropped. */
+   tell-skill-search.py runs after every compaction even while skill search is off, to forget the note the summary
+   dropped. */
 const SKILL_NOTE = 'tell-skill-search.py';
 const NOTES = ['tell-time-zone.py', 'tell-reply-images.py', 'tell-message-from.py', SKILL_NOTE];
 
@@ -643,12 +643,11 @@ function supervisorSkill() {
 const skillToldPath = (sessionID) => path.join(plansDir(), 'stewards-told', `${sessionID}.supervisor.json`);
 
 /*
- * Skill search. The conversation's skill list (plan_common.read_skills) is OpenCode's own list of skills, from
- * ctx.skill.list(): the skills OpenCode lists to the model (those with a description and without autoinvoke: false)
- * whose SKILL.md is on disk; one at a skill:// address has no file and is left out, and so is the skill-search skill
- * this plugin adds. OpenCode lists each of them with its whole description, so the list always fits, and with auto the
- * note never comes. The list is the instance's: OpenCode drops the skills a session's permissions refuse only from what
- * it sends that session, which a plugin cannot see.
+ * Skill search. The conversation's skill list (plan_common.read_skills) is built from ctx.skill.list(), keeping the
+ * skills OpenCode lists to the model whose SKILL.md is on disk; one at a skill:// address has no file and is left out.
+ * OpenCode lists each of them with its whole description, so the list always fits, and with auto tell-skill-search.py
+ * never gives its note. The list is the instance's: OpenCode drops the skills a session's permissions refuse only from
+ * what it sends that session, which a plugin cannot see.
  */
 const SKILLS_SUFFIX = '.skills';
 const SKILL_SEARCH = 'skill-search';
@@ -656,7 +655,6 @@ const SKILLS_WHY = 'OpenCode lists every skill with its whole description';
 const SKILL_SEARCH_VALUES = ['auto', 'on', 'off'];
 const skillsPath = (sessionID) => path.join(plansDir(), `${sessionID}${SKILLS_SUFFIX}`);
 
-/* The entries of the skill list for `all`, as ctx.skill.list() gives them, ordered by path. */
 function skillEntries(all) {
   const out = [];
   for (const s of Array.isArray(all) ? all : []) {
@@ -708,9 +706,6 @@ function skillSearchOn(given, sessionID) {
   return !!listed && listed.fits === false;
 }
 
-/* The skill-search skill in the form editor.add() of ctx.skill.transform() takes, from ../skills/skill-search/SKILL.md
-   beside the plugin: the description from its frontmatter, and its text without the frontmatter and the source line.
-   The file is read again only when it changed. */
 let searchKept = null;
 function searchSkill() {
   const file = path.join(__dirname, '..', 'skills', SKILL_SEARCH, 'SKILL.md');
@@ -1088,7 +1083,7 @@ async function setup(ctx) {
   };
   await syncSearch();
 
-  /* Writes the skill list of `sessionID` from OpenCode's; OpenCode 1's context has no ctx.skill, and nothing is written. */
+  /* Writes the skill list of `sessionID` from OpenCode's. */
   async function recordSkills(sessionID) {
     if (!ctx.skill || typeof ctx.skill.list !== 'function') return;
     let all;
