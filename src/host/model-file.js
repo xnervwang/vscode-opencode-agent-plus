@@ -36,7 +36,7 @@ const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/;
 const text = (v) => (typeof v === 'string' ? v.slice(0, MAX_TEXT) : '');
 const fullId = (m) => (String(m.id).includes('/') || !m.providerId ? String(m.id) : `${m.providerId}/${m.id}`);
 
-/* The model, its effort and the efforts it offers, as conversation `conv` (src/host/model-choice.js) has them now. */
+/* The model and effort conversation `conv` (src/host/model-choice.js) uses now, and the values its effort option lists. */
 function currentOf(conv) {
   let model = '';
   try { model = String(conv.modelName || (typeof conv.getModel === 'function' ? conv.getModel() : '') || ''); } catch (_) { model = ''; }
@@ -95,7 +95,7 @@ function createModelFiles(deps) {
     } catch (_) { return null; }
   }
 
-  /* Writes `rec` unless the file holds it already but for writtenAt; true when it wrote. */
+  /* True when it wrote `rec`; false when the file held it already (see body) or the write failed. */
   function put(id, rec) {
     const f = fileOf(id);
     if (!f) return false;
@@ -110,8 +110,8 @@ function createModelFiles(deps) {
     } catch (e) { log(`writing the model file of ${id} failed: ${e.message}`); return false; }
   }
 
-  /* The record for `now` ({ model, effort, efforts }), keeping the earlier file's change while the model and effort
-     are the ones it set; `change` replaces it. */
+  /* The record for `cur` ({ model, effort, efforts }). `change` replaces the earlier file's change; without it, that
+     change is kept as long as the header above says. */
   function recordOf(id, cur, change) {
     const list = models(cur.model);
     const rec = { format: FORMAT, agent: AGENT, writtenAt: now(), model: text(cur.model), label: labelOf(list, cur.model), effort: text(cur.effort) };
@@ -136,11 +136,12 @@ function createModelFiles(deps) {
     return put(id, rec);
   }
 
-  /* For a conversation no window shows: what it is to use from when it next opens, as `cur` ({ model, effort }). */
+  /* Writes the file of a conversation no window shows, with `cur` ({ model, effort }): what it gets when it next
+     opens. */
   function writeKept(id, cur, change) {
     const was = read(id);
     const rec = recordOf(id, { model: cur.model, effort: cur.effort, efforts: [] }, change);
-    /* The choices the earlier file listed, which may have known some efforts. */
+    /* The earlier file's choices: a file written while the conversation was open lists the efforts of its model. */
     if (was && Array.isArray(was.choices) && was.choices.length) rec.choices = was.choices;
     return put(id, rec);
   }

@@ -4,14 +4,14 @@
 
 'use strict';
 /*
- * The source's setModel(sessionId, { model, effort, by, shown }) for Agent Plus (its docs/protocol.md, "Changing a
- * conversation's model"): a supervisor the user asked changes the model or effort a conversation uses from its next
- * message.
+ * setModel(sessionId, { model, effort, by, shown }), which this extension's Agent Plus source offers (Agent Plus's
+ * docs/protocol.md, "Changing a conversation's model"): at the user's request, a supervisor changes the model or effort
+ * a conversation uses from its next message.
  *
  *   shown      the conversation is open here: it changes as when the user picks in its chat tab, the model through
- *              setModel() and the effort through setOption(); a turn that runs goes on with the old ones. A model
- *              chosen during a turn is set once the turn ends, and so is an effort for it (preferEffort), if the model
- *              offers it
+ *              setModel() and the effort through setOption(); a turn already running finishes on the old ones. A
+ *              model chosen during a turn reaches OpenCode before the next message, and so does an effort for it
+ *              (preferEffort), if the model offers it
  *   not shown  the backend keeps the choice in opencode-choices.json (keepSupervisorChoice) and sets it when the
  *              conversation next opens; the model file says what it will use, with `told: false` so that the window that
  *              opens it tells the user
@@ -32,7 +32,7 @@ const text = (v) => (typeof v === 'string' ? v.slice(0, MAX_TEXT) : '');
 const fullId = (m) => (String(m.id).includes('/') || !m.providerId ? String(m.id) : `${m.providerId}/${m.id}`);
 const nameOf = (m) => String((m && (m.name || m.id)) || '');
 
-/* The notice in the window that shows the conversation, in English or in Chinese (`lang` 'zh'). */
+/* The notice to the user, in English or in Chinese (`lang` 'zh'). */
 function noticeText(lang, { supervisor, conversation, label, effort }) {
   if (lang === 'zh') {
     return `主管「${supervisor || '主管'}」按你的要求把「${conversation}」的模型改成了 ${label}${effort ? `，档位 ${effort}` : ''}。`;
@@ -119,7 +119,7 @@ function createSetModel(deps) {
         if (effortNow(cur) && cur.effort !== effort && (!newModel || !running)) await conv.setOption('effort', effort);
         else if (newModel && running && typeof conv.preferEffort === 'function') {
           conv.preferEffort(effort);
-          note = `the effort is chosen once the running turn ends, if ${target} offers it`;
+          note = `the effort is set with the model before the next message, if ${target} offers it`;
         } else if (!effortNow(cur)) note = cur.efforts.length ? `${target} takes ${cur.efforts.join(', ')}, not ${effort}, so the effort is ${cur.effort || 'unchanged'}` : `OpenCode offers no effort for ${target}`;
       }
     } catch (e) {

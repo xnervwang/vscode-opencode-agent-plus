@@ -22,7 +22,7 @@ const A = { id: 'amazon-bedrock/model-a', name: 'Model A', providerId: 'amazon-b
 const B = { id: 'amazon-bedrock/model-b', name: 'Model B', providerId: 'amazon-bedrock' };
 const HOOKS = path.join(__dirname, '..', '..', 'opencode-plugin', 'agent-work-plan', 'hooks');
 
-/* A conversation as src/host/model-choice.js gives it: its model, its effort option, and its events. */
+/* A stand-in for the conversation object of src/host/model-choice.js, with a model, an effort option and events. */
 function conversation(model, effort, efforts) {
   const listeners = new Set();
   const c = {
@@ -45,7 +45,7 @@ function setup(t, list = [A, B]) {
   return { dir, files, told, file: path.join(dir, `${ID}.model.json`), tick: (ms) => { clock += ms; }, read: () => JSON.parse(fs.readFileSync(path.join(dir, `${ID}.model.json`), 'utf8')) };
 }
 
-test('the file holds the model, its label and effort, and what the picker offers, the efforts listed for the current model only', (t) => {
+test('the file holds the model, its label and effort, and the picker\'s models, with efforts for the current one only', (t) => {
   const s = setup(t);
   const conv = conversation(A.id, 'low', ['low', 'high', 'default']);
   assert.equal(s.files.write(ID, conv), true);
@@ -54,7 +54,7 @@ test('the file holds the model, its label and effort, and what the picker offers
   assert.deepEqual(fs.readdirSync(s.dir), [`${ID}.model.json`], 'no temporary file is left');
 });
 
-test('nothing but writtenAt changing is not written, and a change of model or effort is', (t) => {
+test('a file that would differ only in writtenAt is not rewritten; a new model or effort is written', (t) => {
   const s = setup(t);
   const conv = conversation(A.id, 'low', ['low', 'high']);
   s.files.write(ID, conv);
@@ -77,7 +77,7 @@ test('a conversation on the agent\'s default model and without an effort option 
   assert.equal('choices' in empty.read(), false, 'with no list the file has no choices');
 });
 
-test('up to 200 choices, each string at most 200 characters and a model listed twice once; with more, no choices at all', (t) => {
+test('at most 200 choices, strings cut to 200 characters and a duplicate model kept once; past 200 models, no choices', (t) => {
   const many = [...Array(250)].map((_, i) => ({ id: `p/m${i}`, name: `M ${i}`.padEnd(300, 'x') }));
   const s = setup(t, [many[0], ...many.slice(0, MAX_CHOICES)]);
   s.files.write(ID, conversation('p/m0', '', []));
@@ -136,7 +136,7 @@ test('a change kept while no window showed the conversation is told once, when i
   s.files.track(ID, conv);
   const { told, ...rest } = change;
   assert.deepEqual(s.told, [[ID, rest, B.id]]);
-  assert.deepEqual(s.read().change, rest, 'the file no longer says it is to be told');
+  assert.deepEqual(s.read().change, rest, 'told: false is gone from the file');
   s.files.write(ID, conv);
   assert.equal(s.told.length, 1);
 });

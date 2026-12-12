@@ -4,9 +4,9 @@
 
 'use strict';
 /*
- * The source's setModel() (src/host/set-model.js): a conversation open here changes as when the user picks in its chat
- * tab, and one no window shows has its choice kept for when it opens; unchanged, refused and failed answers; the model
- * file, the notice and the log line that go with a change.
+ * setModel() of this extension's Agent Plus source (src/host/set-model.js): a conversation open here changes as when the
+ * user picks in its chat tab, and for a conversation no window shows the choice is kept until it opens; the unchanged,
+ * refused and failed answers; and what a change writes and shows.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -60,7 +60,7 @@ function setup(t, { open = null, state = 'stopped', keep } = {}) {
   return { s, dir, files, notices, lines, kept, read: () => JSON.parse(fs.readFileSync(path.join(dir, `${ID}.model.json`), 'utf8')) };
 }
 
-test('open here: the model and the effort change as the user picks them, and the file, a notice and a log line say so', async (t) => {
+test('open here: the model and the effort change as when the user picks them, and the change goes into the model file, a notice and a log line', async (t) => {
   const conv = conversation(A.id, 'low');
   const s = setup(t, { open: conv });
   const r = await s.s.setModel(ID, { model: B.id, effort: 'max', by: BY, shown: true });
@@ -79,10 +79,10 @@ test('open here: a model given by its model part, an effort alone, and what it u
   assert.deepEqual([effortOnly.outcome, effortOnly.model, effortOnly.effort], ['set', B.id, 'medium']);
   const same = await s.s.setModel(ID, { model: B.id, effort: 'medium', by: BY });
   assert.deepEqual([same.outcome, same.from], ['unchanged', { model: B.id, effort: 'medium' }]);
-  assert.equal(s.notices.length, 2, 'nothing changed, nothing told');
+  assert.equal(s.notices.length, 2, 'no change, no notice');
 });
 
-test('refused: a model the picker does not list, an effort the model does not offer, an effort for a model with none, and nothing to change', async (t) => {
+test('refused: an unlisted model, an effort the model does not take, an effort for a model without efforts, and a call that names neither', async (t) => {
   const s = setup(t, { open: conversation(A.id, 'low') });
   const r = await s.s.setModel(ID, { model: 'other/model-z', by: BY });
   assert.deepEqual([r.outcome, r.reason], ['refused', 'OpenCode does not offer other/model-z; it can switch to: Model A (amazon-bedrock/model-a), Model B (amazon-bedrock/model-b), Model C (amazon-bedrock/model-c)']);
@@ -106,7 +106,7 @@ test('during a turn the model waits for the next message, and its effort is chos
   const s = setup(t, { open: conv, state: 'working' });
   const r = await s.s.setModel(ID, { model: B.id, effort: 'max', by: BY });
   assert.deepEqual(conv.calls, [['setModel', B.id], ['preferEffort', 'max']]);
-  assert.deepEqual([r.outcome, r.reason], ['set', 'the effort is chosen once the running turn ends, if amazon-bedrock/model-b offers it']);
+  assert.deepEqual([r.outcome, r.reason], ['set', 'the effort is set with the model before the next message, if amazon-bedrock/model-b offers it']);
 });
 
 test('a backend error gives failed and leaves the file alone', async (t) => {
@@ -117,14 +117,14 @@ test('a backend error gives failed and leaves the file alone', async (t) => {
   assert.equal(fs.existsSync(path.join(s.dir, `${ID}.model.json`)), false);
 });
 
-test('shown nowhere: the choice is kept for when the conversation opens, and the file says what it will use and that the user is to be told', async (t) => {
+test('shown nowhere: the choice is kept until the conversation opens, and the model file has what it will use, with told: false', async (t) => {
   const s = setup(t);
   s.files.writeKept(ID, { model: A.id, effort: 'low' });
   const r = await s.s.setModel(ID, { model: B.id, effort: 'max', by: BY, shown: false });
   assert.deepEqual(r, { outcome: 'set', reason: 'no window shows the conversation; it uses this from when it opens', model: B.id, effort: 'max', label: 'Model B', from: { model: A.id, effort: 'low' } });
   assert.deepEqual(s.kept, [[ID, { model: B.id, effort: 'max' }]]);
   assert.deepEqual([s.read().model, s.read().effort, s.read().change.told, s.read().change.from], [B.id, 'max', false, { model: A.id, effort: 'low' }]);
-  assert.deepEqual(s.notices, [], 'no window shows it, so nothing is told yet');
+  assert.deepEqual(s.notices, [], 'no window shows it, so no notice yet');
   const same = await s.s.setModel(ID, { model: B.id, by: BY, shown: false });
   assert.equal(same.outcome, 'unchanged');
   const failing = setup(t, { keep: async () => false });

@@ -25,8 +25,8 @@ With OpenCode Agent Plus, you can run OpenCode conversations in VS Code editor t
 - [Conversation titles](titles.md): renaming a conversation yourself, by the model or by a supervisor, and where titles are recorded
 - [Work plan and plan bar](work-plan.md): the work plan plugin, Python, the plan bar and the conversation brief
 - [Messages between conversations](messages.md): sending, receiving and how the chat shows a message
-- [When a supervisor leads your conversation](supervisors.md): what a lead can do here and how its messages and notices show
-- [An OpenCode conversation as supervisor](opencode-supervisor.md): what it needs, its tools and its crown
+- [When a supervisor leads your conversation](supervisors.md): what a lead can do here, including changing the model at your request, and how its messages and notices show
+- [An OpenCode conversation as supervisor](opencode-supervisor.md): what it needs, its tools, seeing and changing a conversation's model, and its crown
 
 ## Reference
 

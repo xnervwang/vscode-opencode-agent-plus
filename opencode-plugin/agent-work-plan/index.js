@@ -554,7 +554,7 @@ const SUPERVISE_TOOLS = [
   },
   {
     name: 'supervise_peek', kind: 'peek',
-    description: "Read one conversation you look after: its title, state, open plan rows and latest reply. Set said to true to read the user's latest messages there instead.",
+    description: "Read one conversation you look after: its title, state, model, open plan rows and latest reply. Set said to true to read the user's latest messages there instead.",
     input: { type: 'object', required: ['key'], additionalProperties: false, properties: {
       key: KEY_PARAM,
       said: { type: 'boolean' } } },
@@ -597,7 +597,7 @@ const SUPERVISE_TOOLS = [
   },
   {
     name: 'supervise_model', kind: 'model',
-    description: "Change the model or effort a conversation you lead uses from its next message, only when the user asked for that model or effort. Use the model id that supervise_peek lists under It can switch to; leave model or effort empty to keep it.",
+    description: "Change the model, the effort or both that a conversation you lead uses from its next message, only when the user asked for that model or effort. Take the model id from the \"It can switch to:\" line that supervise_peek shows; when it shows none, use the <provider>/<model> id the user gave. Leave model or effort empty to keep it.",
     input: { type: 'object', required: ['key'], additionalProperties: false, properties: {
       key: KEY_PARAM,
       model: { type: 'string', description: 'The model id, such as <provider>/<model>; empty keeps the model.' },

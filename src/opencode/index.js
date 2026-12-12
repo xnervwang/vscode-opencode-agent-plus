@@ -1049,8 +1049,8 @@ function createOpenCode(opts = {}) {
         if (p && !p.conn.closed && h.loadedGen === p.gen && !h.running) await applyModel(p);
       },
       getModel() { return h.model; },
-      /* An effort for a model chosen while a turn runs, whose efforts OpenCode lists only once that model is set: it is
-         chosen then if the model offers it (see effortChoice). */
+      /* Sets the effort to use with a model chosen while a turn runs. OpenCode lists a model's efforts only once that
+         model is set, so the effort is chosen then, if the model offers it (see effortChoice). */
       preferEffort(value) {
         const v = String(value || '');
         if (!v) return;
@@ -1336,7 +1336,7 @@ function createOpenCode(opts = {}) {
       const kept = readChoices()[id];
       if (kept && (lineOf(p) < 2 || kept.asked === true)) {
         await h.takeChoice(kept, p);
-        /* OpenCode 2 keeps what was set, so a supervisor's choice is done with once it is. */
+        /* OpenCode 2 records the model and effort once they are set, so the file need not keep a supervisor's choice. */
         if (lineOf(p) >= 2) keepChoice(id, null);
       } else if (kept) keepChoice(id, null);
     } catch (e) {

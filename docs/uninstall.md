@@ -24,11 +24,11 @@ On your computer, or on the remote machine for a Remote-SSH window:
 
 | Location | What is in it |
 | --- | --- |
-| `~/.opencode-agent-plus/plans/` | Each conversation's work plan and the files beside it: who set the conversation's title, the latest reply, the supervisor and hand-off files, closed plan rows |
+| `~/.opencode-agent-plus/plans/` | Each conversation's work plan and the files beside it: who set the conversation's title, the latest reply, its model, the supervisor and hand-off files, closed plan rows |
 | `~/.opencode-agent-plus/scratch/` | Images and other files the model saved for each conversation |
 | `~/.opencode-agent-plus/opencode/2.4.1/` | The OpenCode you downloaded with `OpenCode Agent Plus: Download OpenCode 2.4.1` |
 | `~/.opencode-agent-plus/opencode-plugin/` | The extension's copy of its OpenCode plugin and its Python scripts |
-| `~/.opencode-agent-plus/locks/`, `~/.opencode-agent-plus/windows/` and `~/.opencode-agent-plus/opencode-*.json` | Which window holds which conversation, and caches of OpenCode's model list and conversation list, including conversation titles and project folders, and the model, mode and effort chosen on OpenCode 1 and not yet sent |
+| `~/.opencode-agent-plus/locks/`, `~/.opencode-agent-plus/windows/` and `~/.opencode-agent-plus/opencode-*.json` | Which window holds which conversation, and caches of OpenCode's model list and conversation list, including conversation titles and project folders, and the model, mode and effort chosen on OpenCode 1 and not yet sent, or chosen by a supervisor for a conversation no window showed |
 | `globalStorage/xnervwang.opencode-agent-plus/` in VS Code's user data folder (`~/.vscode-server/data/` on a remote) | Tab icons, messages a closing window kept for a conversation, and records of stopped turns |
 | `~/.agent-work-plan/python/` (Windows only) | The Python that was downloaded for work plans. Agent Plus, Claude Code Plus and Codex Plus use it too |
 | `~/.cache/skillfind/` on Linux (`$XDG_CACHE_HOME/skillfind/` when `XDG_CACHE_HOME` is set), `~/Library/Caches/skillfind/` on macOS, `%LOCALAPPDATA%\skillfind\` on Windows, after the model's first skill search | The cache of skill files that [skill search](token-costs.md#skill-search) has read, and the log of the last 1,000 searches. Claude Code Plus and Codex Plus use the same folder, cache and log. You can delete the folder at any time: the next search rebuilds the cache |
