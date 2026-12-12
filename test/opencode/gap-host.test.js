@@ -187,6 +187,82 @@ test('a model chosen while a turn runs is set before the next message', async (t
   assert.deepEqual(asked, ['session/prompt', 'session/set_config_option', 'session/prompt'], 'set before the second message');
 });
 
+/* Windows one after another on one folder of their own, as across reloads: each starts its own OpenCode `version` with
+   `script`. OpenCode keeps no choice between them, so every session/load answers with Grok 4.7 at effort low. */
+function windowsOn(t, version, script) {
+  const { fakeAgent } = require('./fake-agent');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-choices-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  return () => {
+    const agents = [];
+    const oc = createOpenCode({ root, findOpenCode: () => ({ path: '/fake/bin/opencode', version }), idleStopMs: 0, exportWaitMs: 200,
+      execFile: (f, a, o, cb) => cb(new Error('no export here'), '', ''),
+      startAcp: () => { const a = fakeAgent(script); agents.push(a); return { child: a.child, stderrTail: () => '', args: ['acp'] }; } });
+    t.after(() => oc.dispose());
+    return { oc, agents, kept: () => { try { return JSON.parse(fs.readFileSync(path.join(root, 'opencode-choices.json'), 'utf8')).sessions; } catch (_) { return null; } } };
+  };
+}
+/* effortScript with the answers 2.4.1 gave to setting Claude Haiku 4.5 and then its effort high. */
+function choiceScript() {
+  const { GROK, HAIKU, script } = effortScript();
+  const haiku = script.find((e) => e.on === 'session/set_config_option').reply.configOptions;
+  const at = (v) => haiku.map((o) => (o.id === 'effort' ? { ...o, currentValue: v } : o));
+  return { GROK, HAIKU, script: [...script.filter((e) => e.on !== 'session/set_config_option'),
+    { on: 'session/set_config_option', reply: { configOptions: at('default') } },
+    { on: 'session/set_config_option', reply: { configOptions: at('high') } }] };
+}
+
+test('on OpenCode 1 a model and effort chosen and not used yet are chosen again after a reload, until a message is sent', async (t) => {
+  const { GROK, HAIKU, script } = choiceScript();
+  const open = windowsOn(t, V1, script);
+  const a = open();
+  const h = await a.oc.openSession(ORIGINAL, { cwd: CWD });
+  await h.setModel(HAIKU);
+  await h.setOption('effort', 'high');
+  assert.deepEqual(sets(a.agents[0]), [`model=${HAIKU}`, 'effort=high']);
+  await a.oc.dispose();
+  const b = open();
+  const again = await b.oc.openSession(ORIGINAL, { cwd: CWD });
+  assert.equal(again.getModel(), HAIKU, 'the model chosen before the reload');
+  assert.equal(effortOf(again), 'high', 'and its effort');
+  assert.deepEqual(sets(b.agents[0]), [`model=${HAIKU}`, 'effort=high'], 'both chosen again on the new OpenCode');
+  await again.send('Reply with OK.');
+  assert.deepEqual(b.kept(), {}, 'once a message went with them, OpenCode 1 has recorded them');
+  await b.oc.dispose();
+  const c = open();
+  const third = await c.oc.openSession(ORIGINAL, { cwd: CWD });
+  assert.equal(third.getModel(), GROK, 'what OpenCode reports, nothing chosen over it');
+  assert.deepEqual(sets(c.agents[0]), []);
+});
+
+test('on OpenCode 1 a model chosen during a turn stays kept when that turn ends', async (t) => {
+  const { HAIKU, script } = choiceScript();
+  const held = [...script.filter((e) => e.on !== 'session/prompt'),
+    { on: 'session/prompt', send: [{ waitFor: 'session/cancel' }], reply: { stopReason: 'cancelled' } }];
+  const a = windowsOn(t, V1, held)();
+  const h = await a.oc.openSession(ORIGINAL, { cwd: CWD });
+  const first = h.send('Still retrying.');
+  await new Promise((r) => setTimeout(r, 50));
+  await h.setModel(HAIKU);
+  h.abort();
+  await first;
+  assert.equal((a.kept() || {})[ORIGINAL] && a.kept()[ORIGINAL].model, HAIKU, 'the message that turn sent did not carry it');
+});
+
+test('on OpenCode 2 nothing is kept: it records a choice itself', async (t) => {
+  const { HAIKU, script } = choiceScript();
+  const open = windowsOn(t, V2, script);
+  const a = open();
+  const h = await a.oc.openSession(ORIGINAL, { cwd: CWD });
+  await h.setModel(HAIKU);
+  await h.setOption('effort', 'high');
+  assert.equal(a.kept(), null, 'no file written');
+  await a.oc.dispose();
+  const b = open();
+  await b.oc.openSession(ORIGINAL, { cwd: CWD });
+  assert.deepEqual(sets(b.agents[0]), [], 'what OpenCode loads the session with is what it recorded');
+});
+
 test('a message with only images is sent without an empty text block', async (t) => {
   const { script } = effortScript();
   const { oc, agents } = effortSetup(t, script);
