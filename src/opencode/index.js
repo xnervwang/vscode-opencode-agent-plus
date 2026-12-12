@@ -311,13 +311,13 @@ function createOpenCode(opts = {}) {
   }
   const isChild = (id) => !!parents.get(id);
 
-  /* The OpenCode line `p` runs, or the one last seen when none runs. */
+  /* The major version of `p`'s OpenCode, or of the last one seen when no process is up. */
   const lineOf = (p) => (p && p.found && p.found.version && p.found.version.major) || cache.major || 1;
 
-  /* What was chosen in a conversation and OpenCode 1 has not recorded: it records a session's model, mode and effort
-     only with a message sent on them, so a choice not used yet would be gone when the window closes. Each is kept in
-     opencode-choices.json until a message goes, and chosen again when the conversation opens on OpenCode 1. The file
-     is read before each write, so windows sharing it keep each other's entries. */
+  /* OpenCode 1 saves a session's model, mode and effort only when a message is sent with them, so a model picked
+     and not yet used in a message would be lost on a window reload. opencode-choices.json holds such choices until the
+     next message, and opening the conversation on OpenCode 1 applies them again. The file is read again before each
+     write, which keeps the entries other windows wrote. */
   const choicesFile = path.join(root, 'opencode-choices.json');
   function readChoices() {
     try {
@@ -862,7 +862,6 @@ function createOpenCode(opts = {}) {
       h.modelGen = p.gen;
       await keepEffort(p);
     }
-    /* On OpenCode 1, keeps what was chosen here until a message is sent on it (keepChoice). */
     function rememberChoice() {
       if (lineOf(proc) >= 2) return;
       keepChoice(id, { model: h.model, options: Object.fromEntries(h.chosen) });
@@ -874,7 +873,6 @@ function createOpenCode(opts = {}) {
       h.choiceKept = false;
       keepChoice(id, null);
     }
-    /* Chooses again, on the OpenCode just opened, the model and options kept for this conversation. */
     async function takeChoice(kept, p) {
       try {
         const options = kept.options && typeof kept.options === 'object' ? Object.entries(kept.options).filter(([k, v]) => SHOWN_OPTIONS.includes(k) && typeof v === 'string') : [];
@@ -960,7 +958,7 @@ function createOpenCode(opts = {}) {
         if (item.aborted) result = { stopReason: 'cancelled' };
         else {
           item.sent = true;
-          /* A choice made during the turn is not in this message, so it stays kept. */
+          /* Skipped when something was picked while this turn ran: that choice is not in this message. */
           const choiceAt = h.choiceSeq;
           result = await Promise.race([p.conn.request('session/prompt', { sessionId: id, prompt: item.prompt }, { timeoutMs: 0 }), item.givenUp]);
           if (h.choiceSeq === choiceAt) forgetChoice();

@@ -187,8 +187,8 @@ test('a model chosen while a turn runs is set before the next message', async (t
   assert.deepEqual(asked, ['session/prompt', 'session/set_config_option', 'session/prompt'], 'set before the second message');
 });
 
-/* Windows one after another on one folder of their own, as across reloads: each starts its own OpenCode `version` with
-   `script`. OpenCode keeps no choice between them, so every session/load answers with Grok 4.7 at effort low. */
+/* Each call stands in for one window on a shared data folder and starts its own OpenCode `version` running
+   `script`, which saves nothing between them: every session/load reports Grok 4.7 with effort low. */
 function windowsOn(t, version, script) {
   const { fakeAgent } = require('./fake-agent');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-agent-plus-choices-'));
@@ -202,7 +202,7 @@ function windowsOn(t, version, script) {
     return { oc, agents, kept: () => { try { return JSON.parse(fs.readFileSync(path.join(root, 'opencode-choices.json'), 'utf8')).sessions; } catch (_) { return null; } } };
   };
 }
-/* effortScript with the answers 2.4.1 gave to setting Claude Haiku 4.5 and then its effort high. */
+/* effortScript, with 2.4.1's answers when Claude Haiku 4.5 is set and then effort high. */
 function choiceScript() {
   const { GROK, HAIKU, script } = effortScript();
   const haiku = script.find((e) => e.on === 'session/set_config_option').reply.configOptions;
@@ -212,7 +212,7 @@ function choiceScript() {
     { on: 'session/set_config_option', reply: { configOptions: at('high') } }] };
 }
 
-test('on OpenCode 1 a model and effort chosen and not used yet are chosen again after a reload, until a message is sent', async (t) => {
+test('on OpenCode 1, a model and effort picked but not yet sent come back after a reload', async (t) => {
   const { GROK, HAIKU, script } = choiceScript();
   const open = windowsOn(t, V1, script);
   const a = open();
@@ -235,7 +235,7 @@ test('on OpenCode 1 a model and effort chosen and not used yet are chosen again 
   assert.deepEqual(sets(c.agents[0]), []);
 });
 
-test('on OpenCode 1 a model chosen during a turn stays kept when that turn ends', async (t) => {
+test('a model picked on OpenCode 1 while a turn runs is saved after the turn ends', async (t) => {
   const { HAIKU, script } = choiceScript();
   const held = [...script.filter((e) => e.on !== 'session/prompt'),
     { on: 'session/prompt', send: [{ waitFor: 'session/cancel' }], reply: { stopReason: 'cancelled' } }];
@@ -246,10 +246,10 @@ test('on OpenCode 1 a model chosen during a turn stays kept when that turn ends'
   await h.setModel(HAIKU);
   h.abort();
   await first;
-  assert.equal((a.kept() || {})[ORIGINAL] && a.kept()[ORIGINAL].model, HAIKU, 'the message that turn sent did not carry it');
+  assert.equal((a.kept() || {})[ORIGINAL] && a.kept()[ORIGINAL].model, HAIKU, 'the message of that turn went before the model was picked');
 });
 
-test('on OpenCode 2 nothing is kept: it records a choice itself', async (t) => {
+test('nothing is saved on OpenCode 2, which records the choice itself', async (t) => {
   const { HAIKU, script } = choiceScript();
   const open = windowsOn(t, V2, script);
   const a = open();
