@@ -4,16 +4,17 @@
 # All rights reserved.
 
 """Runs one of a supervisor's tools for the OpenCode Agent Plus plugin (Agent Plus's docs/protocol.md, "Supervisors in any
-agent"): supervise_list, supervise_peek, supervise_relay, supervise_manage, supervise_take_lead and supervise_hand_over.
+agent"): supervise_list, supervise_peek, supervise_relay, supervise_manage, supervise_take_lead, supervise_hand_over and
+supervise_model.
 
-    supervise-tool.py <plans folder> < {"kind": "list" | "peek" | "relay" | "manage" | "take-lead" | "hand-over",
+    supervise-tool.py <plans folder> < {"kind": "list" | "peek" | "relay" | "manage" | "take-lead" | "hand-over" | "model",
                                         "session": "<session id>", <the tool's parameters>}
 
 The plugin knows which session runs the tool and passes it in; the caller's key is "opencode-plus:<session id>".
 Parameters are passed on as they are, so that the request matches the call Claude Code Plus asks the extension about.
 
 It prints, for list, this supervisor's list as it is now, recording nothing (steward.py --list); for peek,
-peeking.peek(); for the four requests, supervising.describe() of the result. This file is the plugin's
+peeking.peek(); for the five requests, supervising.describe() of the result. This file is the plugin's
 own, not one of the scripts copied from Agent Plus.
 """
 import json
@@ -29,9 +30,10 @@ import plan_agent  # noqa: E402
 import steward  # noqa: E402
 import steward_table  # noqa: E402
 from peeking import peek  # noqa: E402
-from supervising import describe, request_hand_over, request_manage, request_relay, request_take_lead  # noqa: E402
+from supervising import (describe, request_hand_over, request_manage, request_model, request_relay,  # noqa: E402
+                         request_take_lead)
 
-KINDS = ("list", "peek", "relay", "manage", "take-lead", "hand-over")
+KINDS = ("list", "peek", "relay", "manage", "take-lead", "hand-over", "model")
 UNREAD = "The tool could not read its request, so nothing was done."
 NOTHING_LISTED = ("No conversation is on your list now. The user ticks conversations for you in Claude Code Plus's "
                   "Supervisor panel, or asks you in this conversation to take one with supervise_manage.")
@@ -71,6 +73,8 @@ def main():
                              via="tool")
     elif kind == "take-lead":
         got = request_take_lead(caller, given(asked, "key", ""), ask=given(asked, "ask", False), via="tool")
+    elif kind == "model":
+        got = request_model(caller, given(asked, "key", ""), given(asked, "model", ""), given(asked, "effort", ""), via="tool")
     else:
         got = request_hand_over(caller, given(asked, "key", ""), given(asked, "text", ""), via="tool")
     print(describe(got, kind))

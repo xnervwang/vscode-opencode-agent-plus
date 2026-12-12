@@ -17,7 +17,7 @@ const OTHER = 'ses_df3c28ab2ffe0TYFbXAnoBpqy7';
 test("removePlan deletes a conversation's plan, its side files and closed rows, and leaves other conversations' files alone", () => {
   const dir = tmp();
   fs.mkdirSync(path.join(dir, 'closed'));
-  const mine = ['.json', '.injected', '.turn', '.settled', '.nudged', '.briefed', '.compacted'].map((s) => `${SID}${s}`);
+  const mine = ['.json', '.injected', '.turn', '.settled', '.nudged', '.briefed', '.compacted', '.model.json'].map((s) => `${SID}${s}`);
   for (const n of mine) fs.writeFileSync(path.join(dir, n), '{}');
   fs.writeFileSync(path.join(dir, 'closed', `${SID}.json`), '{}');
   const kept = [`${OTHER}.json`, `${OTHER}.injected`, 'config.json', `${SID}.json.bak`, `${SID}x.json`];

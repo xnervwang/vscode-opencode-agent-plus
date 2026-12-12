@@ -34,7 +34,7 @@ const CX = 'codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a61';
 const CC = '3f2b6c1e-0000-4000-8000-0000000000cc';
 const CC_LEAD = 'aaaaaaaa-1111-4222-8333-444444444444';
 const CX_LEAD = 'codex:0199ffff-1111-7222-8333-444455556666';
-const SIX = ['supervise_list', 'supervise_peek', 'supervise_relay', 'supervise_manage', 'supervise_take_lead', 'supervise_hand_over'];
+const SEVEN = ['supervise_list', 'supervise_peek', 'supervise_relay', 'supervise_manage', 'supervise_take_lead', 'supervise_hand_over', 'supervise_model'];
 const python = PYTHONS.find(([cmd, ...pre]) => {
   const r = cp.spawnSync(cmd, [...pre, '-c', 'import sys; assert sys.version_info >= (3, 7); print(sys.executable)'], { encoding: 'utf8', windowsHide: true });
   return r.status === 0;
@@ -126,7 +126,7 @@ async function turn(f, sessionID, text = 'How are they doing?') {
 function window(env, checks, answer) {
   const seen = [];
   let busy = false;
-  const KIND = { send: 'relay', rename: 'relay', take: 'manage', drop: 'manage', all: 'manage', new: 'manage', 'take-lead': 'take-lead', 'hand-over': 'hand-over' };
+  const KIND = { send: 'relay', rename: 'relay', take: 'manage', drop: 'manage', all: 'manage', new: 'manage', 'take-lead': 'take-lead', 'hand-over': 'hand-over', model: 'model' };
   const pump = async () => {
     if (busy) return;
     busy = true;
@@ -161,7 +161,7 @@ function conversation() {
     call(name, input) { for (const fn of [...listeners]) fn({ type: 'toolCall', id: `c${++n}`, name, input }); } };
 }
 
-test('the six tools are registered only while a session seen here supervises, whether plans are on or off, and a session that does not supervise is refused', { skip: NO_PYTHON }, async (t) => {
+test('the seven tools are registered only while a session seen here supervises, whether plans are on or off, and a session that does not supervise is refused', { skip: NO_PYTHON }, async (t) => {
   const env = makeEnv(t);
   env.table({});
   const f = fakeCtx();
@@ -172,18 +172,18 @@ test('the six tools are registered only while a session seen here supervises, wh
   assert.deepEqual(f.live().map((x) => x.name).filter((n) => n.startsWith('supervise_')), [], 'nobody supervises yet');
   env.table(env.supervising);
   await turn(f, SUP);
-  assert.deepEqual(f.live().map((x) => x.name).filter((n) => n.startsWith('supervise_')), SIX);
-  const props = Object.fromEntries(SIX.map((n) => [n, Object.keys(f.tool(n).input.properties)]));
+  assert.deepEqual(f.live().map((x) => x.name).filter((n) => n.startsWith('supervise_')), SEVEN);
+  const props = Object.fromEntries(SEVEN.map((n) => [n, Object.keys(f.tool(n).input.properties)]));
   assert.deepEqual(props, { supervise_list: [], supervise_peek: ['key', 'said'], supervise_relay: ['to', 'text', 'action', 'asked'],
-    supervise_manage: ['op', 'key', 'value'], supervise_take_lead: ['key', 'ask'], supervise_hand_over: ['key', 'text'] });
-  for (const n of SIX) {
+    supervise_manage: ['op', 'key', 'value'], supervise_take_lead: ['key', 'ask'], supervise_hand_over: ['key', 'text'], supervise_model: ['key', 'model', 'effort'] });
+  for (const n of SEVEN) {
     const out = await f.tool(n).execute({ key: OC, to: OC, text: 'x', op: 'take' }, { sessionID: OTHER });
     assert.match(out.content, /^Not done: this conversation is not a supervisor now\. To make it one, the user picks it as the supervisor in Claude Code Plus's Supervisor panel/, n);
   }
   assert.equal(fs.existsSync(env.relay), false, 'a session that does not supervise writes no request');
   env.config({ enabled: false });
   await turn(f, SUP);
-  assert.deepEqual(f.live().map((x) => x.name), ['set_title', ...SIX], 'plans off: the plan tools go, the supervisor tools stay');
+  assert.deepEqual(f.live().map((x) => x.name), ['set_title', ...SEVEN], 'plans off: the plan tools go, the supervisor tools stay');
   env.table({});
   await turn(f, SUP);
   assert.deepEqual(f.live().map((x) => x.name), ['set_title'], 'no longer a supervisor');
@@ -229,6 +229,7 @@ test('each request tool writes the shared functions\' request with the caller\'s
     take: { outcome: 'submitted', reason: 'Ticked.' },
     'take-lead': { outcome: 'ask', reason: '', question: 'Shall OpenCode lead take over "Release work" from "Release lead"?' },
     'hand-over': { outcome: 'submitted', reason: '', lead: CX_LEAD, leadTitle: 'Codex lead' },
+    model: { outcome: 'set', reason: '', model: 'amazon-bedrock/model-b', effort: 'high', label: 'Model B', from: { model: 'amazon-bedrock/model-a', effort: 'low' } },
   })[r.action]);
   t.after(() => w.stop());
   const ctx = { sessionID: SUP };
@@ -245,6 +246,9 @@ test('each request tool writes the shared functions\' request with the caller\'s
       { tool: 'supervise_take_lead', text: '', key: CC, ask: true }, /^Ask the user this, word for word, and end your turn without acting on the conversation:\n\nShall OpenCode lead take over/],
     ['supervise_hand_over', { key: CX, text: 'Over to the Codex lead.' }, { action: 'hand-over', to: CX, text: 'Over to the Codex lead.' },
       { tool: 'supervise_hand_over', text: 'Over to the Codex lead.', key: CX }, `Handed over: the note was sent to "Port the parser", and "Codex lead" (${CX_LEAD}) leads it now; you observe it.`],
+    ['supervise_model', { key: OC, model: 'amazon-bedrock/model-b', effort: 'high' }, { action: 'model', to: OC, text: '', model: 'amazon-bedrock/model-b', effort: 'high', source: 'opencode-plus' },
+      { tool: 'supervise_model', text: '', key: OC, model: 'amazon-bedrock/model-b', effort: 'high' },
+      'Set: "Docs pass" uses Model B, effort high, from its next message (it used amazon-bedrock/model-a, effort low). A turn running now keeps the old one.'],
   ];
   for (const [name, input, fields, call, said] of CALLS) {
     const before = w.seen.length;

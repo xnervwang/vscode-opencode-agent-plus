@@ -80,6 +80,7 @@ function withModelChoice(inner, deps) {
     unsent: () => (typeof inner.unsent === 'function' ? inner.unsent() : []),
     setModel,
     getModel: () => facade.modelName,
+    preferEffort: pass('preferEffort'),
     options: () => (typeof inner.options === 'function' ? inner.options() : []),
     commands: () => (typeof inner.commands === 'function' ? inner.commands() : []),
     attachments: () => (typeof inner.attachments === 'function' ? inner.attachments() : { images: false, files: false, selection: false }),

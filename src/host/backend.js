@@ -30,11 +30,13 @@
  *   info()                       the running OpenCode: { path, version, pid, agent, capabilities }, or null
  *   session(id, { cwd })         Promise of the session object: id, cwd, title, status, waitingTool, waitingKind,
  *                                lastUserAt, lastReplyAt, on(listener) of AgentEvents, send(text, { images, files }?),
- *                                abort(), setModel(model), getModel(), options(), setOption(id, value), commands(),
- *                                attachments(), respondPermission(requestId, decision), respondQuestion(requestId,
- *                                answer), history(), reload(), checkBackground(), dispose()
+ *                                abort(), setModel(model), getModel(), preferEffort(value), options(), setOption(id,
+ *                                value), commands(), attachments(), respondPermission(requestId, decision),
+ *                                respondQuestion(requestId, answer), history(), reload(), checkBackground(), dispose()
  *   isChild(id)                  whether a session is a subagent's; false until the module is loaded
  *   listModels(), defaultModel() Promise<ModelInfo[]>, Promise<ModelInfo | string | null>
+ *   keepSupervisorChoice(id, { model, effort })  Promise<boolean>: a supervisor's choice for a conversation no window
+ *                                shows, set when it next opens
  *   bedrockStatus(), restart(settings), detect()   passed through
  *   dispose()                    Promise
  *
@@ -137,6 +139,7 @@ function createBackend({ options = {}, load, onError } = {}) {
     session: (id, opts) => call(typeof get().session === 'function' ? 'session' : 'openSession', id, opts || {}),
     isChild: (id) => { try { return !!made && typeof made.isChild === 'function' && made.isChild(id) === true; } catch (_) { return false; } },
     listModels: () => call('listModels').then((l) => (Array.isArray(l) ? l : [])),
+    keepSupervisorChoice: (id, choice) => call('keepSupervisorChoice', id, choice || {}).then((r) => r === true),
     defaultModel: () => (made && typeof made.defaultModel !== 'function' ? Promise.resolve(null) : call('defaultModel')),
     bedrockStatus: () => (made && typeof made.bedrockStatus !== 'function' ? Promise.resolve(null) : call('bedrockStatus')),
     detect: () => call('detect'),

@@ -35,8 +35,8 @@ First connect a model provider. Then, in Agent Plus's Conversations list in the 
 - [Conversation titles](docs/titles.md): renaming a conversation yourself, by the model or by a supervisor, and where titles are recorded
 - [Work plan and plan bar](docs/work-plan.md): the work plan plugin, Python, the plan bar and the conversation brief
 - [Messages between conversations](docs/messages.md): sending, receiving and how the chat shows a message
-- [When a supervisor leads your conversation](docs/supervisors.md): what a lead can do here and how its messages and notices show
-- [An OpenCode conversation as supervisor](docs/opencode-supervisor.md): what it needs, its tools and its crown
+- [When a supervisor leads your conversation](docs/supervisors.md): what a lead can do here, including changing the model at your request, and how its messages and notices show
+- [An OpenCode conversation as supervisor](docs/opencode-supervisor.md): what it needs, its tools, seeing and changing a conversation's model, and its crown
 - [Settings and commands](docs/settings.md): every setting and command, with the chapter that explains it
 - [Token costs](docs/token-costs.md): what each feature adds to the agent's context
 - [Known limits](docs/known-limits.md): limits that cross features: OpenCode versions, operating systems, reopened conversations

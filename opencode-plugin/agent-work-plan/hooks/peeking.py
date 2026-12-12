@@ -8,7 +8,8 @@ agent: steward-peek.py prints what peek() gives, and the supervise_peek tool of 
 returns it.
 
 peek(caller, key) gives the conversation's title and who set it, from the title record beside its plan
-(plan_common.read_title), its state, its plan's open rows with the questions it has for the user, and the text it
+(plan_common.read_title), its state, the model it uses next and what it can switch to, from the model record beside its
+plan (plan_common.read_model), its plan's open rows with the questions it has for the user, and the text it
 wrote after the user's last message, without tool calls, tool output or thinking. With `said`, it gives the user's
 latest messages in that conversation instead, oldest first, each with its time: what was typed into it, also while a
 turn ran, and not messages from other sessions or notices, nor a message another conversation sent through Agent Plus,
@@ -30,7 +31,8 @@ import os
 import re
 import time
 
-from plan_common import OPEN_STATES, STEWARD_NOTICES, TITLE_EVERY, children, listed, open_tail, read_title, utc_minute
+from plan_common import (OPEN_STATES, STEWARD_NOTICES, TITLE_EVERY, children, listed, model_choice, model_name, open_tail,
+                         read_model, read_title, utc_minute)
 from messaging import is_message
 from proc_alive import alive
 import agent_states
@@ -123,6 +125,27 @@ def title_line(plan, table, key, now_ms=None):
     again = rec["at"] + TITLE_EVERY * 1000
     wait = "; not to be renamed again before %s unless the user asks" % utc_minute(again) if rec["at"] and now < again else ""
     return 'title: "%s", set by %s%s%s.' % (rec["title"], who, at, wait)
+
+
+def model_lines(plan):
+    """The model the conversation uses next, what it can switch to and the latest change a supervisor asked for, from
+    the model record beside `plan` (plan_common.read_model); nothing when there is none."""
+    rec = read_model(plan) if plan else None
+    if not rec:
+        return []
+    name = model_name(rec["label"], rec["model"])
+    line = "Model: " + name + (" (%s)" % rec["model"] if rec["model"] else "")
+    out = [line + (", effort %s" % rec["effort"] if rec["effort"] else "")]
+    if rec["choices"]:
+        out.append("It can switch to: " + ", ".join(model_choice(c) for c in rec["choices"]))
+    change = rec["change"]
+    if change:
+        was = change["from"]
+        by = '"%s"' % change["byTitle"] if change["byTitle"] else change["by"] or "a supervisor"
+        at = " at %s" % utc_minute(change["at"]) if change["at"] else ""
+        out.append("Changed at a supervisor's request: by %s%s, from %s%s." % (
+            by, at, was["model"] or "the agent's default model", " " + was["effort"] if was["effort"] else ""))
+    return out
 
 
 def project_folder(cwd):
@@ -280,7 +303,7 @@ def other_lines(key, directory, said):
             if fmt == REPLY_FORMAT else []
         return said_lines(found)
     lines = ["source: " + steward_table.label_of(key), title_line(plan, table, key),
-             "state: " + agent_states.words(agent_states.read().get(key)), "plan:"]
+             "state: " + agent_states.words(agent_states.read().get(key))] + model_lines(plan) + ["plan:"]
     lines += ["  " + line for line in (plan_lines(plan) if plan else [
         "(where its plan is was not recorded; the Supervisor panel records it when the conversation is ticked)"])]
     lines.append("latest reply:")
@@ -309,7 +332,7 @@ def peek(caller, key, said=False, data=None):
     if said:
         return "\n".join(said_lines(user_said(path) if path else []))
     plan = os.path.join(directory, k + ".json")
-    lines = [title_line(plan, steward_table.read(directory), k), "state: " + state_of(k, records), "plan:"]
+    lines = [title_line(plan, steward_table.read(directory), k), "state: " + state_of(k, records)] + model_lines(plan) + ["plan:"]
     lines += ["  " + line for line in plan_lines(plan)]
     lines += ["latest reply:", (latest_reply(path) if path else "") or "(none found)"]
     return "\n".join(lines)

@@ -27,8 +27,9 @@ const NEEDS_V2 = 'The work plan needs OpenCode 2';
 const SIDE_SUFFIXES = Object.freeze(['.json', '.turn', '.nudged', '.settled', '.offered', '.watermark', '.tz', '.images-told',
   '.compacted', '.briefed', '.injected', '.skills', '.skills-seen', '.skill-search-told']);
 /* Beside a plan this extension also keeps the latest reply (src/host/reply-file.js), the conversation's lead
-   supervisor (src/host/steward.js), and its title records (src/host/title-record.js). */
-const OWN_SUFFIXES = Object.freeze(['.reply.json', '.steward.json', '.title.json', '.titling.json']);
+   supervisor (src/host/steward.js), its title records (src/host/title-record.js) and its model
+   (src/host/model-file.js). */
+const OWN_SUFFIXES = Object.freeze(['.reply.json', '.steward.json', '.title.json', '.titling.json', '.model.json']);
 /* The plugin's records in stewards-told/: <session id>.json holds the lead supervisor it last named to the
    conversation, as Claude Code Plus's steward.py keeps its own, and <session id>.supervisor.json the version of the
    supervisor skill a conversation that supervises was given. */

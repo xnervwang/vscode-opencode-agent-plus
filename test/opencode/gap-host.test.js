@@ -249,6 +249,35 @@ test('a model picked on OpenCode 1 while a turn runs is saved after the turn end
   assert.equal((a.kept() || {})[ORIGINAL] && a.kept()[ORIGINAL].model, HAIKU, 'the message of that turn went before the model was picked');
 });
 
+test('on OpenCode 2, a supervisor\'s choice kept while no window showed the conversation is set when it opens, then dropped', async (t) => {
+  const { HAIKU, script } = choiceScript();
+  const a = windowsOn(t, V2, script)();
+  assert.equal(a.oc.keepSupervisorChoice('not an id!', { model: HAIKU }), false);
+  assert.equal(a.oc.keepSupervisorChoice(ORIGINAL, { model: HAIKU, effort: 'high' }), true);
+  assert.deepEqual([a.kept()[ORIGINAL].model, a.kept()[ORIGINAL].options, a.kept()[ORIGINAL].asked], [HAIKU, { effort: 'high' }, true]);
+  const h = await a.oc.openSession(ORIGINAL, { cwd: CWD });
+  assert.deepEqual([h.getModel(), effortOf(h), sets(a.agents[0])], [HAIKU, 'high', [`model=${HAIKU}`, 'effort=high']]);
+  assert.deepEqual(a.kept(), {}, 'OpenCode 2 has it now, so the choice is not kept any longer');
+});
+
+test('an effort preferred for a model chosen while a turn runs is set with the model before the next message', async (t) => {
+  const { HAIKU, script } = choiceScript();
+  const held = [...script.filter((e) => e.on !== 'session/prompt'),
+    { on: 'session/prompt', send: [{ waitFor: 'session/cancel' }], reply: { stopReason: 'cancelled' } },
+    { on: 'session/prompt', reply: { stopReason: 'end_turn' } }];
+  const { oc, agents } = effortSetup(t, held);
+  const h = await oc.openSession(ORIGINAL, { cwd: CWD });
+  const first = h.send('Still retrying.');
+  await new Promise((r) => setTimeout(r, 50));
+  await h.setModel(HAIKU);
+  h.preferEffort('high');
+  assert.deepEqual(sets(agents[0]), [], 'not while the turn runs');
+  h.abort();
+  await first;
+  await h.send('On the other model.');
+  assert.deepEqual([sets(agents[0]), effortOf(h)], [[`model=${HAIKU}`, 'effort=high'], 'high']);
+});
+
 test('nothing is saved on OpenCode 2, which records the choice itself', async (t) => {
   const { HAIKU, script } = choiceScript();
   const open = windowsOn(t, V2, script);

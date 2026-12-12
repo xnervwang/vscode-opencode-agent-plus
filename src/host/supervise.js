@@ -6,12 +6,12 @@
 /*
  * A supervisor's requests (Agent Plus docs/protocol.md, "Supervisors in any agent"), on this extension's side of making
  * them. An OpenCode conversation the user picked as a supervisor acts with the plugin's supervise_relay,
- * supervise_manage, supervise_take_lead and supervise_hand_over tools, which have the shared supervising.py write the
+ * supervise_manage, supervise_take_lead, supervise_hand_over and supervise_model tools, which have the shared supervising.py write the
  * request for Claude Code Plus. The Claude Code Plus window that takes it asks this source, through Agent Plus's
  * confirmRequest() and madeRequest(), whether the conversation made that call, so that no other process on the machine
  * can act in its name.
  *
- * This watches each conversation open in this window for the four tools' calls, as src/host/messages.js watches
+ * This watches each conversation open in this window for the five tools' calls, as src/host/messages.js watches
  * message_conversation's. A request is confirmed only by a call of its kind's tool in that conversation's own events
  * whose parameters, with defaults filled in, equal `text` and the other fields of `details` string for string. Besides
  * `at` and `via`, `details` holds exactly the tool's parameters, and `via` is 'tool', since this conversation has no
@@ -23,7 +23,7 @@
  */
 
 /* The tool's name as the conversation reports the call; OpenCode may put a prefix before a plugin's tool. */
-const TOOL = /(?:^|[_.:/-])(supervise_(?:relay|manage|take_lead|hand_over))$/;
+const TOOL = /(?:^|[_.:/-])(supervise_(?:relay|manage|take_lead|hand_over|model))$/;
 /* Per kind: its tool, whether the request's `text` comes from the tool's `text` parameter (else it is ''), and the
    tool's other parameters with their defaults (`undefined` for a required one). */
 const KINDS = Object.freeze({
@@ -31,6 +31,7 @@ const KINDS = Object.freeze({
   manage: Object.freeze({ tool: 'supervise_manage', text: false, fields: Object.freeze({ op: undefined, key: '', value: '' }) }),
   'take-lead': Object.freeze({ tool: 'supervise_take_lead', text: false, fields: Object.freeze({ key: undefined, ask: false }) }),
   'hand-over': Object.freeze({ tool: 'supervise_hand_over', text: true, fields: Object.freeze({ key: undefined }) }),
+  model: Object.freeze({ tool: 'supervise_model', text: false, fields: Object.freeze({ key: undefined, model: '', effort: '' }) }),
 });
 /* The protocol's window: no earlier than 5 minutes before the request was written. */
 const CALL_BEFORE_MS = 5 * 60 * 1000;
@@ -115,7 +116,7 @@ function createSuperviseChecks(deps = {}) {
     return list.findIndex((c) => c.at >= at - CALL_BEFORE_MS && c.at <= at + CALL_AFTER_MS && matches(spec, c, text, details));
   }
 
-  /* Agent Plus's madeRequest(sessionId, kind, text, details) for the four kinds above: resolves to true once a matching
+  /* Agent Plus's madeRequest(sessionId, kind, text, details) for the kinds above: resolves to true once a matching
      call is seen, and otherwise to false, at the latest after confirmMs. */
   async function madeRequest(id, kind, text, details) {
     const spec = Object.prototype.hasOwnProperty.call(KINDS, kind) ? KINDS[kind] : null;

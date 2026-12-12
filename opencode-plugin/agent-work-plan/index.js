@@ -36,7 +36,7 @@
  *                on this machine: each one run of message-tool.py, which writes Agent Plus's request in its shared
  *                folder (AGENT_WORK_PLAN_HOME, ~/.agent-work-plan by default) and says what came of it
  *   supervisor   while one of this instance's sessions supervises other conversations (the user picked it in Claude
- *                Code Plus's Supervisor panel), the six supervise_* tools, each one run of supervise-tool.py with the
+ *                Code Plus's Supervisor panel), the seven supervise_* tools, each one run of supervise-tool.py with the
  *                shared supervising.py, peeking.py and steward.py; each turn of such a session also carries the list
  *                steward.py --key prints of what it looks after, and the supervisor skill
  *                (../skills/supervisor/SKILL.md) on its first turn as one, after a compaction and when the skill
@@ -541,7 +541,7 @@ const supervises = (sessionID) => supervisorsAmong([sessionID]).has(sessionID);
 const SUPERVISE_SCRIPT = 'supervise-tool.py';
 /* supervising.py waits up to 15 seconds for a window to take a request and then 50 more for a relay's answer, 25 for
    the others'. */
-const SUPERVISE_TIMEOUT_MS = { relay: 75000, manage: 50000, 'take-lead': 50000, 'hand-over': 50000 };
+const SUPERVISE_TIMEOUT_MS = { relay: 75000, manage: 50000, 'take-lead': 50000, 'hand-over': 50000, model: 50000 };
 const NOT_SUPERVISOR = 'Not done: this conversation is not a supervisor now. To make it one, the user picks it as the '
   + 'supervisor in Claude Code Plus\'s Supervisor panel and ticks conversations for it.';
 const KEY_PARAM = { type: 'string', description: 'The conversation\'s key, <source id>:<session id>, or a Claude Code session id, exactly as supervise_list gives it.' };
@@ -594,6 +594,15 @@ const SUPERVISE_TOOLS = [
       key: KEY_PARAM,
       text: { type: 'string', description: 'A short note sent to the conversation before it moves to the other supervisor.' } } },
     fields: ['key', 'text'],
+  },
+  {
+    name: 'supervise_model', kind: 'model',
+    description: "Change the model or effort a conversation you lead uses from its next message, only when the user asked for that model or effort. Use the model id that supervise_peek lists under It can switch to; leave model or effort empty to keep it.",
+    input: { type: 'object', required: ['key'], additionalProperties: false, properties: {
+      key: KEY_PARAM,
+      model: { type: 'string', description: 'The model id, such as <provider>/<model>; empty keeps the model.' },
+      effort: { type: 'string', description: 'The effort; empty keeps it, or uses the new model\'s default when it does not take the current one.' } } },
+    fields: ['key', 'model', 'effort'],
   },
 ];
 

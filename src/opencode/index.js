@@ -316,8 +316,9 @@ function createOpenCode(opts = {}) {
 
   /* OpenCode 1 saves a session's model, mode and effort only when a message is sent with them, so a model picked
      and not yet used in a message would be lost on a window reload. opencode-choices.json holds such choices until the
-     next message, and opening the conversation on OpenCode 1 applies them again. The file is read again before each
-     write, which keeps the entries other windows wrote. */
+     next message, and opening the conversation on OpenCode 1 applies them again. A choice a supervisor made for a
+     conversation no window showed is kept there too, marked `asked`, and applied when it opens on either line. The file
+     is read again before each write, which keeps the entries other windows wrote. */
   const choicesFile = path.join(root, 'opencode-choices.json');
   function readChoices() {
     try {
@@ -1048,6 +1049,15 @@ function createOpenCode(opts = {}) {
         if (p && !p.conn.closed && h.loadedGen === p.gen && !h.running) await applyModel(p);
       },
       getModel() { return h.model; },
+      /* An effort for a model chosen while a turn runs, whose efforts OpenCode lists only once that model is set: it is
+         chosen then if the model offers it (see effortChoice). */
+      preferEffort(value) {
+        const v = String(value || '');
+        if (!v) return;
+        h.effortChoice = v;
+        h.chosen.set('effort', v);
+        rememberChoice();
+      },
       /* The mode and effort OpenCode offers for this conversation (contracts.js ConfigOption[]); [] when it offers none. */
       options() { return publicOptions(); },
       /* Takes effect from the next turn: sent now when nothing runs, otherwise before the next message goes. */
@@ -1324,8 +1334,11 @@ function createOpenCode(opts = {}) {
       h.modelGen = p.gen;
       h.loadedGen = p.gen;
       const kept = readChoices()[id];
-      if (kept && lineOf(p) < 2) await h.takeChoice(kept, p);
-      else if (kept) keepChoice(id, null);
+      if (kept && (lineOf(p) < 2 || kept.asked === true)) {
+        await h.takeChoice(kept, p);
+        /* OpenCode 2 keeps what was set, so a supervisor's choice is done with once it is. */
+        if (lineOf(p) >= 2) keepChoice(id, null);
+      } else if (kept) keepChoice(id, null);
     } catch (e) {
       handles.delete(id);
       armIdle();
@@ -1603,6 +1616,18 @@ function createOpenCode(opts = {}) {
         });
       }
       fireChanged(id);
+    },
+
+    /*
+     * Keeps the model and effort a supervisor chose for conversation `id` while no window showed it, for opening it to
+     * set (see opencode-choices.json above); '' leaves that one as kept before. False for an id of another shape.
+     */
+    keepSupervisorChoice(id, { model = '', effort = '' } = {}) {
+      if (!SESSION_ID.test(String(id || ''))) return false;
+      const was = readChoices()[id] || {};
+      const options = { ...(was.options && typeof was.options === 'object' ? was.options : {}), ...(effort ? { effort: String(effort) } : {}) };
+      keepChoice(id, { model: String(model || was.model || ''), options, asked: true });
+      return true;
     },
 
     /* The models OpenCode offered in the last session it opened here (cached across restarts). */

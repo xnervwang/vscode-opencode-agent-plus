@@ -430,6 +430,7 @@ INJECTED_SUFFIX = ".injected"    # what the plan looked like when it was last in
 SKILLS_SUFFIX = ".skills"        # the skills the agent can use in the conversation, which the extension writes (below)
 SKILLS_SEEN_SUFFIX = ".skills-seen"  # how far the extension has read the agent's record to write SKILLS_SUFFIX
 SKILL_SEARCH_TOLD_SUFFIX = ".skill-search-told"  # whether the model was told about skill search (tell-skill-search.py)
+MODEL_SUFFIX = ".model.json"     # the model and effort the conversation uses next, which the extension writes (read_model)
 LOCK_SUFFIX = ".lock"            # appended to the plan's own name, not put in place of .json (see plan_lock)
 
 
@@ -470,6 +471,92 @@ def read_skills(plan):
     except Exception:
         return None
     return value if isinstance(value, dict) else None
+
+
+"""The conversation's model, <session id>.model.json beside its plan, written by the extension that hosts the agent
+(Agent Plus's docs/protocol.md, "Model files"):
+
+  {"format": 1, "agent": SOURCE ID, "writtenAt": TIME, "model": ID, "label": TEXT, "effort": TEXT,
+   "choices": [{"model": ID, "label": TEXT, "efforts": [TEXT, ...]}],
+   "change": {"by": KEY, "byTitle": TEXT, "at": TIME, "from": {"model": ID, "effort": TEXT}}}
+
+`model` and `effort` are what the conversation's next message uses, "" when it follows the agent's default or has no
+effort; `choices` is what it can switch to, left out when the extension cannot tell; `change` records the latest change
+a supervisor asked for, and goes once the user changes the model themselves.
+"""
+MODEL_FORMAT = 1
+MAX_MODEL_CHARS = 200
+MAX_MODEL_CHOICES = 200
+MAX_MODEL_EFFORTS = 10
+
+
+def _text_field(got, key, default=""):
+    """`got[key]` cut to MAX_MODEL_CHARS, `default` when it is missing, or None when it is not a string."""
+    if key not in got or got[key] is None:
+        return default
+    return got[key][:MAX_MODEL_CHARS] if isinstance(got[key], str) else None
+
+
+def _time_field(got, key):
+    """`got[key]` as a time in milliseconds, 0 when it is missing, or None when it is not a number."""
+    v = got.get(key)
+    if v is None:
+        return 0
+    return _ms(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def read_model(plan):
+    """The model record beside `plan` as {format, agent, writtenAt, model, label, effort, choices, change}, or None when
+    the file is missing, does not parse, is not format 1, or has a field of the wrong type. Strings are cut to
+    MAX_MODEL_CHARS, `choices` to MAX_MODEL_CHOICES entries with at most MAX_MODEL_EFFORTS efforts each, and a choice
+    without a model id is left out. `label` defaults to the model id. `choices` is None when the file gives none or an
+    empty list, and `change` None when it has none."""
+    got = _read_object(side_file(plan, MODEL_SUFFIX)) if plan else None
+    fmt = got.get("format") if got else None
+    if fmt != MODEL_FORMAT or isinstance(fmt, bool):
+        return None
+    out = {"format": MODEL_FORMAT}
+    for key in ("agent", "model", "label", "effort"):
+        out[key] = _text_field(got, key)
+    out["writtenAt"] = _time_field(got, "writtenAt")
+    if None in out.values():
+        return None
+    out["label"] = out["label"] or out["model"]
+    raw = got.get("choices")
+    if raw is not None and not isinstance(raw, list):
+        return None
+    choices = []
+    for c in (raw or [])[:MAX_MODEL_CHOICES]:
+        if not isinstance(c, dict) or not isinstance(c.get("model"), str) or not c["model"]:
+            continue
+        label = c.get("label") if isinstance(c.get("label"), str) and c.get("label") else c["model"]
+        efforts = [e[:MAX_MODEL_CHARS] for e in listed(c.get("efforts")) if isinstance(e, str) and e][:MAX_MODEL_EFFORTS]
+        choices.append({"model": c["model"][:MAX_MODEL_CHARS], "label": label[:MAX_MODEL_CHARS], "efforts": efforts})
+    out["choices"] = choices or None
+    change = got.get("change")
+    if change is not None and not isinstance(change, dict):
+        return None
+    out["change"] = None
+    if change:
+        was = change.get("from") if change.get("from") is not None else {}
+        if not isinstance(was, dict):
+            return None
+        rec = {"by": _text_field(change, "by"), "byTitle": _text_field(change, "byTitle"), "at": _time_field(change, "at"),
+               "from": {"model": _text_field(was, "model"), "effort": _text_field(was, "effort")}}
+        if None in (rec["by"], rec["byTitle"], rec["at"], rec["from"]["model"], rec["from"]["effort"]):
+            return None
+        out["change"] = rec
+    return out
+
+
+def model_name(label, model=""):
+    """How the scripts name a model: by its label, else its id, else as the agent's default."""
+    return " ".join(str(label or model or "").split()) or "the agent's default model"
+
+
+def model_choice(c):
+    """One entry of a model record's `choices` as the scripts list it: `label (model; effort/effort)`."""
+    return "%s (%s)" % (model_name(c["label"], c["model"]), "; ".join([c["model"]] + (["/".join(c["efforts"])] if c["efforts"] else [])))
 
 
 """Closed rows moved out of a plan, kept where agents and hooks do not read them.

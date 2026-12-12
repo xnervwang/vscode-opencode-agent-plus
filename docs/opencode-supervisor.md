@@ -18,22 +18,41 @@ On the supervisor's first turn after a conversation joins its list, the supervis
 
 ## The supervisor's tools
 
-All OpenCode Agent Plus conversations in a VS Code window share one OpenCode process. While any conversation in that window is a supervisor, the plugin registers the six tools below for the whole process. For `key` and `to`, use the key `supervise_list` shows for the conversation. If a conversation that isn't a supervisor calls one, the tool refuses and says why.
+All OpenCode Agent Plus conversations in a VS Code window share one OpenCode process. While any conversation in that window is a supervisor, the plugin registers the seven tools below for the whole process. For `key` and `to`, use the key `supervise_list` shows for the conversation. If a conversation that isn't a supervisor calls one, the tool refuses and says why.
 
 | Tool | Parameters | What it does |
 | --- | --- | --- |
 | `supervise_list` | None | Shows which conversations the supervisor leads or observes and each conversation's state. It changes nothing. |
-| `supervise_peek` | `key`, `said` | Shows the conversation's title, state, open plan rows and latest reply. With `said` set to `true`, it shows only your latest messages there. |
+| `supervise_peek` | `key`, `said` | Shows the conversation's title, state, model, open plan rows and latest reply. With `said` set to `true`, it shows only your latest messages there. |
 | `supervise_relay` | `to`, `text`, `action`, `asked` | The default action, `send`, passes your words to a conversation the supervisor leads as your own message. With `action` set to `rename`, it renames that conversation instead, and `asked` says whether you asked for the rename. |
 | `supervise_manage` | `op` (`take`, `drop`, `all` or `new`); `key` for `take` and `drop`; `value` (`on` or `off`) for `all` and `new` | Changes the supervisor's own list when you ask: ticks or unticks a conversation, or turns the panel's "All, including new ones" or "New conversations" option on or off. |
 | `supervise_take_lead` | `key`, `ask` | Takes over a conversation another supervisor leads. A first call with `ask` set to `true` gets the question the supervisor must put to you. |
 | `supervise_hand_over` | `key`, `text` | Passes the lead of a conversation the supervisor leads to the new supervisor when Claude Code Plus sends the outgoing supervisor a notice asking for the handover after you agree to the takeover or move the conversation to the new supervisor in the Supervisor panel. The outgoing supervisor sends a short note (`text`) to the conversation and then observes it. |
+| `supervise_model` | `key`, `model`, `effort` | Changes the model, the effort or both of a conversation the supervisor leads, from its next message, when you ask for it. An empty `model` or `effort` keeps that one (see [Seeing and changing a conversation's model](#seeing-and-changing-a-conversations-model)). |
 
-`supervise_list` and `supervise_peek` read local files and need no Claude Code Plus window. The other four tools write a request for Claude Code Plus in a VS Code window that shows the supervisor's conversation. After 15 seconds without a window taking it, the request is withdrawn and the tool reports that no window took it.
+`supervise_list` and `supervise_peek` read local files and need no Claude Code Plus window. The other five tools write a request for Claude Code Plus in a VS Code window that shows the supervisor's conversation. After 15 seconds without a window taking it, the request is withdrawn and the tool reports that no window took it.
 
 Before acting, Claude Code Plus checks whether the supervisor's conversation made the call (see [Claude Code Plus: Requests and notices](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor-other-agents.md#requests-and-notices)). Agent Plus passes the request to OpenCode Agent Plus for confirmation. To confirm, a window must have the supervisor's conversation open and must have seen it call the same tool with the same arguments in the 5 minutes before the request was written. Otherwise the request is refused, so another program on the machine cannot act in the supervisor's name.
 
 In the OpenCode Agent Plus conversation that receives it, a relayed message is marked as sent by the supervisor (see [How the chat shows a supervisor's message](supervisors.md#how-the-chat-shows-a-supervisors-message)).
+
+## Seeing and changing a conversation's model
+
+Each message to your supervisor's model includes a list of the conversations it looks after. When a conversation's extension records its model, its line ends with the model and effort, for example `· model Claude Opus 4.8 high`. Claude Code Plus, Codex Plus and OpenCode Agent Plus each record the model for their own conversations.
+
+If the model or effort has changed since the supervisor's previous message, the list notes the change once. With `supervise_peek`, your supervisor can also see the model ID, the models the conversation can switch to, the efforts each model offers and the latest change a supervisor made at your request.
+
+You can ask your supervisor to change the model, the effort or both for a conversation it leads. The supervisor guide tells its model to call `supervise_model` only when you ask for a particular model or effort.
+
+If you ask for "a cheaper one", the supervisor names the model and effort it would pick and waits for you to confirm. If the supervisor thinks another model would do better, it suggests that model in its reply and leaves the choice unchanged.
+
+Like the other request tools, `supervise_model` writes a request for Claude Code Plus. Claude Code Plus refuses the request unless you wrote a message in the supervisor's conversation in the 30 minutes before the request.
+
+For a Claude Code conversation, Claude Code Plus makes the change itself. For a Codex Plus or OpenCode Agent Plus conversation, Claude Code Plus passes the request to Agent Plus, which asks the conversation's extension to make the change in the VS Code window that shows it.
+
+The tool's reply starts with `Set:` when it makes the change, `Already:` when the conversation already uses that model and effort, or `Not done:` followed by the reason. If the conversation doesn't offer the requested model or effort, the refusal lists the available choices. When OpenCode offers more than 200 models, the tools omit the list and OpenCode Agent Plus checks the requested model itself.
+
+For what you'll see in the conversation, see [When a supervisor changes your conversation's model](supervisors.md#when-a-supervisor-changes-your-conversations-model).
 
 ## What it cannot do
 
@@ -54,7 +73,7 @@ Your conversation is a supervisor while you have at least one other conversation
 ## Limits
 
 - A supervisor needs OpenCode 2 and Python on the machine where OpenCode runs.
-- The supervisor guide adds about 11,100 tokens to the supervisor's context; see [Token costs](token-costs.md).
+- The supervisor guide adds about 11,900 tokens to the supervisor's context; see [Token costs](token-costs.md).
 
 ## See also
 

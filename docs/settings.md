@@ -22,7 +22,7 @@ In VS Code, the settings are under OpenCode Agent Plus in the Settings editor; t
 | `opencodeAgentPlus.workPlan` | On | [Work plan and plan bar](work-plan.md#settings), [Token costs](token-costs.md) |
 | `opencodeAgentPlus.planBar` | On | [Work plan and plan bar](work-plan.md#the-plan-bar) |
 | `opencodeAgentPlus.conversationLinks` | On | [Links and images in replies](links-and-images.md#links-to-other-conversations) |
-| `opencodeAgentPlus.supervisorBadgeLanguage` | `auto` | [When a supervisor leads your conversation](supervisors.md#how-the-chat-shows-a-supervisors-message) |
+| `opencodeAgentPlus.supervisorBadgeLanguage` | `auto` | [When a supervisor leads your conversation](supervisors.md#how-the-chat-shows-a-supervisors-message), [When a supervisor changes your conversation's model](supervisors.md#when-a-supervisor-changes-your-conversations-model) |
 | `opencodeAgentPlus.foldedMessageLines` | 8 | [Getting around a long conversation](long-conversations.md#long-messages) |
 | `opencodeAgentPlus.focusView` | Off | [Getting around a long conversation](long-conversations.md#focus-view) |
 | `opencodeAgentPlus.loadRestoredTabs` | Off | [Chat tabs and windows](tabs.md#settings) |

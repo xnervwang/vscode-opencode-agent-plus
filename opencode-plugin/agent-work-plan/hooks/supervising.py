@@ -4,27 +4,27 @@
 # Source: vscode-agent-plus shared/plugin/hooks/supervising.py; sync-shared.js copies it, so edit it there.
 
 """A supervisor's requests for the conversations it looks after (Agent Plus's docs/protocol.md, "Supervisors in any
-agent"): pass the user's words on to a conversation or rename it (request_relay), change
-the supervisor's own list (request_manage), take a conversation over (request_take_lead) and hand one over
-(request_hand_over). steward-relay.py runs them for a Claude Code supervisor, with "command" as `via`; Codex Plus's MCP
-tools and OpenCode Agent Plus's plugin tools call them with "tool" and the caller's key, "codex:<thread>" or
-"opencode-plus:<session id>".
+agent"): pass the user's words on to a conversation or rename it (request_relay), change the supervisor's own list
+(request_manage), take a conversation over (request_take_lead), hand one over (request_hand_over) and change the model
+or effort a conversation uses (request_model). steward-relay.py runs them for a Claude Code supervisor, with "command"
+as `via`; Codex Plus's MCP tools and OpenCode Agent Plus's plugin tools call them with "tool" and the caller's key,
+"codex:<thread>" or "opencode-plus:<session id>".
 
 Each writes one request, <id>.v4.json in the relay folder of Claude Code Plus's plugin data directory
 (steward_table.claude_data_dir()), which a Claude Code Plus window takes by renaming it and answers with
-<id>.result.json. The request has the fields steward-relay.py writes, plus three: `caller`, the caller's key, the
-same as `steward`; `via`; and `call`, the tool's or the command's parameters with their defaults filled in,
-which the window passes to Agent Plus's confirmRequest() for a caller that is not a Claude Code conversation.
+<id>.result.json. The request has the fields steward-relay.py writes, plus three: `caller`, the caller's key, the same
+as `steward`; `via`; and `call`, the tool's or the command's parameters with their defaults filled in, which the window
+passes to Agent Plus's confirmRequest() for a caller that is not a Claude Code conversation.
 
 Before it writes a request, a function makes the same checks as steward-relay.py: a conversation another supervisor
 leads, a title the rules refuse, a take-over the user was not asked about, a hand-over by anyone but the lead handing
-the conversation over. A check that fails gives "refused" and writes nothing. Each result is a dict with "outcome" and
-"reason": the window's answer unchanged, or one of "refused", "already" (nothing to do: this supervisor already leads
-the conversation, or the conversation is being handed over to this supervisor), "untaken" (no window took the request
-within `wait` seconds, which withdraws it), "unclear" (a window took it and gave no answer within `claimed_wait` seconds
-of taking it) and "failed" (the request could not be written). "local" holds what describe() needs to say it: the kind,
-the action, the conversation's key and name, `via`, the check that refused ("check") and any note to give first
-("notes").
+the conversation over, a model or effort the conversation's model record does not offer. A check that fails gives
+"refused" and writes nothing. Each result is a dict with "outcome" and "reason": the window's answer unchanged, or one
+of "refused", "already" (nothing to do: this supervisor already leads the conversation, the conversation is being handed
+over to this supervisor, or it uses that model and effort already), "untaken" (no window took the request within `wait`
+seconds, which withdraws it), "unclear" (a window took it and gave no answer within `claimed_wait` seconds of taking it)
+and "failed" (the request could not be written). "local" holds what describe() needs to say it: the kind, the action,
+the conversation's key and name, `via`, the check that refused ("check") and any note to give first ("notes").
 
 succeeded(result, kind) is true when steward-relay.py would exit 0 for that result.
 
@@ -35,8 +35,8 @@ import os
 import time
 import uuid
 
-from plan_common import (check_title, listed, note_renamed, read_title, recent_titling, title_fault, title_rule,
-                         write_atomic)
+from plan_common import (check_title, listed, model_choice, model_name, note_renamed, read_model, read_title,
+                         recent_titling, title_fault, title_rule, write_atomic)
 import steward_table
 
 RELAY_DIR = "relay"
@@ -50,7 +50,7 @@ RELAY_CLAIMED_WAIT = 50.0
 CLAIMED_WAIT = 25.0
 POLL = 0.25
 TOOLS = {"relay": "supervise_relay", "manage": "supervise_manage", "take-lead": "supervise_take_lead",
-         "hand-over": "supervise_hand_over"}
+         "hand-over": "supervise_hand_over", "model": "supervise_model"}
 ACTIONS = ("send", "rename")
 OPS = ("take", "drop", "all", "new")
 SWITCH_VALUES = ("on", "off")
@@ -511,6 +511,104 @@ def request_hand_over(caller, key, text, via="tool", data=None, wait=WAIT, claim
     return got
 
 
+MAX_MODEL_TEXT = 200
+# Once a window has taken a model change, Agent Plus's setModel() settles within about 20 seconds.
+MODEL_CLAIMED_WAIT = CLAIMED_WAIT
+SAID_FIRST = ("change a conversation's model only once the user has asked for it: run it again with --said-at and the "
+              "time of the user's message, as steward-peek.py --said <your session id> prints it.")
+
+
+def _model_text(value, what):
+    """Why `value` cannot be the `what` of a model request, or ""."""
+    if not isinstance(value, str):
+        return "the %s is not a string." % what
+    if len(value) > MAX_MODEL_TEXT:
+        return "the %s is longer than %d characters." % (what, MAX_MODEL_TEXT)
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        return "the %s has a control character in it." % what
+    return ""
+
+
+def _effort_words(effort):
+    return ", effort %s" % effort if effort else ""
+
+
+def request_model(caller, key, model="", effort="", via="tool", data=None, wait=WAIT, claimed_wait=MODEL_CLAIMED_WAIT,
+                  said_at=None):
+    """Asks for conversation `key` to use `model` and `effort` from its next message, as the user asked: "" leaves that
+    one as it is, and a new model that does not take the current effort gets its default one. steward-relay.py gives
+    `said_at`, the time of the user's message in epoch milliseconds, which the window checks in the supervisor's
+    transcript; the command is refused without it. Before it writes the request it checks the conversation's model
+    record (plan_common.read_model): with `choices`, the model has to be one of them and the effort one that model
+    lists, when it lists any, and a request for what the conversation uses already gives "already"."""
+    call = {"tool": TOOLS["model"], "text": "", "key": key, "model": model, "effort": effort}
+    me, local, data = _start("model", caller, via, data)
+    local["action"] = "model"
+    if not me:
+        return _no_caller(local, caller)
+    k = _target(local, key)
+    if not k:
+        return _not_a_key(local, key)
+    refused = _source_refused(local, k)
+    if refused:
+        return refused
+    for value, what in ((model, "model"), (effort, "effort")):
+        why = _model_text(value, what)
+        if why:
+            return _refused(local, what, why)
+    if not model and not effort:
+        return _refused(local, "model", "name a model, an effort or both.")
+    if local["via"] == "command" and not said_at:
+        return _refused(local, "said", SAID_FIRST)
+    table = steward_table.read(data)
+    local["name"] = title(table, k)
+    why = not_lead(table, me, k, local["via"])
+    if why:
+        return _refused(local, "lead", why)
+    plan = plan_of(data, table, k)
+    rec = read_model(plan) if plan else None
+    if rec:
+        local["was"] = {"model": rec["model"], "effort": rec["effort"], "label": rec["label"]}
+        choices = rec["choices"]
+        if choices:
+            listing = "; it can switch to: %s." % ", ".join(model_choice(c) for c in choices)
+            chosen = next((c for c in choices if c["model"] == (model or rec["model"])), None)
+            if model and not chosen:
+                return _refused(local, "choices", '"%s" cannot switch to %s%s' % (local["name"], model, listing))
+            # A model listed with no efforts may be one whose efforts the extension does not know: the window judges.
+            if effort and chosen and chosen["efforts"] and effort not in chosen["efforts"]:
+                return _refused(local, "choices", "%s takes %s, not %s%s" % (
+                    model_name(chosen["label"], chosen["model"]), ", ".join(chosen["efforts"]), effort, listing))
+        if (not model or model == rec["model"]) and (not effort or effort == rec["effort"]):
+            return _result("already", '"%s" uses %s%s already.' % (local["name"], model_name(rec["label"], rec["model"]),
+                                                                   _effort_words(rec["effort"])), local)
+    more = {"model": model, "effort": effort, "term": steward_table.term_of(table, k)}
+    if said_at:
+        more["saidAt"] = said_at
+    if steward_table.is_other(k):
+        more["source"] = steward_table.parse(k)[0]
+    return _send(data, _request("model", k, "", me, local["via"], call, **more), local, me, wait, claimed_wait)
+
+
+def _model_said(result, local, name):
+    """(the lines describe() gives for a model change the window answered, whether it was done)."""
+    outcome, reason = str(result.get("outcome") or ""), str(result.get("reason") or "")
+    text = lambda k: result.get(k) if isinstance(result.get(k), str) else ""
+    now = "%s%s" % (model_name(text("label"), text("model")), _effort_words(text("effort")))
+    if outcome == "unchanged":
+        return ['Already: "%s" uses %s.' % (name, now)], True
+    if outcome != "set":
+        return ["Not done: %s" % end(reason or outcome or "no answer")], False
+    was = result.get("from") if isinstance(result.get("from"), dict) else {}
+    old = was.get("model") if isinstance(was.get("model"), str) else ""
+    known = local.get("was") or {}
+    label = known.get("label") if known.get("model") == old else ""
+    effort = was.get("effort") if isinstance(was.get("effort"), str) else ""
+    then = "%s%s" % (model_name(text("label"), text("model")), _effort_words(text("effort")) + "," if text("effort") else "")
+    return ['Set: "%s" uses %s from its next message (it used %s%s). A turn running now keeps the old one.'
+            % (name, then, model_name(label, old), _effort_words(effort))], True
+
+
 def _said_line(result):
     said = result.get("said") if isinstance(result.get("said"), dict) else {}
     if not said.get("text"):
@@ -571,6 +669,9 @@ def _said(result, kind):
             return lines + ['You lead "%s" now. A notice asks you to tell the conversation so; do that before you go on with '
                             "what the user asked." % name], True
         return lines + ["Not done: %s" % end(reason or outcome or "no answer")], False
+    if kind == "model":
+        said, done = _model_said(result, local, name)
+        return lines + said, done
     if kind == "hand-over":
         who = local.get("leadName") or "the other supervisor"
         if outcome == "submitted":
@@ -585,8 +686,8 @@ def _said(result, kind):
 
 
 def describe(result, kind):
-    """`result` of the request function for `kind` ("relay", "manage", "take-lead" or "hand-over") in the words the
-    model is given: one or two sentences."""
+    """`result` of the request function for `kind` ("relay", "manage", "take-lead", "hand-over" or "model") in the words
+    the model is given: one or two sentences."""
     return "\n".join(_said(result if isinstance(result, dict) else {}, kind)[0])
 
 

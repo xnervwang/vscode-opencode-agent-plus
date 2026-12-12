@@ -28,6 +28,9 @@
  *                   listConversations() and listAllConversations() give a supervisor `steward: true` (`deps.steward`,
  *                   src/host/supervisor-marks.js), which Agent Plus draws as a crown; for a conversation another
  *                   window reported, this window's reading of the table decides
+ *   models          listed with 'setModel' when `deps.setModel` is given: a supervisor the user asked changes the model
+ *                   or effort a conversation uses from its next message (src/host/set-model.js); Agent Plus calls it in
+ *                   the window that shows the conversation, or with shown false in this one when no window does
  *   plans           the plugin's files (src/workplan); 'brief' is listed while the token mode lets the plugin keep one
  *   time zone       the one the chat pages report, the reader's even when this runs on a remote machine
  *   temporary       listed with the session list's features (src/host/session-source.js) while the Agent Plus attached
@@ -147,7 +150,9 @@ function emitter() {
  *                      (src/host/messages.js), bypasses(sessionId), draft(sessionId, text, deadline) }; draft()
  *                      resolves to { outcome, reason? } by `deadline`, a Date.now() value
  *   supervise          optional, and needed for the 'supervise' feature: { madeRequest(sessionId, kind, text, details) }
- *                      for the kinds relay, manage, take-lead and hand-over (src/host/supervise.js)
+ *                      for the kinds relay, manage, take-lead, hand-over and model (src/host/supervise.js)
+ *   setModel(sessionId, { model, effort, by, shown })  optional, and needed for the 'setModel' feature: Promise of
+ *                      { outcome, reason, model, effort, label, from } (src/host/set-model.js)
  *   steward(sessionId) optional: true while that conversation is a supervisor
  *   log(line)          optional
  */
@@ -215,7 +220,7 @@ function createAgentPlusSource(deps) {
     protocol: PROTOCOL,
     get features() {
       return ['shows', 'openHere', ...(briefOn() ? ['brief'] : []), ...(canPrefill ? ['prefill'] : []), ...(messages ? ['messages'] : []),
-        ...(supervise ? ['supervise'] : []), ...(deps.sessions ? deps.sessions.features : [])];
+        ...(supervise ? ['supervise'] : []), ...(typeof deps.setModel === 'function' ? ['setModel'] : []), ...(deps.sessions ? deps.sessions.features : [])];
     },
     id: ID,
     label: brand.displayName,
@@ -309,7 +314,7 @@ function createAgentPlusSource(deps) {
     source.messaging = Object.freeze({ generic: true, channels: Object.freeze([]) });
   }
   if (messages || supervise) {
-    /* 'send' goes to deps.messages and the four supervisor kinds to deps.supervise. Never rejects; anything but true
+    /* 'send' goes to deps.messages and the supervisor kinds to deps.supervise. Never rejects; anything but true
        refuses the request. */
     source.madeRequest = (sessionId, kind, text, details) => Promise.resolve()
       .then(() => {
@@ -317,6 +322,22 @@ function createAgentPlusSource(deps) {
         return by && typeof by.madeRequest === 'function' ? by.madeRequest(sessionId, kind, text, details) : false;
       })
       .then((r) => r === true, () => false);
+  }
+
+  if (typeof deps.setModel === 'function') {
+    /* Never rejects, and always answers with every field Agent Plus reads. */
+    source.setModel = (sessionId, args) => {
+      const end = (r) => {
+        const o = r && typeof r === 'object' ? r : {};
+        const t = (v) => (typeof v === 'string' ? v.slice(0, 200) : '');
+        const from = o.from && typeof o.from === 'object' ? o.from : {};
+        return { outcome: ['set', 'unchanged', 'refused', 'failed'].includes(o.outcome) ? o.outcome : 'failed', reason: t(o.reason) || (o.outcome ? '' : 'no answer'),
+          model: t(o.model), effort: t(o.effort), label: t(o.label), from: { model: t(from.model), effort: t(from.effort) } };
+      };
+      if (!trusted()) return Promise.resolve(end({ outcome: 'refused', reason: 'the workspace is not trusted' }));
+      return Promise.resolve().then(() => deps.setModel(sessionId, args)).then(end,
+        (e) => end({ outcome: 'failed', reason: String((e && e.message) || e) }));
+    };
   }
 
   if (deps.sessions) {

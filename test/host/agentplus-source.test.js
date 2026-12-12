@@ -57,6 +57,25 @@ test('identity members', () => {
   assert.strictEqual(broken.logo, null);
 });
 
+test('setModel: listed with its feature, passed on, and always answered with every field, also when it throws or the workspace is not trusted', async () => {
+  const asked = [];
+  let answer = async () => ({ outcome: 'set', reason: '', model: 'p/b', effort: 'high', label: 'B', from: { model: 'p/a', effort: 'low' } });
+  let trusted = true;
+  const { source } = make(fakeManager(), { trusted: () => trusted, setModel: (id, args) => { asked.push([id, args]); return answer(); } });
+  assert.deepStrictEqual(source.features, ['shows', 'openHere', 'setModel']);
+  const args = { model: 'p/b', effort: 'high', by: { key: 'codex:s1', title: 'Lead' }, shown: true };
+  assert.deepStrictEqual(await source.setModel(A, args), { outcome: 'set', reason: '', model: 'p/b', effort: 'high', label: 'B', from: { model: 'p/a', effort: 'low' } });
+  assert.deepStrictEqual(asked, [[A, args]]);
+  answer = async () => { throw new Error('gone'); };
+  assert.deepStrictEqual(await source.setModel(A, args), { outcome: 'failed', reason: 'gone', model: '', effort: '', label: '', from: { model: '', effort: '' } });
+  answer = async () => ({ outcome: 'moved' });
+  assert.strictEqual((await source.setModel(A, args)).outcome, 'failed');
+  trusted = false;
+  assert.deepStrictEqual((await source.setModel(A, args)).reason, 'the workspace is not trusted');
+  assert.strictEqual(asked.length, 3);
+  assert.deepStrictEqual(make(fakeManager()).source.setModel, undefined, 'without the dependency there is no member');
+});
+
 test('sessionForTab: ours by viewType and scheme, null for any other tab', () => {
   const { source } = make(fakeManager());
   assert.strictEqual(source.sessionForTab(control.chatTab(A)), A);

@@ -34,7 +34,7 @@ If you change `opencodeAgentPlus.workPlan`, `opencodeAgentPlus.conversationBrief
 
 ## Sizes of the additions
 
-With work plans, the brief and messages on, tool descriptions (`set_title`, the plan, brief and message tools, and `todowrite`) add about 3,900 tokens to each request; the supervisor guide is the largest single addition at about 11,100 tokens. Sizes are estimates: characters divided by four.
+With work plans, the brief and messages on, tool descriptions (`set_title`, the plan, brief and message tools, and `todowrite`) add about 3,900 tokens to each request; the supervisor guide is the largest single addition at about 11,900 tokens. Sizes are estimates: characters divided by four.
 
 | Addition | Sent | About |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ With work plans, the brief and messages on, tool descriptions (`set_title`, the 
 | Note on a message from another conversation | Each such message | 110 tokens |
 | Note naming the lead | In full on the first message, after a lead change and after a compaction; one line on other messages | 280 to 360 tokens in full, 80 to 100 as a line |
 | Supervisor's list of conversations | Each message to a supervisor | 170 tokens plus 45 per conversation; 90 when the list has not changed |
-| Supervisor guide | A supervisor's first message, the first after each compaction, and after the guide changes | 11,100 tokens |
+| Supervisor guide | A supervisor's first message, the first after each compaction, and after the guide changes | 11,900 tokens |
 | Plan in the compaction request | The request that writes the summary | Up to 1,600 tokens |
 | Reminder to read the plan after a compaction | The first message after a compaction | 210 tokens |
 | End-of-turn plan reminder | After a turn, when something in the plan is due | 150 to 500 tokens |

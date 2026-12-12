@@ -12,7 +12,7 @@ If the conversation is busy (a turn in progress, background work running, or wai
 
 The lead reopens your conversation in a VS Code window whose Conversations list includes it, then sends the message there.
 
-A supervisor can also [rename your conversation](titles.md#renaming-by-a-supervisor).
+A supervisor can also [rename your conversation](titles.md#renaming-by-a-supervisor), and at your request [change its model](#when-a-supervisor-changes-your-conversations-model).
 
 ## Messages from a supervisor
 
@@ -35,6 +35,22 @@ Click the link to open the supervisor's conversation through Agent Plus, whether
 The supervisor marks its own sentences with text such as `（主管的安排）`, `（主管查到的）`, `(the supervisor's arrangement)` or `(what the supervisor found)` to distinguish them from the words it passes on for you. Dark themes give those sentences a background one shade lighter than the rest of the message. In light themes, they have a stronger purple background, and the bar, badge and link are a deeper purple.
 
 In high contrast themes, the purple bar stays. Neither the message nor the supervisor's own sentences have a background; a dashed purple underline marks those sentences instead.
+
+## When a supervisor changes your conversation's model
+
+At your request, your lead supervisor can change the model, the effort or both for your OpenCode Agent Plus conversation. If a VS Code window shows the conversation, the change works as if you had used the chat tab's model list and `Effort` drop-down, described in [Models, modes and effort](models.md#choosing-a-model). The pill under the message box shows the new model.
+
+The new model applies from your next message. If a turn is in progress, it finishes on the old model; when the turn ends, OpenCode Agent Plus sets the effort along with the model if the new model offers that effort. If the new model doesn't offer the current effort, it uses its default effort.
+
+If no window shows the conversation, OpenCode Agent Plus saves the choice in `~/.opencode-agent-plus/opencode-choices.json` and applies it the next time you open the conversation. This works on OpenCode 1 and 2. On OpenCode 2, the extension removes the choice from the file after applying it.
+
+The window that shows the conversation displays this notice: `Supervisor "<supervisor's title>" changed the model of "<conversation's title>" to <model>, effort <effort>, as you asked.` If no window shows the conversation, you'll see the notice when you open it.
+
+The notice uses `opencodeAgentPlus.supervisorBadgeLanguage`, the same language setting as the badge on a supervisor's message. In Chinese, it reads `主管「<supervisor's title>」按你的要求把「<conversation's title>」的模型改成了 <model>，档位 <effort>。`
+
+OpenCode Agent Plus writes one line about the change to its output channel. Your conversation's model receives no message about the change and has nothing to do.
+
+OpenCode Agent Plus records each conversation's model, effort and available models in `<session id>.model.json` beside its work plan in the plans folder. Supervisors read this file, which keeps the supervisor's change until you pick another model or effort yourself. When you delete the conversation, OpenCode Agent Plus deletes the file with it.
 
 ## The model and its lead
 

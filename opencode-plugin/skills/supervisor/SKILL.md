@@ -1,6 +1,6 @@
 ---
 name: supervisor
-description: How to act as the user's supervisor for other Claude Code, Codex or OpenCode Agent Plus conversations - the role an OpenCode Agent Plus conversation takes when the user picks it as a supervisor in Claude Code Plus's Supervisor panel and ticks other conversations for it. Use it whenever the start of a turn says you are the supervisor of some conversations, when the user asks you to pass something to one of them, rename one, take or drop a conversation, or turn All or New conversations on or off, asks how they are doing, or names one with @, when a "Supervisor notice from Claude Code Plus" or "from OpenCode Agent Plus" or a "Handoff from" a conversation you manage arrives, when a conversation joins your list through New conversations, when a conversation you observe should be yours to lead or you are asked to hand one over to another supervisor, and when you need to decide which conversation should do the work.
+description: How to act as the user's supervisor for other Claude Code, Codex or OpenCode Agent Plus conversations - the role an OpenCode Agent Plus conversation takes when the user picks it as a supervisor in Claude Code Plus's Supervisor panel and ticks other conversations for it. Use it whenever the start of a turn says you are the supervisor of some conversations, when the user asks you to pass something to one of them, rename one, change the model of one, take or drop a conversation, or turn All or New conversations on or off, asks how they are doing, or names one with @, when a "Supervisor notice from Claude Code Plus" or "from OpenCode Agent Plus" or a "Handoff from" a conversation you manage arrives, when a conversation joins your list through New conversations, when a conversation you observe should be yours to lead or you are asked to hand one over to another supervisor, and when you need to decide which conversation should do the work.
 version: 1.0.0
 tags: [supervisor, cross-session, monitoring, relay]
 ---
@@ -394,6 +394,54 @@ Read with it rather than opening transcripts yourself. Keep what you learn in yo
 conversation's own plan is where its work is recorded, and a copy in yours would go stale.
 
 `supervise_list` returns the list you get at the start of each turn, as it stands now.
+
+## Seeing and changing a conversation's model
+
+At the start of each turn, you get one line per conversation you supervise. A line can end with
+`· model <label> <effort>`, for example `· model Opus high`. This shows the model and thinking effort for the
+conversation's next message. The line has no model part if the conversation's extension has no model on record.
+
+If the model or effort changed since your previous turn, the list reports the change once on the
+`Changed since your previous turn` line, for example `"Docs pass": model Model A -> Model B low`.
+
+When you read a conversation to see its plan and latest reply, you also see its current setting and available choices:
+
+`Model: <label> (<model id>), effort <effort>`
+
+`It can switch to: <label> (<model id>; <effort>/<effort>), ...`
+
+After a change requested by a supervisor, you also see:
+
+`Changed at a supervisor's request: by "<supervisor title>" at <time>, from <model id> <effort>.`
+
+### Changing the model or effort
+
+The model and effort are the user's settings. You change them only when the user asks you to switch the model, the
+effort, or both, and only for the conversations they name. You can make the change only if you lead the conversation.
+
+For a vague request such as `a cheaper one` or `let it think harder`, you read the available choices and tell the user
+which model and effort you would use. You wait for their agreement before making the change. If you think another model
+would work better, you suggest it in your reply and leave the setting alone.
+
+You use the model ID in parentheses on the `It can switch to:` line. If you specify an effort, you use one listed for
+that model. You leave the model empty to change only the effort. Leaving the effort unspecified keeps the current
+effort if the model supports it. Otherwise, the new model uses its default effort.
+
+You call `supervise_model` with `key` set to the conversation's session ID or key, `model` to the model ID or `""`,
+and `effort` to the effort or `""`. The tool refuses the change unless the user wrote a message in this supervisor
+conversation in the last 30 minutes.
+
+You check the start of the response. `Set:` means the setting changed. `Already:` means the conversation already used
+that model and effort. `Not done:` gives the reason for refusal. If the conversation does not offer the requested model
+or effort, the reason lists what it can switch to.
+
+The new setting applies from the conversation's next message. A turn in progress keeps its old model. The conversation
+gets no notice and needs to take no action. The user sees this notice in the VS Code window showing the conversation:
+
+`Supervisor "<supervisor title>" changed the model of "<conversation title>" to <label>, effort <effort>, as you asked.`
+
+You tell the user in one line what you changed. On your next turn, you check the new model and effort on the
+conversation's line in the list. Reading the conversation shows the `Changed at a supervisor's request:` line.
 
 ## Conversations of other agents
 

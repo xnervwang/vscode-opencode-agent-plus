@@ -1146,7 +1146,7 @@ test('unloaded in config.json (Interface features) removes every tool, addition 
   const back = prompt(SID, 'msg_2', 'again');
   await f.hooks.prompt(back);
   assert.deepEqual(f.liveTools().flatMap((r) => r.added).map((x) => x.name),
-    ['set_title', 'list_conversations', 'message_conversation', 'supervise_list', 'supervise_peek', 'supervise_relay', 'supervise_manage', 'supervise_take_lead', 'supervise_hand_over']);
+    ['set_title', 'list_conversations', 'message_conversation', 'supervise_list', 'supervise_peek', 'supervise_relay', 'supervise_manage', 'supervise_take_lead', 'supervise_hand_over', 'supervise_model']);
   assert.match(back.metadata.agentWorkPlan, /You are a supervisor: follow the supervisor skill below/);
   env.config(interfaceMode);
   await f.hooks.prompt(prompt(SID, 'msg_3', 'quiet again'));

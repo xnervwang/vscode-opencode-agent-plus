@@ -21,6 +21,8 @@
  *   src/host/plan-bar.js          the plan bar above each chat page's input box, from Agent Plus's summary
  *   src/host/window-states.js     every window's open conversations, for Agent Plus's listAllConversations()
  *   src/host/reply-file.js        each conversation's latest reply beside its plan, for a steward to read
+ *   src/host/model-file.js        each conversation's model beside its plan, for a supervisor to read
+ *   src/host/set-model.js         a conversation's model changed at a supervisor's request (Agent Plus setModel)
  *   src/host/steward.js           which stewards look after each conversation, and the handoffs to them
  *   src/host/supervisor-marks.js  which conversations are supervisors, for the crown on their tabs and in Agent Plus
  *   src/host/unwatched.js         notices to a conversation's lead when a plan row waits on something outside it
@@ -72,6 +74,8 @@ const { createPlanBar } = require('./src/host/plan-bar');
 const { createPlanAsks, dotOf } = require('./src/host/plan-asks');
 const { createWindowStates } = require('./src/host/window-states');
 const { createReplyFiles } = require('./src/host/reply-file');
+const { createModelFiles } = require('./src/host/model-file');
+const { createSetModel, languageOf } = require('./src/host/set-model');
 const { createStewards } = require('./src/host/steward');
 const { createSupervisorMarks } = require('./src/host/supervisor-marks');
 const { createUnwatched } = require('./src/host/unwatched');
@@ -275,6 +279,10 @@ function start(context, log, gate, channel) {
   };
 
   const replies = createReplyFiles({ dir: () => workplan.planDir(), log });
+  /* Set once the session manager exists: changes a conversation's model for a supervisor. */
+  let modelChanges = null;
+  const modelFiles = createModelFiles({ dir: () => workplan.planDir(), models: (current) => models.shown(current),
+    told: (id, change, rec) => { if (modelChanges) modelChanges.told(id, change, rec); }, log });
   /* The plugin's message_conversation calls, for Agent Plus's madeRequest(). */
   const messageChecks = createMessageChecks({ isOpen: (id) => !!manager && manager.has(id), log });
   subs.push(messageChecks);
@@ -316,6 +324,7 @@ function start(context, log, gate, channel) {
       retitles.track(id, conv, events);
       messageChecks.track(id, conv);
       superviseChecks.track(id, conv);
+      modelFiles.track(id, conv);
       return conv;
     },
     isLooking: (id) => {
@@ -325,6 +334,16 @@ function start(context, log, gate, channel) {
     log,
   });
   subs.push(manager);
+  modelChanges = createSetModel({
+    manager,
+    models: () => models.list().then(() => models.shown()),
+    files: modelFiles,
+    keep: (id, choice) => backend.keepSupervisorChoice(id, choice),
+    title: (id) => { const s = manager.snapshot(id); return s ? marks.withoutMarks(s.title) : ''; },
+    notify: (text) => { Promise.resolve(noticeTime.info(vscode, text)).catch(() => {}); },
+    language: () => languageOf(String(vscode.workspace.getConfiguration(brand.prefix).get('supervisorBadgeLanguage') || 'auto'), vscode.env.language),
+    log,
+  });
 
   /* Agent Plus feeds the plan bar on each chat page once this extension has registered with it. */
   const planBar = createPlanBar({
@@ -1205,6 +1224,7 @@ function start(context, log, gate, channel) {
       draft: (id, text, deadline) => draftMessage(id, text, deadline),
     },
     supervise: { madeRequest: (id, kind, text, details) => superviseChecks.madeRequest(id, kind, text, details) },
+    setModel: (id, args) => modelChanges.setModel(id, args),
     steward: (id) => crowns.has(id),
     log,
   });

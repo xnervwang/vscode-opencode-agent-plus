@@ -100,6 +100,8 @@ function createModels({ vscode, listModels, defaultModel }) {
     forNew,
     /* Uses the last list, without asking OpenCode again. */
     cached: (name) => last.find((m) => matches(m, name)) || null,
+    /* The last list as the picker shows it, `current` kept in it. */
+    shown: (current) => visibleModels(last, mode(), current || setting()),
     state: () => ({ listed, count: last.length }),
     fullId,
   };

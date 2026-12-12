@@ -49,20 +49,21 @@ const CASES = {
   manage: { tool: 'supervise_manage', input: { op: 'take', key: ' Docs pass ' }, text: '', details: { op: 'take', key: ' Docs pass ', value: '' } },
   'take-lead': { tool: 'supervise_take_lead', input: { key: CC, ask: true }, text: '', details: { key: CC, ask: true } },
   'hand-over': { tool: 'supervise_hand_over', input: { key: CX, text: 'Over to the release supervisor.' }, text: 'Over to the release supervisor.', details: { key: CX } },
+  model: { tool: 'supervise_model', input: { key: CX, effort: 'high' }, text: '', details: { key: CX, model: '', effort: 'high' } },
 };
 const ask = (t, kind, over = {}, at = t.clock.at) => {
   const c = CASES[kind];
   return t.checks.madeRequest(OC, kind, over.text === undefined ? c.text : over.text, { ...c.details, ...(over.details || {}), at, via: over.via || 'tool' });
 };
 
-test('each of the four kinds is confirmed by a call of its tool with the same parameters, the defaults filled in', async () => {
+test('each of the five kinds is confirmed by a call of its tool with the same parameters, the defaults filled in', async () => {
   for (const kind of Object.keys(CASES)) {
     const t = setup();
     t.conv.call(CASES[kind].tool, CASES[kind].input);
     t.clock.at += 500;
     assert.equal(await ask(t, kind), true, kind);
   }
-  assert.deepEqual(Object.keys(KINDS), ['relay', 'manage', 'take-lead', 'hand-over']);
+  assert.deepEqual(Object.keys(KINDS), ['relay', 'manage', 'take-lead', 'hand-over', 'model']);
   const t = setup();
   t.conv.call('supervise_relay', { to: CX, text: 'New title', action: 'rename', asked: true });
   t.conv.call('supervise_manage', { op: 'all', value: 'on' });
