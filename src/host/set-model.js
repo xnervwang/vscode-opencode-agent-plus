@@ -106,7 +106,7 @@ function createSetModel(deps) {
     if (!newModel && effort && !effortNow(before)) {
       return answer('refused', before.efforts.length ? `${target} takes ${before.efforts.join(', ')}, not ${effort}` : `OpenCode offers no effort for ${target}`, { ...before, label: picked ? nameOf(picked) : '' }, from);
     }
-    let note = '';
+    let note = '', pending = '';
     try {
       if (newModel) await conv.setModel(picked);
       if (effort) {
@@ -114,6 +114,7 @@ function createSetModel(deps) {
         if (effortNow(cur) && cur.effort !== effort && (!newModel || !running)) await conv.setOption('effort', effort);
         else if (newModel && running && typeof conv.preferEffort === 'function') {
           conv.preferEffort(effort);
+          pending = effort;
           note = `the effort is set with the model before the next message, if ${target} offers it`;
         } else if (!effortNow(cur)) note = cur.efforts.length ? `${target} takes ${cur.efforts.join(', ')}, not ${effort}, so the effort is ${cur.effort || 'unchanged'}` : `OpenCode offers no effort for ${target}`;
       }
@@ -121,10 +122,13 @@ function createSetModel(deps) {
       log(`setting the model of ${id} for the supervisor ${by.title || by.key} failed: ${(e && e.message) || e}`);
       return answer('failed', String((e && e.message) || e), { ...before, label: '' }, from);
     }
-    const after = deps.files.currentOf(conv);
+    /* While a turn runs, the options read now are still the old model's: the effort asked for is the one the next
+       message takes with the new model. */
+    const over = pending ? { effort: pending } : null;
+    const after = Object.assign(deps.files.currentOf(conv), over);
     const label = picked ? nameOf(picked) : '';
     const rec = { model: after.model, effort: after.effort, label: label || after.model };
-    deps.files.write(id, conv, change(from));
+    deps.files.write(id, conv, change(from), over);
     tell(id, by, rec);
     log(`the supervisor ${by.title || by.key} changed the model of ${id} to ${rec.model}${rec.effort ? `, effort ${rec.effort}` : ''}, from ${from.model || 'the default'}${from.effort ? ` ${from.effort}` : ''}${note ? ` (${note})` : ''}`);
     return answer('set', note, rec, from);

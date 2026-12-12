@@ -122,9 +122,9 @@ function createModelFiles(deps) {
   }
 
   /* Writes the file of conversation `id`, open here as `conv`. With `change` (an object, or null for none) the file
-     records that change. */
-  function write(id, conv, change) {
-    const rec = recordOf(id, currentOf(conv), change);
+     records that change; `over` replaces fields of what the conversation reports now. */
+  function write(id, conv, change, over) {
+    const rec = recordOf(id, Object.assign(currentOf(conv), over || null), change);
     if (rec.change && rec.change.told === false) {
       const { told, ...rest } = rec.change;
       rec.change = rest;

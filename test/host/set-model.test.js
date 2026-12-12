@@ -105,6 +105,11 @@ test('during a turn the model waits for the next message, and its effort is chos
   const r = await s.s.setModel(ID, { model: B.id, effort: 'max', by: BY });
   assert.deepEqual(conv.calls, [['setModel', B.id], ['preferEffort', 'max']]);
   assert.deepEqual([r.outcome, r.reason], ['set', 'the effort is set with the model before the next message, if amazon-bedrock/model-b offers it']);
+  assert.deepEqual([r.effort, s.read().model, s.read().effort, !!s.read().change], ['max', B.id, 'max', true], 'the effort asked for, not the old model\'s option read during the turn');
+  assert.deepEqual(s.notices, ['Supervisor "Codex lead" changed the model of "Docs pass" to Model B, effort max, as you asked.']);
+  conv.effort = 'max';
+  s.files.write(ID, conv);
+  assert.deepEqual([s.read().effort, s.read().change && s.read().change.from], ['max', { model: A.id, effort: 'low' }], 'the change stays once the turn ends with that effort');
 });
 
 test('a backend error is answered with failed, and the file is not written', async (t) => {
