@@ -1,5 +1,5 @@
 {
-  "core": "f0ef270127692ab86af230c0a7a1b1e278c5440e",
+  "core": "f48140f5cd7307857e9e851d3bd35ee2d0d5d46b",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -54,7 +54,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_common.py",
       "from": "shared/plugin/hooks/plan_common.py",
-      "sha256": "243d3744354008fc55a1ed00ea80ffb959992b7451bbacec607eba58c520a303"
+      "sha256": "4074970bd14ad4c7c2a68c7f856ba771acecd51de4438fa7eee6774ba13e2631"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan-row.py",
@@ -171,12 +171,12 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/supervising.py",
       "from": "shared/plugin/hooks/supervising.py",
-      "sha256": "c59e8d489b2c47bd025e611560df46b5ab5c1b0bdbd29cfdc403978a6c5cd395"
+      "sha256": "3f82092e05fd4dca26c18d2f47f249476487cb43b7665133871167b4557712ad"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/peeking.py",
       "from": "shared/plugin/hooks/peeking.py",
-      "sha256": "83341dffbc4f35bc4bf8f7bc02c1aaa82ab72dcd7c9c1a790476bb6fc9f9fbc2"
+      "sha256": "2888506199f77b7ea27b1bc84bf867cb28b4ebc18ff5519b3d5c267ef7376289"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/steward_table.py",
@@ -196,13 +196,13 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/steward.py",
       "from": "shared/plugin/claude/steward.py",
-      "sha256": "7a7a620b874f1a32e81cdadb4ef6fb77f81f52877ed95e3466dec7c3ec6eb6ce"
+      "sha256": "d62d96656e70a66f452108fd0aefb34a4c19acfa0fc0c07c173df5568f6572ae"
     },
     {
       "path": "opencode-plugin/skills/supervisor/SKILL.md",
       "from": "shared/plugin/skills/supervisor/SKILL.md",
       "fill": "shared/plugin/opencode/supervisor-skill.txt",
-      "sha256": "20dbe8beec523dc86d1d7929746e1d96ec905bf8b2429654bcc28ddc68ee0ee6"
+      "sha256": "e88813d8ddef7b0d23add4e21e750e87db225546c6f505239701301c37a2bbcb"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/skill-search.py",

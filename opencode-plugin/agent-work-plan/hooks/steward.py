@@ -22,11 +22,10 @@ Claude Code Plus's Supervisor panel keeps who manages whom in stewards.json in t
 (src/stewards.js in the extension).
 
 Each managed conversation gets one line: its state from Claude Code's session records, what its plan has in progress,
-whether it has background work running, how many questions it has for the user, and at the end the model and effort
-it uses next, from the model record beside its plan (plan_common.read_model). Background work is what Claude Code
-Plus's windows last found (WORKING_FILE, written by extension.js), used only while the window that wrote it still
-runs. Then what changed since the steward's previous turn, its model and effort included, kept in
-<steward>.steward-seen in the plugin's data directory, the steward named by steward_table.file_name().
+whether it has background work running, and how many questions it has for the user. The line ends with the model and
+effort it uses next. Background work is what Claude Code Plus's windows last found (WORKING_FILE, written by
+extension.js), used only while the window that wrote it still runs. Then what changed since the steward's previous turn,
+kept in <steward>.steward-seen in the plugin's data directory, the steward named by steward_table.file_name().
 
 Another agent's conversation (a key "<source id>:<session id>", steward_table.py) gets its state from Agent Plus's
 attention files (agent_states.py) and its plan from the path the table recorded for it. It has no background work
@@ -311,14 +310,13 @@ def roles_of(table, sid, ids):
 
 
 def model_words(rec):
-    """How a conversation's line names its model: `<label>[ <effort>]`."""
+    """The model part of a conversation's line: `<label>[ <effort>]`."""
     effort = " ".join(rec["effort"].split())
     return model_name(rec["label"], rec["model"])[:TITLE_CHARS] + (" " + effort if effort else "")
 
 
 def lines_of(ids, names, now, directory, paths=None, roles=None, joined=(), models=None):
-    """One line for each conversation in `ids`. `models`, when given, gets each one's model and effort as
-    [model, effort, how its line names them], from the model record beside its plan (plan_common.read_model)."""
+    """`models`, when given, gets each conversation's [model, effort, words]."""
     lines = []
     running = background(directory)
     paths = paths or {}
@@ -456,7 +454,6 @@ def lead(ids, roles=None, elsewhere=False):
 
 
 def block(ids, names, now, seen, lines, roles=None, was=None, table=None, elsewhere=False, models=None, seen_models=None):
-    """`models` and `seen_models` are each conversation's [model, effort, words] now and at the previous turn."""
     roles, was, models, seen_models = roles or {}, was or {}, models or {}, seen_models or {}
     changed = []
     for m in ids:
@@ -537,7 +534,7 @@ def turn_text(sid, directory, own=None, record=True):
     joined = set(steward_table.by_new(table, sid))
     models = {}
     lines = lines_of(ids, names, now, directory, paths, roles, joined, models)
-    # Older builds kept no models: a change is said from the first turn that has them on both sides.
+    # A seen file from an older build has no models: a change of model or effort is reported once both turns have one.
     seen_models = {m: v for m, v in (last.get("models") or {}).items()
                    if isinstance(v, list) and len(v) == 3 and all(isinstance(x, str) for x in v)} \
         if isinstance(last.get("models"), dict) else {}

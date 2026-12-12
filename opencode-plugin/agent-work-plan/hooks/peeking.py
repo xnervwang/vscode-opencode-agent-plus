@@ -8,14 +8,14 @@ agent: steward-peek.py prints what peek() gives, and the supervise_peek tool of 
 returns it.
 
 peek(caller, key) gives the conversation's title and who set it, from the title record beside its plan
-(plan_common.read_title), its state, the model it uses next and what it can switch to, from the model record beside its
-plan (plan_common.read_model), its plan's open rows with the questions it has for the user, and the text it
-wrote after the user's last message, without tool calls, tool output or thinking. With `said`, it gives the user's
-latest messages in that conversation instead, oldest first, each with its time: what was typed into it, also while a
-turn ran, and not messages from other sessions or notices, nor a message another conversation sent through Agent Plus,
-whose first line says so (messaging.is_message). A message a supervisor sent there is marked with the supervisor's
-name: one sent for the user, whose first line Claude Code Plus writes (supervisor_line.py), and a lead's hand-over note
-or a new lead's first message (LEAD_LINE). A supervisor checks a handoff against them. Nothing is written.
+(plan_common.read_title), its state, the model it uses next, its plan's open rows with the questions it has for the
+user, and the text it wrote after the user's last message, without tool calls, tool output or thinking. With `said`, it
+gives the user's latest messages in that conversation instead, oldest first, each with its time: what was typed into it,
+also while a turn ran, and not messages from other sessions or notices, nor a message another conversation sent through
+Agent Plus, whose first line says so (messaging.is_message). A message a supervisor sent there is marked with the
+supervisor's name: one sent for the user, whose first line Claude Code Plus writes (supervisor_line.py), and a lead's
+hand-over note or a new lead's first message (LEAD_LINE). A supervisor checks a handoff against them. Nothing is
+written.
 
 A Claude Code conversation's state comes from Claude Code's session records and the rest from its transcript. For
 another agent's conversation, whose key is "<source id>:<session id>" (steward_table.py), the state comes from Agent
@@ -128,8 +128,6 @@ def title_line(plan, table, key, now_ms=None):
 
 
 def model_lines(plan):
-    """The model the conversation uses next, what it can switch to and the latest change a supervisor asked for, from
-    the model record beside `plan` (plan_common.read_model); nothing when there is none."""
     rec = read_model(plan) if plan else None
     if not rec:
         return []

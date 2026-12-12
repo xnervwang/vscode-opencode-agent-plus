@@ -520,7 +520,7 @@ SAID_FIRST = ("change a conversation's model only once the user has asked for it
 
 
 def _model_text(value, what):
-    """Why `value` cannot be the `what` of a model request, or ""."""
+    """The reason `value` is not a usable model or effort, or "" when it is."""
     if not isinstance(value, str):
         return "the %s is not a string." % what
     if len(value) > MAX_MODEL_TEXT:
@@ -536,12 +536,11 @@ def _effort_words(effort):
 
 def request_model(caller, key, model="", effort="", via="tool", data=None, wait=WAIT, claimed_wait=MODEL_CLAIMED_WAIT,
                   said_at=None):
-    """Asks for conversation `key` to use `model` and `effort` from its next message, as the user asked: "" leaves that
-    one as it is, and a new model that does not take the current effort gets its default one. steward-relay.py gives
-    `said_at`, the time of the user's message in epoch milliseconds, which the window checks in the supervisor's
-    transcript; the command is refused without it. Before it writes the request it checks the conversation's model
-    record (plan_common.read_model): with `choices`, the model has to be one of them and the effort one that model
-    lists, when it lists any, and a request for what the conversation uses already gives "already"."""
+    """Writes a request for conversation `key` to use `model` and `effort` from its next message, as the user asked: ""
+    leaves that one as it is, and a new model that does not take the current effort gets its default one.
+    steward-relay.py gives `said_at`, the time of the user's message in epoch milliseconds, which the window checks in
+    the supervisor's transcript; the command is refused without it. When the conversation's model record lists
+    `choices`, the model has to be one of them, and the effort one of that model's efforts if it has any."""
     call = {"tool": TOOLS["model"], "text": "", "key": key, "model": model, "effort": effort}
     me, local, data = _start("model", caller, via, data)
     local["action"] = "model"
@@ -581,7 +580,7 @@ def request_model(caller, key, model="", effort="", via="tool", data=None, wait=
                 return _refused(local, "choices", "%s takes %s, not %s%s" % (
                     model_name(chosen["label"], chosen["model"]), ", ".join(chosen["efforts"]), effort, listing))
         if (not model or model == rec["model"]) and (not effort or effort == rec["effort"]):
-            return _result("already", '"%s" uses %s%s already.' % (local["name"], model_name(rec["label"], rec["model"]),
+            return _result("already", 'Already: "%s" uses %s%s.' % (local["name"], model_name(rec["label"], rec["model"]),
                                                                    _effort_words(rec["effort"])), local)
     more = {"model": model, "effort": effort, "term": steward_table.term_of(table, k)}
     if said_at:
