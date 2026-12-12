@@ -12,7 +12,7 @@ If the conversation is busy (a turn in progress, background work running, or wai
 
 The lead reopens your conversation in a VS Code window whose Conversations list includes it, then sends the message there.
 
-A supervisor can also [rename your conversation](titles.md#renaming-by-a-supervisor), and at your request [change its model](#when-a-supervisor-changes-your-conversations-model).
+A supervisor can also [rename your conversation](titles.md#renaming-by-a-supervisor). At your request, your lead can [change its model](#when-a-supervisor-changes-your-conversations-model).
 
 ## Messages from a supervisor
 
@@ -38,19 +38,19 @@ In high contrast themes, the purple bar stays. Neither the message nor the super
 
 ## When a supervisor changes your conversation's model
 
-You can ask your lead supervisor to change your conversation's model, effort or both. In a VS Code window that shows your conversation, this works the same way as choosing the model and effort yourself under the message box (see [Models, modes and effort](models.md#choosing-a-model)). The pill under the message box shows the new model right away.
+You can ask your lead supervisor to change your conversation's model, effort or both. In a VS Code window that shows your conversation, this works the same way as choosing the model and effort yourself under the message box (see [Models, modes and effort](models.md#choosing-a-model)). The model pill under the message box shows the new model right away.
 
 The new model and effort take effect with your next message. A turn already in progress finishes with its original settings. If the new model doesn't offer the current effort, it uses its default effort (see [What each conversation remembers](models.md#what-each-conversation-remembers)).
 
-On both OpenCode 1 and OpenCode 2, if no window shows your conversation, OpenCode Agent Plus saves the choice in `~/.opencode-agent-plus/opencode-choices.json`. When you next open the conversation, it applies the choice and shows you a notice about the change.
+On both OpenCode 1 and OpenCode 2, if no window shows your conversation, OpenCode Agent Plus saves the choice in `~/.opencode-agent-plus/opencode-choices.json`. When you next open the conversation, OpenCode Agent Plus applies the saved choice and shows you a notice about the change.
 
-### The notice and the model file
+### The notice, and where the model is recorded
 
 The window showing your conversation displays this notice: `Supervisor "<supervisor's title>" changed the model of "<conversation's title>" to <model>, effort <effort>, as you asked.` If the model has no efforts, the notice omits the effort part.
 
 The notice uses the language set by `opencodeAgentPlus.supervisorBadgeLanguage`. In Chinese it reads `主管「<supervisor's title>」按你的要求把「<conversation's title>」的模型改成了 <model>，档位 <effort>。` OpenCode Agent Plus writes one line about the change to its output channel without notifying your conversation's model.
 
-OpenCode Agent Plus stores each conversation's model, effort and the models it can switch to in `<session id>.model.json`, beside its work plan in `~/.opencode-agent-plus/plans/`. Supervisors read this file, which keeps a record of the supervisor's change until you choose another model or effort yourself. When you delete the conversation, OpenCode Agent Plus deletes the file.
+OpenCode Agent Plus stores each conversation's model, effort and the models it can switch to in `~/.opencode-agent-plus/plans/<session id>.model.json`. Supervisors read this file, which keeps a record of the supervisor's change until you choose another model or effort yourself. When you delete the conversation, OpenCode Agent Plus deletes the file.
 
 ## The model and its lead
 
@@ -88,7 +88,7 @@ Reminders end without another notice when OpenCode Agent Plus finds background w
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `opencodeAgentPlus.supervisorBadgeLanguage` | `auto` | The language of the badge and link on a supervisor's message, of the label on a [message from another conversation](messages.md#how-the-chat-shows-a-message), of the [plan bar](work-plan.md#the-plan-bar)'s supervisor label and `to decide` count, and of the [notice when a supervisor changes the model](#the-notice-and-the-model-file): `auto` (VS Code's display language), `chinese` or `english`. The supervisor's title is never translated. |
+| `opencodeAgentPlus.supervisorBadgeLanguage` | `auto` | The language of the badge and link on a supervisor's message, of the label on a [message from another conversation](messages.md#how-the-chat-shows-a-message), of the [plan bar](work-plan.md#the-plan-bar)'s supervisor label and `to decide` count, and of the [notice when a supervisor changes the model](#the-notice-and-where-the-model-is-recorded): `auto` (VS Code's display language), `chinese` or `english`. The supervisor's title is never translated. |
 
 ## See also
 

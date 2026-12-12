@@ -13,9 +13,9 @@
  *              conversation next opens; the model file says what it will use, with `told: false` so that the window that
  *              opens it tells the user
  *
- * A model is named as the picker shows it, <provider>/<model> or the model part alone; one the picker does not list is
- * refused with the list. Each change writes the model file with `change` (src/host/model-file.js), tells the user in the
- * window that shows the conversation, and writes a line to the output channel.
+ * A model is named as the picker shows it, <provider>/<model> or the model part alone; for one the picker does not list,
+ * the refusal names the models it does. Each change writes the model file with `change` (src/host/model-file.js), tells
+ * the user in the window that shows the conversation, and writes a line to the output channel.
  *
  * No editor API here.
  */

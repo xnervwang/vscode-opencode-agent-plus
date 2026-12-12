@@ -72,7 +72,7 @@ test('open here: the model and the effort change as when the user picks them', a
 test('open here: a model named without its provider, and an effort on its own', async (t) => {
   const conv = conversation(A.id, 'low');
   const s = setup(t, { open: conv });
-  assert.equal((await s.s.setModel(ID, { model: 'model-b', by: BY })).model, B.id, 'a model given without its provider');
+  assert.equal((await s.s.setModel(ID, { model: 'model-b', by: BY })).model, B.id);
   const effortOnly = await s.s.setModel(ID, { effort: 'medium', by: BY });
   assert.deepEqual([effortOnly.outcome, effortOnly.model, effortOnly.effort], ['set', B.id, 'medium']);
   const same = await s.s.setModel(ID, { model: B.id, effort: 'medium', by: BY });
@@ -115,7 +115,7 @@ test('a backend error is answered with failed, and the file is not written', asy
   assert.equal(fs.existsSync(path.join(s.dir, `${ID}.model.json`)), false);
 });
 
-test('shown nowhere: the choice is kept until the conversation opens, and the model file has what it will use', async (t) => {
+test('shown nowhere: the choice is kept until the conversation opens', async (t) => {
   const s = setup(t);
   s.files.writeKept(ID, { model: A.id, effort: 'low' });
   const r = await s.s.setModel(ID, { model: B.id, effort: 'max', by: BY, shown: false });

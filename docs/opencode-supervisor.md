@@ -28,7 +28,7 @@ All OpenCode Agent Plus conversations in a VS Code window share one OpenCode pro
 | `supervise_manage` | `op` (`take`, `drop`, `all` or `new`); `key` for `take` and `drop`; `value` (`on` or `off`) for `all` and `new` | Changes the supervisor's own list when you ask: ticks or unticks a conversation, or turns the panel's "All, including new ones" or "New conversations" option on or off. |
 | `supervise_take_lead` | `key`, `ask` | Takes over a conversation another supervisor leads. A first call with `ask` set to `true` gets the question the supervisor must put to you. |
 | `supervise_hand_over` | `key`, `text` | Passes the lead of a conversation the supervisor leads to the new supervisor when Claude Code Plus sends the outgoing supervisor a notice asking for the handover after you agree to the takeover or move the conversation to the new supervisor in the Supervisor panel. The outgoing supervisor sends a short note (`text`) to the conversation and then observes it. |
-| `supervise_model` | `key`, `model`, `effort` | Changes the model, the effort or both of a conversation the supervisor leads, from its next message, when you ask for it. An empty `model` keeps the model. An empty `effort` keeps the effort if the new model offers it, and otherwise the new model uses its default effort (see [Seeing and changing a conversation's model](#seeing-and-changing-a-conversations-model)). |
+| `supervise_model` | `key`, `model`, `effort` | Changes the model, the effort or both of a conversation the supervisor leads, from its next message, when you ask for it. `model` is a model ID, such as one `supervise_peek` lists, and an empty `model` keeps the model. An empty `effort` keeps the effort if the new model offers it, and otherwise the new model uses its default effort (see [Seeing and changing a conversation's model](#seeing-and-changing-a-conversations-model)). |
 
 `supervise_list` and `supervise_peek` read local files and need no Claude Code Plus window. The other five tools write a request for Claude Code Plus in a VS Code window that shows the supervisor's conversation. After 15 seconds without a window taking it, the request is withdrawn and the tool reports that no window took it.
 
@@ -48,7 +48,7 @@ With `supervise_peek`, your supervisor can also see the conversation's model ID,
 
 If you ask for "a cheaper one", your supervisor proposes a model and effort and waits for you to agree. Your supervisor can also suggest a model it thinks would work better, without changing the conversation.
 
-Claude Code Plus refuses the request unless you wrote a message in your supervisor's conversation in the 30 minutes before the request.
+Claude Code Plus refuses a `supervise_model` call unless you wrote a message in your supervisor's conversation in the 30 minutes before it.
 
 ### How the change is made
 
@@ -56,7 +56,7 @@ Claude Code Plus makes the change for a Claude Code conversation. For a Codex Pl
 
 At the start of a `supervise_model` reply, `Set:` confirms the change and `Already:` means the conversation already uses the requested model and effort. A reply starting with `Not done:` gives the reason the change could not be made. If the conversation does not offer the requested model or effort, the reason lists what it can switch to.
 
-When OpenCode offers more than 200 models, `supervise_peek` omits the list of models an OpenCode Agent Plus conversation can switch to. OpenCode Agent Plus checks the requested model against OpenCode's list itself. If it refuses the model, its reply names the first 40 models and says how many more there are.
+When OpenCode offers more than 200 models, `supervise_peek` omits the list of models an OpenCode Agent Plus conversation can switch to. OpenCode Agent Plus checks the requested model against OpenCode's list itself. If OpenCode Agent Plus refuses the model, the `Not done:` reply names the first 40 models and says how many more there are.
 
 See [When a supervisor changes your conversation's model](supervisors.md#when-a-supervisor-changes-your-conversations-model).
 
