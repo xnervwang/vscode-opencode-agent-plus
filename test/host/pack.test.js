@@ -37,7 +37,7 @@ test('build/pack-vsix.js packs the extension, its run-time packages and nothing 
   /* Only the font, its style sheet, the two licences and package.json of the icon package. */
   assert.deepStrictEqual(list.filter((f) => f.startsWith('extension/node_modules/@vscode/codicons/') && !f.endsWith('/')).sort(), ['LICENSE', 'LICENSE-CODE', 'dist/codicon.css', 'dist/codicon.ttf', 'package.json']
     .map((f) => `extension/node_modules/@vscode/codicons/${f}`).sort());
-  const bad = list.filter((f) => /^extension\/(test|build|docs)\/|\.git\/|CLAUDE\.md|TASKSPEC|\.vsix$|__pycache__|\.pyc$|launcher\.json$|bedrock-token-generator|\/dist-es\/|\/dist-types\/|node_modules\/(argparse|linkify-it|mdurl)\/|opencode$/.test(f));
+  const bad = list.filter((f) => /^extension\/(test|build|docs|images\/shots)\/|\.git\/|CLAUDE\.md|TASKSPEC|\.vsix$|__pycache__|\.pyc$|launcher\.json$|bedrock-token-generator|\/dist-es\/|\/dist-types\/|node_modules\/(argparse|linkify-it|mdurl)\/|opencode$/.test(f));
   assert.deepStrictEqual(bad, []);
   const pkg = JSON.parse(cp.spawnSync('unzip', ['-p', out, 'extension/package.json'], { encoding: 'utf8' }).stdout);
   const types = cp.spawnSync('unzip', ['-p', out, '\\[Content_Types\\].xml'], { encoding: 'utf8' }).stdout;

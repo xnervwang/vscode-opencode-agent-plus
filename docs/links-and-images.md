@@ -2,7 +2,7 @@
 
 You can open links and view images in the model's replies in the chat tab.
 
-![A reply in which another conversation's title and session ID are links](images/links-conversation-links.png)
+![A reply that links the files it changed, followed by the output of the test run](../images/shots/file-links.png)
 
 ## Links to Other Conversations
 

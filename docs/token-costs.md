@@ -17,17 +17,17 @@ For example, if the brief is on and each of your 100 messages got the one-line p
 | Time-zone note | off | on | on | `opencodeAgentPlus.tellOpenCodeYourTimeZone` |
 | Note that replies can show images | off | on | on | on |
 | Note naming the lead supervisor, and `steward_handoff` | off | on | on | `opencodeAgentPlus.workPlan` |
-| `set_title` tool | on | on | on | on |
-| Message tools, while Agent Plus takes messages on this machine | on | on | on | on |
-| Note on a message from another conversation | on | on | on | on |
-| Supervisor tools, list and guide, while a conversation supervises | on | on | on | on |
+| `set_title` tool | off | on | on | on |
+| Message tools, while Agent Plus takes messages on this machine | off | on | on | on |
+| Note on a message from another conversation | off | on | on | on |
+| Supervisor tools, list and guide, while a conversation supervises | off | on | on | on |
 | OpenCode's todo list tool | `opencodeAgentPlus.todoList` | `opencodeAgentPlus.todoList` | `opencodeAgentPlus.todoList` | `opencodeAgentPlus.todoList` |
 
-Interface features turns off the plan, the brief, the time-zone note and the image note. The plugin stays loaded and offers `set_title` in every mode. It offers the message tools while Agent Plus takes messages on your machine. The supervisor tools, list and guide are available while a conversation in your window is a supervisor. A message from another conversation still includes its note.
+When you select Interface features, the change takes effect with your next message. You do not need to restart OpenCode. The plugin stays loaded in OpenCode, but the model gets no tools from it: no `set_title`, plan tools, message tools or supervisor tools. The plugin adds nothing to any message: no plan text, brief, time-zone note, image note, note on a message from another conversation, supervisor list or supervisor guide. Earlier messages still include any text the plugin already added. You can turn OpenCode's own todo list tool on or off with `opencodeAgentPlus.todoList` in any token mode.
 
-All features adds only the brief to Essential features. Turning off the brief leaves `set_summary` and `set_status` available. Without Python, the plugin's scripts add nothing, but requests still include the tool descriptions, the note naming the lead and the supervisor guide when they apply.
+All features adds only the brief to Essential features. Turning off the brief also removes `set_summary` and `set_status`. Without Python, the plugin's scripts add nothing, but requests still include the tool descriptions, the note naming the lead and the supervisor guide when they apply.
 
-A mode change takes effect with your next message. You don't need to restart OpenCode. If you change `opencodeAgentPlus.workPlan`, `opencodeAgentPlus.conversationBrief` or `opencodeAgentPlus.tellOpenCodeYourTimeZone` outside Custom, a notification tells you the setting has no effect until you switch to Custom. Click Switch to Custom to use the setting.
+If you change `opencodeAgentPlus.workPlan`, `opencodeAgentPlus.conversationBrief` or `opencodeAgentPlus.tellOpenCodeYourTimeZone` outside Custom, a notification tells you the setting has no effect until you switch to Custom. Click Switch to Custom to use the setting.
 
 ## What Each Addition Costs
 
@@ -36,7 +36,8 @@ Sizes are estimates: characters divided by four.
 | Addition | Sent | About |
 | --- | --- | --- |
 | `set_title` tool | Every request | 1,200 tokens |
-| Plan tools (`add_row`, `set_row`, `set_summary`, `set_status`) | Every request | 1,100 tokens |
+| Plan tools `add_row` and `set_row` | Every request | 750 tokens |
+| Brief tools `set_summary` and `set_status` | Every request, while the brief is on | 330 tokens |
 | `steward_handoff` tool | Every request, while a conversation in the window has a lead | 200 tokens |
 | Message tools (`list_conversations`, `message_conversation`) | Every request | 1,400 tokens |
 | Supervisor tools (six `supervise_*` tools) | Every request, while a conversation in the window supervises | 700 tokens |
@@ -58,7 +59,7 @@ Sizes are estimates: characters divided by four.
 
 | What | How |
 | --- | --- |
-| The work plan, brief, time-zone note and image note | Choose Interface features as the token mode. |
+| Everything OpenCode Agent Plus adds to the model's context | Choose Interface features as the token mode. |
 | Work plan | Choose Custom and turn off `opencodeAgentPlus.workPlan`. |
 | Conversation brief | Choose Custom and turn off `opencodeAgentPlus.conversationBrief`. |
 | Time-zone note | Choose Custom and turn off `opencodeAgentPlus.tellOpenCodeYourTimeZone`. |
@@ -66,7 +67,7 @@ Sizes are estimates: characters divided by four.
 | OpenCode's todo list tool | Turn off `opencodeAgentPlus.todoList`. |
 | Sending the open file and selected lines | Turn off `opencodeAgentPlus.attachOpenFile` and `opencodeAgentPlus.attachSelection`. |
 
-You can use the chat page, plan bar, conversation links and chimes in every mode. These features send nothing to the model. Neither `set_title` nor the message tools have a switch of their own.
+You can use the chat page, plan bar, conversation links and chimes in every mode. These features send nothing to the model. Neither `set_title` nor the message tools have a switch of their own. Selecting Interface features turns them off along with the plugin's other tools.
 
 ## See Also
 

@@ -2,7 +2,7 @@
 
 You can follow work the model gives to subagents and see background work in the chat tab.
 
-![The Agent map with this conversation and a background command that is still running](images/background-work-agent-map.png)
+![The Agent map with this conversation and a detached command that is still running](../images/shots/agent-map.png)
 
 ## The Background Pill
 

@@ -2,7 +2,7 @@
 
 You can choose the model and mode for each conversation and set the effort level when the model offers one. You can also choose the model that new conversations start with.
 
-![The model list filtered to one Amazon Bedrock model, with its US and EU geographies](images/models-list.png)
+![The model list with OpenCode's free models and the selected one ticked](../images/shots/model-list.png)
 
 ## Choosing a Model
 

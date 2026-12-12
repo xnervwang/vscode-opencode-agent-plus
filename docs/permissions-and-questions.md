@@ -2,7 +2,7 @@
 
 When a tool call needs your permission, you can allow or deny the request in the chat tab. When the model asks you a question, you can answer it in the form or dismiss it.
 
-![A permission request above the message box, with Allow once, Allow in this project, Deny and View diff](images/permissions-request.png)
+![A request to run a shell command, with Allow once, Allow in this project and Deny](../images/shots/permission.png)
 
 ## Answering a Permission Request
 

@@ -2,7 +2,7 @@
 
 On OpenCode 2, the model keeps a work plan for what's still open in your conversation. You can see it in Agent Plus's Work plan view and in the plan bar on the chat page; [Agent Plus: Work plan](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/work-plan.md) explains the plan, its rows and the bar.
 
-![The plan bar above the message box, with a count per row state and the rows to decide](images/work-plan-bar.png)
+![The plan bar above the message box, with the list of to-do rows that appears while the pointer rests on its bubble](../images/shots/plan-bar.png)
 
 ## The Work Plan Plugin
 
@@ -34,7 +34,7 @@ Click the pen at the end of any row in the Work plan view to bring the plan's co
 
 ## How the Model Keeps the Plan
 
-With work plans on, the model can change your plan with `add_row`, `set_row`, `set_summary` and `set_status`. Both `add_row` and `set_row` accept `awaits`, which names the conversation or row a waiting row is waiting for. You can see that name in the plan bar.
+With work plans on, the model can change your plan with `add_row` and `set_row`. It can also use `set_summary` and `set_status` while the conversation brief is on. Both `add_row` and `set_row` accept `awaits`, which names the conversation or row a waiting row is waiting for. You can see that name in the plan bar.
 
 The first message carries the open rows in full. Messages also carry the full open rows after each compaction and whenever the rows change. Otherwise, a message carries one line with the counts and the plan file's path. During compaction, the request for a summary includes the plan. If rows are open, the first message after compaction asks the model to read the plan before continuing.
 

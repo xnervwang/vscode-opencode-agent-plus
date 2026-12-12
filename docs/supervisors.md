@@ -2,13 +2,11 @@
 
 In Claude Code Plus's Supervisor panel, you can give your OpenCode Agent Plus conversation a supervisor: another conversation that passes your words on and monitors it. [Claude Code Plus: Supervisor](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor.md) explains the panel, leads and observers.
 
-![A supervisor's message with its badge, its link and a sentence marked as the supervisor's arrangement](images/supervisors-message.png)
-
 ## What a Lead Can Do Here
 
 Your conversation can have at most one lead supervisor. If you tick it for other supervisors, they only observe it. Only the lead can send messages to your OpenCode Agent Plus conversation.
 
-Only when you ask, the lead can close an OpenCode Agent Plus conversation's tab, reopen the conversation with a message, or archive it. These actions require Agent Plus 1.22.0 or later and a version of Claude Code Plus that passes them on to Agent Plus.
+Only when you ask, the lead can close an OpenCode Agent Plus conversation's tab, reopen the conversation with a message, or archive it (see [Claude Code Plus: What you can ask a supervisor to do](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor-requests.md#rename-close-and-open-conversations)). These actions require Agent Plus 1.22.0 or later and a version of Claude Code Plus that passes them on to Agent Plus.
 
 If the conversation has a turn in progress, has background work running, or is waiting for your answer, the lead asks for confirmation and closes the tab only if you agree. The lead closes the tab in the VS Code window that shows it, as if you clicked the tab's close button: a running turn stops and queued messages are dropped (see [Closing, reloading and other windows](tabs.md#closing-reloading-and-other-windows)), but the conversation stays in the Conversations list for you to open again.
 
@@ -18,7 +16,7 @@ A supervisor can also rename your conversation under the rules in [Renaming by a
 
 ## Messages from a Supervisor
 
-When your lead supervisor sends a message for you through Agent Plus, it goes straight into your OpenCode Agent Plus conversation as a user message. It skips the message box, so anything you have typed there stays as you left it. If a turn is running, the message waits in the queue like one you send during a turn. The queued row shows a compass and the supervisor's conversation title, and the message goes to the model when the turn ends.
+When your lead supervisor sends a message for you through Agent Plus, it goes straight into your OpenCode Agent Plus conversation as a user message (see [Claude Code Plus: Messages through a supervisor](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor-messages.md#send-a-message-to-a-conversation)). It skips the message box, so anything you have typed there stays as you left it. If a turn is running, the message waits in the queue like one you send during a turn. The queued row shows a compass and the supervisor's conversation title, and the message goes to the model when the turn ends.
 
 While the conversation waits for you to approve a permission or answer a question, it does not accept messages from the supervisor. Only you can answer the permission prompt.
 
@@ -38,7 +36,7 @@ In the message outline on the right, a compass appears before each message from 
 
 ## The Model and Its Lead
 
-If your OpenCode Agent Plus conversation has a lead and you have work plans on in [token mode](token-costs.md), Agent Plus 1.6.0 or later lets the model use `steward_handoff` to send the lead a request that belongs in another conversation. "Steward" is the old name for a supervisor. When a plan row is waiting on something only you can do, the model can also call `steward_handoff` once to tell the lead instead of asking you again in every reply. The lead then tells you what you need to do and where.
+If your OpenCode Agent Plus conversation has a lead and you have work plans on in [token mode](token-costs.md), Agent Plus 1.6.0 or later lets the model use `steward_handoff` to send the lead a request that belongs in another conversation (see [Claude Code Plus: Hand off a message that belongs elsewhere](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor-messages.md#hand-off-a-message-that-belongs-elsewhere)). "Steward" is the old name for a supervisor. When a plan row is waiting on something only you can do, the model can also call `steward_handoff` once to tell the lead instead of asking you again in every reply. The lead then tells you what you need to do and where.
 
 With Claude Code Plus 1.10.0 or earlier, which has no leads, the supervisor you last talked to counts as the lead.
 
@@ -56,7 +54,7 @@ The message starts with "Supervisor notice from OpenCode Agent Plus", says it is
 
 When no command can tell when the wait is over, the lead is asked to request a single check from your conversation right away. If the row is waiting for a person to act, the message asks the lead to leave the row alone instead.
 
-If several of your conversations have the same lead, the lead gets one message with up to 5 waiting rows from each conversation. The message ends by asking the lead to reply with exactly `[[quiet]]` or a single dash (`-`) if none of the rows needs your attention.
+If several of your conversations have the same lead, the lead gets one message with up to 5 waiting rows from each conversation. The message ends by asking the lead to reply with exactly `[[quiet]]` or a single dash (`-`) if none of the rows needs your attention (see [Claude Code Plus: Quiet replies](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor-notices.md#quiet-replies)).
 
 ## How Often the Lead Is Told
 
@@ -72,6 +70,10 @@ The row's reminder schedule ends without another notice if OpenCode Agent Plus f
 
 ## See Also
 
-- [Claude Code Plus: Supervisor](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor.md): the Supervisor panel, leads and observers, and passing your words on
+- [Claude Code Plus: Supervisor](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor.md): the Supervisor panel, leads and observers
+- [Claude Code Plus: Codex and OpenCode Agent Plus conversations](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor-other-agents.md#opencode-agent-plus-conversations): a supervisor managing an OpenCode Agent Plus conversation
+- [Claude Code Plus: Messages through a supervisor](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor-messages.md): passing your words on and handing off messages
+- [Claude Code Plus: What you can ask a supervisor to do](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor-requests.md): renaming, closing, reopening and archiving conversations
+- [Claude Code Plus: What a supervisor is told](https://github.com/xnervwang/vscode-claude-code-plus/blob/main/docs/supervisor-notices.md): notices and quiet replies
 - [An OpenCode conversation as supervisor](opencode-supervisor.md)
 - [Messages between conversations](messages.md)

@@ -20,6 +20,9 @@ const path = require('path');
 const manifest = require('./make-manifest');
 
 const OWN = ['package.json', 'extension.js', 'README.md', 'ThirdPartyNotices.txt', 'src', 'media', 'images', 'opencode-plugin'];
+/* Folders inside OWN that only pages on GitHub show: the screenshots of the handbook in docs/ and of the README, whose
+   packed copy links to them there (rebaseLinks). */
+const PAGE_IMAGES = new Set(['images/shots']);
 const SKIP_DIRS = new Set(['dist-es', 'dist-types', '.github', 'test', 'tests', '__tests__']);
 const SKIP_FILE = /(\.d\.ts|\.map|\.tsbuildinfo)$|^(CHANGELOG|HISTORY)(\.md)?$/i;
 /* media/chat.js loads markdown-it's self-contained browser build and highlight.js's (its common languages), and the
@@ -71,6 +74,7 @@ function stage(root, dir) {
     if (st.isSymbolicLink()) return;
     const base = path.basename(rel);
     if (st.isDirectory()) {
+      if (!inModules && PAGE_IMAGES.has(rel)) return;
       /* Running the plugin's hooks in this checkout leaves __pycache__ beside them. */
       if (inModules ? SKIP_DIRS.has(base) : base === 'node_modules' || base === '__pycache__') return;
       for (const name of fs.readdirSync(from).sort()) {
@@ -116,7 +120,7 @@ function rebaseLinks(text, contentBase, imagesBase) {
   });
 }
 
-module.exports = { runtimePackages, findPackage, stage, rebaseLinks, OWN, PAGE_ONLY };
+module.exports = { runtimePackages, findPackage, stage, rebaseLinks, OWN, PAGE_ONLY, PAGE_IMAGES };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

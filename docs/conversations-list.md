@@ -2,7 +2,7 @@
 
 You can see your OpenCode conversations and their account and usage details in the companion extension's Conversations list. For help using the list itself, see [Agent Plus's Conversations list](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/conversations.md).
 
-![Agent Plus's Conversations list with OpenCode conversations that are working, waiting and open elsewhere](images/conversations-list.png)
+![Agent Plus's Conversations list with two OpenCode Agent Plus conversations and its filter buttons](../images/shots/conversations-list.png)
 
 ## Which Conversations Are Listed
 

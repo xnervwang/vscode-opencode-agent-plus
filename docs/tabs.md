@@ -2,7 +2,7 @@
 
 Each conversation opens in its own chat tab. The tab's icon and marks show what your conversation is doing. Find out what happens to the tab when you close or reload a window or open the conversation in another window.
 
-![A chat tab's context menu with Rename Conversation and Fork Conversation](images/tabs-menu.png)
+![A chat tab's context menu with Rename Conversation and Fork Conversation](../images/shots/tab-menu.png)
 
 ## Tab Icons and Marks
 

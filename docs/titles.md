@@ -8,7 +8,7 @@ With OpenCode 2, you can rename a conversation in Agent Plus's Conversations lis
 
 ## Renaming by the Model
 
-The model can rename its conversation with `set_title` when you ask it to or when the title no longer fits the work. Only a VS Code window where the conversation is open can change its title, and only after seeing a `set_title` call from that same conversation. OpenCode Agent Plus adds an envelope after the title of a conversation with an unread reply and an hourglass before the title of a [temporary conversation](conversations-list.md#temporary-conversations). The window removes these marks and extra spaces from the proposed title. It does not shorten the title.
+Unless the [token mode](token-costs.md) is Interface features, the model can rename its conversation with `set_title` when you ask it to or when the title no longer fits the work. Only a VS Code window where the conversation is open can change its title, and only after seeing a `set_title` call from that same conversation. OpenCode Agent Plus adds an envelope after the title of a conversation with an unread reply and an hourglass before the title of a [temporary conversation](conversations-list.md#temporary-conversations). The window removes these marks and extra spaces from the proposed title. It does not shorten the title.
 
 The window rejects a title change in any of these cases if the model acts on its own:
 

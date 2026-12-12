@@ -2,7 +2,7 @@
 
 Use the message box at the bottom of the chat tab to write and send a message to the model.
 
-![The message box with the selected lines of an open file attached as a pill](images/message-box-selection.png)
+![The message box with the selected lines of an open file attached as a pill](../images/shots/message-box.png)
 
 ## Commands and Files in the Message
 

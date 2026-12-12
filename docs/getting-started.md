@@ -2,7 +2,7 @@
 
 Install OpenCode Agent Plus, connect a model provider and start your first conversation in VS Code.
 
-![The New bar at the top of Agent Plus's Conversations list](images/getting-started-new-bar.png)
+![The New bar at the top of Agent Plus's Conversations list](../images/shots/new-bar.png)
 
 ## What You Need
 

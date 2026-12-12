@@ -2,7 +2,7 @@
 
 Each OpenCode conversation opens in a chat tab. You can read your messages and the model's replies there, including its thinking and tool calls.
 
-![A conversation with a date line, a thinking row, tool rows, an answered permission request and a reply with its figures](images/chat-page-reply.png)
+![A conversation with your message, thinking rows, work plan tool rows and file edits with their line counts](../images/shots/chat-page.png)
 
 ## Replies, Thinking and Tool Rows
 

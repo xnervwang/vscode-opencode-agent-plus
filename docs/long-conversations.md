@@ -2,7 +2,7 @@
 
 A long conversation opens at the newest reply. You can use the outline, your message list or the pinned message to jump to an earlier part of the conversation.
 
-![The outline buttons on the right edge and the list of your messages with its filter box](images/long-conversations-outline.png)
+![The outline buttons on the right edge and the list of your messages with its filter box](../images/shots/outline.png)
 
 ## Opening a Long Conversation
 

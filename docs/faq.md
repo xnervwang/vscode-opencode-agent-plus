@@ -36,7 +36,7 @@ Rename the conversation from its tab or the Conversations list. Once you set the
 
 ### Does Interface features keep everything out of the model's context?
 
-No. Interface features turns off the work plan, the brief, the time-zone note and the image note. The model still receives the `set_title` tool, the message tools, a supervisor's tools and guide, and the note on a message from another conversation. See [Token costs](token-costs.md).
+Yes. When you select Interface features, OpenCode Agent Plus offers no tools to the model and adds nothing to messages, starting with your next message. Earlier messages still include any text the plugin already added. See [Token costs](token-costs.md).
 
 ### Why is there no work plan?
 

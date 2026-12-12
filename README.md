@@ -2,7 +2,7 @@
 
 OpenCode Agent Plus is a VS Code extension that starts OpenCode, an open-source coding agent, and opens your conversations in editor tabs with a chat page modelled on Anthropic's Claude Code extension and Claude Code Plus. You can use any provider OpenCode connects to (with AWS profile, Region and API key settings for Amazon Bedrock), and the companion extension Agent Plus lists your conversations and the work plans the model keeps for open tasks alongside conversations and plans from Claude Code Plus and Codex Plus.
 
-![A conversation in an OpenCode Agent Plus chat tab, with Agent Plus's Conversations list beside it](images/readme-chat.png)
+![A conversation in an OpenCode Agent Plus chat tab, with Agent Plus's Conversations list beside it](images/shots/overview.png)
 
 ## Install
 
@@ -42,7 +42,7 @@ Install OpenCode Agent Plus from the [Visual Studio Marketplace](https://marketp
 
 ## Contributing
 
-Report bugs and suggest ideas in the repository's [GitHub issues](https://github.com/xnervwang/vscode-opencode-agent-plus/issues).
+You can report bugs and suggest ideas in [GitHub issues](https://github.com/xnervwang/vscode-opencode-agent-plus/issues) and follow [CONTRIBUTING.md](CONTRIBUTING.md) to retake the screenshots.
 
 ## License
 
