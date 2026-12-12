@@ -1,6 +1,6 @@
 # Token Costs
 
-Each OpenCode Agent Plus feature that adds text to a model request has a token cost you can estimate from the amount of text it adds. Your Agent Plus token mode controls which additions are on; [Agent Plus: Token costs](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/token-costs.md) explains the modes and how to switch between them.
+Some OpenCode Agent Plus features add text to the requests sent to the model, and that text costs tokens. Your Agent Plus token mode controls which additions are on; [Agent Plus: Token costs](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/token-costs.md) explains the modes and how to switch between them.
 
 ## How Additions Stay in the Context
 
@@ -10,7 +10,7 @@ For example, if the brief is on and each of your 100 messages got the one-line p
 
 ## What Each Token Mode Turns On
 
-All features adds only the brief to Essential features.
+All features is Essential features plus the brief.
 
 | Addition | Interface features | Essential features | All features (default) | Custom |
 | --- | --- | --- | --- | --- |
@@ -25,15 +25,15 @@ All features adds only the brief to Essential features.
 | Supervisor tools, list and guide, while a conversation supervises | off | on | on | on |
 | OpenCode's todo list tool | `opencodeAgentPlus.todoList` | `opencodeAgentPlus.todoList` | `opencodeAgentPlus.todoList` | `opencodeAgentPlus.todoList` |
 
-When you select Interface features, the change takes effect with your next message. You do not need to restart OpenCode. The plugin stays loaded in OpenCode, but the model gets no tools from it: no `set_title`, plan tools, message tools or supervisor tools. The plugin adds nothing to any message: no plan text, brief, time-zone note, image note, note on a message from another conversation, supervisor list or supervisor guide. Earlier messages still include any text the plugin already added. You can turn OpenCode's own todo list tool on or off with `opencodeAgentPlus.todoList` in any token mode.
+When you select Interface features, the change takes effect with your next message. The plugin stays loaded in OpenCode, but it offers the model no tools and adds nothing to messages. Earlier messages still include any text the plugin already added. You can turn OpenCode's own todo list tool on or off with `opencodeAgentPlus.todoList` in any token mode.
 
-Turning off the brief also removes `set_summary` and `set_status`. Without Python, the plugin's scripts add nothing, but requests still include the tool descriptions, the note naming the lead and the supervisor guide when they apply.
+Without Python, the plugin's scripts add nothing. Requests still carry the tool descriptions and, when they apply, the note naming the lead and the supervisor guide.
 
-If you change `opencodeAgentPlus.workPlan`, `opencodeAgentPlus.conversationBrief` or `opencodeAgentPlus.tellOpenCodeYourTimeZone` outside Custom, a notification tells you the setting has no effect until you switch to Custom. Click Switch to Custom to use the setting.
+If you change `opencodeAgentPlus.workPlan`, `opencodeAgentPlus.conversationBrief` or `opencodeAgentPlus.tellOpenCodeYourTimeZone` outside Custom, a notification says the change has no effect and offers a Switch to Custom button.
 
-## What Each Addition Costs
+## Sizes of the Additions
 
-With work plans, the brief and messages on, tool descriptions add about 3,900 tokens to each request, including each tool-calling step; the supervisor guide is the largest single addition at about 11,100 tokens, but a supervising conversation gets it only on its first message as a supervisor, on the first message after each compaction and after the guide changes. Sizes are estimates: characters divided by four.
+With work plans, the brief and messages on, tool descriptions add about 3,900 tokens to each request; the supervisor guide is the largest single addition at about 11,100 tokens. Sizes are estimates: characters divided by four.
 
 | Addition | Sent | About |
 | --- | --- | --- |
@@ -66,12 +66,13 @@ With work plans, the brief and messages on, tool descriptions add about 3,900 to
 | Conversation brief | Choose Custom and turn off `opencodeAgentPlus.conversationBrief`. |
 | Time-zone note | Choose Custom and turn off `opencodeAgentPlus.tellOpenCodeYourTimeZone`. |
 | Note about images in replies | Choose Interface features. This note has no separate switch. |
+| `set_title` and the message tools | Choose Interface features. They have no separate switch. |
 | OpenCode's todo list tool | Turn off `opencodeAgentPlus.todoList`. |
 | Sending the open file and selected lines | Turn off `opencodeAgentPlus.attachOpenFile` and `opencodeAgentPlus.attachSelection`. |
 
-You can use the chat page, plan bar, conversation links and chimes in every mode. These features send nothing to the model. Neither `set_title` nor the message tools have a switch of their own. Selecting Interface features turns them off along with the plugin's other tools.
+The chat page, plan bar, conversation links and chimes send nothing to the model, so you can use them in every mode.
 
 ## See Also
 
-- [Agent Plus: Token costs](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/token-costs.md): the token mode itself and how to switch it
+- [Agent Plus: Token costs](https://github.com/xnervwang/vscode-agent-plus/blob/main/docs/token-costs.md)
 - [Work plan and plan bar](work-plan.md)

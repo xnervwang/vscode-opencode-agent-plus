@@ -6,35 +6,39 @@ A long conversation opens at the newest reply. You can use the outline, your mes
 
 ## Opening a Long Conversation
 
-Earlier rows appear above the newest reply a slice at a time, and your view stays at the end. If you scroll to the very top before all the rows have appeared, the remaining rows appear at once and your view stays at your first message.
-
-You can use the outline's top button or `Previous`, or jump from the list of your messages or the pinned message. Each brings in the rows you need without waiting for the whole conversation.
+Earlier rows appear above the newest reply a few at a time, and your view stays at the end. If you scroll to the very top while rows are still loading, you see the rest at once with your first message in view. You can jump to an earlier message without waiting for the whole conversation to appear.
 
 ## Outline
 
-Five small buttons sit on the right edge of the conversation. From top to bottom, the buttons let you jump to the first or previous message, open the list of your messages, jump to the next message or scroll to the end of the conversation.
+Five small buttons sit on the right edge of the conversation. From top to bottom, their tooltips read:
 
-The list opens over the conversation; type in the box at the top marked "Filter your messages" to keep only messages and compaction marks that contain the full text you enter, ignoring case. Each message row shows the time and the start of your message on one line. The list also marks where OpenCode compacted the conversation. Hover over a row to read the full message, or click it to scroll there. The list starts closed, but if you leave it open, the page reopens it next time.
+- `To the first message`
+- `To the message before`
+- `Show a list of your messages`
+- `To the message after`
+- `To the end`
+
+The list opens over the conversation, with a "Filter your messages" box at the top. Each message row shows the time and the start of your message on one line, and a compaction mark shows each place where OpenCode compacted the conversation. Type in the box to show only messages and compaction marks that contain the full text you enter. Matches are case-insensitive. Hover over a row to read the full message, or click it to scroll there. The list starts closed, but if you leave it open, the page reopens it next time.
 
 ## Hiding Subagents
 
-Use the Subagents button under the input box to hide subagent activity, including tool calls. This also hides the [status line and steps](background-work.md#subagent-rows) below the call that started each subagent. You can still read the prompt and result in the call's box. Requests from subagents stay visible while they wait for you. The button then reads "Subagents hidden (n)", where n is the number of subagent rows it hides or folds.
+Use the Subagents button under the input box to hide subagent activity, including tool calls. This also hides the [status line and steps](background-work.md#subagent-rows) below the call that started each subagent. You can still read the prompt and result in the call's box, and requests from subagents stay visible while they wait for you. The button then reads "Subagents hidden (n)", where n is the number of subagent rows it hides or folds.
 
 ## Focus View
 
-In Focus view, you see your messages, the last reply of each turn and any permission requests or questions that need your answer. Compaction lines, error notices and each turn's reply figures also stay visible. It hides tool calls, thinking, subagent boxes and earlier replies in each turn. You can still see which tool is running in the status line above the input box.
+In Focus view, you see your messages, the last reply of each turn and any permission requests or questions that need your answer. Focus view hides the earlier replies of each turn, along with tool calls, thinking and subagent boxes. You still see compaction lines, error notices and each turn's reply figures. The status line above the input box names the tool that is running.
 
-To turn Focus view on or off, click the Focus view button under the input box, press Ctrl+Alt+F while a chat tab is in front, or run "OpenCode Agent Plus: Toggle Focus View". The `opencodeAgentPlus.focusView` setting keeps your choice for all chat tabs and is off by default.
+To turn Focus view on or off, click the Focus view button under the input box, press Ctrl+Alt+F in a chat tab, or run "OpenCode Agent Plus: Toggle Focus View". The `opencodeAgentPlus.focusView` setting keeps your choice for all chat tabs and is off by default.
 
 ## Pinned Message
 
-When you scroll down through a reply, the message you sent to start it stays pinned at the top of the conversation until your next message reaches the top. Click the pinned message to scroll back to it. Pinning is on by default. If you want your messages to scroll away, turn off `opencodeAgentPlus.pinPrompt`.
+When you scroll down through a reply, the message you sent to start it stays pinned at the top of the conversation until your next message reaches the top. Click the pinned message to scroll back to it. If you want your messages to scroll away, turn off `opencodeAgentPlus.pinPrompt`.
 
 ## Long Messages
 
-The line limit applies to your messages, messages a [supervisor](supervisors.md#messages-from-a-supervisor) sends for you and messages from other conversations. Messages longer than the limit fold. By default, you see the first 8 lines after wrapping, and the eighth fades out. The pinned copy at the top of the conversation shows the same number of lines, but takes up at most 40% of the window's height.
+By default, messages longer than 8 lines after wrapping fold so you see the first 8 lines, and the eighth fades out. This limit applies to your messages, those a [supervisor](supervisors.md#messages-from-a-supervisor) sends for you and those from other conversations. The pinned copy at the top of the conversation shows the same number of lines, but takes up at most 40% of the window's height.
 
-Hover over a folded message to see the Show more button at its bottom right. Click Show more to read the whole message. You can fold it again with the Show less button that appears below the message. To change the line limit, set `opencodeAgentPlus.foldedMessageLines` to a whole number from 2 to 50. Changes apply immediately.
+Hover over a folded message, then click Show more at its bottom right to read the whole message. The Show less button below the message folds it again. To change the line limit, set `opencodeAgentPlus.foldedMessageLines` to a whole number from 2 to 50. Changes apply immediately.
 
 ## Settings
 

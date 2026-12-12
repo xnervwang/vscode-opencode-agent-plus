@@ -1,16 +1,16 @@
 # Subagents and Background Work
 
-You can follow work the model gives to subagents and see background work in the chat tab.
+In the chat tab, you can follow the model's subagents and see what the conversation still has running in the background.
 
 ![The Agent map with this conversation and a detached command that is still running](../images/shots/agent-map.png)
 
 ## The Background Pill
 
-The background pill in the row of buttons under the input box counts the conversation's running subagents and background commands. A background command is a command that OpenCode's shell tool moved to the background. On Linux, the pill also counts the [detached commands](#detached-commands) and `opencode run` processes the conversation started that are still running. Its dot is green and turns red while the conversation waits for you. The pill omits zero counts and separates the rest with ` · `, as in `2 subagents · 1 detached · 1 command · 1 opencode run`.
+In the row of buttons under the input box, the background pill counts the conversation's running subagents and any commands OpenCode's shell tool has moved to the background. On Linux, if the conversation starts [detached commands](#detached-commands) or `opencode run` processes, the pill counts them while they run. Its dot is green and turns red while the conversation waits for you. The pill omits zero counts and separates the rest with ` · `, as in `2 subagents · 1 detached · 1 command · 1 opencode run`.
 
 ## The Agent Map
 
-Click the pill to open the `Agent map`. The dialog opens in the middle of the chat page, with the whole page darkened behind it. It shows up to three sections: `This conversation`, `Subagents`, and `Work left running`. The map skips empty sections and shows each card with a dot, a title, and a second line in smaller grey text.
+Click the pill to open the `Agent map`, a dialog in the middle of the chat page with the rest of the page darkened behind it. The map groups cards under `This conversation`, `Subagents`, and `Work left running`, omitting empty sections. Each card's second line appears in smaller grey text.
 
 | Card | Dot | Title | Second line |
 |---|---|---|---|
@@ -24,7 +24,7 @@ For work that has just started, the age reads `just now`. The second line refres
 
 Click a subagent or background command card to scroll to its row in the conversation. To close the map, press `Esc`, click `×` in the dialog's top right corner, or click the darkened area around the dialog.
 
-On Linux, OpenCode Agent Plus checks for detached commands and `opencode run` processes when a turn starts or ends and when you open the map. While any of them are running, it checks again every 30 seconds so the map and pill update when they end.
+OpenCode Agent Plus looks for detached commands and `opencode run` processes when a turn starts or ends and when you open the map. While any of them are running, it checks again every 30 seconds so the map and pill update when they end.
 
 ## Stopping Background Work
 
@@ -34,27 +34,29 @@ A subagent's `Stop` button is greyed out because OpenCode cannot stop one subage
 
 ## Subagent Rows
 
-In OpenCode 2, the tool row for the call that starts a subagent has a box showing the prompt it sends to the subagent and its own result. If the call starts the subagent in the background, its result says only that the subagent started. The prompt is folded to one line. Click it to see the full prompt.
+In OpenCode 2, when the model starts a subagent, the tool row for that call has a box with the prompt sent to the subagent and the call's result. For a subagent started in the background, the result says only that it started. The prompt is folded to one line. Click it to see the full prompt.
 
-While the subagent runs, a line below the box shows its title, its status ("Running…") and its latest step. When the subagent ends, its start and end times replace that line. A smaller, lighter line below shows the status with a dot: grey for "Finished" and red for "Stopped" or "Failed". For "Failed", the error follows the status. "Its steps (n)", where n counts all of the subagent's steps, comes last on that line. Point at that line to see the subagent's title. The last step appears below these lines only if the call's result does not already include it.
+While the subagent runs, you can see its title, `Running…` status and latest step on one line below the box. When it ends, its start and end times take their place.
 
-Expand "Its steps (n)" to see the last 60 entries listed below that line, including tool calls and text.
+The status appears below the times in smaller, lighter text, with a grey dot for `Finished` or a red dot for `Stopped` or `Failed`. If the status is `Failed`, the error follows it. The status line ends with `Its steps (n)`, where `n` is the subagent's total step count. Hover over the status line to see the subagent's title. The last step appears underneath only if the call's result does not already include it.
 
-Agent Plus's Conversations list hides subagent sessions (the conversations subagents run in) by default along with other background conversations (see [Which conversations are listed](conversations-list.md#which-conversations-are-listed) to show them), and replies omit subagent sessions from their links to other conversations. On OpenCode 1, OpenCode Agent Plus does not distinguish subagent conversations from other conversations.
+Expand `Its steps (n)` to see the last 60 entries listed below that line, including tool calls and text.
+
+By default, Agent Plus's Conversations list hides subagent sessions, the conversations subagents run in, as it does other background conversations; [Which conversations are listed](conversations-list.md#which-conversations-are-listed) says how to show them. Replies omit subagent sessions from their links to other conversations. On OpenCode 1, OpenCode Agent Plus does not distinguish subagent conversations from other conversations.
 
 ## Turns OpenCode Starts on Its Own
 
 A new turn can start when a subagent or background command finishes, or when a background subagent asks for permission. The page shows a separate turn with the line "OpenCode started this turn on its own, for a background subagent or command." During the turn, the conversation appears as working. If you aren't viewing it when the reply arrives, the reply counts as unread.
 
-When the turn finishes, Agent Plus pops up a notice that the conversation finished, and the chat page plays its usual [end-of-turn chime](chat-page.md#chimes). Because the turn continues the work you asked for, Agent Plus shows you the same notice it would for a turn you started. The turn's cost is still unknown when it ends; the next time OpenCode reports usage, that cost is added to the conversation cost you see in the figures on each reply.
+When the turn finishes, Agent Plus pops up a notice that the conversation finished, as it does after a turn you started, and the chat page plays its usual [end-of-turn chime](chat-page.md#chimes). The turn's cost is still unknown when it ends; the next time OpenCode reports usage, that cost is added to the conversation cost you see in the figures on each reply.
 
 ## Detached Commands
 
-On Linux, the pill also counts detached commands: commands the conversation started that keep running after they leave OpenCode, such as one started with `nohup … &`. The pill lists detached commands separately, before commands running inside OpenCode. In the `Agent map`, each detached command has a card under `Work left running`. Hover over the card for the command line, up to its first 300 characters.
+Detached commands are processes the conversation started that keep running after they leave OpenCode's process tree, such as one started with `nohup … &`. OpenCode Agent Plus finds them only on Linux. The pill lists detached commands separately, before commands running inside OpenCode. In the `Agent map`, each detached command has a card under `Work left running`. Hover over the card for the command line, up to its first 300 characters.
 
-The map also shows each `opencode run` the conversation started that is still running, whether it runs inside a command or was detached with `nohup … &`. Its card's hover text also gives the session ID.
+The map also shows each running `opencode run` the conversation started, whether it runs inside a command or was detached with `nohup … &`. Hovering over its card shows the session ID as well.
 
-If the run names a session with `-s`, the card uses that session. Otherwise, it uses the first session created in the run's folder between just before the run started and one minute after it started. Once the run finishes, its card leaves the map, and you open the session from the Conversations list. The detached count excludes the `opencode run` process, any command that wraps it (such as `nohup sh -c 'opencode run …'`), and any processes the run starts.
+If the run names a session with `-s`, the card uses that session. Otherwise, it uses the first session created in the run's folder from just before the run started until a minute after. Once the run finishes, its card leaves the map; open the session from the Conversations list. The detached count excludes the `opencode run` process, any command that wraps it (such as `nohup sh -c 'opencode run …'`), and any processes the run starts.
 
 ## Limits
 
