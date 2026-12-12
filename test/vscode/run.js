@@ -48,7 +48,9 @@
  * Plus confirm it with this extension, and the other conversation shows it as a message its supervisor sent for the
  * user (lib/supervisors.js). Agent Plus's closeConversation() closes an idle conversation's tab, and a busy one's only
  * when the call is confirmed; resumeConversation() then reopens the idle one with a message, and the conversation
- * replies (lib/conversation-actions.js). Last, later versions of this extension are installed while the window runs this
+ * replies (lib/conversation-actions.js). Agent Plus's setModel() moves a conversation to another model and effort: its
+ * picker shows them, a notice names the supervisor, and its model file records the change (lib/supervisor-model.js).
+ * Last, later versions of this extension are installed while the window runs this
  * one, from the window and from the command line; the window shows one notice for each, with a Reload Window button
  * (lib/update-notice.js). With OpenCode 1 the notice that the work plan needs OpenCode 2 is shown once, the / and @
  * lists, question forms and compaction line show only what it offers, and its tab offers Fork but not Rename. The
@@ -2851,6 +2853,7 @@ async function main() {
     if (!real && step('messages')) await require('./lib/messages').run({ page, call, ext, check, shot, until, sleep, frameWith, front, folder: p.folder, home: p.agentHome });
     if (!real && step('supervisors')) await require('./lib/supervisors').run({ page, call, ext, check, shot, until, sleep, frameWith, front, folder: p.folder, home: p.agentHome });
     if (!real && step('conversation-actions')) await require('./lib/conversation-actions').run({ page, call, ext, check, shot, until, sleep, frameWith, chatUris, front });
+    if (!real && step('supervisor-model')) await require('./lib/supervisor-model').run({ page, call, ext, check, shot, until, sleep, frameWith });
     if (step('update-notice')) await require('./lib/update-notice').run({ page, call, ext, check, shot, until, sleep, code, env, exts: p.exts, user: p.user, vsix, dir: root,
       reload: w.reload, hostUp: w.hostUp });
   } catch (e) {

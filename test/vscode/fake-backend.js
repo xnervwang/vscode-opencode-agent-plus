@@ -578,7 +578,8 @@ function createOpenCode() {
         commands: () => COMMANDS,
         attachments: () => ({ images: true, files: true, selection: true }),
         options: () => Object.entries(OPTION_VALUES).map(([id, o]) => ({ id, name: o.name, value: picked[id], values: o.values })),
-        setOption: (id, value) => { if (OPTION_VALUES[id]) picked[id] = value; },
+        /* OpenCode answers a change with the options as they are now. */
+        setOption: (id, value) => { if (OPTION_VALUES[id]) { picked[id] = value; c.emit({ type: 'options', options: c.options() }); } },
       });
     }
     const send = c.send;

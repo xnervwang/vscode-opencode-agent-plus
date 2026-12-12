@@ -1,5 +1,5 @@
 {
-  "core": "bf1ea57dae2082ad4a47f940a5f09d2e0e53c53b",
+  "core": "83a1cd98efce565f0354c2a11a0cad5bd35ca3bc",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -171,7 +171,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/supervising.py",
       "from": "shared/plugin/hooks/supervising.py",
-      "sha256": "0f3313513c1c03be636b1c28a0ddee7560da4a735fa9f87f98d733156a6f4c99"
+      "sha256": "c59e8d489b2c47bd025e611560df46b5ab5c1b0bdbd29cfdc403978a6c5cd395"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/peeking.py",

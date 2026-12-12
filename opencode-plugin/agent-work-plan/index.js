@@ -539,9 +539,9 @@ function supervisorsAmong(ids, table = stewardTable()) {
 const supervises = (sessionID) => supervisorsAmong([sessionID]).has(sessionID);
 
 const SUPERVISE_SCRIPT = 'supervise-tool.py';
-/* supervising.py waits up to 15 seconds for a window to take a request and then 50 more for a relay's answer, 25 for
-   the others'. */
-const SUPERVISE_TIMEOUT_MS = { relay: 75000, manage: 50000, 'take-lead': 50000, 'hand-over': 50000, model: 50000 };
+/* supervising.py waits up to 15 seconds for a window to take a request and then 50 more for a relay's answer, 35 for
+   a model change's and 25 for the others'. */
+const SUPERVISE_TIMEOUT_MS = { relay: 75000, manage: 50000, 'take-lead': 50000, 'hand-over': 50000, model: 60000 };
 const NOT_SUPERVISOR = 'Not done: this conversation is not a supervisor now. To make it one, the user picks it as the '
   + 'supervisor in Claude Code Plus\'s Supervisor panel and ticks conversations for it.';
 const KEY_PARAM = { type: 'string', description: 'The conversation\'s key, <source id>:<session id>, or a Claude Code session id, exactly as supervise_list gives it.' };

@@ -512,8 +512,9 @@ def request_hand_over(caller, key, text, via="tool", data=None, wait=WAIT, claim
 
 
 MAX_MODEL_TEXT = 200
-# Once a window has taken a model change, Agent Plus's setModel() settles within about 20 seconds.
-MODEL_CLAIMED_WAIT = CLAIMED_WAIT
+# Once a window has taken a model change, it checks the caller (up to 10 seconds) and Agent Plus's setModel() settles
+# within about 20 seconds.
+MODEL_CLAIMED_WAIT = 35.0
 SAID_FIRST = ("change a conversation's model only once the user has asked for it: run it again with --said-at and the "
               "time of the user's message, as steward-peek.py --said <your session id> prints it.")
 
