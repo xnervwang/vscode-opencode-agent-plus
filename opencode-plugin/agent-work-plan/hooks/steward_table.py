@@ -56,7 +56,7 @@ MAX_MANAGED = 100
 MAX_NAME = 200
 CLAUDE = "claude-code"
 KEY = re.compile(r"^([a-z0-9][a-z0-9-]{0,63}):([A-Za-z0-9][A-Za-z0-9_-]{0,199})$")
-# OpenCode's conversations carry either of its two ids (source_ids.py); parse() gives the one in use.
+# OpenCode's conversations carry either of its two ids (source_ids.py).
 OTHER_SOURCES = source_ids.OPENCODE_IDS + ("codex",)
 NEW_IN_5 = ("codex",)
 LABELS = dict({k: "OpenCode Agent Plus" for k in source_ids.OPENCODE_IDS}, codex="Codex Plus")
@@ -76,7 +76,7 @@ def claude_data_dir():
 
 
 def parse(key):
-    """(source id, session id) of a key, or None. Either of OpenCode's ids is given as the one in use."""
+    """(source id, session id) of a key, or None; for an OpenCode key, the source id is the one in use."""
     if not isinstance(key, str):
         return None
     if CLAUDE_ID.match(key):
@@ -110,9 +110,10 @@ def file_name(key):
 
 
 def kept_path(directory, key, suffix):
-    """Where the file kept for `key` with `suffix` is: in `directory`, named by file_name(). A file named with the other
-    of OpenCode's ids (source_ids.file_names()), from before OpenCode Agent Plus switched or by an older build, is moved
-    to that name the first time it is looked for, unless the name is already taken."""
+    """The path of the file kept for `key`: in `directory`, named by file_name() and `suffix`. A file named with the
+    other of OpenCode's ids (source_ids.file_names()), written before OpenCode Agent Plus moved to the id in use or by
+    an older build, is moved to that name the first time it is looked for, unless the name is already taken. If the move
+    fails, the path given is the one the file still has."""
     name = file_name(key)
     path = os.path.join(directory, name + suffix)
     for other in source_ids.file_names(name)[1:]:
@@ -146,8 +147,8 @@ def _ids(value, not_):
 
 
 def keyed(d, norm=None):
-    """`d` with each key as `norm` (managed_id) gives it, dropping keys it refuses. Two keys of one conversation (written
-    with each of OpenCode's ids) give the value under the key already in the form in use."""
+    """`d` with each key as `norm` (managed_id) gives it, dropping keys it refuses. Of two keys of one conversation
+    (written with each of OpenCode's ids), the one already in the form in use wins."""
     norm = norm or managed_id
     out = {}
     for k, v in (d.items() if isinstance(d, dict) else []):

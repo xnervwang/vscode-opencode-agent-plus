@@ -338,7 +338,7 @@ def last_users_at(keys, home=None, now_ms=None):
     now = time.time() * 1000 if now_ms is None else now_ms
     folder = os.path.join(home or shared_home(), "attention")
     best = dict.fromkeys(keys, 0)
-    # A window may list an OpenCode conversation under either of its ids (source_ids.py).
+    # The attention files may list an OpenCode conversation under its other id.
     asked = {}
     for k in keys:
         asked.setdefault(source_ids.canonical_key(k), []).append(k)

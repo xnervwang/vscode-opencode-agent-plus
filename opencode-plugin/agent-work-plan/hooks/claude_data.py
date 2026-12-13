@@ -61,8 +61,7 @@ def followed(path):
     """`path` with a folder of either name in it replaced by the folder in use in the same parent folder; any other path
     as it is.
 
-    A conversation that loaded the plugin under the marketplace's earlier name is handed the earlier folder, and a
-    command written then still names it.
+    Paths in the earlier folder come from conversations that loaded the plugin under the marketplace's earlier name.
     """
     if not isinstance(path, str) or not path:
         return path

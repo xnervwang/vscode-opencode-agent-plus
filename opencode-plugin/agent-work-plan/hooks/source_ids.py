@@ -3,17 +3,21 @@
 # All rights reserved.
 # Source: vscode-agent-plus shared/plugin/hooks/source_ids.py; sync-shared.js copies it, so edit it there.
 
-"""Which id OpenCode's conversations carry (Agent Plus's docs/protocol.md, "Source ids").
+"""Resolve the source id for OpenCode conversations (Agent Plus's docs/protocol.md, "Source ids").
 
-OpenCode Agent Plus registered its conversations as "opencode-plus", the extension's earlier name. Its id is to be
-"opencode", the agent's name, as "claude-code" and "codex" are. Every reader takes the two as one source, and keeps
-doing so: transcripts, plans and title records written earlier still name the old one. What is written follows the id
-OpenCode Agent Plus uses now. It records that id in source-ids.json in the shared folder once every extension that reads
-it declares, in its package.json, that it reads the new one; until then the file is missing and the old id is in use.
-The file only ever moves to the new id.
+OpenCode Agent Plus registered its conversations under "opencode-plus", the extension's earlier name. The intended id,
+"opencode", names the agent, as "claude-code" and "codex" do. Existing transcripts, plans and title records still
+contain "opencode-plus", so readers must continue to treat both ids as one source.
 
-canonical_source() and canonical_key() give both ids as the one in use, so that two keys of one conversation compare
-equal and what is written is what every reader on the machine reads. Everything else passes through unchanged.
+In a process started by OpenCode Agent Plus, writers use AGENT_PLUS_OPENCODE_ID if set. Otherwise they use the id in the
+shared folder's source-ids.json, or "opencode-plus" if the file is missing or unreadable.
+
+OpenCode Agent Plus writes source-ids.json only when Agent Plus declares in its package.json that it can read
+"opencode". Claude Code Plus and Codex Plus must each make the same declaration if installed in OpenCode Agent Plus's
+extension host. The only id written to the file is "opencode".
+
+canonical_source() and canonical_key() map both OpenCode ids to the id writers use and leave other values unchanged.
+This lets keys for the same conversation compare equal across the two ids.
 
 This module imports nothing from the plugin, so any of the shared modules can import it.
 """
@@ -58,19 +62,19 @@ def _from_file():
 
 
 def opencode_id():
-    """The id OpenCode's conversations are written with now: OPENCODE once source-ids.json says so (or the extension
-    that started this process says so in ENV), else OPENCODE_EARLIER."""
+    """The id OpenCode's conversations are written with now: ENV when the extension that started this process set it,
+    else the id source-ids.json names, else OPENCODE_EARLIER."""
     given = os.environ.get(ENV)
     return given if given in OPENCODE_IDS else _from_file()
 
 
 def canonical_source(source):
-    """`source`, with either of OpenCode's ids given as the one in use."""
+    """`source`, or the id in use when it is either of OpenCode's ids."""
     return opencode_id() if source in OPENCODE_IDS else source
 
 
 def canonical_key(key):
-    """`key`, with "<OpenCode id>:<session id>" given with the id in use; the session id keeps its case."""
+    """`key` with an OpenCode id before the colon replaced by the id in use; the session id keeps its case."""
     if isinstance(key, str) and ":" in key:
         source, rest = key.split(":", 1)
         if source in OPENCODE_IDS:
@@ -79,8 +83,8 @@ def canonical_key(key):
 
 
 def file_names(name):
-    """The names a file kept for a key can have: `name` (from file_name() of a key in use) first, then the same name
-    with OpenCode's other id, which a file written before the switch, or by an older build, carries."""
+    """The names a file kept for a key can have: `name` (from file_name() of a key in use) first, then, for an OpenCode
+    key, the same name with OpenCode's other id, which a file written under that id carries."""
     for a, b in ((OPENCODE + "__", OPENCODE_EARLIER + "__"), (OPENCODE_EARLIER + "__", OPENCODE + "__")):
         if isinstance(name, str) and name.startswith(a):
             return [name, b + name[len(a):]]
@@ -88,7 +92,7 @@ def file_names(name):
 
 
 def newest(paths):
-    """Of `paths`, the one modified last among those that exist, else the first."""
+    """The most recently modified of `paths` that exist, or `paths[0]` when none does."""
     best, when = paths[0], None
     for p in paths:
         try:

@@ -1,5 +1,5 @@
 {
-  "core": "06bfaa15b121f9c56d1d095eed0e384dee8cdd0b",
+  "core": "32535e276241140ded33819cb8ed2ddaced61ec0",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -19,7 +19,7 @@
     {
       "path": "src/shared/source-ids.js",
       "from": "src/source-ids.js",
-      "sha256": "a79c47f5315291ed47b844683d45d91d911d6fad4a38a5bbb24d680b1af18c06"
+      "sha256": "66dffcd2c914d8a19acf5a0552b31dbe503ef927719bc99184ca891a00a94bc3"
     },
     {
       "path": "src/shared/hook-settings.js",
@@ -59,7 +59,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/claude_data.py",
       "from": "shared/plugin/hooks/claude_data.py",
-      "sha256": "6fa262567633ea3a4596cb7efb06ff3c3c6d91d2dae25b39842ae103aa13d96b"
+      "sha256": "2bf955cf3b3adc2416a5a9a64c2f9651c9df03edb1d9f49d525d235c0acf2b94"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_common.py",
@@ -109,7 +109,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/plan_agent.py",
       "from": "shared/plugin/opencode/plan_agent.py",
-      "sha256": "6f4d5e207349537c5b2ca1be44f6bd231ea407bcc3257babf46e4b95cb0e9cd2"
+      "sha256": "13c42261ee60c5aa55640476742d666779611e983e24c3acc8c782a142066826"
     },
     {
       "path": "src/shared/title-marks.js",
@@ -155,7 +155,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/messaging.py",
       "from": "shared/plugin/hooks/messaging.py",
-      "sha256": "8878654ee885c348f601366c698d7ea1172b37de2b90da7aa756f6e646039807"
+      "sha256": "db0eaf3f5a3e7534a5443b746e3c48cfde5755688a65c3b3fb7834ce4253e870"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/tell-message-from.py",
@@ -181,7 +181,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/source_ids.py",
       "from": "shared/plugin/hooks/source_ids.py",
-      "sha256": "1405106e1ac2df6842acce092d3c274265c612f82a05baee45deb7f5e9e30a17"
+      "sha256": "67b0b8f632f466b11edb75db7643f592fa18803380b786b8be9e516bc70ee6cf"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/supervising.py",
@@ -196,7 +196,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/steward_table.py",
       "from": "shared/plugin/claude/steward_table.py",
-      "sha256": "6d9bc8622d80ecc1165e04aaccedef39703bda426d471375301612222fec7b9c"
+      "sha256": "02fd9192d419bceecd39969aed82ddeeedab6241576ae05760f09b1761054ad4"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/agent_states.py",
