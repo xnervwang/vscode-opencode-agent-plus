@@ -183,14 +183,14 @@ test('launch adds the plugin environment and configuration to the settings OpenC
   const o = plan.launch({ binaryPath: '/x/opencode', permissions: true, env: { AWS_PROFILE: 'p' } });
   assert.equal(o.binaryPath, '/x/opencode');
   assert.equal(o.permissions, true);
-  assert.deepEqual(o.env, { AWS_PROFILE: 'p', OPENCODE_AGENT_PLUS_HOOKS_DIR: workplan.scriptsDir(home), OPENCODE_AGENT_PLUS_HOME: home });
+  assert.deepEqual(o.env, { AWS_PROFILE: 'p', OPENCODE_AGENT_PLUS_HOOKS_DIR: workplan.scriptsDir(home), OPENCODE_AGENT_PLUS_HOME: home, AGENT_PLUS_OPENCODE_ID: 'opencode-plus' });
   assert.deepEqual(o.config(2).plugins, [workplan.pluginDir(home)]);
   assert.ok(o.config(2).permissions.some((r) => r.action === 'read' && r.resource === `${path.join(home, 'plans')}/*`));
   assert.match(o.config(1).plugin[0], /^file:\/\/.*\/agent-work-plan\/index\.js$/);
   /* Writes into a conversation's own image folder go without asking (src/opencode/quiet-writes.js). */
   assert.equal(o.quietFolder('ses_df3c28ab2ffe0TYFbXAnoBpqy6'), path.join(home, 'scratch', 'ses_df3c28ab2ffe0TYFbXAnoBpqy6'));
   assert.equal(o.quietFolder('../x'), null);
-  assert.deepEqual(plan.launch(undefined).env, { OPENCODE_AGENT_PLUS_HOOKS_DIR: workplan.scriptsDir(home), OPENCODE_AGENT_PLUS_HOME: home });
+  assert.deepEqual(plan.launch(undefined).env, { OPENCODE_AGENT_PLUS_HOOKS_DIR: workplan.scriptsDir(home), OPENCODE_AGENT_PLUS_HOME: home, AGENT_PLUS_OPENCODE_ID: 'opencode-plus' });
   plan.dispose();
 });
 
