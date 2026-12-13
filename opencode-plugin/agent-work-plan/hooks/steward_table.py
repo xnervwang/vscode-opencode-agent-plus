@@ -112,8 +112,8 @@ def file_name(key):
 def kept_path(directory, key, suffix):
     """The path of the file kept for `key`: in `directory`, named by file_name() and `suffix`. A file named with the
     other of OpenCode's ids (source_ids.file_names()), written before OpenCode Agent Plus moved to the id in use or by
-    an older build, is moved to that name the first time it is looked for, unless the name is already taken. If the move
-    fails, the path given is the one the file still has."""
+    an older build, is renamed to that name on the first lookup, unless the name is already taken. If the rename fails,
+    the file's present path is given."""
     name = file_name(key)
     path = os.path.join(directory, name + suffix)
     for other in source_ids.file_names(name)[1:]:
@@ -147,8 +147,7 @@ def _ids(value, not_):
 
 
 def keyed(d, norm=None):
-    """`d` with each key as `norm` (managed_id) gives it, dropping keys it refuses. Of two keys of one conversation
-    (written with each of OpenCode's ids), the one already in the form in use wins."""
+    """`d` with each key as `norm` (managed_id) gives it, dropping keys it refuses."""
     norm = norm or managed_id
     out = {}
     for k, v in (d.items() if isinstance(d, dict) else []):

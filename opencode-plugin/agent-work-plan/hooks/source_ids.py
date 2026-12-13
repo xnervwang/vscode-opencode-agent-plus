@@ -9,15 +9,16 @@ OpenCode Agent Plus registered its conversations under "opencode-plus", the exte
 "opencode", names the agent, as "claude-code" and "codex" do. Existing transcripts, plans and title records still
 contain "opencode-plus", so readers must continue to treat both ids as one source.
 
-In a process started by OpenCode Agent Plus, writers use AGENT_PLUS_OPENCODE_ID if set. Otherwise they use the id in the
-shared folder's source-ids.json, or "opencode-plus" if the file is missing or unreadable.
+In a process started by OpenCode Agent Plus, writers use the AGENT_PLUS_OPENCODE_ID environment variable if set.
+Otherwise they use the id in the shared folder's source-ids.json, or "opencode-plus" if the file is missing or
+unreadable.
 
 OpenCode Agent Plus writes source-ids.json only when Agent Plus declares in its package.json that it can read
 "opencode". Claude Code Plus and Codex Plus must each make the same declaration if installed in OpenCode Agent Plus's
-extension host. The only id written to the file is "opencode".
+extension host. The only id written to source-ids.json is "opencode".
 
-canonical_source() and canonical_key() map both OpenCode ids to the id writers use and leave other values unchanged.
-This lets keys for the same conversation compare equal across the two ids.
+canonical_source() and canonical_key() map both OpenCode ids to the id writers use, so two keys of one conversation
+compare equal, and leave other values unchanged.
 
 This module imports nothing from the plugin, so any of the shared modules can import it.
 """
@@ -62,14 +63,13 @@ def _from_file():
 
 
 def opencode_id():
-    """The id OpenCode's conversations are written with now: ENV when the extension that started this process set it,
-    else the id source-ids.json names, else OPENCODE_EARLIER."""
+    """The id OpenCode's conversations are written with now, chosen as the module docstring says."""
     given = os.environ.get(ENV)
     return given if given in OPENCODE_IDS else _from_file()
 
 
 def canonical_source(source):
-    """`source`, or the id in use when it is either of OpenCode's ids."""
+    """`source`, or the id in use when `source` is either of OpenCode's ids."""
     return opencode_id() if source in OPENCODE_IDS else source
 
 
@@ -83,8 +83,8 @@ def canonical_key(key):
 
 
 def file_names(name):
-    """The names a file kept for a key can have: `name` (from file_name() of a key in use) first, then, for an OpenCode
-    key, the same name with OpenCode's other id, which a file written under that id carries."""
+    """The names a file kept for a key can have: `name` (from steward_table.file_name() of a key in use) first, then,
+    for an OpenCode key, the same name with OpenCode's other id."""
     for a, b in ((OPENCODE + "__", OPENCODE_EARLIER + "__"), (OPENCODE_EARLIER + "__", OPENCODE + "__")):
         if isinstance(name, str) and name.startswith(a):
             return [name, b + name[len(a):]]
@@ -92,7 +92,6 @@ def file_names(name):
 
 
 def newest(paths):
-    """The most recently modified of `paths` that exist, or `paths[0]` when none does."""
     best, when = paths[0], None
     for p in paths:
         try:

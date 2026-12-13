@@ -5,19 +5,20 @@
 
 'use strict';
 /*
- * The core follows Agent Plus's docs/protocol.md, section "Source ids", for OpenCode's two source ids.
- * OpenCode Agent Plus registered conversations under 'opencode-plus', the extension's earlier name.
- * 'opencode' is the agent's name, like 'claude-code' and 'codex'.
+ * OpenCode's two source ids, and the rules for them in Agent Plus's docs/protocol.md, section "Source ids". OpenCode
+ * Agent Plus registered conversations under 'opencode-plus', the extension's earlier name. 'opencode' is the agent's
+ * name, like 'claude-code' and 'codex'.
  *
- * OpenCode Agent Plus registers as 'opencode' when Agent Plus declares agentPlus.sourceIds of at least READS_BOTH in
- * its package.json and each of Claude Code Plus and Codex Plus installed in OpenCode Agent Plus's extension host does
- * the same. When it registers as 'opencode', it writes source-ids.json in the shared folder. 'opencode' is the only id
- * written to that file. OpenCode Agent Plus ships a copy of this module and builds the file's contents with record().
+ * OpenCode Agent Plus registers as 'opencode' when Agent Plus declares agentPlus.sourceIds of at least READS_BOTH (2)
+ * in its package.json and each of Claude Code Plus and Codex Plus installed in OpenCode Agent Plus's extension host
+ * does the same. When it registers as 'opencode', it writes source-ids.json in the shared folder. 'opencode' is the
+ * only id written to that file. OpenCode Agent Plus ships a copy of this module and builds the file's contents with
+ * record().
  *
  * Older plans, title records and transcripts still name 'opencode-plus', so all readers treat the two ids as one
- * source. canonical() maps either id to the id in use, as named in source-ids.json. This lets the session list find a
- * conversation's data under either id and write it under the id in use. The registry in src/sources.js finds the
- * source under either id. The shared Python code follows the same rules in shared/plugin/hooks/source_ids.py.
+ * source. canonical() maps either id to the id in use, the one source-ids.json names or else 'opencode-plus', so the
+ * session list finds and writes a conversation's data under that id. The registry in src/sources.js finds the source
+ * under either id. The shared Python code follows the same rules in shared/plugin/hooks/source_ids.py.
  *
  * No editor API here: the tests load this file directly.
  */
@@ -53,7 +54,7 @@ function opencodeId() {
 }
 
 const isOpencode = (id) => OPENCODE_IDS.includes(id);
-/** `id`, with either of OpenCode's ids given as the one in use. */
+/** `id`, or the id in use when it is either of OpenCode's ids. */
 const canonical = (id) => (isOpencode(id) ? opencodeId() : id);
 /** Whether `a` and `b` name one source. */
 const same = (a, b) => a === b || (isOpencode(a) && isOpencode(b));
@@ -61,7 +62,6 @@ const same = (a, b) => a === b || (isOpencode(a) && isOpencode(b));
 /** The record written when OpenCode Agent Plus moves to the new id; `at` is the time in epoch milliseconds. */
 const record = (at) => ({ format: FORMAT, opencode: OPENCODE, at });
 
-/** Whether a reader's package.json `agentPlus` object gives `sourceIds` of at least READS_BOTH. */
 const readsBoth = (agentPlus) => !!agentPlus && typeof agentPlus === 'object' && Number.isInteger(agentPlus.sourceIds) && agentPlus.sourceIds >= READS_BOTH;
 
 module.exports = { OPENCODE, OPENCODE_EARLIER, OPENCODE_IDS, FILE, FORMAT, READS_BOTH, opencodeId, isOpencode, canonical, same, record, readsBoth };
