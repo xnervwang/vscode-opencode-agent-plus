@@ -12,7 +12,7 @@ state of each; for a managed conversation, name its lead, the one steward that a
 
 Claude Code runs it as a hook: it takes the conversation's session id from the hook's input and prints the hook's
 output. Codex Plus and OpenCode Agent Plus run it with --key, the key of their conversation ("codex:<thread>",
-"opencode-plus:<session id>"; a Claude Code session id works too), and it prints the text alone, or nothing, for them to
+"opencode:<session id>"; a Claude Code session id works too), and it prints the text alone, or nothing, for them to
 add to the turn. The table is then read from Claude Code Plus's plugin data directory (steward_table.claude_data_dir())
 and the directory given is that agent's own, where its plans and their compaction marks are. The words that name what a
 supervisor runs name steward-relay.py for a Claude Code conversation and the supervise_* tools for another agent's
@@ -252,7 +252,7 @@ def still_led(lead, table, open_now=True):
 
 
 def told_file(directory, sid):
-    return os.path.join(directory, TOLD_DIR, steward_table.file_name(sid) + ".json")
+    return steward_table.kept_path(os.path.join(directory, TOLD_DIR), sid, ".json")
 
 
 def tell_key(tell):
@@ -277,9 +277,11 @@ def managed_note(directory, sid, table, compacted, record=True):
         told, first = {}, True
     lead, term = steward_table.lead_of(table, sid), steward_table.term_of(table, sid)
     title = (table.get(lead) or {}).get("title") or lead
-    changed = not first and (told.get("lead") != lead or told.get("term") != term)
+    # The record may name the lead with OpenCode's other id (source_ids.py).
+    was_lead = steward_table.steward_key(told.get("lead")) or told.get("lead")
+    changed = not first and (was_lead != lead or told.get("term") != term)
     lines = []
-    if changed and lead and told.get("lead") and told.get("lead") != lead:
+    if changed and lead and told.get("lead") and was_lead != lead:
         lines.append('Your lead supervisor is now "%s" (was "%s").' % (title, told.get("title") or told["lead"]))
     shown = told.get("tell", "")
     if tell and tell_key(tell) != shown:
@@ -522,7 +524,7 @@ def turn_text(sid, directory, own=None, record=True):
         for m in ids:
             if steward_table.is_other(m):
                 now[m] = agent_states.words(found.get(m))
-    seen_path = os.path.join(directory, steward_table.file_name(sid) + SEEN_SUFFIX)
+    seen_path = steward_table.kept_path(directory, sid, SEEN_SUFFIX)
     known = True
     try:
         with open(seen_path, encoding="utf-8") as fh:
@@ -532,17 +534,16 @@ def turn_text(sid, directory, own=None, record=True):
         last, known = {}, False
     if not record:
         last, known = {}, False
-    # Older builds stored the states map on its own.
-    seen = last.get("states") if isinstance(last.get("states"), dict) else ({} if "digest" in last else last)
-    was = last.get("roles") if isinstance(last.get("roles"), dict) else {}
+    # Older builds stored the states map on its own. Keys written with OpenCode's other id read as the key in use.
+    seen = steward_table.keyed(last.get("states") if isinstance(last.get("states"), dict) else ({} if "digest" in last else last))
+    was = steward_table.keyed(last.get("roles"))
     roles = roles_of(table, sid, ids)
     joined = set(steward_table.by_new(table, sid))
     models = {}
     lines = lines_of(ids, names, now, directory, paths, roles, joined, models)
     # A seen file from an older build has no models: a change of model or effort is reported once both turns have one.
-    seen_models = {m: v for m, v in (last.get("models") or {}).items()
-                   if isinstance(v, list) and len(v) == 3 and all(isinstance(x, str) for x in v)} \
-        if isinstance(last.get("models"), dict) else {}
+    seen_models = {m: v for m, v in steward_table.keyed(last.get("models")).items()
+                   if isinstance(v, list) and len(v) == 3 and all(isinstance(x, str) for x in v)}
     digest = hashlib.sha1("\n".join(lines).encode("utf-8")).hexdigest()
     if last.get("digest") == digest and last.get("compacted", "") == compacted:
         text = lead(ids, roles, elsewhere) + " Nothing has changed since your previous turn."

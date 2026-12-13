@@ -16,7 +16,7 @@ Send a message when the work needs another conversation to know or do something.
 
 Call `list_conversations`. The tool knows which conversation it runs in and takes no ID.
 
-The list gives the title, agent and key for every other conversation on this machine that is running or shown in a VS Code window. For each conversation, it tells you how to send a message or why you cannot. When it gives Agent Plus as the way to send, it also says whether a VS Code window shows the conversation. Use the full key, `<source id>:<session id>`, for example `codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a61`. The source IDs are `claude-code`, `codex` and `opencode-plus`.
+The list gives the title, agent and key for every other conversation on this machine that is running or shown in a VS Code window. For each conversation, it tells you how to send a message or why you cannot. When it gives Agent Plus as the way to send, it also says whether a VS Code window shows the conversation. Use the full key, `<source id>:<session id>`, for example `codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a61`. The source IDs are `claude-code`, `codex` and `opencode`; a key with `opencode-plus`, OpenCode's earlier ID, names the same conversation.
 
 When the list directs you to use an agent's own messaging tool, follow that instruction. Currently this applies only to SendMessage between two Claude Code conversations. If you try Agent Plus, it refuses the request and repeats the instruction.
 

@@ -24,6 +24,7 @@ import re
 import time
 
 import plan_agent as A
+import source_ids
 from plan_common import LOCK_SUFFIX, SESSION_NAME, write_atomic
 
 PREFIX = 'Message from "'
@@ -337,6 +338,10 @@ def last_users_at(keys, home=None, now_ms=None):
     now = time.time() * 1000 if now_ms is None else now_ms
     folder = os.path.join(home or shared_home(), "attention")
     best = dict.fromkeys(keys, 0)
+    # A window may list an OpenCode conversation under either of its ids (source_ids.py).
+    asked = {}
+    for k in keys:
+        asked.setdefault(source_ids.canonical_key(k), []).append(k)
     try:
         names = os.listdir(folder)
     except OSError:
@@ -354,11 +359,12 @@ def last_users_at(keys, home=None, now_ms=None):
                 or not isinstance(d.get("items"), list):
             continue
         for it in d["items"][:200]:
-            key = "%s:%s" % (it.get("sourceId"), it.get("sessionId")) if isinstance(it, dict) else None
-            if key in best:
-                v = it.get("lastUserAt")
-                if isinstance(v, (int, float)) and not isinstance(v, bool) and v > best[key]:
-                    best[key] = v
+            mine = asked.get(source_ids.canonical_key("%s:%s" % (it.get("sourceId"), it.get("sessionId")))) \
+                if isinstance(it, dict) else None
+            v = it.get("lastUserAt") if mine else None
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                for key in mine:
+                    best[key] = max(best[key], v)
     return best
 
 

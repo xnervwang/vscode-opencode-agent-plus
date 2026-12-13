@@ -45,6 +45,7 @@ import time
 import claude_data
 from plan_path import LOCK_SUFFIX, listed
 from proc_alive import alive
+import source_ids
 import supervisor_line
 
 STEWARDS_FILE = "stewards.json"
@@ -55,9 +56,10 @@ MAX_MANAGED = 100
 MAX_NAME = 200
 CLAUDE = "claude-code"
 KEY = re.compile(r"^([a-z0-9][a-z0-9-]{0,63}):([A-Za-z0-9][A-Za-z0-9_-]{0,199})$")
-OTHER_SOURCES = ("opencode-plus", "codex")
+# OpenCode's conversations carry either of its two ids (source_ids.py); parse() gives the one in use.
+OTHER_SOURCES = source_ids.OPENCODE_IDS + ("codex",)
 NEW_IN_5 = ("codex",)
-LABELS = {"opencode-plus": "OpenCode Agent Plus", "codex": "Codex Plus"}
+LABELS = dict({k: "OpenCode Agent Plus" for k in source_ids.OPENCODE_IDS}, codex="Codex Plus")
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 # A Claude Code session id as Claude Code's plan_agent.SESSION_ID matches it.
 CLAUDE_ID = re.compile(r"^[0-9A-Fa-f][0-9A-Fa-f-]{7,}$")
@@ -74,13 +76,13 @@ def claude_data_dir():
 
 
 def parse(key):
-    """(source id, session id) of a key, or None."""
+    """(source id, session id) of a key, or None. Either of OpenCode's ids is given as the one in use."""
     if not isinstance(key, str):
         return None
     if CLAUDE_ID.match(key):
         return CLAUDE, key.lower()
     m = KEY.match(key)
-    return (m.group(1), m.group(2)) if m else None
+    return (source_ids.canonical_source(m.group(1)), m.group(2)) if m else None
 
 
 def is_other(key):
@@ -99,12 +101,28 @@ def managed_id(x):
         return ""
     if p[0] == CLAUDE:
         return p[1].lower() if CLAUDE_ID.match(p[1]) else ""
-    return x
+    return "%s:%s" % p
 
 
 def file_name(key):
     k = managed_id(key)
     return k.replace(":", "__") if k else ""
+
+
+def kept_path(directory, key, suffix):
+    """Where the file kept for `key` with `suffix` is: in `directory`, named by file_name(). A file named with the other
+    of OpenCode's ids (source_ids.file_names()), from before OpenCode Agent Plus switched or by an older build, is moved
+    to that name the first time it is looked for, unless the name is already taken."""
+    name = file_name(key)
+    path = os.path.join(directory, name + suffix)
+    for other in source_ids.file_names(name)[1:]:
+        was = os.path.join(directory, other + suffix)
+        if not os.path.exists(path) and os.path.exists(was):
+            try:
+                os.replace(was, path)
+            except OSError:
+                return path if os.path.exists(path) else was
+    return path
 
 
 def label_of(key):
@@ -125,6 +143,18 @@ def _ids(value, not_):
         if x and x != not_ and x not in out:
             out.append(x)
     return out[:MAX_MANAGED]
+
+
+def keyed(d, norm=None):
+    """`d` with each key as `norm` (managed_id) gives it, dropping keys it refuses. Two keys of one conversation (written
+    with each of OpenCode's ids) give the value under the key already in the form in use."""
+    norm = norm or managed_id
+    out = {}
+    for k, v in (d.items() if isinstance(d, dict) else []):
+        n = norm(k)
+        if n and (n not in out or k == n):
+            out[n] = v
+    return out
 
 
 def _when(v):
@@ -149,7 +179,7 @@ def steward_key(v):
         return ""
     if m.group(1) == CLAUDE:
         return m.group(2).lower() if UUID.match(m.group(2).lower()) else ""
-    return v
+    return source_ids.canonical_key(v)
 
 
 
@@ -157,17 +187,17 @@ def entries_of(data):
     """The entries of a parsed file, with `ticked` None when it is not written."""
     found = data.get("stewards") if isinstance(data, dict) else None
     out = {}
-    for key, v in (found.items() if isinstance(found, dict) else []):
-        sid = key.lower() if isinstance(key, str) and CLAUDE_ID.match(key) else steward_key(key)
-        if not sid or not isinstance(v, dict):
+    stewards = keyed(found, lambda key: key.lower() if isinstance(key, str) and CLAUDE_ID.match(key) else steward_key(key))
+    for sid, v in stewards.items():
+        if not isinstance(v, dict):
             continue
         manages = _ids(v.get("manages"), sid)
-        given = v.get("names") if isinstance(v.get("names"), dict) else {}
+        given = keyed(v.get("names"))
         names = {m: given[m][:MAX_NAME] for m in manages if isinstance(given.get(m), str)}
-        files = v.get("paths") if isinstance(v.get("paths"), dict) else {}
+        files = keyed(v.get("paths"))
         paths = {m: files[m] for m in manages if plan_file_ok(m, files.get(m))}
         since = v.get("newSince") if _when(v.get("newSince")) > 0 else 0
-        began = v.get("since") if isinstance(v.get("since"), dict) else {}
+        began = keyed(v.get("since"))
         out[sid] = {"manages": manages, "ticked": _ids(v.get("ticked"), sid) if isinstance(v.get("ticked"), list) else None,
                     "names": names, "paths": paths,
                     "since": {m: _positive(began.get(m)) for m in manages if _positive(began.get(m))},
@@ -184,9 +214,8 @@ def leads_of(data):
     """The "leads" of a parsed file, each entry checked by the rules of leadsOf in src/steward-leads.js."""
     found = data.get("leads") if isinstance(data, dict) else None
     out = {}
-    for k, v in (found.items() if isinstance(found, dict) else []):
-        key = managed_id(k)
-        if not key or not isinstance(v, dict):
+    for key, v in keyed(found).items():
+        if not isinstance(v, dict):
             continue
         e = {"lead": steward_key(v.get("lead")), "term": int(_positive(v.get("term"))), "at": _positive(v.get("at")),
              "why": v.get("why") if v.get("why") in WHY else "first", "was": steward_key(v.get("was"))}
@@ -206,11 +235,14 @@ def tickets_of(data):
     """"<steward> <key>" -> {at, term} for each take-over question in a parsed file."""
     found = data.get("tickets") if isinstance(data, dict) else None
     out = {}
-    for k, v in (found.items() if isinstance(found, dict) else []):
+
+    def norm(k):
         parts = str(k).split(" ")
         s, key = steward_key(parts[0]), managed_id(parts[1]) if len(parts) > 1 else ""
-        if s and key and isinstance(v, dict):
-            out[s + " " + key] = {"at": _positive(v.get("at")), "term": int(_positive(v.get("term")))}
+        return s + " " + key if s and key else ""
+    for k, v in keyed(found, norm).items():
+        if isinstance(v, dict):
+            out[k] = {"at": _positive(v.get("at")), "term": int(_positive(v.get("term")))}
     return out
 
 
@@ -224,9 +256,15 @@ class Table(dict):
         self.version = version
 
 
+def _k(key):
+    """`key` as the table holds it when it names an OpenCode conversation with either id; any other key as given, since
+    callers pass keys managed_id() or steward_key() gave."""
+    return source_ids.canonical_key(key)
+
+
 def by_new(table, sid):
     """Steward `sid`'s "byNew" list (see the top of this file)."""
-    e = table.get(sid) if table else None
+    e = table.get(_k(sid)) if table else None
     return list(e.get("byNew") or []) if e else []
 
 
@@ -316,6 +354,7 @@ def read(directory):
 def manages(table, steward, sid):
     """Whether `steward` manages `sid`: `sid` is on its list, or `steward` has "all" on and `sid` is neither a steward nor
     one it was moved away from."""
+    steward, sid = _k(steward), _k(sid)
     t = table.get(steward)
     if not t:
         return False
@@ -330,6 +369,7 @@ def manages(table, steward, sid):
 
 def stewards_of(table, sid):
     """The stewards that manage `sid`, in table order (stewardsOf in src/stewards.js)."""
+    sid = _k(sid)
     if not isinstance(sid, str) or not sid or sid in table:
         return []
     if is_other(sid) and not allowed(sid):
@@ -368,18 +408,19 @@ def shown(found, sid):
 def on_list(table, steward, key):
     """Whether `key` is on the list of `steward`. A steward with "all" on has every conversation a window shows on its
     list, so unlike manages() this has no shortcut for it: src/steward-leads.js decides leads by the lists alone."""
-    t = table.get(steward)
-    return bool(t) and key in t["manages"]
+    t = table.get(_k(steward))
+    return bool(t) and _k(key) in t["manages"]
 
 
 def lead_entry(table, key):
     """The table's entry for `key` under "leads", or None."""
-    return getattr(table, "leads", {}).get(key)
+    return getattr(table, "leads", {}).get(_k(key))
 
 
 def lead_of(table, key):
     """The lead of `key`, or "": the steward its entry names, if that steward has `key` on its list and `key` is not a
     steward itself (leadOf in src/steward-leads.js). A window assigns a lead where this gives ""."""
+    key = _k(key)
     e = lead_entry(table, key)
     if not e or not e["lead"] or key in table:
         return ""
@@ -390,7 +431,7 @@ def role_of(table, steward, key):
     """"lead" or "observer" for a steward with `key` on its list, else ""."""
     if not on_list(table, steward, key):
         return ""
-    return "lead" if lead_of(table, key) == steward else "observer"
+    return "lead" if lead_of(table, key) == _k(steward) else "observer"
 
 
 def term_of(table, key):
@@ -401,6 +442,7 @@ def term_of(table, key):
 
 def title_of(table, key):
     """The title the table records for conversation `key`, from any steward's list, or ""."""
+    key = _k(key)
     for t in table.values():
         if t["names"].get(key):
             return t["names"][key]
@@ -416,5 +458,6 @@ def sender_of(text):
 
 def name_of(table, sid):
     """How the hooks name steward `sid`: its title in quotes and its session id."""
+    sid = _k(sid)
     title = (table.get(sid) or {}).get("title") or ""
     return '"%s" (%s)' % (title, sid) if title and title != sid else sid

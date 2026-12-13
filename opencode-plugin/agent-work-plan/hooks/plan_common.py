@@ -20,6 +20,8 @@ import unicodedata
 
 import claude_data
 import plan_agent as A
+import source_ids
+from source_ids import canonical_key, canonical_source  # noqa: F401  (the shared scripts take them from here)
 
 # The states a row can be in, in the order a row usually passes through them. The extension's view keeps the same list
 # (STATES in src/workplan.js) and the skill tabulates it; test/check.js holds the three together.
@@ -54,7 +56,7 @@ def conversation_key(text):
     s = str(text or "").strip()
     m = OTHER_KEY.match(s)
     if m and m.group(1) != CLAUDE_SOURCE:
-        return s
+        return canonical_key(s)
     s = (m.group(2) if m else s).lower()
     return s if CLAUDE_KEY.match(s) else ""
 
@@ -1003,12 +1005,13 @@ def conversation_title(key, plan, home=None, now_ms=None):
         if not _ms(at) or not now - at < 60000 or not isinstance(got.get("items"), list):
             continue
         for it in got["items"][:500]:
-            if isinstance(it, dict) and it.get("sourceId") == source and it.get("sessionId") == session:
+            if isinstance(it, dict) and canonical_source(it.get("sourceId")) == canonical_source(source) \
+                    and it.get("sessionId") == session:
                 title = " ".join(str(it.get("title") or "").split())
                 if title and title != session:
                     return title[:MAX_AWAITS_TITLE]
     places = []
-    if source == A.SOURCE_ID and plan:
+    if canonical_source(source) == canonical_source(A.SOURCE_ID) and plan:
         places.append(os.path.join(os.path.dirname(plan), session + ".json"))
     if source == CLAUDE_SOURCE:
         places.append(os.path.join(claude_data.folder(), session + ".json"))

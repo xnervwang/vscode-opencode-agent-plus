@@ -452,10 +452,10 @@ your messages to conversations of Codex and OpenCode.
 
 In the list you get at the start of each turn, a Claude Code conversation is named by its session id. A conversation of
 Codex or OpenCode is named by its key, which takes the place of the session id and is followed by the agent's name. A
-key is the source id (`codex` or `opencode-plus`), a colon and the session id:
+key is the source id (`codex`, or `opencode` or its earlier form `opencode-plus`), a colon and the session id:
 
 ```text
-- "Port the parser" (opencode-plus:ses_9f3KxQ2mL1, OpenCode Agent Plus): working; doing: ...
+- "Port the parser" (opencode:ses_9f3KxQ2mL1, OpenCode Agent Plus): working; doing: ...
 - "Fix the release script" (codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a61, Codex Plus): idle, reply not read by the user
 ```
 
@@ -546,7 +546,7 @@ minutes while the row waits and nothing of the conversation's own watches for wh
 command, `claude --bg` or `claude -p` job, helper, scheduled prompt or alarm. Notices about the row stop when the
 conversation starts something that watches, the row stops waiting or starts waiting on the user.
 
-OpenCode Agent Plus sends the same lines for its own conversations, naming one "<title>" (opencode-plus:<session id>),
+OpenCode Agent Plus sends the same lines for its own conversations, naming one "<title>" (opencode:<session id>),
 and lists what could watch there: a background command, subagent, `opencode run` or detached command. On macOS and
 Windows it lists only background commands and subagents, and adds that it cannot see detached commands or `opencode run`
 there.

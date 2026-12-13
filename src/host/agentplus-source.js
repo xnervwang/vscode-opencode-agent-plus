@@ -39,9 +39,9 @@ const path = require('path');
 const vscode = require('vscode');
 const brand = require('../brand');
 const { isMessage } = require('../shared/message-line');
+const ownId = require('./source-id');
 
 const PROTOCOL = 1;
-const ID = 'opencode-plus';
 const CORE_ID = 'xnervwang.agent-plus';
 const VIEW_TYPE = `${brand.prefix}.chat`;
 const SCHEME = 'opencodeagentplus-session';
@@ -221,7 +221,7 @@ function createAgentPlusSource(deps) {
       return ['shows', 'openHere', ...(briefOn() ? ['brief'] : []), ...(canPrefill ? ['prefill'] : []), ...(messages ? ['messages'] : []),
         ...(supervise ? ['supervise'] : []), ...(typeof deps.setModel === 'function' ? ['setModel'] : []), ...(deps.sessions ? deps.sessions.features : [])];
     },
-    id: ID,
+    id: ownId.current(),
     label: brand.displayName,
     extensionId: EXTENSION_ID,
     get logo() { try { return deps.logo ? deps.logo() : null; } catch (_) { return null; } },
@@ -401,4 +401,7 @@ async function register(source, { log = () => {} } = {}) {
   return { accepted: false, code, reason, registration: null };
 }
 
-module.exports = { createAgentPlusSource, register, toConversation, stateOf, waitReason, sessionOfUri, uriOf, tabName, nameOfUri, isChatTab, PROTOCOL, ID, CORE_ID, VIEW_TYPE, SCHEME, EXTENSION_ID, DRAFT_MS };
+module.exports = { createAgentPlusSource, register, toConversation, stateOf, waitReason, sessionOfUri, uriOf, tabName, nameOfUri, isChatTab, PROTOCOL, CORE_ID, VIEW_TYPE, SCHEME, EXTENSION_ID, DRAFT_MS };
+
+/* The id in use, read when asked: it is picked when the extension activates (src/host/source-id.js). */
+Object.defineProperty(module.exports, 'ID', { enumerable: true, get: () => ownId.current() });

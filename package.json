@@ -22,7 +22,8 @@
     "xnervwang.agent-plus"
   ],
   "agentPlus": {
-    "protocol": 1
+    "protocol": 1,
+    "sourceIds": 2
   },
   "agentWorkPlanDataFolder": 2,
   "activationEvents": [

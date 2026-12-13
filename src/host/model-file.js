@@ -7,9 +7,10 @@
  * The model file beside a conversation's plan, <plans>/<session id>.model.json (Agent Plus's docs/protocol.md, "Model
  * files"), which a supervisor's list and supervise_peek read:
  *
- *   { format: 1, agent: 'opencode-plus', writtenAt, model, label, effort, choices: [{ model, label, efforts }], change }
+ *   { format: 1, agent: <source id>, writtenAt, model, label, effort, choices: [{ model, label, efforts }], change }
  *
- * `model` is the <provider>/<model> the next message goes to, `label` the model picker's name for it and `effort` the
+ * `agent` is this extension's source id in use, 'opencode' or 'opencode-plus' (src/host/source-id.js). `model` is the
+ * <provider>/<model> the next message goes to, `label` the model picker's name for it and `effort` the
  * value of OpenCode's effort option, '' when it offers none. `choices` are the models the picker shows; OpenCode lists
  * the efforts of the conversation's current model only, so the others have none listed. With more than MAX_CHOICES the
  * file has no `choices`: a supervisor's request is checked against them, and one cut from the list would be refused,
@@ -26,7 +27,7 @@ const fs = require('fs');
 const path = require('path');
 
 const FORMAT = 1;
-const AGENT = 'opencode-plus';
+const ownId = require('./source-id');
 const SUFFIX = '.model.json';
 const MAX_TEXT = 200;
 const MAX_CHOICES = 200;
@@ -111,7 +112,7 @@ function createModelFiles(deps) {
 
   function recordOf(id, cur, change) {
     const list = models(cur.model);
-    const rec = { format: FORMAT, agent: AGENT, writtenAt: now(), model: text(cur.model), label: labelOf(list, cur.model), effort: text(cur.effort) };
+    const rec = { format: FORMAT, agent: ownId.current(), writtenAt: now(), model: text(cur.model), label: labelOf(list, cur.model), effort: text(cur.effort) };
     const choices = choicesOf(list, rec.model, cur.efforts || []);
     if (choices.length) rec.choices = choices;
     const was = change === undefined ? read(id) : null;
@@ -166,4 +167,7 @@ function createModelFiles(deps) {
   return { fileOf, read, write, writeKept, track, currentOf };
 }
 
-module.exports = { createModelFiles, currentOf, choicesOf, FORMAT, AGENT, SUFFIX, MAX_CHOICES, MAX_EFFORTS };
+module.exports = { createModelFiles, currentOf, choicesOf, FORMAT, SUFFIX, MAX_CHOICES, MAX_EFFORTS };
+
+/* The id in use, read when asked: it is picked when the extension activates (src/host/source-id.js). */
+Object.defineProperty(module.exports, 'AGENT', { enumerable: true, get: () => ownId.current() });

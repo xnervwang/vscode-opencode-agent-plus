@@ -28,9 +28,9 @@
 const fs = require('fs');
 const path = require('path');
 const brand = require('../brand');
+const ownId = require('./source-id');
 
 const FORMAT = 1;
-const SOURCE_ID = 'opencode-plus';
 const SUFFIX = '.steward.json';
 const REQUEST = /^(ses_[0-9A-Za-z]{8,64})\.handoff-([0-9A-Za-z]{8,64})\.json$/;
 const RESULT = /^(ses_[0-9A-Za-z]{8,64})\.handoff-[0-9A-Za-z]{8,64}\.result\.json$/;
@@ -52,7 +52,7 @@ const NO_TITLE = 'New conversation';
    message that starts "Handoff from " as not typed by the user. With `kind` 'user', the conversation tells the steward
    once about a plan row that waits on something only the user can do. */
 function handoffText(sessionId, title, text, kind = '') {
-  const from = `Handoff from ${title ? `"${title}"` : 'a conversation you manage'} (${SOURCE_ID}:${sessionId}), passed on by ${brand.displayName}. `;
+  const from = `Handoff from ${title ? `"${title}"` : 'a conversation you manage'} (${ownId.current()}:${sessionId}), passed on by ${brand.displayName}. `;
   if (kind === 'user') {
     return from + 'It is not a message from the user: that conversation has a plan row waiting on something only the user can do, '
       + 'and it is telling you once instead of asking in every reply. Tell the user in one line which conversation needs them, '
@@ -140,7 +140,7 @@ function createStewards(deps) {
     let list = [];
     if (has('stewardList', 'stewardsOf')) {
       try {
-        const got = core.stewardsOf(SOURCE_ID, id);
+        const got = core.stewardsOf(ownId.current(), id);
         list = Array.isArray(got) ? got.slice(0, MAX_LISTED).filter(usable) : [];
       } catch (e) { log(`stewardsOf ${id}: ${(e && e.message) || e}`); }
     }
@@ -148,7 +148,7 @@ function createStewards(deps) {
     if (marked) return { lead: leadOf(marked), watched: true };
     if (has('stewards', 'stewardOf')) {
       let s = null;
-      try { s = core.stewardOf(SOURCE_ID, id); } catch (e) { log(`stewardOf ${id}: ${(e && e.message) || e}`); }
+      try { s = core.stewardOf(ownId.current(), id); } catch (e) { log(`stewardOf ${id}: ${(e && e.message) || e}`); }
       if (usable(s)) {
         const listed = list.find((e) => same(e, s));
         return { lead: leadOf(s, listed ? listed.title : '', listed ? listed.open : true), watched: true };
@@ -161,11 +161,11 @@ function createStewards(deps) {
   function everyone(id) {
     let list = [];
     if (has('stewardList', 'stewardsOf')) {
-      try { const got = core.stewardsOf(SOURCE_ID, id); list = Array.isArray(got) ? got.slice(0, MAX_LISTED).filter(usable) : []; } catch (_) { list = []; }
+      try { const got = core.stewardsOf(ownId.current(), id); list = Array.isArray(got) ? got.slice(0, MAX_LISTED).filter(usable) : []; } catch (_) { list = []; }
     }
     if (has('stewards', 'stewardOf')) {
       let s = null;
-      try { s = core.stewardOf(SOURCE_ID, id); } catch (_) { s = null; }
+      try { s = core.stewardOf(ownId.current(), id); } catch (_) { s = null; }
       if (usable(s) && !list.some((e) => same(e, s))) list.push(s);
     }
     return list;
@@ -317,4 +317,7 @@ function createStewards(deps) {
   };
 }
 
-module.exports = { createStewards, handoffText, readLead, nameOf, SUFFIX, SOURCE_ID, REQUEST, RESULT, MAX_TEXT, STALE_MS, ORPHAN_MS, POLL_MS, FORMAT };
+module.exports = { createStewards, handoffText, readLead, nameOf, SUFFIX, REQUEST, RESULT, MAX_TEXT, STALE_MS, ORPHAN_MS, POLL_MS, FORMAT };
+
+/* The id in use, read when asked: it is picked when the extension activates (src/host/source-id.js). */
+Object.defineProperty(module.exports, 'SOURCE_ID', { enumerable: true, get: () => ownId.current() });

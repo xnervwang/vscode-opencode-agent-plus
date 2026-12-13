@@ -9,9 +9,9 @@ and the relay folder.
 Claude Code names a plugin's data folder <plugin>-<marketplace> in <config>/plugins/data (<config> being
 CLAUDE_CONFIG_DIR, else ~/.claude). The plugin's marketplace was renamed, so the folder has a second name, and Claude
 Code Plus moves the folder to the new name when it starts. It leaves a link of the earlier name to the moved folder (a
-junction on Windows), so that what still uses the earlier name reaches the same files: a conversation that started
-before the move, and an earlier release of an extension that reads the folder. Claude Code Plus removes the link only
-when nothing can still be using the earlier name.
+junction on Windows), so that what still uses the earlier name reaches the same files: a conversation that loaded the
+plugin under the marketplace's earlier name, and an earlier release of an extension that reads the folder. Claude Code
+Plus removes the link only when nothing can still be using the earlier name.
 
 Readers use the path named NAME only if that folder holds the file MARK. Otherwise they use the path named EARLIER_NAME,
 regardless of which folders exist.
@@ -61,7 +61,8 @@ def followed(path):
     """`path` with a folder of either name in it replaced by the folder in use in the same parent folder; any other path
     as it is.
 
-    A conversation that began before the move is handed the earlier folder, and a command written then still names it.
+    A conversation that loaded the plugin under the marketplace's earlier name is handed the earlier folder, and a
+    command written then still names it.
     """
     if not isinstance(path, str) or not path:
         return path

@@ -8,7 +8,8 @@
  * (src/shared/title-marks.js withMarks), and Agent Plus's lists get `steward: true` for them (its docs/protocol.md,
  * Conversations and Session). The supervisors' table is Claude Code Plus's stewards.json (Agent Plus's
  * docs/protocol.md, "Conversation keys and the supervisors' table"). A conversation is a supervisor when the table has
- * an entry under its key, opencode-plus:<session id>, that looks after a conversation or has "All, including new ones"
+ * an entry under its key, opencode:<session id> or, written before the move to that id, opencode-plus:<session id>
+ * (src/host/source-id.js), that looks after a conversation or has "All, including new ones"
  * or "New conversations" on, as steward_table.is_steward decides in the work plan plugin. Tables older than version 5
  * cannot name another agent's conversation as a supervisor.
  *
@@ -21,9 +22,9 @@
 const fs = require('fs');
 const path = require('path');
 const claudeData = require('./claude-data');
+const ownId = require('./source-id');
 
 const FILE = 'stewards.json';
-const PREFIX = 'opencode-plus:';
 const FIRST_VERSION = 5;
 
 /* The table's path; null when the rule's names cannot be read. */
@@ -38,9 +39,10 @@ function supervisorsIn(data) {
   if (!data || typeof data !== 'object' || !Number.isInteger(data.version) || data.version < FIRST_VERSION) return out;
   const entries = data.stewards && typeof data.stewards === 'object' ? data.stewards : {};
   for (const [key, e] of Object.entries(entries)) {
-    if (!key.startsWith(PREFIX) || key.length === PREFIX.length || !e || typeof e !== 'object') continue;
+    const id = ownId.sessionOfKey(key);
+    if (!id || !e || typeof e !== 'object') continue;
     const manages = Array.isArray(e.manages) && e.manages.length > 0;
-    if (manages || e.all === true || (typeof e.newSince === 'number' && e.newSince > 0)) out.add(key.slice(PREFIX.length));
+    if (manages || e.all === true || (typeof e.newSince === 'number' && e.newSince > 0)) out.add(id);
   }
   return out;
 }

@@ -66,6 +66,7 @@ const { logoFiles, tabIcons } = require('./src/host/logo');
 const marks = require('./src/shared/title-marks');
 const envelope = require('./src/shared/envelope');
 const ap = require('./src/host/agentplus-source');
+const ownId = require('./src/host/source-id');
 const temporary = require('./src/host/temporary');
 const { createWorkPlan } = require('./src/host/work-plan');
 const { createFileSearch } = require('./src/host/file-search');
@@ -161,6 +162,10 @@ function activate(context) {
 
 function start(context, log, gate, channel) {
   const subs = context.subscriptions;
+
+  /* Which id the conversations go by in Agent Plus, picked before anything registers or starts OpenCode. */
+  const picked = ownId.decide(vscode.extensions, { log });
+  log(picked.waitsOn.length ? `source id ${picked.id}: waits for ${picked.waitsOn.join(', ')} to read the new id` : `source id ${picked.id}`);
 
   /* Edited files are saved before a message goes and before a request is allowed (opencodeAgentPlus.autosave):
      OpenCode reads and writes the files on disk, not what the editor holds. */

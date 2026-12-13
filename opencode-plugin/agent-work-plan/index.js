@@ -252,7 +252,7 @@ const COMMON = {
   note: { type: 'string', description: "Replace the row's note; an empty string removes it." },
   waiting_on: { type: 'string', enum: [...WAITING_ON, ''], description: 'For a row in the waiting state: who or what it is waiting for (user, build, someone, session or other); an empty string removes it.' },
   question: { type: 'string', description: 'With waiting_on user: the one question the user has to answer.' },
-  awaits: { type: 'string', description: "The conversation or the row of this plan that a waiting row waits for. Give a conversation by its key (a Claude Code session id, codex:<thread id> or opencode-plus:<session id>) and a row by its number; an empty string removes it. If waiting_on is left out, the tool sets it to session for a key and to other for a row number." },
+  awaits: { type: 'string', description: "The conversation or the row of this plan that a waiting row waits for. Give a conversation by its key (a Claude Code session id, codex:<thread id> or opencode:<session id>) and a row by its number; an empty string removes it. If waiting_on is left out, the tool sets it to session for a key and to other for a row number." },
   awaits_title: { type: 'string', description: 'The title of the conversation given in awaits, for when no Agent Plus window lists that conversation.' },
 };
 const TOOLS = [
@@ -504,7 +504,8 @@ async function messageTool(kind, sessionID, input, context) {
 /*
  * A supervisor (Agent Plus's docs/protocol.md, "Supervisors in any agent"). Claude Code Plus keeps the supervisors'
  * table, stewards.json in its data folder, and an OpenCode conversation it lists there under its key
- * "opencode-plus:<session id>" looks after the conversations on its list. The shared Python does the work: the four
+ * "opencode:<session id>" (or "opencode-plus:<session id>", written before the move to that id) looks after the
+ * conversations on its list. The shared Python does the work: the four
  * request functions of supervising.py, peeking.peek() and steward.py's list, all from supervise-tool.py, given the
  * caller's key. A request goes to a VS Code window running Claude Code Plus, which asks this extension, through Agent
  * Plus, whether this conversation made that call (src/host/supervise.js in the extension).
@@ -514,8 +515,20 @@ async function messageTool(kind, sessionID, input, context) {
  * refusal instead. The skill is the model's guide to the role; it is too long for a tool description, so it
  * comes with the supervisor's turns instead (skillNote()).
  */
-const SOURCE_ID = 'opencode-plus';
-const supervisorKey = (sessionID) => `${SOURCE_ID}:${sessionID}`;
+/* This extension's source id at Agent Plus (Agent Plus's docs/protocol.md, "Source ids"): what the extension that
+   started this process picked, in AGENT_PLUS_OPENCODE_ID, else what source-ids.json in the shared folder names, else
+   the earlier id. Read on each call, as the shared Python reads it on each run. */
+const OPENCODE_IDS = ['opencode', 'opencode-plus'];
+function sourceId() {
+  const given = process.env.AGENT_PLUS_OPENCODE_ID;
+  if (OPENCODE_IDS.includes(given)) return given;
+  try {
+    const d = JSON.parse(fs.readFileSync(path.join(agentPlusHome(), 'source-ids.json'), 'utf8'));
+    if (d && d.format === 1 && OPENCODE_IDS.includes(d.opencode)) return d.opencode;
+  } catch (_) { /* none yet, or unreadable */ }
+  return 'opencode-plus';
+}
+const supervisorKey = (sessionID) => `${sourceId()}:${sessionID}`;
 
 /*
  * The extension installs hooks/claude_data.py beside this file for the shared Python scripts. claudeDataDir() follows
@@ -549,7 +562,9 @@ function supervisorsAmong(ids, table = stewardTable()) {
   const out = new Set();
   for (const id of ids) {
     if (!SESSION.test(String(id || ''))) continue;
-    const e = Object.prototype.hasOwnProperty.call(stewards, supervisorKey(id)) ? stewards[supervisorKey(id)] : null;
+    /* The table names the session with either id until Claude Code Plus moves its keys; the one in use wins. */
+    const key = [supervisorKey(id), ...OPENCODE_IDS.map((x) => `${x}:${id}`)].find((k) => Object.prototype.hasOwnProperty.call(stewards, k));
+    const e = key ? stewards[key] : null;
     if (!e || typeof e !== 'object') continue;
     const since = typeof e.newSince === 'number' && Number.isFinite(e.newSince) && e.newSince > 0;
     if ((Array.isArray(e.manages) && e.manages.length) || e.all === true || since) out.add(id);

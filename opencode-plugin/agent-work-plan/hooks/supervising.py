@@ -8,7 +8,7 @@ agent"): pass the user's words on to a conversation or rename it (request_relay)
 (request_manage), take a conversation over (request_take_lead), hand one over (request_hand_over) and change the model
 or effort a conversation uses (request_model). steward-relay.py runs them for a Claude Code supervisor, with "command"
 as `via`; Codex Plus's MCP tools and OpenCode Agent Plus's plugin tools call them with "tool" and the caller's key,
-"codex:<thread>" or "opencode-plus:<session id>".
+"codex:<thread>" or "opencode:<session id>".
 
 Each writes one request, <id>.v4.json in the relay folder of Claude Code Plus's plugin data directory
 (steward_table.claude_data_dir()), which a Claude Code Plus window takes by renaming it and answers with
@@ -37,7 +37,7 @@ import uuid
 
 import claude_data
 from plan_common import (check_title, listed, model_choice, model_name, note_renamed, read_model, read_title,
-                         recent_titling, title_fault, title_rule, write_atomic)
+                         recent_titling, title_fault, title_rule, write_atomic, TITLING_SUFFIX)
 import steward_table
 
 RELAY_DIR = "relay"
@@ -181,7 +181,7 @@ def plan_of(data, table, key):
 def titling_plan(data, caller):
     """Where supervisor `caller`'s titling record is kept: beside a plan named after it in `data`, through file_name()
     for another agent's supervisor."""
-    return os.path.join(data, steward_table.file_name(caller) + ".json")
+    return steward_table.kept_path(data, caller, TITLING_SUFFIX)[:-len(TITLING_SUFFIX)] + ".json"
 
 
 def title_refusal(plan, key, text, asked, via="command"):

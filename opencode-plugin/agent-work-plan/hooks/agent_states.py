@@ -15,6 +15,7 @@ import os
 import re
 import time
 
+import source_ids
 import steward_table
 
 ATTENTION_DIR = "attention"
@@ -70,7 +71,7 @@ def _items(now=None, directory=None):
             if not isinstance(raw, dict) or not isinstance(raw.get("sourceId"), str) or not isinstance(raw.get("sessionId"), str) \
                     or raw["sourceId"] == steward_table.CLAUDE:
                 continue
-            key = "%s:%s" % (raw["sourceId"], raw["sessionId"])
+            key = source_ids.canonical_key("%s:%s" % (raw["sourceId"], raw["sessionId"]))
             if steward_table.KEY.match(key):
                 yield key, raw
 

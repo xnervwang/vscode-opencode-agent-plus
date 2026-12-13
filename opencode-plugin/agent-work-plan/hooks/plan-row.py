@@ -184,7 +184,7 @@ def target_of(text):
     key = conversation_key(text)
     if not key:
         raise Refused("--awaits is a row number of this plan, such as 4 or 2.1, or a conversation's key: a Claude Code "
-                      "session id, codex:<thread id> or opencode-plus:<session id>. %r is neither." % text)
+                      "session id, codex:<thread id> or opencode:<session id>. %r is neither." % text)
     return "session", key
 
 

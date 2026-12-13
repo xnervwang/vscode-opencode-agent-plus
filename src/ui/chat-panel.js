@@ -119,8 +119,8 @@ const FILE_CACHE = new Map();
 const FLUSH_MS = 16;
 /* A subagent's progress alone is posted at most this often; any other change still goes within FLUSH_MS. */
 const CHILD_FLUSH_MS = 200;
-/* This extension's source id at Agent Plus (src/host/agentplus-source.js). */
-const SOURCE_ID = 'opencode-plus';
+/* This extension's source id at Agent Plus (src/host/source-id.js). */
+const ownId = require('../host/source-id');
 
 /* One read-only content provider for every panel; it holds the before/after texts of recent diffs. */
 const diffDocs = new Map();
@@ -785,7 +785,7 @@ ${hl}<script src="${media('kit.js')}"></script>
     let got = null;
     try { got = this.links.current(); } catch (_) { got = null; }
     const id = typeof this.conversation.id === 'string' ? this.conversation.id : '';
-    this.post({ type: 'conversations', rev: got && Number(got.rev) || 0, list: got && Array.isArray(got.list) ? got.list : [], self: { sourceId: SOURCE_ID, sessionId: id } });
+    this.post({ type: 'conversations', rev: got && Number(got.rev) || 0, list: got && Array.isArray(got.list) ? got.list : [], self: { sourceId: ownId.current(), sessionId: id } });
   }
 
   postView() {

@@ -17,6 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const url = require('url');
 const paths = require('../paths');
+const ownId = require('../host/source-id');
 
 const PLUGIN_ID = 'agent-work-plan';
 /* An OpenCode session id, on 1.x and 2.x alike; the plugin and the shared scripts name plans by it. */
@@ -177,9 +178,10 @@ function configFor(version, { dir = pluginDir(), plans = planDir() } = {}) {
   return { plugin: [url.pathToFileURL(path.join(dir, 'index.js')).href] };
 }
 
-/* What the plugin reads from its environment. */
+/* What the plugin reads from its environment, and the shared scripts it runs: AGENT_PLUS_OPENCODE_ID is the source id
+   this window registered (src/host/source-id.js). */
 function pluginEnv({ hooksDir = scriptsDir(), home = paths.root() } = {}) {
-  return { OPENCODE_AGENT_PLUS_HOOKS_DIR: hooksDir, OPENCODE_AGENT_PLUS_HOME: home };
+  return { OPENCODE_AGENT_PLUS_HOOKS_DIR: hooksDir, OPENCODE_AGENT_PLUS_HOME: home, [ownId.ENV]: ownId.current() };
 }
 
 /* Whether conversations on OpenCode `version` keep a work plan; `message` is what to tell the user when they do not. */

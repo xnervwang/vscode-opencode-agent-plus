@@ -16,7 +16,8 @@
  * name what the row waits for: a click on a row named there opens the view at that row, and one on a conversation
  * opens it with agentPlus.openConversation, as Agent Plus's own pages do.
  */
-const SOURCE = 'opencode-plus';
+const ownId = require('./source-id');
+const ids = require('../shared/source-ids');
 /* A plan's row number, such as 2.1 (Agent Plus's src/workplan.js). */
 const ROW_NUMBER = /^[1-9][0-9]{0,5}(?:\.[1-9][0-9]{0,5}){0,7}$/;
 const SOURCE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -32,7 +33,7 @@ function createPlanBar({ on, run, log = () => {} }) {
     && typeof core.planSummary === 'function' && typeof core.onDidChangePlanSummary === 'function');
   const summaryOf = (sessionId) => {
     if (closed || !enabled() || !usesCore()) return null;
-    try { return core.planSummary(SOURCE, sessionId) || null; } catch (e) { say(e); return null; }
+    try { return core.planSummary(ownId.current(), sessionId) || null; } catch (e) { say(e); return null; }
   };
   const tell = (sessionId) => {
     const fns = followers.get(sessionId);
@@ -46,7 +47,7 @@ function createPlanBar({ on, run, log = () => {} }) {
     if (sub) return;
     try {
       sub = core.onDidChangePlanSummary((e) => {
-        if (closed || !e || e.sourceId !== SOURCE || typeof e.sessionId !== 'string') return;
+        if (closed || !e || !ids.same(e.sourceId, ownId.current()) || typeof e.sessionId !== 'string') return;
         tell(e.sessionId);
       });
     } catch (e) { sub = null; say(e); }
@@ -81,12 +82,12 @@ function createPlanBar({ on, run, log = () => {} }) {
     },
     async open(sessionId, part, row) {
       if (closed || typeof sessionId !== 'string' || !sessionId || !usesCore()) return false;
-      if (part === 'answer') await run('agentPlus.answerQuestionOf', { sourceId: SOURCE, sessionId });
-      else if (typeof row === 'string' && ROW_NUMBER.test(row)) await run('agentPlus.showWorkPlanOf', { sourceId: SOURCE, sessionId, row });
-      else await run('agentPlus.showWorkPlanOf', { sourceId: SOURCE, sessionId });
+      if (part === 'answer') await run('agentPlus.answerQuestionOf', { sourceId: ownId.current(), sessionId });
+      else if (typeof row === 'string' && ROW_NUMBER.test(row)) await run('agentPlus.showWorkPlanOf', { sourceId: ownId.current(), sessionId, row });
+      else await run('agentPlus.showWorkPlanOf', { sourceId: ownId.current(), sessionId });
       return true;
     },
-    /* `target` can be another agent's conversation, so any well-formed source id is accepted, not only SOURCE. */
+    /* `target` can be another agent's conversation, so any well-formed source id is accepted, not only this extension's. */
     async openConversation(target) {
       const t = target && typeof target === 'object' ? target : {};
       if (closed || !usesCore() || typeof t.sourceId !== 'string' || !SOURCE_ID.test(t.sourceId)
@@ -99,4 +100,7 @@ function createPlanBar({ on, run, log = () => {} }) {
   };
 }
 
-module.exports = { createPlanBar, SOURCE, ROW_NUMBER };
+module.exports = { createPlanBar, ROW_NUMBER };
+
+/* The id in use, read when asked: it is picked when the extension activates (src/host/source-id.js). */
+Object.defineProperty(module.exports, 'SOURCE', { enumerable: true, get: () => ownId.current() });
