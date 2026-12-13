@@ -125,6 +125,8 @@ async function main() {
   fs.writeFileSync(path.join(p.folder, 'notes.txt'), 'Some notes.\n');
   fs.mkdirSync(path.join(p.folder, 'src'));
   fs.writeFileSync(path.join(p.folder, 'src', 'sum.js'), 'module.exports = (a, b) => a + b;\n');
+  /* The file the demo turn writes, so that its write row links the file as it does once OpenCode has written it. */
+  fs.writeFileSync(path.join(p.folder, 'src', 'export.js'), 'module.exports = (rows) => rows.map((r) => r.join(",")).join("\\n");\n');
 
   const vsix = VSIX ? path.resolve(VSIX) : path.join(root, 'opencode-agent-plus.vsix');
   if (!VSIX) {

@@ -204,7 +204,7 @@ async function run(t) {
       && JSON.stringify(first.request.call) === JSON.stringify({ tool: 'supervise_relay', text: PASSED, to: docsKey, action: 'send', asked: false }),
     "the request has OpenCode lead's key as its caller, via tool and the tool's call as given, and Agent Plus confirms it with this extension", first && { ...first.request, confirmed: first.confirmed });
     await picture('sv1-supervisor-tools', { features: ['supervisor of any agent', 'supervise_list', 'supervise_relay'],
-      expect: 'The OpenCode lead chat tab. Its title "OpenCode lead" has a crown after it, and no other tab has one. The page shows the user\'s "Use the supervise_list tool." with a supervise_list tool row and the reply "Listed.", then "Use the supervise_relay tool to pass opencode-plus:ses_… this message: Run the docs build." with "Reply with only the word built." on the next line, a supervise_relay tool row and the reply "Passed on.". No error notice.' });
+      expect: `The OpenCode lead chat tab. Its title "OpenCode lead" has a crown after it, and no other tab has one. The page shows the user's "Use the supervise_list tool." with a supervise_list tool row and the reply "Listed.", then "Use the supervise_relay tool to pass ${OC}:ses_… this message: Run the docs build." with "Reply with only the word built." on the next line, a supervise_relay tool row and the reply "Passed on.". No error notice.` });
 
     // V4b. With a plan of its own, OpenCode lead's plan bar ends with what it leads and observes: "Leads 1 · Observes 1",
     // and "Lead 1 · Obs 1" in a bar narrower than 400 pixels. Agent Plus counts these from the stewardsOf() of Claude
