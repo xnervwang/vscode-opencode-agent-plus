@@ -178,8 +178,8 @@ function configFor(version, { dir = pluginDir(), plans = planDir() } = {}) {
   return { plugin: [url.pathToFileURL(path.join(dir, 'index.js')).href] };
 }
 
-/* What the plugin reads from its environment, and the shared scripts it runs: AGENT_PLUS_OPENCODE_ID is the source id
-   this window registered (src/host/source-id.js). */
+/* The environment of the plugin and the shared scripts it runs; AGENT_PLUS_OPENCODE_ID is the source id this window
+   registered (src/host/source-id.js). */
 function pluginEnv({ hooksDir = scriptsDir(), home = paths.root() } = {}) {
   return { OPENCODE_AGENT_PLUS_HOOKS_DIR: hooksDir, OPENCODE_AGENT_PLUS_HOME: home, [ownId.ENV]: ownId.current() };
 }

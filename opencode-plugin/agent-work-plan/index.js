@@ -504,7 +504,7 @@ async function messageTool(kind, sessionID, input, context) {
 /*
  * A supervisor (Agent Plus's docs/protocol.md, "Supervisors in any agent"). Claude Code Plus keeps the supervisors'
  * table, stewards.json in its data folder, and an OpenCode conversation it lists there under its key
- * "opencode:<session id>" (or "opencode-plus:<session id>", written before the move to that id) looks after the
+ * "opencode:<session id>" (or "opencode-plus:<session id>", written before the move to "opencode") looks after the
  * conversations on its list. The shared Python does the work: the four
  * request functions of supervising.py, peeking.peek() and steward.py's list, all from supervise-tool.py, given the
  * caller's key. A request goes to a VS Code window running Claude Code Plus, which asks this extension, through Agent
@@ -562,7 +562,8 @@ function supervisorsAmong(ids, table = stewardTable()) {
   const out = new Set();
   for (const id of ids) {
     if (!SESSION.test(String(id || ''))) continue;
-    /* The table names the session with either id until Claude Code Plus moves its keys; the one in use wins. */
+    /* The table names the session with either id until Claude Code Plus moves its keys; the key with sourceId()
+       wins. */
     const key = [supervisorKey(id), ...OPENCODE_IDS.map((x) => `${x}:${id}`)].find((k) => Object.prototype.hasOwnProperty.call(stewards, k));
     const e = key ? stewards[key] : null;
     if (!e || typeof e !== 'object') continue;
