@@ -25,7 +25,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const SOURCE = 'opencode-plus';
+/* The extension registers its conversations as 'opencode' once every reader beside it declares it reads that id, and
+   as 'opencode-plus' before that (src/host/source-id.js); a row of either is this extension's. */
+const SOURCES = ['opencode', 'opencode-plus'];
+const ours = (r) => SOURCES.includes(r.source);
 const OTHER = 'proj-b [SSH: host-b]';
 const SIDEBAR = '#workbench\\.parts\\.sidebar';
 const T = { green: 'A turn is running', ring: 'Background work only', permission: 'Waits for a permission', red: 'Asked which branch to release',
@@ -54,7 +57,7 @@ function create({ page, call, until, sleep }) {
   }));
   h.wait = (fn, ms = 15000) => until(async () => { const r = await h.rows().catch(() => null); return r && fn(r) ? r : null; }, ms);
   h.find = (rs, id, section) => (rs || []).find((r) => r.id === id && (!section || r.section === section));
-  h.row = (id, section) => h.sl.locator(`${section ? `.sl-section[data-key="${section}"]` : '.sl-section:not([data-key="closed"])'} .sl-row[data-key='${JSON.stringify([SOURCE, id])}']`).first();
+  h.row = (id, section) => h.sl.locator(SOURCES.map((s) => `${section ? `.sl-section[data-key="${section}"]` : '.sl-section:not([data-key="closed"])'} .sl-row[data-key='${JSON.stringify([s, id])}']`).join(', ')).first();
   h.head = (label) => h.sl.locator('.sl-head').filter({ has: h.sl.locator('.sl-head-label', { hasText: new RegExp(`^${label}$`, 'i') }) }).first();
   h.expand = async (label) => { const x = h.head(label); if (!await x.evaluate((e) => e.parentElement.classList.contains('sl-open'))) await x.click(); };
   h.collapse = async (label) => { const x = h.head(label); if (await x.evaluate((e) => e.parentElement.classList.contains('sl-open'))) await x.click(); };
@@ -119,7 +122,7 @@ async function empty(ctx) {
   const h = create(ctx);
   check(!!await h.show(), "Agent Plus's session list opens in its own container");
   if (!h.sl) return;
-  const rows = await h.wait((r) => !r.some((x) => x.source === SOURCE), 10000);
+  const rows = await h.wait((r) => !r.some(ours), 10000);
   check(!!rows, 'with no conversation yet, it has no OpenCode rows', rows);
   await h.away();
   await shot('01-sessions-empty', { features: ['session list', 'empty list'],
@@ -166,7 +169,7 @@ async function run(ctx, { sessionId, folder, plans, home, setTheme }) {
     const rows = await h.wait((r) => (h.find(r, sessionId, 'ungrouped') || {}).stripe === 'here' && made.every((id) => h.find(r, id, 'ungrouped')), 25000);
     check(!!rows, "the list has this window's OpenCode conversations in Ungrouped, the one open here with the solid stripe", rows || await h.rows());
     if (!rows) return;
-    const closed = rows.filter((r) => r.source === SOURCE && r.section === 'closed').map((r) => r.id);
+    const closed = rows.filter((r) => ours(r) && r.section === 'closed').map((r) => r.id);
     check(made.every((id) => closed.includes(id)) && made.every((id) => (h.find(rows, id, 'ungrouped') || {}).stripe === 'closed'),
       'those closed here are in Recently closed too, and have the grey stripe in Ungrouped', rows.filter((r) => made.includes(r.id)).map((r) => [r.title, r.section, r.stripe]));
     const listed = (await ext('return api.test.source.listSessions({ folders: [arg] });', folder)) || { sessions: [] };
@@ -431,7 +434,7 @@ async function restricted(ctx) {
   if (!h.sl) { check(false, "Agent Plus's session list opens"); return null; }
   const note = await ctx.until(async () => { const n = await h.notice(); return n.find((x) => /Restricted Mode/.test(x.text)) || null; }, 20000);
   const rows = await h.rows();
-  check(!!note && note.buttons.includes('Manage Workspace Trust') && !rows.some((r) => r.source === SOURCE),
+  check(!!note && note.buttons.includes('Manage Workspace Trust') && !rows.some(ours),
     'in Restricted Mode the session list says so, with a Manage Workspace Trust button, and has no OpenCode rows', { note, rows });
   await h.away();
   await shot('R2-sessions-restricted', { features: ['Restricted Mode', 'session list'],
@@ -440,4 +443,4 @@ async function restricted(ctx) {
   return h;
 }
 
-module.exports = { create, empty, run, missing, restricted, SOURCE };
+module.exports = { create, empty, run, missing, restricted, SOURCES };

@@ -6,7 +6,7 @@
 /*
  * The steward run of test/vscode/run.js (--steward), with OpenCode 2 and a real model. The helper extension registers
  * with Agent Plus a stand-in for Claude Code Plus's source, with the id claude-code and the 'stewards' and 'stewardList'
- * features. Its stewardsOf() names two supervisors for every opencode-plus conversation, the lead first and marked
+ * features. Its stewardsOf() names two supervisors for every conversation of this extension, the lead first and marked
  * `lead: true`; stewardOf() returns the lead, and deliverAnswer() keeps each answer it gets. This process writes a
  * window entry in the stand-in's plan folder, as a VS Code window showing the two supervisors would, so that Agent Plus
  * counts them open. A supervisor's message is typed into the conversation through Agent Plus's deliver(), with the line
@@ -50,8 +50,8 @@ const STAND_IN = `
     planDir: () => arg.dir, planPath: () => null, sessionForTab: () => null,
     onDidFocus: new vscode.EventEmitter().event, onDidChangeConversations: conversations.event,
     listConversations: async () => arg.list.map((s) => ({ sessionId: s.sessionId, title: s.title, steward: true, cwd: arg.folder, state: 'idle', lastActiveAt: Date.now() })),
-    stewardOf: (sourceId, sessionId) => (sourceId === 'opencode-plus' ? st.list.find((s) => s.lead === true) || null : null),
-    stewardsOf: (sourceId, sessionId) => (sourceId === 'opencode-plus' ? st.list : []),
+    stewardOf: (sourceId, sessionId) => (/^opencode(-plus)?$/.test(sourceId) ? st.list.find((s) => s.lead === true) || null : null),
+    stewardsOf: (sourceId, sessionId) => (/^opencode(-plus)?$/.test(sourceId) ? st.list : []),
     onDidChangeStewards: st.changed.event,
     canDeliver: (sessionId) => arg.list.some((s) => s.sessionId === sessionId),
     deliverAnswer: async (sessionId, text, opts) => { st.got.push({ sessionId, text, deliveryId: opts && opts.deliveryId, at: Date.now() }); return { outcome: 'submitted' }; },
@@ -152,7 +152,7 @@ async function run(t) {
     const got = await gotNow();
     const title = ((await ext('return api.test.snapshot(arg);', id)) || {}).title || '';
     const text = got.length ? got[0].text : '';
-    const parsed = /^Handoff from (?:"([^\n]*)"|a conversation you manage) \(opencode-plus:([^)]+)/.exec(text);
+    const parsed = /^Handoff from (?:"([^\n]*)"|a conversation you manage) \(opencode(?:-plus)?:([^)]+)/.exec(text);
     const said = parsed ? text.slice(parsed[0].length) : '';
     const exact = !!parsed && said.startsWith(MIDDLE) && said.length > MIDDLE.length && parsed[2] === id
       && (parsed[1] === undefined ? !title || title === 'New conversation' : parsed[1] === title);

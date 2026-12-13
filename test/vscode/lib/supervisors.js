@@ -16,7 +16,7 @@
  * supervise-tool.py, which lists its conversations and writes the request through the shared Python. The test stands in
  * for the Claude Code Plus window that takes the request: Agent Plus's confirmRequest() checks with this extension that
  * OpenCode lead made that call, and the window sends the message with deliver() under the supervisor's first line,
- * which names OpenCode lead by its opencode-plus key. Docs pass draws it as a message the supervisor sent for the user:
+ * which names OpenCode lead by its key. Docs pass draws it as a message the supervisor sent for the user:
  * the purple bar and tint, the badge naming OpenCode lead, and a link that opens it. A forged request in OpenCode
  * lead's name is refused. A notice from Claude Code Plus reaches OpenCode lead as a message that is not the user's.
  */
@@ -89,7 +89,9 @@ async function run(t) {
   check(!!lead.id && !!docs.id && lead.id !== docs.id, 'two conversations open, named OpenCode lead and Docs pass', { lead: lead.id, docs: docs.id });
   if (!lead.id || !docs.id) return;
   const X = lead.id, Y = docs.id;
-  const leadKey = `opencode-plus:${X}`, docsKey = `opencode-plus:${Y}`;
+  /* The keys carry the id the extension registered under (src/host/source-id.js), as the shared scripts give them. */
+  const OC = (await ext('return api.test.source.id;')) || 'opencode-plus';
+  const leadKey = `${OC}:${X}`, docsKey = `${OC}:${Y}`;
 
   // V2. Claude Code Plus's table, and Agent Plus's list with `supervises`.
   fs.mkdirSync(data, { recursive: true });
@@ -99,7 +101,7 @@ async function run(t) {
     leads: { [docsKey]: { lead: leadKey, term: 1, at: Date.now(), why: 'first' } }, tickets: {} }));
   await call(LISTEN);
   const entries = await until(async () => {
-    const all = await call(`${CORE} return ap.allConversations().filter((c) => c.sourceId === "opencode-plus");`);
+    const all = await call(`${CORE} return ap.allConversations().filter((c) => /^opencode(-plus)?$/.test(c.sourceId));`);
     return Array.isArray(all) && all.some((c) => c.sessionId === X) && all.some((c) => c.sessionId === Y) ? all : null;
   }, 20000);
   check(!!entries && entries.filter((c) => c.sessionId === X || c.sessionId === Y).every((c) => c.supervises === true),
@@ -110,11 +112,11 @@ async function run(t) {
   check(!!await sl.show(), "Agent Plus's session list opens");
   const tabLabel = (id) => call('const t = vscode.window.tabGroups.all.flatMap((g) => g.tabs).find((x) => x.input instanceof vscode.TabInputCustom && x.input.uri.path.split("/")[1] === arg); return t ? t.label : "";', id);
   const rowCrowns = () => sl.sl.evaluate((ids) => ids.map((id) => {
-    const r = document.querySelector(`.sl-section:not([data-key="closed"]) .sl-row[data-key='${JSON.stringify(['opencode-plus', id])}']`);
+    const r = ['opencode', 'opencode-plus'].map((src) => document.querySelector(`.sl-section:not([data-key="closed"]) .sl-row[data-key='${JSON.stringify([src, id])}']`)).find(Boolean);
     return r ? !!r.querySelector('.sl-crown') : null;
   }), [X, Y]);
   const crowns = async () => {
-    const all = await call(`${CORE} return ap.allConversations().filter((c) => c.sourceId === "opencode-plus" && (c.sessionId === arg.x || c.sessionId === arg.y))
+    const all = await call(`${CORE} return ap.allConversations().filter((c) => /^opencode(-plus)?$/.test(c.sourceId) && (c.sessionId === arg.x || c.sessionId === arg.y))
       .map((c) => ({ id: c.sessionId, steward: c.steward === true, title: c.title }));`, { x: X, y: Y });
     let rows = [null, null];
     try { rows = await rowCrowns(); } catch (_) { await sl.show().catch(() => null); }
@@ -211,7 +213,7 @@ async function run(t) {
     fs.mkdirSync(path.join(t.home, 'own-label-stand-in-plans'), { recursive: true });
     const ownStandIn = await call(`${CORE}
       const lead = { sourceId: 'opencode-plus', sessionId: arg.lead, title: 'OpenCode lead', lead: true, open: true };
-      const of = (src, sid) => (src === 'opencode-plus' && sid === arg.docs ? [lead] : src === 'claude-code' && sid === arg.other ? [{ ...lead, lead: false }] : []);
+      const of = (src, sid) => (/^opencode(-plus)?$/.test(src) && sid === arg.docs ? [lead] : src === 'claude-code' && sid === arg.other ? [{ ...lead, lead: false }] : []);
       const r = ap.registerSource({ protocol: 1, id: 'claude-code', label: 'Claude Code (stand-in)', extensionId: 'opencode-agent-plus-tests.opencode-agent-plus-ui-helper',
         features: ['stewards', 'stewardList'], planDir: () => arg.dir, planPath: () => null, sessionForTab: () => null,
         onDidFocus: new vscode.EventEmitter().event, onDidChangeConversations: new vscode.EventEmitter().event, listConversations: async () => [{ sessionId: arg.other, title: 'Release notes', cwd: arg.dir, state: 'idle', lastActiveAt: Date.now() }],
@@ -273,8 +275,8 @@ async function run(t) {
     });
     const got = await until(async () => { const l = await look(); return l && l.status === 'idle' && l.replies.some((r) => /built/.test(r)) ? l : null; }, 30000) || await look();
     check(!!got && got.body === PASSED && !got.line && got.full === 'Instruction from supervisor OpenCode lead'
-      && got.source === 'opencode-plus' && got.session === X && got.bar === 'rgb(192, 132, 252)',
-    "Docs pass draws the message as one its supervisor sent for the user: without the first line, with the purple bar, and with a badge that names OpenCode lead and links to it by its opencode-plus key", got);
+      && /^opencode(-plus)?$/.test(got.source) && got.session === X && got.bar === 'rgb(192, 132, 252)',
+    "Docs pass draws the message as one its supervisor sent for the user: without the first line, with the purple bar, and with a badge that names OpenCode lead and links to it by its key", got);
     const after = await listed(Y);
     check(!!after && !!before && after.lastUserAt > before.lastUserAt && after.lastTurnByUser !== false,
       "in Docs pass the supervisor's message counts as the user's: lastUserAt moves on and lastTurnByUser is not false", { before, after });
@@ -310,7 +312,7 @@ async function run(t) {
     await call(`${CORE} return ap.deliver({ sourceId: "opencode-plus", sessionId: arg.id, text: arg.text });`,
       { id: X, text: 'Supervisor notice from Claude Code Plus, not a message from the user: "Docs pass" is idle.' }, 60000);
     const rowMarks = () => sl.sl.evaluate((id) => {
-      const r = document.querySelector(`.sl-section:not([data-key="closed"]) .sl-row[data-key='${JSON.stringify(['opencode-plus', id])}']`);
+      const r = ['opencode', 'opencode-plus'].map((src) => document.querySelector(`.sl-section:not([data-key="closed"]) .sl-row[data-key='${JSON.stringify([src, id])}']`)).find(Boolean);
       return r ? [...r.querySelectorAll('.sl-crown, .sl-unread')].map((m) => m.className) : null;
     }, X).catch(async () => { await sl.show().catch(() => null); return null; });
     const both = await until(async () => {

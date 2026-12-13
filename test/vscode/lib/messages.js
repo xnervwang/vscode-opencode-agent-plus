@@ -57,7 +57,7 @@ const STAND_INS = `
   const lead = { sourceId: 'claude-code', sessionId: arg.lead, title: 'Fleet lead', lead: true, open: true };
   const cc = make('claude-code', 'Claude Code (stand-in)', [{ sessionId: arg.cc, title: 'Release work' }, { sessionId: arg.lead, title: 'Fleet lead' }],
     { channels: [{ id: 'claude-code-send-message', send: true, receive: true, reach: 'machine' }], features: ['stewards', 'stewardList'],
-      extra: { stewardOf: (src) => (src === 'opencode-plus' ? lead : null), stewardsOf: (src) => (src === 'opencode-plus' ? [lead] : []), onDidChangeStewards: changed.event } });
+      extra: { stewardOf: (src) => (/^opencode(-plus)?$/.test(src) ? lead : null), stewardsOf: (src) => (/^opencode(-plus)?$/.test(src) ? [lead] : []), onDidChangeStewards: changed.event } });
   const codex = make('codex', 'Codex (stand-in)', [{ sessionId: arg.cx, title: 'Docs pass' }], {});
   changed.fire();
   return { cc, codex, features: core.features };`;
@@ -74,6 +74,8 @@ async function run(t) {
 
   const core = await call('const e = vscode.extensions.getExtension("xnervwang.agent-plus"); const ap = (e.isActive ? e.exports : await e.activate()).agentPlus; return { features: ap.features, version: ap.version };');
   const source = await ext('const s = api.test.source; return { features: s.features, messaging: s.messaging, made: typeof s.madeRequest };');
+  /* The id the extension registered its conversations under (src/host/source-id.js); keys the core writes use it. */
+  const OC = (await ext('return api.test.source.id;')) || 'opencode-plus';
   check(!!core && core.features.includes('messages'), "Agent Plus lists 'messages' among its features", core);
   check(!!source && source.features.includes('messages') && source.messaging.generic === true && source.messaging.channels.length === 0 && source.made === 'function',
     "this extension's source uses only Agent Plus's channel and confirms requests with madeRequest", source);
@@ -157,12 +159,12 @@ async function run(t) {
     const ev = ((db.sessions[X] || {}).events || []).filter((e) => e.type === 'toolResult' && /^(Sent|Not sent|Unclear)/.test(e.content || '')).pop();
     return ev ? ev.content : null;
   }, 70000);
-  check(!!result && result.startsWith(`Sent: "Fix CI" (opencode-plus:${Y}) has the message. That is message 1 of the 5 the two conversations may send in a row`),
+  check(!!result && result.startsWith(`Sent: "Fix CI" (${OC}:${Y}) has the message. That is message 1 of the 5 the two conversations may send in a row`),
     'Parser fix\'s message_conversation call is confirmed with this extension and delivered on Agent Plus\'s channel, and the tool says it was sent', { result, said });
   let yf = await frameOf(Y);
   let l = yf ? await rowsSettle(yf, 1) : null;
   const r1 = l && l.rows[0];
-  check(!!r1 && r1.label === 'Message from Parser fix' && r1.source === 'opencode-plus' && r1.session === X && r1.body === 'Please rebase onto main before the review.'
+  check(!!r1 && r1.label === 'Message from Parser fix' && r1.source === OC && r1.session === X && r1.body === 'Please rebase onto main before the review.'
     && !l.line && r1.timeFirst, "Fix CI shows Parser fix's message on a row of its own without the first line, with the time and then a label naming the sender", l);
   check(!!r1 && r1.bar === l.grey && Math.abs(parseFloat(r1.barWidth) - 3) < 0.5 && r1.fill === 'rgba(128, 128, 128, 0.12)' && !r1.sup,
     'with no title colour the bar is a 3 pixel line (as the system rounds it) in the grey of description text, and the row has a grey fill', r1 && { bar: r1.bar, grey: l.grey, width: r1.barWidth, fill: r1.fill });
@@ -227,7 +229,7 @@ async function run(t) {
   const heldDot = await until(async () => {
     for (const f of page.frames()) {
       try {
-        const d = await f.evaluate((key) => { const r = document.querySelector(`.sl-root .sl-section:not([data-key="closed"]) .sl-row[data-key='${key}']`); return r ? r.dataset.dot || '' : null; }, JSON.stringify(['opencode-plus', Y]));
+        const d = await f.evaluate((key) => { const r = document.querySelector(`.sl-root .sl-section:not([data-key="closed"]) .sl-row[data-key='${key}']`); return r ? r.dataset.dot || '' : null; }, JSON.stringify([OC, Y]));
         if (d === 'red') return d;
       } catch (_) { /* not that frame */ }
     }
@@ -276,8 +278,8 @@ async function run(t) {
   let pairs = {};
   try { pairs = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(mail, 'pairs.json'), 'utf8')).pairs.map((p) => [[p.a, p.b].sort().join(' & '), p.n])); } catch (_) { /* none */ }
   const pair = (a, b) => [a, b].sort().join(' & ');
-  check(pairs[pair(`opencode-plus:${X}`, `opencode-plus:${Y}`)] === 1 && pairs[pair(`claude-code:${CC}`, `opencode-plus:${Y}`)] === 2
-    && pairs[pair(`codex:${CX}`, `opencode-plus:${Y}`)] === 1 && pairs[pair(`claude-code:${LEAD}`, `opencode-plus:${Y}`)] === 1,
+  check(pairs[pair(`${OC}:${X}`, `${OC}:${Y}`)] === 1 && pairs[pair(`claude-code:${CC}`, `${OC}:${Y}`)] === 2
+    && pairs[pair(`codex:${CX}`, `${OC}:${Y}`)] === 1 && pairs[pair(`claude-code:${LEAD}`, `${OC}:${Y}`)] === 1,
   "each pair keeps its own count: one each, two for Release work, and one for Docs pass, counted again after the user's message", pairs);
 
   // M10. With the log scrolled past a message from another conversation, the copy pinned over the log has its

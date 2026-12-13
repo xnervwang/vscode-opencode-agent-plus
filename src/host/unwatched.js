@@ -34,7 +34,8 @@
 const fs = require('fs');
 const path = require('path');
 const brand = require('../brand');
-const { readLead, SOURCE_ID, MAX_TEXT } = require('./steward');
+const { readLead, MAX_TEXT } = require('./steward');
+const ownId = require('./source-id');
 const { validId } = require('./session-manager');
 const { writeAtomic } = require('../shared/files');
 
@@ -74,7 +75,7 @@ function waitingOutside(nodes, prefix = '', out = []) {
  * notice, that `platform` does not show detached commands.
  */
 function noticeLine(c, { seesDetached = true, platform = process.platform } = {}) {
-  const name = `${c.title ? `"${c.title}"` : 'a conversation'} (${SOURCE_ID}:${c.id})`;
+  const name = `${c.title ? `"${c.title}"` : 'a conversation'} (${ownId.current()}:${c.id})`;
   const waits = WAITS_ON[c.row.waitingOn] || WAITS_ON.other;
   if (c.told) {
     return `- ${name} is still idle, since ${clockOf(c.since)}, and row ${c.row.num} "${clip(c.row.title)}" still waits on ${waits}, `

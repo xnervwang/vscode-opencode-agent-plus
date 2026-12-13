@@ -111,7 +111,9 @@ async function run(t) {
     const first = await look(since + 31 * MIN);
     const got1 = await gotNow();
     const title = String(s1.title || '');
-    const name = title && title !== 'New conversation' ? `"${title}" (opencode-plus:${id})` : `a conversation (opencode-plus:${id})`;
+    /* The notice names the conversation by its key, with the id the extension registered under (src/host/source-id.js). */
+    const oc = (await ext('return api.test.source.id;')) || 'opencode-plus';
+    const name = title && title !== 'New conversation' ? `"${title}" (${oc}:${id})` : `a conversation (${oc}:${id})`;
     const text1 = got1.length ? got1[got1.length - 1].text : '';
     const opening = `${HEAD}- ${name} has been idle for 31 minutes, since `;
     const middle = ' UTC, and row 2 of its plan, "Wait for the nightly build", waits on the build: "CI run on main". '

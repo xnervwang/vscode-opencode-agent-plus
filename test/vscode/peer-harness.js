@@ -27,15 +27,19 @@ const path = require('path');
 const { until, sleep } = require('./lib/window');
 
 const ROOT = path.join(__dirname, '..', '..');
+/* The extension registers as 'opencode' once every reader beside it declares it reads that id, else as 'opencode-plus'
+   (src/host/source-id.js); a key may carry either. */
 const SOURCE = 'opencode-plus';
+const SOURCES = ['opencode', SOURCE];
 const ID = 'xnervwang.opencode-agent-plus';
 const SCHEME = 'opencodeagentplus-session:';
 /* The words a list row uses to say how to send to a conversation of this extension (hooks/message-tool.py HOW). */
 const HOW = (key) => `send with message_conversation to ${key}`;
 
 const idOf = (key) => {
-  if (typeof key !== 'string' || !key.startsWith(`${SOURCE}:`)) throw new Error(`${key} is not a conversation of ${SOURCE}`);
-  return key.slice(SOURCE.length + 1);
+  const of = typeof key === 'string' ? SOURCES.find((s) => key.startsWith(`${s}:`)) : null;
+  if (!of) throw new Error(`${key} is not a conversation of OpenCode Agent Plus`);
+  return key.slice(of.length + 1);
 };
 
 /* Runs `body` in the extension host through the helper's control folder `dir`, as test/vscode/lib/window.js does. */
@@ -199,7 +203,7 @@ module.exports = {
     const r = renamed && Array.isArray(renamed.results) ? renamed.results[0] : null;
     if (!r || r.outcome !== 'done') throw new Error(`open: renaming the new conversation "${title}" gave ${JSON.stringify(renamed)}`);
     await until(async () => ((await handle.ext('return api.test.source.listConversations();')) || []).some((c) => c.sessionId === id && c.title === title) || null, 15000, 300);
-    return `${SOURCE}:${id}`;
+    return `${(await handle.ext('return api.test.source.id;')) || SOURCE}:${id}`;
   },
 
   /* The fake model lists the conversations it can reach, then sends as the row for `toKey` says. */

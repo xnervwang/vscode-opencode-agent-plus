@@ -424,6 +424,9 @@ async function main() {
     void frame;
   };
   const ext = (body, arg, ms) => call(`const e = vscode.extensions.getExtension(${JSON.stringify(ID)}); const api = e.isActive ? e.exports : await e.activate(); ${body}`, arg, ms);
+  /* The id the extension registered its conversations under: 'opencode' when every reader beside it declares it reads
+     that one, else 'opencode-plus' (src/host/source-id.js). */
+  const ownSource = async () => (await ext('return api.test.source ? api.test.source.id : "";')) || 'opencode-plus';
   /* The chat tab of conversation `id` as VS Code's tab API has it: its label and whether it is in front. */
   const tabOf = (id) => call(`const t = vscode.window.tabGroups.all.flatMap((g) => g.tabs).find((x) => x.input instanceof vscode.TabInputCustom && x.input.uri.path.split("/")[1] === arg);
     return t ? { label: t.label, active: t.isActive } : null;`, id);
@@ -937,7 +940,8 @@ async function main() {
         await chat.fill('#input', `Say: The copy is \u300CRenamed in the fake run (fork)\u300D, session ${forkId}; this one is ${sessionId}.`);
         await chat.press('#input', 'Enter');
         const linked = await until(async () => { const l = await convLinks(chat); return l.filter((x) => x.session === forkId).length >= 2 ? l : null; }, 20000);
-        check(!!linked && linked.every((x) => x.session === forkId && x.source === 'opencode-plus') && linked.some((x) => /OpenCode Agent Plus conversation ses_/.test(x.tip)),
+        const own = await ownSource();
+        check(!!linked && linked.every((x) => x.session === forkId && x.source === own) && linked.some((x) => /OpenCode Agent Plus conversation ses_/.test(x.tip)),
           "a reply naming another conversation by its title and by its id links both, not the page's own id, and a link's hover names the conversation", { linked: linked || await convLinks(chat) });
         await shot('04v-conversation-links', { features: ['links to other conversations'],
           expect: 'The last reply reads "The copy is 「Renamed in the fake run (fork)」, session ses_… ; this one is ses_…." where the fork\'s title inside the corner brackets and the first session id are links (link colour, dotted underline) and the second id, this conversation\'s own, is plain text. The outline of your messages is closed: nothing covers the top right of the log.',
@@ -2278,7 +2282,8 @@ async function main() {
             if (forked) {
               await turn(`Reply with exactly this line and nothing else: The copy is session ${forked}.`, '23b');
               const l = await until(async () => { const x = await convLinks(chat); return x.some((y) => y.session === forked) ? x : null; }, 20000);
-              check(!!l && l.every((y) => y.session !== sessionId && y.source === 'opencode-plus'), "a reply naming another conversation by its session id links it, and the page's own id is never linked",
+              const own = await ownSource();
+              check(!!l && l.every((y) => y.session !== sessionId && y.source === own), "a reply naming another conversation by its session id links it, and the page's own id is never linked",
                 { links: l || await convLinks(chat), reply: await lastReply() });
               await shot('23b-conversation-link', { features: ['links to other conversations'],
                 expect: 'The last reply reads "The copy is session ses_…" with the id drawn as a link (link colour, dotted underline); the rail of five small buttons on the right edge is there; no list is open over the log.',
