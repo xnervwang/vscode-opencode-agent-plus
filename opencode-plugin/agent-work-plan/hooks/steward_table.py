@@ -56,7 +56,7 @@ MAX_MANAGED = 100
 MAX_NAME = 200
 CLAUDE = "claude-code"
 KEY = re.compile(r"^([a-z0-9][a-z0-9-]{0,63}):([A-Za-z0-9][A-Za-z0-9_-]{0,199})$")
-# OpenCode's conversations carry either of its two ids (source_ids.py).
+# OpenCode's conversations carry either of its two ids, "opencode" or the earlier "opencode-plus" (source_ids.py).
 OTHER_SOURCES = source_ids.OPENCODE_IDS + ("codex",)
 NEW_IN_5 = ("codex",)
 LABELS = dict({k: "OpenCode Agent Plus" for k in source_ids.OPENCODE_IDS}, codex="Codex Plus")
@@ -76,7 +76,7 @@ def claude_data_dir():
 
 
 def parse(key):
-    """(source id, session id) of a key, or None; for an OpenCode key, the source id is the one in use."""
+    """(source id, session id) of a key, or None."""
     if not isinstance(key, str):
         return None
     if CLAUDE_ID.match(key):
@@ -112,8 +112,8 @@ def file_name(key):
 def kept_path(directory, key, suffix):
     """The path of the file kept for `key`: in `directory`, named by file_name() and `suffix`. A file named with the
     other of OpenCode's ids (source_ids.file_names()), written before OpenCode Agent Plus moved to the id in use or by
-    an older build, is renamed to that name on the first lookup, unless the name is already taken. If the rename fails,
-    the file's present path is given."""
+    an older build, is renamed to the path above on the first lookup, unless a file is already there. If the rename
+    fails, the file's present path is given."""
     name = file_name(key)
     path = os.path.join(directory, name + suffix)
     for other in source_ids.file_names(name)[1:]:
@@ -258,7 +258,7 @@ class Table(dict):
 
 def _k(key):
     """`key` as the table holds it when it names an OpenCode conversation with either id; any other key as given, since
-    callers pass keys managed_id() or steward_key() gave."""
+    callers pass keys from managed_id() or steward_key()."""
     return source_ids.canonical_key(key)
 
 

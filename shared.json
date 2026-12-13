@@ -1,5 +1,5 @@
 {
-  "core": "3d7c2fbfc5e02848319c8ee98d60312761e40236",
+  "core": "5ba3b00b07af48347484928e4e6101f26ff4a30a",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -19,7 +19,7 @@
     {
       "path": "src/shared/source-ids.js",
       "from": "src/source-ids.js",
-      "sha256": "0a175f35d15114830c00089c727254c3e42dc9f2533c2032b1a9b3481610b29c"
+      "sha256": "16bc9320b3ed6b924049f5502425731f9b82cb222422363425a96443cffeb9de"
     },
     {
       "path": "src/shared/hook-settings.js",
@@ -181,7 +181,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/source_ids.py",
       "from": "shared/plugin/hooks/source_ids.py",
-      "sha256": "82d37350d7c3ef6650639a9124433fe75c427d72eaf32c0897c598cc548cf67f"
+      "sha256": "8ee77cf70fac55ad361112bb58c655996b3b3e7489b9fc734668301d1819b2d4"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/supervising.py",
@@ -196,7 +196,7 @@
     {
       "path": "opencode-plugin/agent-work-plan/hooks/steward_table.py",
       "from": "shared/plugin/claude/steward_table.py",
-      "sha256": "0496e4e1aa019b4e42765ca40418a160caddfe2c14460ecd1b70528f9b59bfa1"
+      "sha256": "7f0707f03efd0091ecf43729e4a7b03e10ac01f3e8afdb85487cd6751110623a"
     },
     {
       "path": "opencode-plugin/agent-work-plan/hooks/agent_states.py",

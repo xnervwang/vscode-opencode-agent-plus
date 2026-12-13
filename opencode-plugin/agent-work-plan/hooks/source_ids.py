@@ -63,7 +63,6 @@ def _from_file():
 
 
 def opencode_id():
-    """The id OpenCode's conversations are written with now, chosen as the module docstring says."""
     given = os.environ.get(ENV)
     return given if given in OPENCODE_IDS else _from_file()
 
@@ -83,7 +82,7 @@ def canonical_key(key):
 
 
 def file_names(name):
-    """The names a file kept for a key can have: `name` (from steward_table.file_name() of a key in use) first, then,
+    """The names of the file kept for a key: `name` (from steward_table.file_name() of a key in use) first, then,
     for an OpenCode key, the same name with OpenCode's other id."""
     for a, b in ((OPENCODE + "__", OPENCODE_EARLIER + "__"), (OPENCODE_EARLIER + "__", OPENCODE + "__")):
         if isinstance(name, str) and name.startswith(a):
