@@ -562,7 +562,7 @@ function supervisorsAmong(ids, table = stewardTable()) {
   const out = new Set();
   for (const id of ids) {
     if (!SESSION.test(String(id || ''))) continue;
-    /* The table names the session with either id until Claude Code Plus moves its keys; the key with sourceId()
+    /* The table names the session with either id until Claude Code Plus rewrites the table's keys; the key with sourceId()
        wins. */
     const key = [supervisorKey(id), ...OPENCODE_IDS.map((x) => `${x}:${id}`)].find((k) => Object.prototype.hasOwnProperty.call(stewards, k));
     const e = key ? stewards[key] : null;

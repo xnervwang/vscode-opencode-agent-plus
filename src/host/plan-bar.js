@@ -87,7 +87,7 @@ function createPlanBar({ on, run, log = () => {} }) {
       else await run('agentPlus.showWorkPlanOf', { sourceId: ownId.current(), sessionId });
       return true;
     },
-    /* `target` can be another agent's conversation, so any well-formed source id is accepted, not only this extension's. */
+    /* `target` can be another agent's conversation, so any well-formed source id is accepted. */
     async openConversation(target) {
       const t = target && typeof target === 'object' ? target : {};
       if (closed || !usesCore() || typeof t.sourceId !== 'string' || !SOURCE_ID.test(t.sourceId)

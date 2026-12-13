@@ -15,9 +15,8 @@
  * With 'opencode', decide() also writes it to source-ids.json in the shared folder, unless the file already names
  * 'opencode'. Readers outside this window read the id in use from that file.
  *
- * current() returns the chosen id, or 'opencode-plus' before decide() runs. Processes started by this extension get the
- * id in AGENT_PLUS_OPENCODE_ID through pluginEnv() in src/workplan/index.js. They use it in preference to
- * source-ids.json.
+ * current() returns the chosen id. Processes started by this extension get the id in AGENT_PLUS_OPENCODE_ID through
+ * pluginEnv() in src/workplan/index.js. They use it in preference to source-ids.json.
  */
 const fs = require('fs');
 const path = require('path');
