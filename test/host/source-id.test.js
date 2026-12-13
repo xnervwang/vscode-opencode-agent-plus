@@ -3,7 +3,8 @@
 // All rights reserved.
 
 'use strict';
-/* Tests for src/host/source-id.js: which id the conversations go by in Agent Plus, and where the others read it. */
+/* Tests for src/host/source-id.js: the id picked at activation, the source-ids.json it writes, and the modules and the
+   supervisors' table that read the id. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -35,7 +36,7 @@ function withHome(fn) {
 }
 const file = (home) => path.join(home, ids.FILE);
 
-test('before the extension decides, the conversations go by the earlier id', () => withHome(() => {
+test('before decide() runs, current() gives the earlier id', () => withHome(() => {
   assert.equal(ownId.current(), 'opencode-plus');
 }));
 
@@ -64,7 +65,7 @@ test('a reader without the declaration, or with a smaller one, keeps the earlier
   assert.equal(workplan.pluginEnv({ hooksDir: '/h', home: '/o' }).AGENT_PLUS_OPENCODE_ID, 'opencode-plus');
 }));
 
-test('the file only moves to the new id: a later window that keeps the earlier id does not write it back', () => withHome((home) => {
+test('a later window that keeps the earlier id leaves source-ids.json naming the new one', () => withHome((home) => {
   ownId.decide(extensions(ALL), { now: () => 5 });
   ownId.reset();
   const got = ownId.decide(extensions({ ...ALL, 'xnervwang.codex-plus': declared(0) }));
@@ -84,7 +85,7 @@ test('the supervisors\' table names a supervisor under either id', () => {
   assert.deepEqual([...supervisorsIn(table)].sort(), ['ses_new00000000000000000', 'ses_old00000000000000000']);
 });
 
-test('the modules that name the id give the one picked', () => withHome(() => {
+test('each module that exports the id gives the one decide() picked', () => withHome(() => {
   const planBar = require('../../src/host/plan-bar');
   const links = require('../../src/host/conversation-links');
   const model = require('../../src/host/model-file');

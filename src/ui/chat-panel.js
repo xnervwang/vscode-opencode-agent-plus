@@ -119,7 +119,6 @@ const FILE_CACHE = new Map();
 const FLUSH_MS = 16;
 /* A subagent's progress alone is posted at most this often; any other change still goes within FLUSH_MS. */
 const CHILD_FLUSH_MS = 200;
-/* This extension's source id at Agent Plus (src/host/source-id.js). */
 const ownId = require('../host/source-id');
 
 /* One read-only content provider for every panel; it holds the before/after texts of recent diffs. */

@@ -102,5 +102,5 @@ function createPlanBar({ on, run, log = () => {} }) {
 
 module.exports = { createPlanBar, ROW_NUMBER };
 
-/* The id in use, read when asked: it is picked when the extension activates (src/host/source-id.js). */
+/* Read when asked: the id is picked at activation, after this module has loaded (src/host/source-id.js). */
 Object.defineProperty(module.exports, 'SOURCE', { enumerable: true, get: () => ownId.current() });

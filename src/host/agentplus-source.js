@@ -403,5 +403,5 @@ async function register(source, { log = () => {} } = {}) {
 
 module.exports = { createAgentPlusSource, register, toConversation, stateOf, waitReason, sessionOfUri, uriOf, tabName, nameOfUri, isChatTab, PROTOCOL, CORE_ID, VIEW_TYPE, SCHEME, EXTENSION_ID, DRAFT_MS };
 
-/* The id in use, read when asked: it is picked when the extension activates (src/host/source-id.js). */
+/* Read when asked: the id is picked at activation, after this module has loaded (src/host/source-id.js). */
 Object.defineProperty(module.exports, 'ID', { enumerable: true, get: () => ownId.current() });

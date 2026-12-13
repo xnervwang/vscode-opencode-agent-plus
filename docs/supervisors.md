@@ -20,7 +20,7 @@ A message your lead sends for you goes through Agent Plus directly into your con
 
 While the conversation waits for you to approve a permission or answer a question, it does not accept messages from the supervisor.
 
-The message starts with an English line: `Sent by the supervisor "<title>" (<key>) for the user:`. The key is the supervisor's session id for a Claude Code supervisor, `codex:<session id>` for a Codex Plus supervisor and `opencode:<session id>` (`opencode-plus:<session id>` until every extension beside it reads the new id) for an [OpenCode Agent Plus supervisor](opencode-supervisor.md). The model gets this line, and it stays in the conversation's record.
+The message starts with an English line: `Sent by the supervisor "<title>" (<key>) for the user:`. The key is the supervisor's session id for a Claude Code supervisor, `codex:<session id>` for a Codex Plus supervisor and `opencode:<session id>` (`opencode-plus:<session id>` until the installed Agent Plus, Claude Code Plus and Codex Plus all read the new id) for an [OpenCode Agent Plus supervisor](opencode-supervisor.md). The model gets this line, and it stays in the conversation's record.
 
 ## How the chat shows a supervisor's message
 

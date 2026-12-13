@@ -27,8 +27,7 @@ const path = require('path');
 const { until, sleep } = require('./lib/window');
 
 const ROOT = path.join(__dirname, '..', '..');
-/* The extension registers as 'opencode' once every reader beside it declares it reads that id, else as 'opencode-plus'
-   (src/host/source-id.js); a key may carry either. */
+/* A key of this extension's conversation starts with 'opencode' or 'opencode-plus' (src/host/source-id.js). */
 const SOURCE = 'opencode-plus';
 const SOURCES = ['opencode', SOURCE];
 const ID = 'xnervwang.opencode-agent-plus';

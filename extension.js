@@ -163,7 +163,8 @@ function activate(context) {
 function start(context, log, gate, channel) {
   const subs = context.subscriptions;
 
-  /* Which id the conversations go by in Agent Plus, picked before anything registers or starts OpenCode. */
+  /* Which id the conversations go by in Agent Plus. It is picked first: the source registers under it, and OpenCode gets
+     it in its environment. */
   const picked = ownId.decide(vscode.extensions, { log });
   log(picked.waitsOn.length ? `source id ${picked.id}: waits for ${picked.waitsOn.join(', ')} to read the new id` : `source id ${picked.id}`);
 

@@ -68,7 +68,7 @@ function handoffText(sessionId, title, text, kind = '') {
 
 const usable = (s) => !!s && typeof s === 'object' && typeof s.sourceId === 'string' && !!s.sourceId && typeof s.sessionId === 'string' && !!s.sessionId;
 const titleOf = (t) => (typeof t === 'string' ? t.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE) : '');
-/* OpenCode's conversations go by either of two ids (src/host/source-id.js). */
+/* OpenCode's conversations may carry either of its two ids (src/host/source-id.js). */
 const same = (a, b) => ids.same(a.sourceId, b.sourceId) && a.sessionId.toLowerCase() === b.sessionId.toLowerCase();
 /* { sourceId, sessionId, title, open } for a usable supervisor; `open` is false only when Agent Plus says no window
    shows it. */
@@ -321,5 +321,5 @@ function createStewards(deps) {
 
 module.exports = { createStewards, handoffText, readLead, nameOf, SUFFIX, REQUEST, RESULT, MAX_TEXT, STALE_MS, ORPHAN_MS, POLL_MS, FORMAT };
 
-/* The id in use, read when asked: it is picked when the extension activates (src/host/source-id.js). */
+/* Read when asked: the id is picked at activation, after this module has loaded (src/host/source-id.js). */
 Object.defineProperty(module.exports, 'SOURCE_ID', { enumerable: true, get: () => ownId.current() });

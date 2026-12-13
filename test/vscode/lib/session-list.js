@@ -25,8 +25,8 @@
 const fs = require('fs');
 const path = require('path');
 
-/* The extension registers its conversations as 'opencode' once every reader beside it declares it reads that id, and
-   as 'opencode-plus' before that (src/host/source-id.js); a row of either is this extension's. */
+/* The extension registers its conversations as 'opencode' once Agent Plus and the installed Claude Code Plus and Codex
+   Plus declare that they read that id, and as 'opencode-plus' before that (src/host/source-id.js). */
 const SOURCES = ['opencode', 'opencode-plus'];
 const ours = (r) => SOURCES.includes(r.source);
 const OTHER = 'proj-b [SSH: host-b]';

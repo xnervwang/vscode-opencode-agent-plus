@@ -8,9 +8,9 @@
  * (src/shared/title-marks.js withMarks), and Agent Plus's lists get `steward: true` for them (its docs/protocol.md,
  * Conversations and Session). The supervisors' table is Claude Code Plus's stewards.json (Agent Plus's
  * docs/protocol.md, "Conversation keys and the supervisors' table"). A conversation is a supervisor when the table has
- * an entry under its key, opencode:<session id> or, written before the move to that id, opencode-plus:<session id>
- * (src/host/source-id.js), that looks after a conversation or has "All, including new ones"
- * or "New conversations" on, as steward_table.is_steward decides in the work plan plugin. Tables older than version 5
+ * an entry under its key that looks after a conversation or has "All, including new ones" or "New conversations" on,
+ * as steward_table.is_steward decides in the work plan plugin. The key is opencode:<session id>, or
+ * opencode-plus:<session id> in a table written before the move (src/host/source-id.js). Tables older than version 5
  * cannot name another agent's conversation as a supervisor.
  *
  * Nothing here watches the file. Claude Code Plus can move the table's folder, so check() finds it each time
