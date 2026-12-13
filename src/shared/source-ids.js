@@ -11,8 +11,8 @@
  *
  * OpenCode Agent Plus registers as 'opencode' when Agent Plus declares agentPlus.sourceIds of at least READS_BOTH (2)
  * in its package.json and each of Claude Code Plus and Codex Plus installed in OpenCode Agent Plus's extension host
- * does the same. It then writes source-ids.json in the shared folder. 'opencode' is the only id written to that file.
- * OpenCode Agent Plus ships a copy of this module and builds the file's contents with record().
+ * does the same. It then writes source-ids.json in the shared folder. OpenCode Agent Plus ships a copy of this module
+ * and builds the file's contents with record().
  *
  * Older plans, title records and transcripts still name 'opencode-plus', so all readers treat the two ids as one
  * source. canonical() maps either id to the id in use (opencodeId()), so Agent Plus's session list finds and writes a
@@ -52,7 +52,6 @@ function opencodeId() {
 
 const isOpencode = (id) => OPENCODE_IDS.includes(id);
 const canonical = (id) => (isOpencode(id) ? opencodeId() : id);
-/** Whether `a` and `b` name one source. */
 const same = (a, b) => a === b || (isOpencode(a) && isOpencode(b));
 
 /** The record written when OpenCode Agent Plus moves to the new id; `at` is the time in epoch milliseconds. */

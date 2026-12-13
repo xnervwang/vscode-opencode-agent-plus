@@ -1,5 +1,5 @@
 {
-  "core": "f3ce6625a71e608decdc9cb4bf5e98c43f8aff80",
+  "core": "87b82aa5cd02da5059638e800582eec7ce382701",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -19,7 +19,7 @@
     {
       "path": "src/shared/source-ids.js",
       "from": "src/source-ids.js",
-      "sha256": "f8e563a9f2067148a0950ee9d64bbb71fb9646dd4bc2311c7f0b7daab878d5ec"
+      "sha256": "5cbc079d507e5a41d026c383a1e33dcda15520f8b655990c7ad1454537c39b09"
     },
     {
       "path": "src/shared/hook-settings.js",
