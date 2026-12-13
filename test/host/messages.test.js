@@ -89,6 +89,16 @@ test("with deps.messages the source lists 'messages', sends on Agent Plus's chan
   assert.equal('messaging' in plain.source || 'madeRequest' in plain.source, false);
 });
 
+test('once Agent Plus keeps OpenCode\'s part of the machine, the source neither offers nor confirms messages and supervisor requests', async () => {
+  let gone = false;
+  const { source: s } = await source({ deps: { yielded: () => gone, supervise: { madeRequest: async () => true } } });
+  assert.deepEqual([s.features.includes('messages'), s.features.includes('supervise'), !!s.messaging, await s.madeRequest(OC, 'send', 'hi', { to: `claude-code:${CC}`, at: 1 })],
+    [true, true, true, true]);
+  gone = true;
+  assert.deepEqual([s.features.includes('messages'), s.features.includes('supervise'), s.messaging, await s.madeRequest(OC, 'send', 'hi', { to: `claude-code:${CC}`, at: 1 }),
+    await s.madeRequest(OC, 'relay', 'go', { to: `claude-code:${CC}`, action: 'send', asked: false, at: 1, via: 'tool' })], [false, false, undefined, false, false]);
+});
+
 test('the source\'s madeRequest is true only when the check says true, and never rejects', async () => {
   for (const [given, want] of [[true, true], [false, false], ['yes', false], [undefined, false]]) {
     const { source: s } = await source({ messages: { madeRequest: async () => given } });

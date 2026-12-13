@@ -15,7 +15,7 @@ const { createWorkPlan, KEYS, DOWNLOAD, RETRY } = require('../../src/host/work-p
 const ROOT = path.join(__dirname, '..', '..');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'na-host-wp-'));
 
-function make({ trusted = true, find, config = {} } = {}) {
+function make({ trusted = true, find, config = {}, yielded } = {}) {
   const home = tmp();
   process.env.OPENCODE_AGENT_PLUS_HOME = home;
   const { vscode, control } = fake.create();
@@ -23,7 +23,8 @@ function make({ trusted = true, find, config = {} } = {}) {
   Object.assign(control.state.config, config);
   const said = [];
   const storage = path.join(home, 'storage');
-  const plan = createWorkPlan({ vscode, extensionPath: ROOT, storage, tell: (t) => said.push(t), find: find || (async () => ({ launcher: ['python3'], executable: '/usr/bin/python3', version: '3.7' })) });
+  const plan = createWorkPlan({ vscode, extensionPath: ROOT, storage, tell: (t) => said.push(t), find: find || (async () => ({ launcher: ['python3'], executable: '/usr/bin/python3', version: '3.7' })),
+    ...(yielded ? { yielded } : {}) });
   const settingsFile = path.join(home, 'plans', 'config.json');
   const read = () => JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
   return { home, vscode, control, plan, said, storage, settingsFile, read };
@@ -192,6 +193,22 @@ test('launch adds the plugin environment and configuration to the settings OpenC
   assert.equal(o.quietFolder('../x'), null);
   assert.deepEqual(plan.launch(undefined).env, { OPENCODE_AGENT_PLUS_HOOKS_DIR: workplan.scriptsDir(home), OPENCODE_AGENT_PLUS_HOME: home, AGENT_PLUS_OPENCODE_ID: 'opencode-plus' });
   plan.dispose();
+});
+
+test('once Agent Plus keeps the work plan for OpenCode, nothing is copied and OpenCode starts without the plugin', async () => {
+  let gone = true;
+  const { home, plan } = make({ yielded: () => gone });
+  await plan.start();
+  assert.deepEqual(fs.existsSync(home) ? fs.readdirSync(home) : [], [], 'nothing is copied');
+  assert.deepEqual(plan.launch({ env: { AWS_PROFILE: 'p' } }), { env: { AWS_PROFILE: 'p' }, quietFolder: null });
+  assert.equal(plan.brief(), false);
+  plan.dispose();
+  gone = false;
+  const again = make({ yielded: () => gone });
+  await again.plan.start();
+  gone = true;
+  assert.deepEqual(again.plan.launch({}), { quietFolder: null }, 'a switch made while it runs leaves the plugin out of the next OpenCode it starts');
+  again.plan.dispose();
 });
 
 test('in Restricted Mode nothing is copied or written', async () => {

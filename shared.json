@@ -1,5 +1,5 @@
 {
-  "core": "0c3788ea4a075dc14a80af01f597a9da188bf821",
+  "core": "65c2ebf6b8269e38b74829c192fc0642ef927250",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -281,7 +281,12 @@
       "path": "opencode-plugin/agent-work-plan/vendor/skillfind/skillfind/store.py",
       "from": "shared/vendor/skillfind/skillfind/store.py",
       "vendor": "shared/vendor/skillfind.json",
-      "sha256": "b6288dc8af2091c4a5d7174b1f12f88a5a33f89ce035ca548fda8fbccf6e1652"
+      "sha256": "b096c1fc4f0db5663dc63b0bc26587fb165df8e5a48e20e5bc5186d0889c5b19"
+    },
+    {
+      "path": "src/shared/switch-record.js",
+      "from": "src/switch-record.js",
+      "sha256": "4fb527b1ba39cdacd7bc14d40b0202f52211d29fa9b52fffd25392accbc97ecf"
     }
   ]
 }

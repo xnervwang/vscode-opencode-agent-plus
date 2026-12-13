@@ -66,7 +66,11 @@ def private_dir_ok(directory):
 
 
 def _temp_fallback():
-    directory = os.path.join(tempfile.gettempdir(), "skillfind-" + _user_tag())
+    try:
+        base = tempfile.gettempdir()
+    except OSError:  # raised when no temporary directory can be written, as in a read-only sandbox
+        return None
+    directory = os.path.join(base, "skillfind-" + _user_tag())
     try:
         os.mkdir(directory, 0o700)
     except FileExistsError:

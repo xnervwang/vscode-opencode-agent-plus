@@ -170,6 +170,9 @@ function createAgentPlusSource(deps) {
 
   const messages = deps.messages && typeof deps.messages === 'object' ? deps.messages : null;
   const supervise = deps.supervise && typeof deps.supervise === 'object' ? deps.supervise : null;
+  /* Once Agent Plus keeps OpenCode's part on this machine (deps.yielded), this source neither offers nor confirms
+     messages and supervisor requests. */
+  const yielded = () => { try { return deps.yielded ? deps.yielded() === true : false; } catch (_) { return false; } };
   /* Whether conversation `sessionId` runs tools without asking (deps.messages.bypasses); true when that cannot be
      told. */
   const bypasses = (sessionId) => {
@@ -218,8 +221,9 @@ function createAgentPlusSource(deps) {
   const source = {
     protocol: PROTOCOL,
     get features() {
-      return ['shows', 'openHere', ...(briefOn() ? ['brief'] : []), ...(canPrefill ? ['prefill'] : []), ...(messages ? ['messages'] : []),
-        ...(supervise ? ['supervise'] : []), ...(typeof deps.setModel === 'function' ? ['setModel'] : []), ...(deps.sessions ? deps.sessions.features : [])];
+      const own = !yielded();
+      return ['shows', 'openHere', ...(briefOn() ? ['brief'] : []), ...(canPrefill ? ['prefill'] : []), ...(messages && own ? ['messages'] : []),
+        ...(supervise && own ? ['supervise'] : []), ...(typeof deps.setModel === 'function' ? ['setModel'] : []), ...(deps.sessions ? deps.sessions.features : [])];
     },
     id: ownId.current(),
     label: brand.displayName,
@@ -310,13 +314,15 @@ function createAgentPlusSource(deps) {
   if (messages) {
     /* The plugin's tools write requests on Agent Plus's channel; OpenCode has no channel of its own between
        conversations. */
-    source.messaging = Object.freeze({ generic: true, channels: Object.freeze([]) });
+    const messaging = Object.freeze({ generic: true, channels: Object.freeze([]) });
+    Object.defineProperty(source, 'messaging', { get: () => (yielded() ? undefined : messaging), enumerable: true, configurable: true });
   }
   if (messages || supervise) {
     /* 'send' goes to deps.messages and the supervisor kinds to deps.supervise. Never rejects; anything but true
        refuses the request. */
     source.madeRequest = (sessionId, kind, text, details) => Promise.resolve()
       .then(() => {
+        if (yielded()) return false;
         const by = kind === 'send' ? messages : supervise;
         return by && typeof by.madeRequest === 'function' ? by.madeRequest(sessionId, kind, text, details) : false;
       })

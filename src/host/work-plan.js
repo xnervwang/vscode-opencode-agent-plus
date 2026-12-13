@@ -5,7 +5,9 @@
 'use strict';
 /*
  * The work plan in this window. The plugin and the shared scripts are copied to where OpenCode finds them
- * (src/workplan).
+ * (src/workplan). Once the machine's switch record (src/shared/switch-record.js) says Agent Plus keeps OpenCode's
+ * work plan, this extension neither copies the plugin nor adds it to the OpenCode it starts; an OpenCode already
+ * running keeps the plugin it started with until it next starts.
  *
  *   config.json   { enabled, brief, tellTimeZone, replyImages, skillSearch, unloaded } from Agent Plus's token mode
  *                 (src/shared/token-mode.js): Interface turns them off and sets unloaded, which the plugin treats as
@@ -51,7 +53,8 @@ const TOLD_KEY = `${brand.prefix}.toldWorkPlanNeedsOpenCode2`;
  *   log(line)                        optional
  *   find, download                   python-runtime's, replaceable in tests
  */
-function createWorkPlan({ vscode, extensionPath, storage, memo = null, tell = () => {}, log = () => {}, find = runtime.findPython, download = runtime.download }) {
+function createWorkPlan({ vscode, extensionPath, storage, memo = null, tell = () => {}, log = () => {}, find = runtime.findPython, download = runtime.download,
+  yielded = () => false }) {
   const noticed = new vscode.EventEmitter();
   const subs = [noticed];
   let installProblem = null;
@@ -137,8 +140,13 @@ function createWorkPlan({ vscode, extensionPath, storage, memo = null, tell = ()
       return true;
     }));
 
+  /* Whether Agent Plus keeps OpenCode's work plan on this machine now (the machine's switch record): then the plugin is
+     neither copied nor given to OpenCode. */
+  const gone = () => { try { return yielded() === true; } catch (_) { return false; } };
+
   async function start() {
     if (started || !trusted()) return;
+    if (gone()) { log('work plan: Agent Plus keeps the work plan for OpenCode on this machine, so this extension adds no plugin'); return; }
     started = true;
     install();
     writeSettings();
@@ -173,11 +181,11 @@ function createWorkPlan({ vscode, extensionPath, storage, memo = null, tell = ()
        Restricted Mode, nor when copying failed. */
     launch(options) {
       const o = options || {};
-      if (!fs.existsSync(path.join(workplan.pluginDir(), 'index.js'))) return { ...o, quietFolder: null };
+      if (gone() || !fs.existsSync(path.join(workplan.pluginDir(), 'index.js'))) return { ...o, quietFolder: null };
       return { ...o, env: { ...(o.env || {}), ...workplan.pluginEnv() }, config: (line) => workplan.configFor(line),
         quietFolder: (id) => workplan.scratchDir(id) };
     },
-    brief() { const v = values(); return v.enabled && v.brief; },
+    brief() { const v = values(); return !gone() && v.enabled && v.brief; },
     /* `version` is what detect() found. */
     checkVersion(version) {
       const s = workplan.support(version);

@@ -69,6 +69,7 @@ const ap = require('./src/host/agentplus-source');
 const ownId = require('./src/host/source-id');
 const temporary = require('./src/host/temporary');
 const { createWorkPlan } = require('./src/host/work-plan');
+const switchRecord = require('./src/shared/switch-record');
 const { createFileSearch } = require('./src/host/file-search');
 const { createSelectionTracker } = require('./src/host/selection');
 const { createPlanBar } = require('./src/host/plan-bar');
@@ -212,7 +213,11 @@ function start(context, log, gate, channel) {
   const named = () => String(vscode.workspace.getConfiguration(brand.prefix).get('model') || '').trim();
 
   /* Copies the plugin and its scripts where OpenCode loads them, before anything can start OpenCode. */
-  const plan = createWorkPlan({ vscode, extensionPath: context.extensionPath, storage: context.globalStorageUri.fsPath, memo: context.workspaceState, tell, log });
+  /* Whether Agent Plus keeps OpenCode's part on this machine (its switch record), read again when the record changes. */
+  let yielded = !switchRecord.isLegacy('opencode');
+  if (yielded) log('Agent Plus keeps OpenCode\'s work plan, messages and supervisor requests on this machine; this extension leaves them to it');
+  const plan = createWorkPlan({ vscode, extensionPath: context.extensionPath, storage: context.globalStorageUri.fsPath, memo: context.workspaceState, tell, log,
+    yielded: () => yielded });
   subs.push(plan);
   plan.start().catch((e) => log(`work plan: ${(e && e.message) || e}`));
 
@@ -1231,8 +1236,17 @@ function start(context, log, gate, channel) {
     supervise: { madeRequest: (id, kind, text, details) => superviseChecks.madeRequest(id, kind, text, details) },
     setModel: (id, args) => modelChanges.setModel(id, args),
     steward: (id) => crowns.has(id),
+    yielded: () => yielded,
     log,
   });
+  subs.push(switchRecord.watch(() => {
+    const now = !switchRecord.isLegacy('opencode');
+    if (now === yielded) return;
+    yielded = now;
+    log(now ? 'Agent Plus now keeps OpenCode\'s work plan, messages and supervisor requests on this machine; the OpenCode running here keeps its plugin until it next starts'
+      : 'OpenCode\'s work plan, messages and supervisor requests are this extension\'s again');
+    link.changed();
+  }));
   subs.push(link, manager.onDidChange(() => link.changed()), plan.onDidChangeNotice(() => link.noticeChanged()),
     manager.onDidChange(() => messageChecks.forget(manager.ids())), manager.onDidChange(() => superviseChecks.forget(manager.ids())));
   const stewards = createStewards({
