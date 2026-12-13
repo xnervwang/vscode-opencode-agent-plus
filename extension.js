@@ -213,7 +213,6 @@ function start(context, log, gate, channel) {
   const named = () => String(vscode.workspace.getConfiguration(brand.prefix).get('model') || '').trim();
 
   /* Copies the plugin and its scripts where OpenCode loads them, before anything can start OpenCode. */
-  /* Whether Agent Plus keeps OpenCode's part on this machine (its switch record), read again when the record changes. */
   let yielded = !switchRecord.isLegacy('opencode');
   if (yielded) log('Agent Plus keeps OpenCode\'s work plan, messages and supervisor requests on this machine; this extension leaves them to it');
   const plan = createWorkPlan({ vscode, extensionPath: context.extensionPath, storage: context.globalStorageUri.fsPath, memo: context.workspaceState, tell, log,

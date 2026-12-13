@@ -170,8 +170,7 @@ function createAgentPlusSource(deps) {
 
   const messages = deps.messages && typeof deps.messages === 'object' ? deps.messages : null;
   const supervise = deps.supervise && typeof deps.supervise === 'object' ? deps.supervise : null;
-  /* Once Agent Plus keeps OpenCode's part on this machine (deps.yielded), this source neither offers nor confirms
-     messages and supervisor requests. */
+  /* deps.yielded(): Agent Plus now handles this extension's messages and supervisor requests. */
   const yielded = () => { try { return deps.yielded ? deps.yielded() === true : false; } catch (_) { return false; } };
   /* Whether conversation `sessionId` runs tools without asking (deps.messages.bypasses); true when that cannot be
      told. */

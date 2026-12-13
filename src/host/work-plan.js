@@ -5,9 +5,8 @@
 'use strict';
 /*
  * The work plan in this window. The plugin and the shared scripts are copied to where OpenCode finds them
- * (src/workplan). Once the machine's switch record (src/shared/switch-record.js) says Agent Plus keeps OpenCode's
- * work plan, this extension neither copies the plugin nor adds it to the OpenCode it starts; an OpenCode already
- * running keeps the plugin it started with until it next starts.
+ * (src/workplan). After Agent Plus has taken over OpenCode's work plan (src/shared/switch-record.js), the plugin is
+ * not copied and OpenCode starts without it; one already running keeps its plugin until it restarts.
  *
  *   config.json   { enabled, brief, tellTimeZone, replyImages, skillSearch, unloaded } from Agent Plus's token mode
  *                 (src/shared/token-mode.js): Interface turns them off and sets unloaded, which the plugin treats as
@@ -140,8 +139,6 @@ function createWorkPlan({ vscode, extensionPath, storage, memo = null, tell = ()
       return true;
     }));
 
-  /* Whether Agent Plus keeps OpenCode's work plan on this machine now (the machine's switch record): then the plugin is
-     neither copied nor given to OpenCode. */
   const gone = () => { try { return yielded() === true; } catch (_) { return false; } };
 
   async function start() {
