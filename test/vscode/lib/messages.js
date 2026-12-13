@@ -74,7 +74,7 @@ async function run(t) {
 
   const core = await call('const e = vscode.extensions.getExtension("xnervwang.agent-plus"); const ap = (e.isActive ? e.exports : await e.activate()).agentPlus; return { features: ap.features, version: ap.version };');
   const source = await ext('const s = api.test.source; return { features: s.features, messaging: s.messaging, made: typeof s.madeRequest };');
-  /* The source id the extension registered (src/host/source-id.js), which the keys the core writes carry. */
+  /* The source id the extension registered (src/host/source-id.js). */
   const OC = (await ext('return api.test.source.id;')) || 'opencode-plus';
   check(!!core && core.features.includes('messages'), "Agent Plus lists 'messages' among its features", core);
   check(!!source && source.features.includes('messages') && source.messaging.generic === true && source.messaging.channels.length === 0 && source.made === 'function',

@@ -102,7 +102,7 @@ test('configFor gives OpenCode 1 a file URL of the plugin and nothing else', () 
   assert.deepEqual(workplan.configFor(2).plugins, [workplan.pluginDir()]);
 });
 
-test('pluginEnv names the scripts folder, the home folder and the source id the window registered', () => {
+test('pluginEnv names the scripts folder, the home folder and the extension\'s source id', () => {
   assert.deepEqual(workplan.pluginEnv({ hooksDir: '/h/hooks', home: '/h' }),
     { OPENCODE_AGENT_PLUS_HOOKS_DIR: '/h/hooks', OPENCODE_AGENT_PLUS_HOME: '/h', AGENT_PLUS_OPENCODE_ID: 'opencode-plus' });
   const env = workplan.pluginEnv();

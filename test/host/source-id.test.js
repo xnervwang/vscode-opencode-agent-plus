@@ -40,13 +40,13 @@ test('before decide() runs, current() gives the earlier id', () => withHome(() =
   assert.equal(ownId.current(), 'opencode-plus');
 }));
 
-test('with every reader declaring sourceIds 2, the new id is picked and source-ids.json written', () => withHome((home) => {
+test('with sourceIds 2 everywhere, decide() picks the new id and writes source-ids.json', () => withHome((home) => {
   const got = ownId.decide(extensions(ALL), { now: () => 1234 });
   assert.deepEqual(got, { id: 'opencode', waitsOn: [] });
   assert.equal(ownId.current(), 'opencode');
   assert.deepEqual(JSON.parse(fs.readFileSync(file(home), 'utf8')), { format: 1, opencode: 'opencode', at: 1234 });
   assert.deepEqual(workplan.pluginEnv({ hooksDir: '/h', home: '/o' }).AGENT_PLUS_OPENCODE_ID, 'opencode',
-    'the processes the extension starts are told the id its window registered');
+    'pluginEnv() carries the id picked');
 }));
 
 test('a reader that is not installed does not hold the move back; Agent Plus must be there', () => withHome((home) => {

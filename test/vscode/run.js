@@ -424,7 +424,6 @@ async function main() {
     void frame;
   };
   const ext = (body, arg, ms) => call(`const e = vscode.extensions.getExtension(${JSON.stringify(ID)}); const api = e.isActive ? e.exports : await e.activate(); ${body}`, arg, ms);
-  /* The source id the extension registered, 'opencode' or 'opencode-plus' (src/host/source-id.js). */
   const ownSource = async () => (await ext('return api.test.source ? api.test.source.id : "";')) || 'opencode-plus';
   /* The chat tab of conversation `id` as VS Code's tab API has it: its label and whether it is in front. */
   const tabOf = (id) => call(`const t = vscode.window.tabGroups.all.flatMap((g) => g.tabs).find((x) => x.input instanceof vscode.TabInputCustom && x.input.uri.path.split("/")[1] === arg);

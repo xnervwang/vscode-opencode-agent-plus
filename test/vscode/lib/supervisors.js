@@ -89,7 +89,7 @@ async function run(t) {
   check(!!lead.id && !!docs.id && lead.id !== docs.id, 'two conversations open, named OpenCode lead and Docs pass', { lead: lead.id, docs: docs.id });
   if (!lead.id || !docs.id) return;
   const X = lead.id, Y = docs.id;
-  /* The keys carry the id the extension registered under (src/host/source-id.js), as the shared scripts give them. */
+  /* The shared scripts give the keys with the extension's source id (src/host/source-id.js). */
   const OC = (await ext('return api.test.source.id;')) || 'opencode-plus';
   const leadKey = `${OC}:${X}`, docsKey = `${OC}:${Y}`;
 
