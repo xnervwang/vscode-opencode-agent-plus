@@ -159,27 +159,32 @@ function advance(part, to, { by, ...opts } = {}) {
 }
 
 /**
- * Calls `onChange(states)` with every part's state when the record changes: on a file system event for the folder, and
- * every `pollMs` in case none comes. Returns { dispose }.
+ * Calls `onChange(states)` with every part's state when the record changes: on a file system event for its folder, and
+ * every `pollMs` in case none comes. The folder is not made here, since a reader on a machine without Agent Plus has no
+ * use for it: while it is missing, the record is read every `pollMs` only, and the folder is watched once it is there.
+ * Returns { dispose }.
  */
 function watch(onChange, { home, pollMs = POLL_MS } = {}) {
   let last = JSON.stringify(readAll({ home }));
+  let watcher = null;
   const check = () => {
+    if (!watcher) follow();
     const now = readAll({ home });
     const text = JSON.stringify(now);
     if (text === last) return;
     last = text;
     try { onChange(now); } catch (_) { /* the listener's own */ }
   };
-  let watcher = null;
-  try {
-    fs.mkdirSync(homeDir(home), { recursive: true, mode: 0o700 });
-    watcher = fs.watch(homeDir(home), (_, name) => { if (!name || name === FILE) check(); });
-    watcher.on('error', () => { try { watcher.close(); } catch (_) { /* closed */ } watcher = null; });
-  } catch (_) { watcher = null; }
+  function follow() {
+    try {
+      watcher = fs.watch(homeDir(home), (_, name) => { if (!name || name === FILE) check(); });
+      watcher.on('error', () => { try { watcher.close(); } catch (_) { /* closed */ } watcher = null; });
+    } catch (_) { watcher = null; }
+  }
+  follow();
   const timer = setInterval(check, pollMs);
   if (timer.unref) timer.unref();
-  return { dispose: () => { clearInterval(timer); if (watcher) { try { watcher.close(); } catch (_) { /* closed */ } } } };
+  return { dispose: () => { clearInterval(timer); if (watcher) { try { watcher.close(); } catch (_) { /* closed */ } watcher = null; } } };
 }
 
 module.exports = { PARTS, STATES, FORMAT, FILE, LOCK, STALE_MS, homeDir, read, isLegacy, readAll, advance, withLock, watch };

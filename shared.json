@@ -1,5 +1,5 @@
 {
-  "core": "65c2ebf6b8269e38b74829c192fc0642ef927250",
+  "core": "869b08cce2e8d2a6fab491c47ba39b2ae9f46c3a",
   "files": [
     {
       "path": "build/sync-shared.js",
@@ -286,7 +286,7 @@
     {
       "path": "src/shared/switch-record.js",
       "from": "src/switch-record.js",
-      "sha256": "4fb527b1ba39cdacd7bc14d40b0202f52211d29fa9b52fffd25392accbc97ecf"
+      "sha256": "01d36420a5812fbdca4c597a76980770ec03929c1bb8a6104e01421c6d407758"
     }
   ]
 }
