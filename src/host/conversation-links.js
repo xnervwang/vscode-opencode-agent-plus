@@ -143,7 +143,7 @@ function createConversationLinks(deps) {
     /* Resolves to 'here', 'agentPlus' or 'nowhere'. */
     async open(sourceId, sessionId) {
       if (typeof sourceId !== 'string' || typeof sessionId !== 'string' || !sessionId) return 'nowhere';
-      const c = list.find((e) => e.sourceId === sourceId && e.sessionId === sessionId);
+      const c = list.find((e) => ids.same(e.sourceId, sourceId) && e.sessionId === sessionId);
       const target = { sourceId, sessionId, title: c ? c.title : '', cwd: c ? c.cwd : '' };
       if (ids.same(sourceId, ownId.current()) && (await deps.openOwn(sessionId, !!core)) !== false) return 'here';
       if (core) { await deps.openCore(target); return 'agentPlus'; }
@@ -162,7 +162,7 @@ function createConversationLinks(deps) {
       const want = sessionId.toLowerCase();
       const agent = typeof sourceId === 'string' ? sourceId : '';
       const same = (c) => !!c && typeof c.sessionId === 'string' && c.sessionId.toLowerCase() === want && typeof c.sourceId === 'string' && !!c.sourceId
-        && (!agent || c.sourceId === agent);
+        && (!agent || ids.same(c.sourceId, agent));
       let hit = list.find(same) || null;
       if (!hit && core && from && Array.isArray(core.features) && core.features.includes('stewardList') && typeof core.stewardsOf === 'function') {
         try { const got = core.stewardsOf(ownId.current(), from); hit = (Array.isArray(got) ? got : []).find(same) || null; } catch (e) { log(`conversation links: stewardsOf: ${(e && e.message) || e}`); }

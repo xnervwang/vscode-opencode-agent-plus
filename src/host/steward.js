@@ -29,6 +29,7 @@ const fs = require('fs');
 const path = require('path');
 const brand = require('../brand');
 const ownId = require('./source-id');
+const ids = require('../shared/source-ids');
 
 const FORMAT = 1;
 const SUFFIX = '.steward.json';
@@ -67,7 +68,8 @@ function handoffText(sessionId, title, text, kind = '') {
 
 const usable = (s) => !!s && typeof s === 'object' && typeof s.sourceId === 'string' && !!s.sourceId && typeof s.sessionId === 'string' && !!s.sessionId;
 const titleOf = (t) => (typeof t === 'string' ? t.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE) : '');
-const same = (a, b) => a.sourceId === b.sourceId && a.sessionId.toLowerCase() === b.sessionId.toLowerCase();
+/* OpenCode's conversations go by either of two ids (src/host/source-id.js). */
+const same = (a, b) => ids.same(a.sourceId, b.sourceId) && a.sessionId.toLowerCase() === b.sessionId.toLowerCase();
 /* { sourceId, sessionId, title, open } for a usable supervisor; `open` is false only when Agent Plus says no window
    shows it. */
 const leadOf = (s, title = s.title, open = s.open) => ({ sourceId: s.sourceId, sessionId: s.sessionId, title: titleOf(title), open: open !== false });
