@@ -82,8 +82,8 @@ def canonical_key(key):
 
 
 def file_names(name):
-    """The names of the file kept for a key: `name` (from steward_table.file_name() of a key in use) first, then,
-    for an OpenCode key, the same name with OpenCode's other id."""
+    """The names of a file kept for a key (steward_table.kept_path()): `name` (steward_table.file_name() of a key with
+    the id in use) first, then, for an OpenCode key, the same name with OpenCode's other id."""
     for a, b in ((OPENCODE + "__", OPENCODE_EARLIER + "__"), (OPENCODE_EARLIER + "__", OPENCODE + "__")):
         if isinstance(name, str) and name.startswith(a):
             return [name, b + name[len(a):]]

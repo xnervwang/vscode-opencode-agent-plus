@@ -11,14 +11,13 @@
  *
  * OpenCode Agent Plus registers as 'opencode' when Agent Plus declares agentPlus.sourceIds of at least READS_BOTH (2)
  * in its package.json and each of Claude Code Plus and Codex Plus installed in OpenCode Agent Plus's extension host
- * does the same. When it registers as 'opencode', it writes source-ids.json in the shared folder. 'opencode' is the
- * only id written to that file. OpenCode Agent Plus ships a copy of this module and builds the file's contents with
- * record().
+ * does the same. It then writes source-ids.json in the shared folder. 'opencode' is the only id written to that file.
+ * OpenCode Agent Plus ships a copy of this module and builds the file's contents with record().
  *
  * Older plans, title records and transcripts still name 'opencode-plus', so all readers treat the two ids as one
- * source. canonical() maps either id to the id in use, so the session list finds and writes a conversation's data under
- * that id. The registry in src/sources.js finds the source under either id. The shared Python code follows the same
- * rules in shared/plugin/hooks/source_ids.py.
+ * source. canonical() maps either id to the id in use (opencodeId()), so Agent Plus's session list finds and writes a
+ * conversation's data under that id. The registry in src/sources.js finds the source under either id. The shared Python
+ * code follows the same rules in shared/plugin/hooks/source_ids.py.
  *
  * No editor API here: the tests load this file directly.
  */
@@ -31,7 +30,6 @@ const OPENCODE_EARLIER = 'opencode-plus';
 const OPENCODE_IDS = [OPENCODE, OPENCODE_EARLIER];
 const FILE = 'source-ids.json';
 const FORMAT = 1;
-/* What an extension's package.json gives as `agentPlus.sourceIds` when it reads both of OpenCode's ids as one source. */
 const READS_BOTH = 2;
 
 let read = { sig: null, id: OPENCODE_EARLIER, file: '' };

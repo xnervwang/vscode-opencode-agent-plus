@@ -147,7 +147,7 @@ def _ids(value, not_):
 
 
 def keyed(d, norm=None):
-    """`d` with each key as `norm` (managed_id) gives it, dropping keys it refuses."""
+    """`d` with each key replaced by `norm(key)` (managed_id by default); keys it maps to nothing are dropped."""
     norm = norm or managed_id
     out = {}
     for k, v in (d.items() if isinstance(d, dict) else []):
