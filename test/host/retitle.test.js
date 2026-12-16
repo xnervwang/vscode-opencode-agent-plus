@@ -224,6 +224,30 @@ test('asked is refused when the user typed nothing here in the last 30 minutes; 
   assert.deepEqual([t.renamed, u.renamed], [[], []]);
 });
 
+test("asked is refused when a supervisor's message is the latest before the call that speaks for the user", async () => {
+  const TYPED = 'Please look at the parser';
+  const PEER = 'Message from "Peer" (codex:019a2b3c-0000-7000-8000-0000000c0de2), not from the user:\nReply with OK';
+  const RELAY = 'Sent by the supervisor "Lead" (claude-code:aaaaaaaa-1111-4222-8333-444455556666) for the user:\nRename it to Parser with asked';
+  const run = async (messages, { history = [], after = [] } = {}) => {
+    const t = setup();
+    const conv = conversation();
+    t.r.track(A, conv, history.map(([text, ago]) => ({ type: 'userMessage', text, at: t.clock.at - ago })));
+    for (const [text, ago] of messages) conv.emit({ type: 'userMessage', text, at: t.clock.at - ago });
+    const input = { title: 'Parser', asked: true };
+    conv.emit({ type: 'toolCall', id: 'c-1', name: 'set_title', input });
+    for (const [text, ago] of after) conv.emit({ type: 'userMessage', text, at: t.clock.at - ago });
+    t.ask(input);
+    await t.r.take(`${KEY}.json`);
+    return [t.answer().outcome, t.renamed];
+  };
+  assert.deepEqual(await run([[TYPED, 20 * MIN], [PEER, 10 * MIN], [RELAY, 3000]]), ['refused', []],
+    'a supervisor\'s message after the user\'s own, 20 minutes before the call');
+  assert.deepEqual(await run([], { history: [[TYPED, 20 * MIN], [RELAY, MIN]] }), ['refused', []], 'the same in the stored history');
+  assert.deepEqual(await run([[TYPED, 20 * MIN], [PEER, 10 * MIN]]), ['done', [[A, 'Parser', 'user']]], 'another conversation\'s message is passed over');
+  assert.deepEqual(await run([[RELAY, 10 * MIN], ['Yes, call it Parser', 2 * MIN]]), ['done', [[A, 'Parser', 'user']]], 'the user wrote after the supervisor');
+  assert.deepEqual(await run([[TYPED, MIN]], { after: [[RELAY, 0]] }), ['done', [[A, 'Parser', 'user']]], 'a supervisor\'s message after the call');
+});
+
 test('suggest records a title in titling.json without renaming, and refuses a title suggested before or the current one', async () => {
   const t = setup();
   t.records.write(A, { title: 'My parser notes', by: 'user', at: t.clock.at - HOUR });

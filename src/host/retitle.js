@@ -16,9 +16,10 @@
  * wrote is refused. The title is cleaned of the marks this extension draws and of extra white space, but never
  * shortened; then title-record.js's rules apply:
  *
- *   asked     the user asked for this rename: the user's latest message typed here (not a supervisor's, not one a plugin
- *             added, not one from another conversation) is at most ASKED_MS old, else it is refused.
- *             Only the width is checked, and the rename is recorded as the user's.
+ *   asked     the user asked for this rename: the latest message here before the call that speaks for the user is one
+ *             the user typed, at most ASKED_MS old, else it is refused. One a supervisor passed on for the user speaks
+ *             for the user but is not the user asking, so it refuses the rename too; one a plugin added or another
+ *             conversation sent is passed over. Only the width is checked, and the rename is recorded as the user's.
  *   suggest   nothing is renamed: a title that passes the width and stale-word checks goes into the conversation's
  *             suggestions (outcome `suggested`), and one already there is refused.
  *   neither   the record of who set the current title (not the user's, and not renamed by the conversation or a
@@ -73,6 +74,8 @@ function cleanTitle(title, strip) {
 
 /* `synthetic` marks a message a plugin added. */
 const typed = (ev) => !!ev && ev.type === 'userMessage' && ev.synthetic !== true && !supervisorOf(ev.text) && !notTyped(ev.text);
+/* A message a supervisor passed on for the user, which speaks for the user without being the user's own words. */
+const relayed = (ev) => !!ev && ev.type === 'userMessage' && ev.synthetic !== true && !!supervisorOf(ev.text);
 
 /*
  * deps:
@@ -91,10 +94,13 @@ function createRetitles(deps) {
   const pollMs = deps.pollMs || POLL_MS;
   const confirmMs = deps.confirmMs == null ? CONFIRM_MS : deps.confirmMs;
   const folder = () => path.join(deps.dir(), DIR);
-  /* id -> the set_title calls seen in it lately: [{ title, asked, suggest, at }], newest last. */
+  /* id -> the set_title calls seen in it lately: [{ title, asked, suggest, at, typedAt }], newest last, typedAt as
+     typedNow() gave it when the call was seen. */
   const calls = new Map();
-  /* id -> when the user last typed a message in it, from its history and its events. */
+  /* id -> when the user last typed a message in it, and when a supervisor last passed one on in it for the user, from
+     its history and its events. */
   const lastTyped = new Map();
+  const lastRelayed = new Map();
   const busy = new Set();
   let timer = null;
   let gone = false;
@@ -103,22 +109,30 @@ function createRetitles(deps) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const same = (c, w) => c.title === w.title && c.asked === w.asked && c.suggest === w.suggest;
 
+  /* When the user typed the latest message in conversation `id` that speaks for the user, or 0 when that is one a
+     supervisor passed on or there is none. */
+  const typedNow = (id) => { const t = lastTyped.get(id) || 0; return t > (lastRelayed.get(id) || 0) ? t : 0; };
   function saw(id, call) {
     const list = (calls.get(id) || []).filter((c) => now() - c.at < SEEN_MS);
-    list.push({ ...call, at: now() });
+    list.push({ ...call, at: now(), typedAt: typedNow(id) });
     calls.set(id, list.slice(-CALLS_KEPT));
   }
-  const called = (id, want) => (calls.get(id) || []).some((c) => same(c, want) && now() - c.at < SEEN_MS);
-  const noteTyped = (id, at) => { if (at > (lastTyped.get(id) || 0)) lastTyped.set(id, at); };
+  /* The newest call that asked for `want` in the last SEEN_MS, or null. */
+  const matched = (id, want) => (calls.get(id) || []).filter((c) => same(c, want) && now() - c.at < SEEN_MS).pop() || null;
+  const noteTyped = (id, at, into = lastTyped) => { if (at > (into.get(id) || 0)) into.set(id, at); };
 
   /* Watches `conversation` for set_title calls and the user's messages, until the returned function is called.
-     `history`, the stored events, gives the time of the user's last message; set_title calls in it belong to earlier
-     requests, which have had their answers. */
+     `history`, the stored events, gives the times of the user's last message and of a supervisor's; set_title calls in
+     it belong to earlier requests, which have had their answers. */
   function track(id, conversation, history) {
-    for (const ev of Array.isArray(history) ? history : []) if (typed(ev)) noteTyped(id, Number(ev.at) || 0);
+    for (const ev of Array.isArray(history) ? history : []) {
+      if (typed(ev)) noteTyped(id, Number(ev.at) || 0);
+      else if (relayed(ev)) noteTyped(id, Number(ev.at) || 0, lastRelayed);
+    }
     const take = (ev) => {
       if (!ev || typeof ev !== 'object') return;
       if (typed(ev)) { noteTyped(id, Number(ev.at) || now()); return; }
+      if (relayed(ev)) { noteTyped(id, Number(ev.at) || now(), lastRelayed); return; }
       if (ev.type !== 'toolCall' || !TOOL.test(String(ev.name || ''))) return;
       const input = ev.input && typeof ev.input === 'object' ? ev.input : {};
       if (typeof input.title === 'string') saw(id, { title: input.title, asked: input.asked === true, suggest: input.suggest === true });
@@ -157,8 +171,9 @@ function createRetitles(deps) {
       suggest: !!body && body.suggest === true,
     };
     if (!SESSION.test(id)) return refused('the request names no OpenCode conversation');
-    for (let waited = 0; !called(id, want) && waited < confirmMs && !gone; waited += CONFIRM_POLL_MS) await sleep(CONFIRM_POLL_MS);
-    if (!called(id, want)) return refused('this window did not see the conversation ask for that title itself');
+    for (let waited = 0; !matched(id, want) && waited < confirmMs && !gone; waited += CONFIRM_POLL_MS) await sleep(CONFIRM_POLL_MS);
+    const seen = matched(id, want);
+    if (!seen) return refused('this window did not see the conversation ask for that title itself');
     calls.set(id, (calls.get(id) || []).filter((c) => !same(c, want)));
     const title = cleanTitle(want.title, deps.strip);
     if (!title) return refused('the title is empty once its marks are taken off');
@@ -167,7 +182,7 @@ function createRetitles(deps) {
     if (want.asked) {
       const tooWide = titles.checkWidth(title);
       if (tooWide) return refused(tooWide);
-      const at = lastTyped.get(id) || 0;
+      const at = seen.typedAt;
       if (!at || now() - at > ASKED_MS) return refused(NOT_ASKED);
       if ((await stored(id)) === title) return { outcome: 'done', reason: '', title };
       return renamed(id, title, 'user');
@@ -245,6 +260,7 @@ function createRetitles(deps) {
     const open = openIds();
     for (const id of [...calls.keys()]) if (!open.has(id)) calls.delete(id);
     for (const id of [...lastTyped.keys()]) if (!open.has(id)) lastTyped.delete(id);
+    for (const id of [...lastRelayed.keys()]) if (!open.has(id)) lastRelayed.delete(id);
   }
 
   return {

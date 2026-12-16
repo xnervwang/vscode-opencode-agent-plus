@@ -30,7 +30,7 @@ If OpenCode Agent Plus saw the default title, `New session - <time>`, the title 
 
 The model can call `set_title` with `suggest` set to `true` and then propose the title in its reply without changing yours. If the model repeats a suggestion in the same conversation, the window refuses it and tells the model not to suggest that title again.
 
-If you ask the model to rename the conversation, it sets `asked` to `true` in its `set_title` call. The window accepts the request only if the latest message you typed in that conversation is at most 30 minutes old. Messages a supervisor sent for you do not count. Only the width limit applies to the requested title, and OpenCode Agent Plus records it as yours.
+If you ask the model to rename the conversation, it sets `asked` to `true` in its `set_title` call. The window accepts the request only if the latest message you typed in that conversation is at most 30 minutes old and no message a supervisor sent for you came after it. To have a supervisor rename the conversation, ask the supervisor (see [Renaming by a supervisor](#renaming-by-a-supervisor)). Only the width limit applies to the requested title, and OpenCode Agent Plus records it as yours.
 
 ## Renaming by a supervisor
 
