@@ -1,7 +1,7 @@
 {
   "name": "opencode-agent-plus",
   "displayName": "OpenCode Agent Plus",
-  "description": "OpenCode Agent Plus is now part of Agent Tower, which VS Code installs with this release.",
+  "description": "OpenCode Agent Plus is now part of Agent Tower, which VS Code installs when you update OpenCode Agent Plus.",
   "version": "1.23.0",
   "publisher": "xnervwang",
   "icon": "images/icon.png",
