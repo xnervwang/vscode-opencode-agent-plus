@@ -2,8 +2,7 @@ OpenCode Agent Plus includes the following third-party material.
 
 OpenCode mark
 
-images/icon.svg, images/icon.png, images/sidebar.svg, images/editor-title-light.svg and
-images/editor-title-dark.svg contain the OpenCode mark, from
+images/icon.svg and images/icon.png contain the OpenCode mark, from
 packages/identity/mark-light.svg in OpenCode (https://github.com/anomalyco/opencode), under this license:
 
 MIT License
@@ -27,24 +26,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-Codicons
-
-node_modules/@vscode/codicons/dist/codicon.ttf and codicon.css are Codicons 0.0.45, the icons of Visual Studio Code,
-by Microsoft Corporation (https://github.com/microsoft/vscode-codicons). The chat page uses them for its buttons. The
-icons are licensed under the Creative Commons Attribution 4.0 International license
-(https://creativecommons.org/licenses/by/4.0/) and the style sheet under the MIT license; both texts are packed with
-them, as node_modules/@vscode/codicons/LICENSE and LICENSE-CODE.
-
-skillfind
-
-opencode-plugin/agent-work-plan/vendor/skillfind/ is skillfind 0.1.0 by xnervwang (https://github.com/xnervwang/skillfind).
-The work plan plugin uses it to search a conversation's skills. It is licensed under the MIT license, whose text is
-packed with it as opencode-plugin/agent-work-plan/vendor/skillfind/LICENSE.txt.
-
-highlight.js
-
-node_modules/@highlightjs/cdn-assets/highlight.min.js is highlight.js 11.12.0 with its common languages, by Ivan
-Sagalaev, Josh Goebel and other contributors (https://github.com/highlightjs/highlight.js). The chat page uses it to
-colour the code blocks of replies. It is licensed under the BSD 3-Clause license, whose text is packed with it as
-node_modules/@highlightjs/cdn-assets/LICENSE.

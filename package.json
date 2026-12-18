@@ -1,8 +1,8 @@
 {
   "name": "opencode-agent-plus",
   "displayName": "OpenCode Agent Plus",
-  "description": "Chat with OpenCode, an open-source coding agent, in VS Code editor tabs using any model provider OpenCode supports.",
-  "version": "1.22.0",
+  "description": "OpenCode Agent Plus is now part of Agent Tower, which VS Code installs with this release.",
+  "version": "1.23.0",
   "publisher": "xnervwang",
   "icon": "images/icon.png",
   "license": "BSD-3-Clause",
@@ -19,21 +19,16 @@
   ],
   "main": "./extension.js",
   "extensionDependencies": [
-    "xnervwang.agent-plus"
+    "xnervwang.agent-tower"
   ],
-  "agentPlus": {
-    "protocol": 1,
-    "sourceIds": 2
-  },
   "agentWorkPlanDataFolder": 2,
   "activationEvents": [
-    "onStartupFinished",
-    "onCustomEditor:opencodeAgentPlus.chat"
+    "onStartupFinished"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "In Restricted Mode, this extension does nothing. It starts when the workspace is trusted.",
+      "description": "OpenCode Agent Plus works the same way in Restricted Mode and reads nothing from the workspace.",
       "restrictedConfigurations": [
         "opencodeAgentPlus.opencode.path",
         "opencodeAgentPlus.opencode.askPermissions",
@@ -44,356 +39,60 @@
     }
   },
   "contributes": {
-    "commands": [
-      {
-        "command": "opencodeAgentPlus.newConversation",
-        "title": "New Conversation",
-        "category": "OpenCode Agent Plus",
-        "icon": "$(add)"
-      },
-      {
-        "command": "opencodeAgentPlus.newConversationInEditor",
-        "title": "OpenCode Agent Plus: New Conversation",
-        "icon": {
-          "light": "images/editor-title-light.svg",
-          "dark": "images/editor-title-dark.svg"
-        }
-      },
-      {
-        "command": "opencodeAgentPlus.openConversation",
-        "title": "Open Conversation",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.renameConversation",
-        "title": "Rename Conversation",
-        "category": "OpenCode Agent Plus",
-        "icon": "$(edit)"
-      },
-      {
-        "command": "opencodeAgentPlus.forkConversation",
-        "title": "Fork Conversation",
-        "category": "OpenCode Agent Plus",
-        "icon": "$(repo-forked)"
-      },
-      {
-        "command": "opencodeAgentPlus.chooseModel",
-        "title": "Choose Model for New Conversations",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.testConnection",
-        "title": "Test OpenCode Connection",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.downloadOpenCode",
-        "title": "Download OpenCode 2.4.1",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.setBedrockApiKey",
-        "title": "Set Amazon Bedrock API Key",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.clearBedrockApiKey",
-        "title": "Clear Amazon Bedrock API Key",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.downloadPython",
-        "title": "Download Python for Work Plans",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.findPython",
-        "title": "Look for Python Again for Work Plans",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.showMcpServers",
-        "title": "Show MCP Servers",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.showLogs",
-        "title": "Show Logs",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.toggleFocusView",
-        "title": "Toggle Focus View",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.connectProvider",
-        "title": "Connect a Model Provider",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.focusInput",
-        "title": "Focus the Message Box",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.blurInput",
-        "title": "Back to the Editor",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.insertAtMention",
-        "title": "Insert @-Mention Reference",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.addToConversation",
-        "title": "Add to Conversation",
-        "category": "OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.fixWithOpenCode",
-        "title": "Fix with OpenCode Agent Plus"
-      },
-      {
-        "command": "opencodeAgentPlus.diffAllowOnce",
-        "title": "Allow Once",
-        "category": "OpenCode Agent Plus",
-        "icon": "$(check)"
-      },
-      {
-        "command": "opencodeAgentPlus.diffAllowInProject",
-        "title": "Allow in This Project",
-        "category": "OpenCode Agent Plus",
-        "icon": "$(check-all)"
-      },
-      {
-        "command": "opencodeAgentPlus.diffDeny",
-        "title": "Deny",
-        "category": "OpenCode Agent Plus",
-        "icon": "$(close)"
-      }
-    ],
-    "menus": {
-      "editor/title/context": [
-        {
-          "command": "opencodeAgentPlus.renameConversation",
-          "when": "resourceScheme == opencodeagentplus-session && opencodeAgentPlus.canRename",
-          "group": "1_opencodeAgentPlus@1"
-        },
-        {
-          "command": "opencodeAgentPlus.forkConversation",
-          "when": "resourceScheme == opencodeagentplus-session && opencodeAgentPlus.canFork",
-          "group": "1_opencodeAgentPlus@2"
-        }
-      ],
-      "editor/title": [
-        {
-          "command": "opencodeAgentPlus.diffAllowOnce",
-          "when": "resourceScheme =~ /^opencodeagentplus-diff$/i && resourcePath in opencodeAgentPlus.openDiffs",
-          "group": "navigation@1"
-        },
-        {
-          "command": "opencodeAgentPlus.diffAllowInProject",
-          "when": "resourceScheme =~ /^opencodeagentplus-diff$/i && resourcePath in opencodeAgentPlus.openDiffs",
-          "group": "navigation@2"
-        },
-        {
-          "command": "opencodeAgentPlus.diffDeny",
-          "when": "resourceScheme =~ /^opencodeagentplus-diff$/i && resourcePath in opencodeAgentPlus.openDiffs",
-          "group": "navigation@3"
-        },
-        {
-          "command": "opencodeAgentPlus.renameConversation",
-          "when": "activeCustomEditorId == opencodeAgentPlus.chat && opencodeAgentPlus.canRename",
-          "group": "1_opencodeAgentPlus@1"
-        },
-        {
-          "command": "opencodeAgentPlus.forkConversation",
-          "when": "activeCustomEditorId == opencodeAgentPlus.chat && opencodeAgentPlus.canFork",
-          "group": "1_opencodeAgentPlus@2"
-        },
-        {
-          "command": "opencodeAgentPlus.newConversationInEditor",
-          "when": "isWorkspaceTrusted",
-          "group": "navigation"
-        }
-      ],
-      "commandPalette": [
-        {
-          "command": "opencodeAgentPlus.newConversationInEditor",
-          "when": "false"
-        },
-        {
-          "command": "opencodeAgentPlus.openConversation",
-          "when": "false"
-        },
-        {
-          "command": "opencodeAgentPlus.renameConversation",
-          "when": "false"
-        },
-        {
-          "command": "opencodeAgentPlus.forkConversation",
-          "when": "activeCustomEditorId == opencodeAgentPlus.chat && opencodeAgentPlus.canFork && isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.diffAllowOnce",
-          "when": "false"
-        },
-        {
-          "command": "opencodeAgentPlus.diffAllowInProject",
-          "when": "false"
-        },
-        {
-          "command": "opencodeAgentPlus.diffDeny",
-          "when": "false"
-        },
-        {
-          "command": "opencodeAgentPlus.newConversation",
-          "when": "isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.chooseModel",
-          "when": "isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.testConnection",
-          "when": "isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.downloadOpenCode",
-          "when": "isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.setBedrockApiKey",
-          "when": "isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.clearBedrockApiKey",
-          "when": "isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.downloadPython",
-          "when": "isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.findPython",
-          "when": "isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.showMcpServers",
-          "when": "isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.showLogs",
-          "when": "isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.toggleFocusView",
-          "when": "activeCustomEditorId == 'opencodeAgentPlus.chat' && isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.connectProvider",
-          "when": "isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.focusInput",
-          "when": "isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.blurInput",
-          "when": "false"
-        },
-        {
-          "command": "opencodeAgentPlus.insertAtMention",
-          "when": "editorIsOpen && isWorkspaceTrusted"
-        },
-        {
-          "command": "opencodeAgentPlus.addToConversation",
-          "when": "false"
-        },
-        {
-          "command": "opencodeAgentPlus.fixWithOpenCode",
-          "when": "false"
-        }
-      ],
-      "webview/context": [
-        {
-          "command": "opencodeAgentPlus.forkConversation",
-          "when": "webviewId == 'opencodeAgentPlus.chat' && opencodeAgentPlus.canFork",
-          "group": "1_opencodeAgentPlus@1"
-        }
-      ],
-      "editor/context": [
-        {
-          "command": "opencodeAgentPlus.addToConversation",
-          "when": "isWorkspaceTrusted && (resourceScheme == file || resourceScheme == vscode-remote)",
-          "group": "5_chat@3"
-        }
-      ],
-      "explorer/context": [
-        {
-          "command": "opencodeAgentPlus.addToConversation",
-          "when": "isWorkspaceTrusted && !explorerResourceIsFolder && !explorerResourceIsRoot && (resourceScheme == file || resourceScheme == vscode-remote)",
-          "group": "5_chat@3"
-        }
-      ]
-    },
     "configuration": {
       "title": "OpenCode Agent Plus",
       "properties": {
         "opencodeAgentPlus.model": {
           "type": "string",
           "default": "",
-          "description": "Model for new conversations, as provider/model, such as amazon-bedrock/us.xai.grok-4.7. Existing conversations keep their models when you change this setting. If you leave it empty, the extension asks you to choose a model when you send your first message."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.openCodeModels": {
           "type": "string",
-          "enum": ["auto", "show", "hide"],
-          "enumDescriptions": [
-            "List them while no other provider is connected.",
-            "Always list them.",
-            "Leave them out, and turn off OpenCode's own provider."
+          "enum": [
+            "auto",
+            "show",
+            "hide"
           ],
           "default": "auto",
-          "description": "Whether the model lists of chat tabs and of Choose Model for New Conversations include OpenCode's own free models, which run on opencode.ai. When auto or hide leaves them out, a chat tab still lists the free model its conversation uses, and with auto the command still lists the one in opencodeAgentPlus.model."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.autosave": {
           "type": "boolean",
           "default": true,
-          "description": "Save edited files before a message is sent or a request is allowed, so that OpenCode works with the text you see in the editor."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.attachOpenFile": {
           "type": "boolean",
           "default": true,
-          "description": "Send a reference to the file open in the editor with your messages, and show it in the message box. When off, only the lines you select in the file are sent automatically, if the Attach Selection setting is on."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.attachSelection": {
           "type": "boolean",
           "default": true,
-          "description": "Send your editor selection with each message; the message box shows it. When off, click the pill under the input box or press Alt+K to add it."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.useCtrlEnterToSend": {
           "type": "boolean",
           "default": false,
-          "description": "Send with Ctrl+Enter (Cmd+Enter on macOS) and use Enter for a new line."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.showFixActions": {
           "type": "boolean",
           "default": true,
-          "description": "Show \"Fix with OpenCode Agent Plus\" among the quick fixes where the editor reports an error or a warning."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.opencode.path": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Path to the opencode executable. If it is empty, OpenCode Agent Plus looks on PATH and in the folders OpenCode's installers use."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.opencode.askPermissions": {
           "type": "boolean",
           "default": true,
           "scope": "machine",
-          "description": "Ask before OpenCode edits files, runs commands, fetches web pages or reads or writes files outside the project. This replaces the edit, bash (shell on OpenCode 2), webfetch and external_directory rules of your own OpenCode configuration; turn it off to keep those."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.opencode.environment": {
           "type": "object",
@@ -402,40 +101,40 @@
           },
           "default": {},
           "scope": "machine",
-          "markdownDescription": "Environment variables for the OpenCode process the extension starts, such as `{ \"OPENAI_BASE_URL\": \"https://…\" }`. The Bedrock settings below take precedence over the same names. A change restarts OpenCode."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.todoList": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Turn on OpenCode 2's experimental todo list tool (todowrite) by adding `todo` to `OPENCODE_FLAGS`; the model's todo list then shows in the conversation. A change restarts OpenCode."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.bedrock.profile": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "AWS profile for Amazon Bedrock, passed to OpenCode as AWS_PROFILE. Leave it empty to use OpenCode's own configuration and your AWS configuration."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.bedrock.region": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "AWS Region for Amazon Bedrock, passed to OpenCode as AWS_REGION. Leave it empty to use OpenCode's own configuration and your AWS configuration."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.workPlan": {
           "type": "boolean",
           "default": true,
           "scope": "application",
-          "markdownDescription": "Keep a work plan in each conversation on OpenCode 2: the plan goes with every message, and the model gets tools to change it. Used only while `#agentPlus.tokenMode#` is Custom."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.planBar": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Show the conversation's work plan from Agent Plus in a bar above the input box. Click the bar to open the Work plan view."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.conversationLinks": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Turn another conversation's title or session ID in a reply into a link that opens that conversation. With Agent Plus, conversations of its other agents are linked too."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.supervisorBadgeLanguage": {
           "type": "string",
@@ -444,103 +143,50 @@
             "chinese",
             "english"
           ],
-          "enumDescriptions": [
-            "VS Code's display language.",
-            "Chinese.",
-            "English."
-          ],
           "default": "auto",
-          "markdownDescription": "The language of the badge on a supervisor's message. The supervisor's title is never translated."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.foldedMessageLines": {
           "type": "integer",
           "default": 8,
           "minimum": 2,
           "maximum": 50,
-          "markdownDescription": "For messages you send or a supervisor sends for you, the chat page shows up to this many lines and folds the rest behind Show more. The same limit applies to the copy pinned at the top of the chat. Changes take effect at once."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.focusView": {
           "type": "boolean",
           "default": false,
           "scope": "application",
-          "markdownDescription": "Focus view: show only your messages and the last reply of each turn, hiding tool calls, thinking, subagents and the work in progress. Requests waiting for you still show. Toggle it with the Focus button under the message box or Ctrl+Alt+F in a chat tab."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.loadRestoredTabs": {
           "type": "boolean",
           "default": false,
-          "markdownDescription": "After a reload, or when the window opens, load the OpenCode conversations in background tabs too, instead of each one when you first click its tab. Each tab comes to the front for a moment, then the tab you had in front comes back. Off, a background tab still loads when its conversation has messages queued from before the reload."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.pinPrompt": {
           "type": "boolean",
           "default": true,
           "scope": "application",
-          "markdownDescription": "Keep your message pinned at the top of the conversation while you scroll through the reply to it. Click it to go back to the message."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.conversationBrief": {
           "type": "boolean",
           "default": true,
           "scope": "application",
-          "markdownDescription": "Have the model keep a short summary and status of each conversation in its plan, shown by Agent Plus when the conversation is clicked. Used only while `#agentPlus.tokenMode#` is Custom."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         },
         "opencodeAgentPlus.tellOpenCodeYourTimeZone": {
           "type": "boolean",
           "default": true,
           "scope": "application",
-          "markdownDescription": "Tell the model your time zone when it differs from that of the machine OpenCode runs on, as it can over Remote-SSH. It is said once, and again after a compaction or when a date or the offset changes. Used only while `#agentPlus.tokenMode#` is Custom."
+          "description": "This setting stays listed so Agent Tower can read its value, including on a remote machine, but changing it has no effect."
         }
       }
-    },
-    "customEditors": [
-      {
-        "viewType": "opencodeAgentPlus.chat",
-        "displayName": "OpenCode Agent Plus Conversation",
-        "selector": [
-          {
-            "filenamePattern": "*.opencodeagentplus-chat"
-          }
-        ],
-        "priority": "option"
-      }
-    ],
-    "keybindings": [
-      {
-        "command": "opencodeAgentPlus.newConversation",
-        "key": "cmd+shift+escape",
-        "mac": "cmd+shift+escape",
-        "when": "activeCustomEditorId == 'opencodeAgentPlus.chat'"
-      },
-      {
-        "command": "opencodeAgentPlus.toggleFocusView",
-        "key": "ctrl+alt+f",
-        "when": "activeCustomEditorId == 'opencodeAgentPlus.chat'"
-      },
-      {
-        "command": "opencodeAgentPlus.focusInput",
-        "key": "cmd+escape",
-        "mac": "cmd+escape",
-        "when": "isWorkspaceTrusted && editorTextFocus && !opencodeAgentPlus.otherChatLast"
-      },
-      {
-        "command": "opencodeAgentPlus.blurInput",
-        "key": "cmd+escape",
-        "mac": "cmd+escape",
-        "when": "isWorkspaceTrusted && activeCustomEditorId == 'opencodeAgentPlus.chat' && !editorTextFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus"
-      },
-      {
-        "command": "opencodeAgentPlus.insertAtMention",
-        "key": "alt+k",
-        "mac": "alt+k",
-        "when": "isWorkspaceTrusted && editorTextFocus && !opencodeAgentPlus.otherChatLast"
-      }
-    ]
+    }
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/xnervwang/vscode-opencode-agent-plus"
-  },
-  "dependencies": {
-    "@highlightjs/cdn-assets": "11.12.0",
-    "@vscode/codicons": "0.0.45",
-    "markdown-it": "15.0.3"
   }
 }

@@ -2,9 +2,7 @@
 # Copyright (c) 2026, Xnerv Wang
 # All rights reserved.
 
-# The `tests` job runs the offline tests. The `download` job downloads the OpenCode version set in
-# src/opencode/download.js, finds it with the extension's own lookup and runs it with --version. The `npm` job installs
-# the same version with `npm install -g @opencode/cli`, finds it the same way and starts it with `acp`.
+# Runs the offline tests on each system.
 name: ci
 
 on:
@@ -29,35 +27,5 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-      - name: Install the run-time packages
-        run: npm ci --ignore-scripts
       - name: Run the tests
         run: node --test
-
-  download:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest, windows-11-arm]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-      - name: Download OpenCode and run it
-        run: node build/download-check.js
-
-  npm:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-      - name: Install OpenCode with npm and start it
-        run: node build/npm-check.js

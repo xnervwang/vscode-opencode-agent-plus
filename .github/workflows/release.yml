@@ -18,7 +18,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # The three-system window tests run on main before a release, by hand and once a day, not again here.
   # The publish job checks the tagged commit is on main, so the tag ships main's already-tested tree.
 
   publish:
