@@ -105,7 +105,7 @@ test('a sweep removes the plugin copy and leaves every other byte in the home fo
   assert.deepStrictEqual(r.left, []);
   assert.strictEqual(fs.existsSync(copy), false);
   assert.deepStrictEqual(snapshot(home, [], [root]), before, 'nothing outside the copy changed: data, links, modes and times');
-  assert.match(cleanup.describe(r), new RegExp(`^removed ${copy.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}/agent-work-plan`));
+  assert.ok(cleanup.describe(r).startsWith(`removed ${path.join(copy, 'agent-work-plan')}, `), cleanup.describe(r));
 });
 
 test('a sweep runs again without error: a copy already gone is nothing to do, and a half-removed one is finished', () => {
